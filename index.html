@@ -670,6 +670,68 @@ function updateTops(dt) {
     if (k <= 0 || p.y < -40) { t.on = false; t.w.visible = false; }
   }
 }
+// ---------- Knight: l'armatura va in frantumi, ogni pezzo diventa un oggetto fisico ----------
+const SLOWMO_T = 0.45, SLOWMO_SCALE = 0.3, SHATTER_GONE = 2.6;
+const shards = [];
+const waveMat = add(new THREE.MeshBasicMaterial({color: 0xbfe6ff, opacity: 0, side: THREE.DoubleSide}));
+const shockRing = new THREE.Mesh(new THREE.RingGeometry(0.8, 1, 48), waveMat);
+shockRing.rotation.x = -Math.PI / 2; shockRing.visible = false; scene.add(shockRing);
+let shockT = -1;
+const _wp = new THREE.Vector3(), _wq = new THREE.Quaternion(), _ws = new THREE.Vector3();
+function shatterKnight(e, kx, kz) {
+  e.m.g.updateMatrixWorld(true);
+  const cx = e.pos.x, cz = e.pos.z;
+  const walk = o => {
+    if (!o.visible) return;
+    if (o.isMesh) {
+      o.matrixWorld.decompose(_wp, _wq, _ws);
+      const m = new THREE.Mesh(o.geometry, o.material);
+      m.position.copy(_wp); m.quaternion.copy(_wq); m.scale.copy(_ws); m.castShadow = true;
+      scene.add(m);
+      // spinta radiale dal centro del corpo + verso del colpo; la testa (elmo, pennacchio) vola più in alto
+      let dx = _wp.x - cx, dz = _wp.z - cz; const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl;
+      const high = _wp.y > 2.1, sp = 3 + Math.random() * 4;
+      const v = new THREE.Vector3(dx * sp + kx * 6, (high ? 11 : 4) + Math.random() * 5, dz * sp + kz * 6);
+      const w = new THREE.Vector3((Math.random() - 0.5) * 20, (Math.random() - 0.5) * 20, (Math.random() - 0.5) * 20);
+      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+      const bb = o.geometry.boundingBox, r = Math.min(bb.max.x - bb.min.x, bb.max.y - bb.min.y, bb.max.z - bb.min.z) * _ws.x / 2;
+      shards.push({m, v, w, t: 0, s: _ws.x, r: Math.max(0.04, r)});   // r: appoggio a terra sul lato più sottile
+    }
+    o.children.forEach(walk);
+  };
+  e.m.g.children.forEach(walk);
+  e.m.g.visible = false;
+  // onda d'urto a terra, lampo, scintille
+  shockRing.position.set(cx, 0.06, cz); shockRing.visible = true; shockT = 0;
+  emitSparks(cx, 1.8, cz, 34);
+  emitBlood(cx, 1.6, cz, kx, kz, 22);
+  slowmo = SLOWMO_T; hitstop = Math.max(hitstop, 0.16); shake = Math.max(shake, 0.45);
+  if (navigator.vibrate) try { navigator.vibrate([40, 30, 80]); } catch (_) {}
+}
+function updateShards(dt) {
+  if (shockT >= 0) {
+    shockT += dt; const u = shockT / 0.45;
+    shockRing.scale.setScalar(1 + u * 7); waveMat.opacity = Math.max(0, 0.9 * (1 - u));
+    if (u >= 1) { shockT = -1; shockRing.visible = false; }
+  }
+  for (let i = shards.length - 1; i >= 0; i--) {
+    const k = shards[i], p = k.m.position;
+    k.t += dt;
+    const over = Math.hypot(p.x, p.z) > R;
+    k.v.y -= 25 * dt; p.addScaledVector(k.v, dt);
+    if (!over && p.y <= k.r) {
+      p.y = k.r;
+      if (k.v.y < -2.5) { k.v.y *= -0.35; k.w.multiplyScalar(0.6); } else k.v.y = 0;
+      const f = Math.exp(-4 * dt); k.v.x *= f; k.v.z *= f; k.w.multiplyScalar(Math.exp(-5 * dt));
+    }
+    const wl = k.w.length();
+    if (wl > 0.01) { _ax.copy(k.w).divideScalar(wl); _q.setFromAxisAngle(_ax, wl * dt); k.m.quaternion.premultiply(_q); }
+    const g = k.t > SHATTER_GONE - 0.3 ? Math.max(0, (SHATTER_GONE - k.t) / 0.3) : 1;
+    k.m.scale.setScalar(k.s * g);
+    if (g <= 0 || p.y < -40) { scene.remove(k.m); shards.splice(i, 1); }
+  }
+}
+function clearShards() { for (const k of shards) scene.remove(k.m); shards.length = 0; shockT = -1; shockRing.visible = false; }
 // ---------- macchia a terra + energia assorbita dal pattern fino al centro ----------
 // geometria del pattern (stessa usata per disegnarlo): anelli e 16 raggi
 const RINGS = [3, 7.5, 12, 16], RAYS = 16, RAY_END = R - 1.2, SKULL_R = 1.7;
@@ -881,7 +943,7 @@ function levelUp() {
   banner('Livello ' + pLevel + '!');
   if (navigator.vibrate) try { navigator.vibrate([30, 40, 60]); } catch (_) {}
 }
-function updateFx(dt) { updateDrops(dt); updateHeads(dt); updateTops(dt); updateAbsorbs(dt); updateEnergy(dt); updateCharge(dt); }
+function updateFx(dt) { updateDrops(dt); updateHeads(dt); updateTops(dt); updateShards(dt); updateAbsorbs(dt); updateEnergy(dt); updateCharge(dt); }
 
 // ---------- vita del player (cuori) ----------
 const MAX_HP = 3;                 // parametro espandibile
@@ -1411,7 +1473,7 @@ const KB_PLAYER = 9, STUN_PLAYER = 0.18;   // impatto subito dal player (lieve)
 
 let tAlive = 0, overAt = 0, kills = 0;
 let curWave = null, level = 1, wavePhase = 'pause', waveT = 0, spawnQueue = [], spawnT = 0, spawnedPts = [];
-let atkCd = 0, atkBuf = 0, atkId = 0, hitstop = 0;
+let atkCd = 0, atkBuf = 0, atkId = 0, hitstop = 0, slowmo = 0;   // slowmo: secondi reali di rallentatore
 
 function randomSpawnPoint() {
   // punto a caso sull'arena, non addosso al player né agli altri spawn della stessa ondata
@@ -1437,7 +1499,7 @@ function spawnEnemyAt(type, x, z) {
     F.shield = true; F.shieldHp = K_SHIELD_HP; F.shFlash = 0; F.shieldT = 0; F.turnT = K_TURN_STEP * Math.random(); F.snap = 0;
     F.shieldG.visible = true; F.shieldMat.color.setHex(SHIELD_COLOR);
   }
-  F.m.g.visible = true; F.m.head.visible = true; F.fount = 0; F.fountY = 0; F.splatAt = null; F.cut = false;
+  F.m.g.visible = true; F.m.head.visible = true; F.fount = 0; F.fountY = 0; F.splatAt = null; F.cut = false; F.shattered = false;
   if (F.cutHidden) { F.cutHidden.forEach(c => { c.visible = true; }); F.cutHidden = null; }
 }
 function startWave() {
@@ -1488,7 +1550,7 @@ function reset() {
   for (const a of arrows) { a.on = false; a.g.visible = false; }
   for (const A of absorbs) { A.on = false; A.splat.visible = false; for (const q of A.quads) q.visible = false; }
   for (const d of drops) { d.life = 0; d.m.visible = false; }
-  pendingDrops.length = 0;
+  pendingDrops.length = 0; clearShards(); slowmo = 0;
   for (const h of heads) if (h.on) { h.on = false; scene.remove(h.g); }
   for (const t of tops) { t.on = false; t.w.visible = false; }
   for (const k of sparks) { k.life = 0; k.m.visible = false; }
@@ -1618,7 +1680,7 @@ function playerHits() {
     const [kx, kz] = knockDir(P, d);
     hurtEnemy(d, kx, kz);
   }
-  if (hit) { hitstop = 0.07; shake = 0.22; if (navigator.vibrate) try { navigator.vibrate(25); } catch (_) {} }
+  if (hit) { hitstop = Math.max(hitstop, 0.07); shake = Math.max(shake, 0.22); if (navigator.vibrate) try { navigator.vibrate(25); } catch (_) {} }
 }
 // colpo andato a segno su un nemico (spadata o freccia deviata)
 function hurtEnemy(d, kx, kz) {
@@ -1630,6 +1692,13 @@ function hurtEnemy(d, kx, kz) {
     d.fount = 0.75; d.splatAt = [d.pos.x, d.pos.z];
     hitstop = Math.max(hitstop, 0.1); shake = Math.max(shake, 0.3);
     killFighter(d, false);
+    return;
+  }
+  if (d.hp <= 0 && d.type === 'knight') {   // ultimo colpo: l'armatura esplode in pezzi, rallentatore e onda d'urto
+    d.vel.set(0, 0, 0); d.flash = 0.2; d.atkT = -1;
+    d.splatAt = [d.pos.x, d.pos.z]; d.shattered = true;
+    killFighter(d, false);           // prima: se lo scudo è intatto viene nascosto (cade come oggetto)
+    shatterKnight(d, kx, kz);
     return;
   }
   if (d.hp <= 0 && d.type === 'fighter') {  // ultimo colpo: tagliato a metà, il busto vola via, le gambe restano
@@ -2123,7 +2192,9 @@ function deadStep(e, dt) {
   e.deadT += dt;
   const f = Math.exp(-FRICTION * dt); e.vel.x *= f; e.vel.z *= f;
   e.pos.x += e.vel.x * dt; e.pos.z += e.vel.z * dt;
-  if (e.cut) {
+  if (e.shattered) {
+    // il modello è nascosto: i pezzi vivono da soli
+  } else if (e.cut) {
     const u = Math.min(1, Math.max(0, e.deadT - 0.3) / 0.3);
     e.m.body.rotation.x = 1.45 * ease(u); e.m.body.position.y = 0;
   } else {
@@ -2250,6 +2321,7 @@ function update(dt) {
     if (e.st !== 'ground') {
       e.deadT += e.st === 'fall' ? dt : 0;
       if (e.deadT >= (e.cut ? CUT_GONE : F_GONE)) { e.active = false; e.m.g.visible = false; }
+      else if (e.shattered) e.m.g.visible = false;
     }
     if (e.st === 'ground' || e.deadT < (e.cut ? CUT_GONE - 0.3 : 0.9)) e.pop = Math.min(1, e.pop + dt * 4);
   }
@@ -2301,6 +2373,7 @@ function frame(now) {
   if (!portrait) {
     if (state === 'menu') updateMenu(dt);
     else if (hitstop > 0) { hitstop -= dt; shake = Math.max(0, shake - dt); placeCamera(); }
+    else if (slowmo > 0) { slowmo -= dt; update(dt * SLOWMO_SCALE); }
     else update(dt);
   }
   renderer.render(scene, camera);
