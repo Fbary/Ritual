@@ -169,19 +169,22 @@ sun.shadow.bias = -0.0015;
 scene.add(sun);
 
 const lam = (c) => new THREE.MeshLambertMaterial({color: c, flatShading: true});
+// colori del terreno (pavimento, dettagli, pilastro) un po' desaturati
+const GROUND_SAT = 0.68;
+const gc = (hex) => { const c = new THREE.Color(hex), h = {}; c.getHSL(h); return c.setHSL(h.h, h.s * GROUND_SAT, h.l).getHex(); };
 
 // ---------- pilastro + arena ----------
 const pillar = new THREE.Group();
-const top = new THREE.Mesh(new THREE.CylinderGeometry(R, R, 1.2, 72), lam(0xdcb985));
+const top = new THREE.Mesh(new THREE.CylinderGeometry(R, R, 1.2, 72), lam(gc(0xdcb985)));
 top.position.y = -0.6; top.receiveShadow = true;
 pillar.add(top);
 // anello sul bordo (a filo, solo decorativo)
-const rim = new THREE.Mesh(new THREE.RingGeometry(R - 1.2, R, 72, 1), lam(0xb88f5c));
+const rim = new THREE.Mesh(new THREE.RingGeometry(R - 1.2, R, 72, 1), lam(gc(0xb88f5c)));
 rim.rotation.x = -Math.PI / 2; rim.position.y = 0.005; rim.receiveShadow = true;
 pillar.add(rim);
 // lastre interne
 // disegno a terra: anelli concentrici + raggi (servono anche a percepire il movimento)
-const lineMat = lam(0xc39d6b);
+const lineMat = lam(gc(0xc39d6b));
 for (const rr of [3, 7.5, 12, 16]) {
   const ring = new THREE.Mesh(new THREE.RingGeometry(rr - 0.18, rr + 0.18, 64, 1), lineMat);
   ring.rotation.x = -Math.PI / 2; ring.position.y = 0.006; ring.receiveShadow = true;
@@ -195,7 +198,7 @@ for (let i = 0; i < 16; i++) {
   ray.receiveShadow = true; pillar.add(ray);
 }
 // lastre sparse più scure, per dare grana
-const slabMat = lam(0xd0ab78);
+const slabMat = lam(gc(0xd0ab78));
 for (let i = 0; i < 70; i++) {
   const a = Math.random() * Math.PI * 2, d = Math.sqrt(Math.random()) * (R - 2);
   const sl = new THREE.Mesh(new THREE.PlaneGeometry(0.8 + Math.random() * 1.4, 0.8 + Math.random() * 1.4), slabMat);
@@ -204,7 +207,7 @@ for (let i = 0; i < 70; i++) {
   pillar.add(sl);
 }
 // fusto: tamburi di pietra sfalsati
-const stones = [0xc49a66, 0xb48a58, 0xbd9461];
+const stones = [0xc49a66, 0xb48a58, 0xbd9461].map(gc);
 for (let i = 0; i < 30; i++) {
   const h = 10, r = R * (0.92 - i * 0.004);
   const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 0.995, h - 0.25, 18), lam(stones[i % 3]));
@@ -213,7 +216,7 @@ for (let i = 0; i < 30; i++) {
   pillar.add(m);
 }
 // cornice sotto il piano
-const lip = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.97, R * 0.9, 0.8, 72), lam(0xa98055));
+const lip = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.97, R * 0.9, 0.8, 72), lam(gc(0xa98055)));
 lip.position.y = -1.6;
 pillar.add(lip);
 scene.add(pillar);
@@ -484,9 +487,9 @@ function updateStrikes(dt) {
 
 // ---------- teschio stilizzato al centro (inciso nel pavimento) ----------
 // lo schermo "in alto" corrisponde a -z: la calotta sta verso -z, la mandibola verso +z
-const skullMat = lam(0xc39d6b), skullDark = lam(0x8f6d45);
-const SKULL_BASE = new THREE.Color(0xc39d6b), SKULL_RED = new THREE.Color(0xd3202a);
-const SKULL_DARK_BASE = new THREE.Color(0x8f6d45), SKULL_DARK_RED = new THREE.Color(0x5a0a0e);
+const skullMat = lam(gc(0xc39d6b)), skullDark = lam(gc(0x8f6d45));
+const SKULL_BASE = new THREE.Color(gc(0xc39d6b)), SKULL_RED = new THREE.Color(0xd3202a);
+const SKULL_DARK_BASE = new THREE.Color(gc(0x8f6d45)), SKULL_DARK_RED = new THREE.Color(0x5a0a0e);
 const skullG = new THREE.Group(); scene.add(skullG);
 function flat(geo, mat, x, z, y, rot) {
   const m = new THREE.Mesh(geo, mat);
@@ -505,7 +508,7 @@ let skullGlow = 0;
 const CHARGE_PER_PULSE = 0.2;     // quanto riempie ogni assorbimento (0.2 = 5 assorbimenti)
 const CENTER_TOUCH_R = 1.9;       // distanza dal centro a cui il player "tocca" il teschio carico
 const CH_R0 = 2.05, CH_R1 = 2.6;
-flat(new THREE.RingGeometry(CH_R0, CH_R1, 64, 1), lam(0xa98055), 0, 0, 0.0075);   // scanalatura vuota
+flat(new THREE.RingGeometry(CH_R0, CH_R1, 64, 1), lam(gc(0xa98055)), 0, 0, 0.0075);   // scanalatura vuota
 const fillMat = new THREE.MeshLambertMaterial({color: 0xd3202a, emissive: 0x3a0306, flatShading: true});
 const chargeFill = flat(new THREE.RingGeometry(CH_R0 + 0.06, CH_R1 - 0.06, 4, 1, 0, 0.01), fillMat, 0, 0, 0.009);
 function setFill(f) {   // riempimento in senso orario partendo dall'alto dello schermo
@@ -614,7 +617,7 @@ function updateHeads(dt) {
 }
 // ---------- Fighter tagliato a metà: il busto vola via con la spinta, le gambe restano ----------
 const tops = [];
-const CUT_Y = 0.84;          // altezza del taglio (anca), in coordinate del modello
+const CUT_Y = 0.84, CUT_GONE = 2.3;   // CUT_GONE: gambe e busto restano in scena insieme          // altezza del taglio (anca), in coordinate del modello
 function launchTop(e, kx, kz) {
   let t = tops.find(o => !o.on);
   if (!t) {
@@ -624,7 +627,13 @@ function launchTop(e, kx, kz) {
   if (t.g) t.tip.remove(t.g);
   const body = e.m.body, legs = [body.children.indexOf(e.m.legL), body.children.indexOf(e.m.legR)];
   t.g = e.m.g.clone(); t.tip.add(t.g);
-  legs.forEach(i => { t.g.children[0].children[i].visible = false; });
+  const cb = t.g.children[0].children;
+  legs.forEach(i => { cb[i].visible = false; });
+  // braccia aperte, in modo asimmetrico (un braccio largo e alto, l'altro più basso)
+  const side = Math.random() < 0.5 ? 1 : -1;
+  const aL = cb[body.children.indexOf(e.m.armL)], aR = cb[body.children.indexOf(e.m.armR)];
+  aL.rotation.set(-0.5 - Math.random() * 0.4, 0, -(side > 0 ? 1.5 : 0.6) - Math.random() * 0.2);
+  aR.rotation.set(0.3 + Math.random() * 0.4, 0, (side > 0 ? 0.6 : 1.5) + Math.random() * 0.2);
   const py = Math.atan2(kx, kz);
   t.w.position.set(e.pos.x, CUT_Y * 1.35, e.pos.z); t.w.rotation.y = py; t.w.visible = true;
   t.tip.rotation.set(0, 0, 0);
@@ -656,7 +665,7 @@ function updateTops(dt) {
       t.g.localToWorld(_cut.set(0, CUT_Y, 0));
       emitBlood(_cut.x, _cut.y, _cut.z, -t.v.x, -t.v.z, 2);
     }
-    const k = t.t > F_GONE ? Math.max(0, 1 - (t.t - F_GONE) / 0.3) : 1;
+    const k = t.t > CUT_GONE - 0.3 ? Math.max(0, (CUT_GONE - t.t) / 0.3) : 1;
     t.g.scale.setScalar(1.35 * k);
     if (k <= 0 || p.y < -40) { t.on = false; t.w.visible = false; }
   }
@@ -2093,7 +2102,8 @@ function deadStep(e, dt) {
   e.m.body.rotation.x = -1.45 * ease(t); e.m.body.position.y = 0.25 * ease(t);
   e.m.armR.rotation.y = 0; e.m.armL.rotation.x = e.m.armR.rotation.x = -2.8 * t;
   }
-  if (e.deadT > 0.9) e.pop = Math.max(0, 1 - (e.deadT - 0.9) / 0.3);
+  const popAt = e.cut ? CUT_GONE - 0.3 : 0.9;
+  if (e.deadT > popAt) e.pop = Math.max(0, 1 - (e.deadT - popAt) / 0.3);
   // il corpo tocca terra: macchia di sangue sotto il busto (non succede se cade dall'arena)
   if (e.fount > 0) {   // getto dal collo mozzato, segue il corpo che cade
     e.fount -= dt;
@@ -2209,9 +2219,9 @@ function update(dt) {
     else fallStep(e, dt);
     if (e.st !== 'ground') {
       e.deadT += e.st === 'fall' ? dt : 0;
-      if (e.deadT >= F_GONE) { e.active = false; e.m.g.visible = false; }
+      if (e.deadT >= (e.cut ? CUT_GONE : F_GONE)) { e.active = false; e.m.g.visible = false; }
     }
-    if (e.st === 'ground' || e.deadT < 0.9) e.pop = Math.min(1, e.pop + dt * 4);
+    if (e.st === 'ground' || e.deadT < (e.cut ? CUT_GONE - 0.3 : 0.9)) e.pop = Math.min(1, e.pop + dt * 4);
   }
 
   // --- collisioni tra corpi a terra ---
