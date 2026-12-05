@@ -954,13 +954,55 @@ function makePickup() {
   g.add(h, sh); scene.add(g);
   return {g, h, sway, sh, on: false};
 }
-function dropHeart(x, z) {
+// drop: partono DROP_DELAY dopo il colpo e atterrano su una corona attorno al punto d'impatto,
+// lontano dal corpo (così il colpo e la raccolta non avvengono nello stesso istante)
+const DROP_DELAY = 0.5, DROP_MIN = 2.4, DROP_MAX = 4.2, DROP_AWAY_P = 2;
+function dropPoint(x, z, ang) {
+  const lim = R - 2;
+  let best = null, bestD = -1;
+  for (let k = 0; k < 12; k++) {           // vicino al bordo: ruota l'angolo finché il punto non resta lontano dall'impatto
+    const a = ang + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (Math.PI / 6);
+    const rr = DROP_MIN + Math.random() * (DROP_MAX - DROP_MIN);
+    let tx = x + Math.sin(a) * rr, tz = z + Math.cos(a) * rr;
+    const r = Math.hypot(tx, tz);
+    if (r > lim) { tx *= lim / r; tz *= lim / r; }
+    // lontano dall'impatto e non addosso al player (niente raccolta istantanea)
+    const d = Math.min(Math.hypot(tx - x, tz - z), Math.hypot(tx - P.pos.x, tz - P.pos.z) + DROP_MIN - DROP_AWAY_P);
+    if (d >= DROP_MIN) return [tx, tz];
+    if (d > bestD) { bestD = d; best = [tx, tz]; }
+  }
+  return best;
+}
+const pendingDrops = [];
+function scheduleDrops(e) {
+  const items = [];
+  const [a, b] = COIN_DROP[e.type] || [1, 1];
+  const n = a + Math.floor(Math.random() * (b - a + 1));
+  for (let i = 0; i < n; i++) items.push('coin');
+  if (e.type === 'knight' && e.shield) items.push('shield');   // morto con lo scudo intatto
+  if (e.st === 'dead' && Math.random() < HEART_DROP) items.push('heart');
+  pendingDrops.push({t: DROP_DELAY, x: e.pos.x, z: e.pos.z, items});
+}
+function updatePendingDrops(dt) {
+  for (let i = pendingDrops.length - 1; i >= 0; i--) {
+    const d = pendingDrops[i];
+    if ((d.t -= dt) > 0) continue;
+    pendingDrops.splice(i, 1);
+    // oggetti distribuiti su direzioni equidistanti, così non si sovrappongono
+    const base = Math.random() * Math.PI * 2, m = d.items.length;
+    d.items.forEach((it, j) => {
+      const [tx, tz] = dropPoint(d.x, d.z, base + j / m * Math.PI * 2 + (Math.random() - 0.5) * 0.4);
+      if (it === 'coin') dropCoin(d.x, d.z, tx, tz);
+      else if (it === 'shield') dropShield(d.x, d.z, tx, tz);
+      else dropHeart(d.x, d.z, tx, tz);
+    });
+  }
+}
+function dropHeart(x0, z0, x, z) {
   let k = pickups.find(p => !p.on);
   if (!k) { k = makePickup(); pickups.push(k); }
-  const r = Math.hypot(x, z);
-  if (r > R - 2) { x *= (R - 2) / r; z *= (R - 2) / r; }   // mai sul ciglio
-  Object.assign(k, {on: true, t: 0, x, z, gone: 0});
-  k.g.position.set(x, 0, z); k.g.visible = true;
+  Object.assign(k, {on: true, t: 0, x, z, x0, z0, fly: 0, gone: 0});
+  k.g.position.set(x0, 0.4, z0); k.g.visible = true;
 }
 function flyHeartToHud(k) {
   // proiezione a schermo del cuore 3D, poi volo DOM fino allo slot vuoto
@@ -985,7 +1027,7 @@ function flyHeartToHud(k) {
 // ---------- coin (progressione persistente) ----------
 // ogni nemico eliminato lancia a parabola dei gettoni d'oro; si raccolgono solo dopo l'atterraggio
 const COIN_DROP = {fighter: [1, 2], archer: [1, 2], knight: [3, 3]};   // quanti coin per nemico (min, max)
-const COIN_FLIGHT = 0.5, COIN_SCATTER = 3.1, COIN_ARC = 2.4;
+const COIN_FLIGHT = 0.5, COIN_ARC = 2.4;
 const COIN_LIFE = 10, COIN_BLINK = 3;
 // magnete: raggio attorno al player entro cui i coin a terra vengono attirati e assorbiti
 const MAGNET_R = 1.8;                 // valore base (ridotto): in futuro potrà crescere
@@ -1008,23 +1050,11 @@ function makeCoin() {
   scene.add(g);
   return {g, spin, sh, on: false};
 }
-function dropCoins(x, z, type) {
-  const [a, b] = COIN_DROP[type] || [1, 1];
-  const n = a + Math.floor(Math.random() * (b - a + 1));
-  const base = Math.random() * Math.PI * 2;
-  for (let i = 0; i < n; i++) {
-    let c = coinItems.find(k => !k.on);
-    if (!c) { c = makeCoin(); coinItems.push(c); }
-    // punto d'arrivo casuale attorno al nemico, sempre su terreno valido (dentro l'arena)
-    // più coin: direzioni equidistanti (2 coin = lati opposti) e raggio verso il massimo
-    const ang = n > 1 ? base + i / n * Math.PI * 2 + (Math.random() - 0.5) * 0.4 : base;
-    const rr = n > 1 ? COIN_SCATTER * (0.75 + Math.random() * 0.25) : 0.8 + Math.random() * COIN_SCATTER;
-    let tx = x + Math.sin(ang) * rr, tz = z + Math.cos(ang) * rr;
-    const r = Math.hypot(tx, tz), lim = R - 1.6;
-    if (r > lim) { tx *= lim / r; tz *= lim / r; }
-    Object.assign(c, {on: true, t: 0, landed: false, x0: x, z0: z, x: tx, z: tz, gone: 0, life: 0, mag: false, v: 0});
-    c.g.position.set(x, 1.4, z); c.g.visible = true; c.spin.scale.setScalar(1); c.sh.visible = false;
-  }
+function dropCoin(x, z, tx, tz) {
+  let c = coinItems.find(k => !k.on);
+  if (!c) { c = makeCoin(); coinItems.push(c); }
+  Object.assign(c, {on: true, t: 0, landed: false, x0: x, z0: z, x: tx, z: tz, gone: 0, life: 0, mag: false, v: 0});
+  c.g.position.set(x, 1.4, z); c.g.visible = true; c.spin.scale.setScalar(1); c.sh.visible = false;
 }
 function updateCoins(dt) {
   for (const c of coinItems) {
@@ -1074,7 +1104,7 @@ function collectCoin(c) {
 // scudo lasciato da un Knight morto con lo scudo intatto: vola a terra, fluttua 10 s, si raccoglie toccandolo
 const shieldDrops = [];
 const dropShieldMat = new THREE.MeshLambertMaterial({color: 0x6cbcf0, emissive: 0x0a2a44, flatShading: true});
-function dropShield(x, z) {
+function dropShield(x, z, tx, tz) {
   let k = shieldDrops.find(d => !d.on);
   if (!k) {
     const g = new THREE.Group(), tilt = new THREE.Group(), sway = new THREE.Group();
@@ -1084,10 +1114,6 @@ function dropShield(x, z) {
     scene.add(g);
     k = {g, sway, sh}; shieldDrops.push(k);
   }
-  const ang = Math.random() * Math.PI * 2, rr = 1 + Math.random() * 2;
-  let tx = x + Math.sin(ang) * rr, tz = z + Math.cos(ang) * rr;
-  const r = Math.hypot(tx, tz), lim = R - 2;
-  if (r > lim) { tx *= lim / r; tz *= lim / r; }
   Object.assign(k, {on: true, t: 0, landed: false, x0: x, z0: z, x: tx, z: tz, life: 0});
   k.g.position.set(x, 1.4, z); k.g.visible = true; k.sh.visible = false;
 }
@@ -1121,6 +1147,12 @@ function updateShieldDrops(dt) {
 function updatePickups(dt) {
   for (const k of pickups) {
     if (!k.on) continue;
+    if (k.fly < COIN_FLIGHT) {             // volo a parabola dal corpo al punto d'arrivo
+      k.fly += dt; const u = Math.min(1, k.fly / COIN_FLIGHT);
+      k.g.position.set(k.x0 + (k.x - k.x0) * u, 0.4 * (1 - u) + 4 * u * (1 - u) * COIN_ARC, k.z0 + (k.z - k.z0) * u);
+      k.h.position.y = 1.0; k.h.scale.setScalar(0.4 + 0.6 * u);
+      continue;
+    }
     k.t += dt;
     if (k.gone > 0) {                      // raccolto a vita piena: si dissolve, poi parte l'assorbimento
       k.gone -= dt; k.h.scale.setScalar(Math.max(0.01, k.gone / 0.25));
@@ -1132,7 +1164,6 @@ function updatePickups(dt) {
     // inclinato verso la camera (così non appare schiacciato) e con una leggera oscillazione
     k.h.rotation.x = -CAM_PITCH * DEG * 0.85;
     k.sway.rotation.y = Math.sin(k.t * 2) * 0.5;
-    k.h.scale.setScalar(Math.min(1, k.t * 5));
     // ultimi secondi: lampeggio forte, sempre più rapido
     const hz = left < 1 ? 14 : 8;
     k.g.visible = left > HEART_BLINK || Math.floor(k.t * hz) % 2 === 0;
@@ -1457,6 +1488,7 @@ function reset() {
   for (const a of arrows) { a.on = false; a.g.visible = false; }
   for (const A of absorbs) { A.on = false; A.splat.visible = false; for (const q of A.quads) q.visible = false; }
   for (const d of drops) { d.life = 0; d.m.visible = false; }
+  pendingDrops.length = 0;
   for (const h of heads) if (h.on) { h.on = false; scene.remove(h.g); }
   for (const t of tops) { t.on = false; t.w.visible = false; }
   for (const k of sparks) { k.life = 0; k.m.visible = false; }
@@ -1488,15 +1520,12 @@ function startFall(e) {
 }
 function killFighter(e, fell) {
   kills++;
-  dropCoins(e.pos.x, e.pos.z, e.type);
   e.deadT = 0; e.atkT = -1;
   if (e.stars) e.stars.visible = false;
   if (e.aim) { e.aim.visible = false; e.m.nock.visible = false; }
-  if (e.type === 'knight' && e.shield) { dropShield(e.pos.x, e.pos.z); e.shieldG.visible = false; }   // morto con lo scudo intatto
-  if (!fell) {
-    e.st = 'dead';
-    if (Math.random() < HEART_DROP) dropHeart(e.pos.x, e.pos.z);
-  }
+  if (!fell) e.st = 'dead';
+  scheduleDrops(e);
+  if (e.type === 'knight' && e.shield) e.shieldG.visible = false;
 }
 function gameOver(title) {
   $('otitle').textContent = title || 'Sei caduto';
@@ -2208,6 +2237,7 @@ function update(dt) {
   updateStrikes(dt);
   updateFx(dt);
   updatePickups(dt);
+  updatePendingDrops(dt);
   updateCoins(dt);
   updateShieldDrops(dt);
   updateSparks(dt);
