@@ -259,6 +259,17 @@ function makeHumanoid(c) {
     const tip = box(0.2, 0.2, 0.26, hood, 0, 2.02, -0.36); // punta che ricade dietro
     tip.rotation.x = 0.5;
   }
+  const extraMats = [];
+  if (c.helm) {                                    // elmo che copre tutta la testa, visiera a T, pennacchio
+    const helm = lam(c.helm), slit = lam(0x1b1f24), plume = lam(c.plume);
+    extraMats.push(helm);
+    box(0.54, 0.54, 0.54, helm, 0, 1.84, 0);
+    box(0.36, 0.06, 0.02, slit, 0, 1.88, 0.275);
+    box(0.06, 0.2, 0.02, slit, 0, 1.78, 0.275);
+    box(0.58, 0.07, 0.58, helm, 0, 1.6, 0);          // gorgiera
+    box(0.09, 0.24, 0.46, plume, 0, 2.22, -0.02);    // pennacchio
+    box(0.09, 0.18, 0.22, plume, 0, 2.12, -0.3);
+  }
   box(0.07, 0.09, 0.02, dark, -0.1, 1.84, 0.235);
   box(0.07, 0.09, 0.02, dark, 0.1, 1.84, 0.235);
   const legL = limb(0.24, 0.84, 0.26, pants, 0.84); legL.position.x = -0.16; body.add(legL);
@@ -294,7 +305,7 @@ function makeHumanoid(c) {
     for (const [x, z, h] of [[-0.06, 0.03, 0.2], [0.05, -0.03, 0.26], [0.0, 0.05, 0.16]]) bp(0.05, h, 0.05, feather, 0, 0.4 + h / 2, z, quiver).position.x = x;
     g.scale.setScalar(1.35);
     scene.add(g);
-    return {g, body, legL, legR, armL, armR, bow, nock, nockMat, mats: [shirt, pants, skin, dark]};
+    return {g, body, legL, legR, armL, armR, bow, nock, nockMat, mats: [shirt, pants, skin, dark, ...extraMats]};
   }
   // spada nella mano: la lama prosegue l'asse del braccio, il "polso" (sword.rotation.x) la inclina avanti
   const sword = new THREE.Group(); sword.position.y = -0.6; armR.add(sword);
@@ -312,7 +323,7 @@ function makeHumanoid(c) {
   part(0.03, 0.86, 0.05, fullerMat, -0.69);  // sguscio
   g.scale.setScalar(1.35);
   scene.add(g);
-  return {g, body, legL, legR, armL, armR, sword, bladeMat, fullerMat, mats: [shirt, pants, skin, dark]};
+  return {g, body, legL, legR, armL, armR, sword, bladeMat, fullerMat, mats: [shirt, pants, skin, dark, ...extraMats]};
 }
 function makeEntity(model) {
   return {m: model, pos: new THREE.Vector3(), vel: new THREE.Vector3(), yaw: 0, walk: 0,
@@ -336,6 +347,25 @@ const enemies = [];
 const starGeo = new THREE.OctahedronGeometry(0.16, 0), starMat = new THREE.MeshBasicMaterial({color: 0xffd23a});
 function getEnemy(type) {   // riusa un nemico inattivo dello stesso tipo, altrimenti ne crea uno nuovo
   let e = enemies.find(x => !x.active && x.type === type);
+  if (!e && type === 'knight') {
+    // Knight: armatura argentata, elmo chiuso con pennacchio azzurro, spada e grande scudo azzurrino
+    e = makeEntity(makeHumanoid({shirt: 0xb8c0c8, pants: 0x6e7781, skin: 0xd6dde3, dark: 0x2a3038, helm: 0xc9d0d7, plume: 0x4fb8ff,
+                                 guard: 0x9aa4ad, blade: 0xeef2f5, fuller: 0xc3ccd3}));
+    e.type = 'knight';
+    e.sweep = makeSweep(0xffffff);
+    // scudo agganciato al busto, sempre davanti
+    const sg = new THREE.Group(); sg.position.set(-0.08, 1.2, 0.5); e.m.body.add(sg);
+    e.shieldMat = lam(SHIELD_COLOR);
+    const rim = lam(0x8d969e);
+    const sp = (w, h, d, mat, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.castShadow = true; sg.add(m); };
+    sp(0.8, 1.0, 0.08, e.shieldMat, 0, 0, 0);                   // tavola
+    sp(0.86, 0.07, 0.1, rim, 0, 0.5, 0); sp(0.86, 0.07, 0.1, rim, 0, -0.5, 0);   // bordo
+    sp(0.07, 1.06, 0.1, rim, -0.41, 0, 0); sp(0.07, 1.06, 0.1, rim, 0.41, 0, 0);
+    sp(0.22, 0.22, 0.08, rim, 0, 0.05, 0.06);                   // umbone
+    sp(0.06, 0.7, 0.03, rim, 0, 0.05, 0.05); sp(0.5, 0.06, 0.03, rim, 0, 0.05, 0.05);   // croce
+    e.shieldG = sg;
+    enemies.push(e);
+  }
   if (!e && type === 'archer') {
     // Archer: stessi colori del Fighter, senza cappuccio, capelli biondi, arco marrone
     e = makeEntity(makeHumanoid({shirt: 0x86c96a, pants: 0x2d5a2b, skin: 0xd6dde3, dark: 0x22302a, hair: 0xe8c45a, bow: true}));
@@ -457,10 +487,11 @@ let skullCharge = 0, chargeShown = 0, charged = false, chargedT = 0, pLevel = 1;
 const bloodMat = new THREE.MeshLambertMaterial({color: 0xb3131b, flatShading: true});
 const bloodGeo = new THREE.BoxGeometry(0.13, 0.13, 0.13);
 const drops = [];
-function emitBlood(x, y, z, kx, kz, n) {
+function emitBlood(x, y, z, kx, kz, n, mat) {
   for (let i = 0; i < n; i++) {
     let d = drops.find(p => p.life <= 0);
     if (!d) { d = {m: new THREE.Mesh(bloodGeo, bloodMat), v: new THREE.Vector3(), life: 0}; scene.add(d.m); drops.push(d); }
+    d.m.material = mat || bloodMat;
     const sp = 2.5 + Math.random() * 4.5, a = Math.atan2(kx, kz) + (Math.random() - 0.5) * 1.6;
     d.m.position.set(x + (Math.random() - 0.5) * 0.3, y + Math.random() * 0.4, z + (Math.random() - 0.5) * 0.3);
     d.v.set(Math.sin(a) * sp, 2.5 + Math.random() * 4, Math.cos(a) * sp);
@@ -772,7 +803,7 @@ function flyHeartToHud(k) {
 }
 // ---------- coin (progressione persistente) ----------
 // ogni nemico eliminato lancia a parabola dei gettoni d'oro; si raccolgono solo dopo l'atterraggio
-const COIN_DROP = {fighter: [1, 2], archer: [1, 2]};   // quanti coin per nemico (min, max)
+const COIN_DROP = {fighter: [1, 2], archer: [1, 2], knight: [1, 2]};   // quanti coin per nemico (min, max)
 const COIN_FLIGHT = 0.5, COIN_SCATTER = 2.6, COIN_ARC = 2.4;
 const COIN_LIFE = 10, COIN_BLINK = 3;
 // magnete: raggio attorno al player entro cui i coin a terra vengono attirati e assorbiti
@@ -1070,6 +1101,15 @@ const F_CD = 3.0;                    // ricarica tra due attacchi
 const F_RETREAT = 1.2;               // quanto si allontana dopo l'attacco
 const F_ORBIT = 5;                   // distanza a cui gira attorno mentre ricarica
 const F_GONE = 2;
+// Knight
+const K_HP = 3;                        // colpi sul corpo per ucciderlo
+const K_SHIELD_HP = 5;                 // colpi che lo scudo regge prima di rompersi
+const K_SPEED = 5.2, K_SPEED_BROKEN = 7;   // lento; senza scudo un po' più rapido
+const K_TURN = 2.2, K_TURN_BROKEN = 9;     // rotazione verso il player molto lenta (Fighter: 10)
+const K_TRIGGER = 2.8, K_HOLD = 2.3;   // distanza d'attacco / distanza a cui si ferma mentre ricarica
+const K_WINDUP = 0.9, K_ATK_T = 0.42, K_RECOVER = 0.7, K_CD = 2.2;
+const K_GUARD_ARC = 90 * DEG;          // lo scudo copre tutto il davanti
+const SHIELD_COLOR = 0x6cbcf0, SHIELD_WORN = new THREE.Color(0x52697a);
 // Archer
 const A_HP = 1, A_SPEED = 6.2;
 const A_NEAR = 8, A_FAR = 13;          // fascia di distanza che vuole mantenere dal player
@@ -1091,6 +1131,7 @@ const waveDef = () => WAVES[(level - 1) % WAVES.length];
 const WAVES = [
   {spawns: ['fighter', 'fighter', 'archer'], delay: [0.2, 0.6]},
   {spawns: ['fighter', 'fighter', 'archer', 'archer'], delay: [0.2, 0.6]},
+  {spawns: ['knight', 'fighter', 'archer'], delay: [0.2, 0.6]},
 ];
 const WAVE_PAUSE = 3, FIRST_WAVE_DELAY = 3;   // dopo lo spawn del player, qualche secondo prima della prima wave
 const KB_PLAYER = 9, STUN_PLAYER = 0.18;   // impatto subito dal player (lieve)
@@ -1112,13 +1153,17 @@ function randomSpawnPoint() {
 }
 function spawnEnemyAt(type, x, z) {
   const F = getEnemy(type), archer = type === 'archer';
-  Object.assign(F, {active: true, st: 'ground', hp: archer ? A_HP : F_HP, ai: 'spawn', aiT: 0.55,
+  Object.assign(F, {active: true, st: 'ground', hp: {fighter: F_HP, archer: A_HP, knight: K_HP}[type], ai: 'spawn', aiT: 0.55,
                     cd: archer ? A_CD[0] * 0.5 + Math.random() * A_CD[0] : 0.6 + Math.random() * 1.4,
                     atkT: -1, stun: 0, flash: 0.2, pop: 0, deadT: 0, hitId: -1, splat: false, parries: [], side: Math.random() < 0.5 ? 1 : -1});
   F.pos.set(x, 0, z); F.vel.set(0, 0, 0);
   F.yaw = Math.atan2(P.pos.x - x, P.pos.z - z);
   F.m.body.rotation.set(0, 0, 0); F.m.body.position.set(0, 0, 0); F.m.armR.rotation.set(0, 0, 0); F.m.armL.rotation.set(0, 0, 0);
   if (F.m.bow) F.m.bow.rotation.set(0, 0, 0);
+  if (F.shieldG) {                                   // scudo nuovo
+    F.shield = true; F.shieldHp = K_SHIELD_HP; F.shFlash = 0; F.shieldT = 0;
+    F.shieldG.visible = true; F.shieldMat.color.setHex(SHIELD_COLOR);
+  }
   F.m.g.visible = true;
 }
 function startWave() {
@@ -1286,8 +1331,12 @@ function playerHits() {
   for (const d of enemies) {
     if (!d.active || d.st !== 'ground' || d.hitId === atkId || !inArc(P, d, ATK_RANGE, ATK_ARC)) continue;
     d.hitId = atkId;
+    if (d.type === 'knight') {
+      if (knightGuard(d, P.pos.x, P.pos.z)) { const [kx, kz] = knockDir(P, d); shieldHit(d, kx, kz); continue; }
+    } else {
     if (d.ai === 'windup') { parry(d); continue; }                                   // in guardia: parry
     if (d.ai === 'attack' && d.atkT >= 0 && d.atkT <= ACTIVE_T) { clash(d); continue; } // lame che si incontrano
+    }
     hit = true;
     const [kx, kz] = knockDir(P, d);
     hurtEnemy(d, kx, kz);
@@ -1495,6 +1544,104 @@ function fighterStep(e, dt) {
   m.bladeMat.color.setHex(blink ? 0xffffff : 0xeef2f5);
   if (Math.hypot(e.pos.x, e.pos.z) > EDGE) startFall(e);
 }
+// --- Knight: lento, gira piano, scudo sempre davanti ---
+// lo scudo para i colpi frontali; il corpo si colpisce solo in recovery o alle spalle
+function knightGuard(d, sx, sz) {
+  if (!d.shield || d.ai === 'recover') return false;
+  return angDiff(d.yaw, Math.atan2(sx - d.pos.x, sz - d.pos.z)) < K_GUARD_ARC;
+}
+const shardMat = new THREE.MeshLambertMaterial({color: SHIELD_COLOR, flatShading: true});
+function shieldHit(d, kx, kz) {
+  const px = d.pos.x + Math.sin(d.yaw) * 0.9, pz = d.pos.z + Math.cos(d.yaw) * 0.9;
+  emitSparks(px, 1.6, pz, 16);
+  d.vel.x = kx * PARRY_KB; d.vel.z = kz * PARRY_KB;           // spinto indietro come nel parry
+  if (d.ai !== 'attack') { d.stun = Math.max(d.stun, PARRY_STAGGER); d.aiT = Math.max(d.aiT, PARRY_STAGGER + 0.3); }
+  d.shFlash = 0.16; d.shieldHp--;
+  d.shieldMat.color.setHex(SHIELD_COLOR).lerp(SHIELD_WORN, 1 - d.shieldHp / K_SHIELD_HP);   // si consuma a ogni colpo
+  P.vel.x *= 0.3; P.vel.z *= 0.3;
+  hitstop = 0.075; shake = 0.2;
+  if (navigator.vibrate) try { navigator.vibrate([15, 30, 15]); } catch (_) {}
+  if (d.shieldHp <= 0) {                                       // scudo distrutto
+    d.shield = false; d.shieldG.visible = false;
+    emitSparks(px, 1.4, pz, 30);
+    emitBlood(px, 1.3, pz, kx, kz, 18, shardMat);
+    hitstop = 0.1; shake = 0.3;
+  }
+}
+function knightStep(e, dt) {
+  const m = e.m;
+  e.cd -= dt; e.aiT -= dt;
+  const dx = P.pos.x - e.pos.x, dz = P.pos.z - e.pos.z, dist = Math.hypot(dx, dz) || 0.001;
+  const toP = Math.atan2(dx, dz);
+  const turn = e.shield ? K_TURN : K_TURN_BROKEN, speed = e.shield ? K_SPEED : K_SPEED_BROKEN;
+  let blink = 0;
+  if (state !== 'play' && e.ai !== 'idle') { e.ai = 'idle'; e.atkT = -1; }
+  if (e.ai === 'idle' && e.stun <= 0) {
+    const f = Math.exp(-6 * dt); e.vel.x *= f; e.vel.z *= f;
+  } else if (e.stun > 0) {
+    e.stun -= dt;
+    const f = Math.exp(-FRICTION * dt); e.vel.x *= f; e.vel.z *= f;
+  } else if (e.ai === 'spawn') {
+    e.vel.multiplyScalar(0.8);
+    e.yaw = lerpAngle(e.yaw, toP, 1 - Math.exp(-4 * dt));
+    if (e.aiT <= 0) e.ai = 'approach';
+  } else if (e.ai === 'approach') {
+    // avanza verso il player (in ricarica si ferma a breve distanza); lo sguardo lo segue lentamente
+    if (e.cd <= 0 || dist > K_HOLD + 0.6) steer(e, dx, dz, speed, dt);
+    else { const f = Math.exp(-6 * dt); e.vel.x *= f; e.vel.z *= f; }
+    e.yaw = lerpAngle(e.yaw, toP, 1 - Math.exp(-turn * dt));
+    if (e.cd <= 0 && dist < K_TRIGGER && angDiff(e.yaw, toP) < 0.6) { e.ai = 'windup'; e.aiT = K_WINDUP; }
+  } else if (e.ai === 'windup') {
+    const f = Math.exp(-7 * dt); e.vel.x *= f; e.vel.z *= f;
+    e.yaw = lerpAngle(e.yaw, toP, 1 - Math.exp(-turn * dt));
+    blink = Math.floor((K_WINDUP - e.aiT) / (e.aiT < F_WINDUP_FAST ? 0.06 : 0.16)) % 2 === 0 ? 1 : 0;
+    if (e.aiT <= 0) {
+      e.ai = 'attack'; e.atkT = 0; e.cd = K_CD;
+      e.vel.x += Math.sin(e.yaw) * LUNGE * 0.7; e.vel.z += Math.cos(e.yaw) * LUNGE * 0.7;
+    }
+  } else if (e.ai === 'attack') {
+    const f = Math.exp(-5 * dt); e.vel.x *= f; e.vel.z *= f;
+    const hitAt = K_ATK_T * HIT_AT / ATK_T, prev = e.atkT; e.atkT += dt;
+    if (prev < hitAt && e.atkT >= hitAt) {
+      showSweep(e);
+      if (P.st === 'ground' && P.inv <= 0 && inArc(e, P, ATK_RANGE - 0.2, ATK_ARC)) { const [kx, kz] = knockDir(e, P); hurtPlayer(kx, kz); }
+    }
+    if (e.atkT >= K_ATK_T) { e.atkT = -1; e.ai = 'recover'; e.aiT = K_RECOVER; }
+  } else if (e.ai === 'recover') {
+    const f = Math.exp(-14 * dt); e.vel.x *= f; e.vel.z *= f;
+    if (e.aiT <= 0) e.ai = 'approach';
+  }
+  e.pos.x += e.vel.x * dt; e.pos.z += e.vel.z * dt;
+  const sp = Math.hypot(e.vel.x, e.vel.z);
+  const amt = animateWalk(e, e.stun > 0 ? 0 : sp, dt, K_SPEED);
+  m.body.rotation.z = 0;
+  if (e.atkT >= 0) slashPose(m, Math.min(1, e.atkT / K_ATK_T));
+  else if (e.ai === 'windup') {
+    const t = ease(Math.max(0, Math.min(1, (K_WINDUP - e.aiT) / 0.1)));
+    m.armR.rotation.y = -0.35 * t; m.armR.rotation.x = -1.25 * t;
+    m.sword.rotation.x = -1.85 * t; m.body.rotation.y = 0; m.body.rotation.x = -0.08;
+  } else if (e.ai === 'recover') {
+    m.armR.rotation.y = -0.55; m.armR.rotation.x = -0.45; m.sword.rotation.x = -0.45;
+    m.body.rotation.y = -0.3; m.body.rotation.x = 0.28;
+    m.legL.rotation.x = 0.35; m.legR.rotation.x = -0.25;
+  } else {
+    idleSwordPose(e, amt);
+    m.armR.rotation.x = 0.1 + Math.sin(e.walk) * 0.2 * amt; m.sword.rotation.x = -0.85;
+  }
+  // scudo: tenuto davanti; in recovery si abbassa di lato (scoperto)
+  if (e.shield) {
+    m.armL.rotation.x = -1.0;
+    e.shieldT += ((e.ai === 'recover' ? 1 : 0) - e.shieldT) * Math.min(1, dt * 12);
+    const sg = e.shieldG;
+    sg.rotation.x = 0.9 * e.shieldT; sg.position.y = 1.2 - 0.4 * e.shieldT; sg.position.x = -0.08 - 0.3 * e.shieldT;
+    e.shFlash -= dt;
+    e.shieldMat.emissive.setScalar(e.shFlash > 0 ? 0.85 : 0);
+  }
+  if (e.stun > 0) m.body.rotation.x = -0.35;
+  m.bladeMat.emissive.setScalar(blink ? 0.9 : 0);
+  m.bladeMat.color.setHex(blink ? 0xffffff : 0xeef2f5);
+  if (Math.hypot(e.pos.x, e.pos.z) > EDGE) startFall(e);
+}
 // --- Archer: tiene le distanze, mira a lungo, scocca frecce lente che si possono deviare ---
 function archerStep(e, dt) {
   const m = e.m;
@@ -1637,7 +1784,8 @@ function updateArrows(dt) {
     } else {
       for (const n of enemies) {
         if (!n.active || n.st !== 'ground' || Math.hypot(n.pos.x - p.x, n.pos.z - p.z) > ARROW_HIT_R + 0.2) continue;
-        hurtEnemy(n, vx / sp, vz / sp);              // come una spadata del player
+        if (n.type === 'knight' && knightGuard(n, p.x - vx / sp * 3, p.z - vz / sp * 3)) shieldHit(n, vx / sp, vz / sp);
+        else hurtEnemy(n, vx / sp, vz / sp);         // come una spadata del player
         hitstop = 0.07; shake = 0.22;
         a.on = false; a.g.visible = false;
         break;
@@ -1745,7 +1893,7 @@ function update(dt) {
   updateArrows(dt);
   for (const e of enemies) {
     if (!e.active) continue;
-    if (e.st === 'ground') (e.type === 'archer' ? archerStep : fighterStep)(e, dt);
+    if (e.st === 'ground') ({archer: archerStep, knight: knightStep}[e.type] || fighterStep)(e, dt);
     else if (e.st === 'dead') deadStep(e, dt);
     else fallStep(e, dt);
     if (e.st !== 'ground') {
