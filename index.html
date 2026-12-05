@@ -1233,17 +1233,21 @@ const DEFLECT_SWING = 0.4;             // quanto il verso dello swing piega il r
 
 // ---------- ondate ----------
 // lista di preset: per ora uno solo, ripetuto all'infinito
-const waveDef = () => WAVES[(level - 1) % WAVES.length];
+// prime wave fisse, poi RANDOM_WAVE_SIZE nemici pescati a caso dal pool degli archetipi
 const WAVES = [
-  {spawns: ['fighter', 'fighter', 'archer', 'knight'], delay: [0.2, 0.6]},
-  {spawns: ['fighter', 'fighter', 'archer', 'archer'], delay: [0.2, 0.6]},
-  {spawns: ['knight', 'fighter', 'archer'], delay: [0.2, 0.6]},
+  {spawns: ['fighter', 'fighter'], delay: [0.2, 0.6]},
+  {spawns: ['fighter', 'archer', 'archer', 'archer'], delay: [0.2, 0.6]},
+  {spawns: ['archer', 'archer', 'knight'], delay: [0.2, 0.6]},
 ];
+const RANDOM_WAVE_SIZE = 5, ARCHETYPES = ['fighter', 'archer', 'knight'];
+const waveDef = () => level <= WAVES.length ? WAVES[level - 1] : {
+  spawns: Array.from({length: RANDOM_WAVE_SIZE}, () => ARCHETYPES[Math.floor(Math.random() * ARCHETYPES.length)]),
+  delay: [0.2, 0.6]};
 const WAVE_PAUSE = 3, FIRST_WAVE_DELAY = 3;   // dopo lo spawn del player, qualche secondo prima della prima wave
 const KB_PLAYER = 9, STUN_PLAYER = 0.18;   // impatto subito dal player (lieve)
 
 let tAlive = 0, overAt = 0, kills = 0;
-let level = 1, wavePhase = 'pause', waveT = 0, spawnQueue = [], spawnT = 0, spawnedPts = [];
+let curWave = null, level = 1, wavePhase = 'pause', waveT = 0, spawnQueue = [], spawnT = 0, spawnedPts = [];
 let atkCd = 0, atkBuf = 0, atkId = 0, hitstop = 0;
 
 function randomSpawnPoint() {
@@ -1273,7 +1277,7 @@ function spawnEnemyAt(type, x, z) {
   F.m.g.visible = true;
 }
 function startWave() {
-  const w = waveDef();
+  const w = curWave = waveDef();
   spawnQueue = w.spawns.slice(); spawnT = 0; spawnedPts = [];
   wavePhase = 'spawning';
   banner('Wave ' + level);
@@ -1289,7 +1293,7 @@ function updateWaves(dt) {
       const type = spawnQueue.shift(), [x, z] = randomSpawnPoint();
       strike(x, z);
       spawnEnemyAt(type, x, z);
-      const [d0, d1] = waveDef().delay;
+      const [d0, d1] = curWave.delay;
       spawnT = d0 + Math.random() * (d1 - d0);
     }
     if (!spawnQueue.length) wavePhase = 'fighting';
