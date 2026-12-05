@@ -1604,7 +1604,14 @@ function knightStep(e, dt) {
     if (e.aiT <= 0) e.ai = 'approach';
   } else if (e.ai === 'approach') {
     // avanza verso il player (in ricarica si ferma a breve distanza); lo sguardo lo segue lentamente
-    if (e.cd <= 0 || dist > K_HOLD + 0.6) steer(e, dx, dz, speed, dt);
+    if (e.cd <= 0 || dist > K_HOLD + 0.6) {
+      if (e.shield) {
+        // avanza solo nella direzione in cui guarda, e solo se è rivolto verso il player:
+        // più è girato altrove, più rallenta (oltre ~70° si ferma e aspetta lo scatto)
+        const al = Math.max(0, Math.cos(angDiff(e.yaw, toP)) - 0.35) / 0.65;
+        steer(e, Math.sin(e.yaw), Math.cos(e.yaw), speed * al, dt);
+      } else steer(e, dx, dz, speed, dt);
+    }
     else { const f = Math.exp(-6 * dt); e.vel.x *= f; e.vel.z *= f; }
     face();
     if (e.cd <= 0 && dist < K_TRIGGER && angDiff(e.yaw, toP) < 0.6) { e.ai = 'windup'; e.aiT = K_WINDUP; }
