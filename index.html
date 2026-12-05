@@ -1,0 +1,1664 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#86b9d4">
+<title>Pillar Arena</title>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Pillar Arena">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: arcade, essenziale, tensione dell'altezza
+   IDEA: un'arena di pietra sospesa sopra un mare di nuvole
+   PICTURE: il gioco stesso a tutto schermo, nient'altro davanti
+   COLOUR and TYPE: cielo #86b9d4 → nebbia #d9e9ee, pietra sabbia, eroe rosso #e0533b; Rubik
+   LAYOUT: canvas full-bleed, HUD agli angoli, stick dinamico a sinistra */
+:root{color-scheme:light;--ink:#14303d;--acc:#e0533b}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#d9e9ee;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+body{font:16px/1.4 Rubik,system-ui,sans-serif;color:var(--ink);background:linear-gradient(#6fa9c9 0%,#a9d0e0 45%,#d9e9ee 100%)}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hud{z-index:2;position:fixed;top:max(10px,env(safe-area-inset-top));left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;gap:12px}
+.score{display:flex;flex-direction:column;gap:2px}
+.downs .lv{font-size:22px}
+.downs{font-weight:800;font-size:18px;color:#fff;text-shadow:0 2px 0 rgba(20,48,61,.35)}
+.atk{position:fixed;z-index:1;right:max(28px,calc(env(safe-area-inset-right) + 12px));bottom:max(28px,calc(env(safe-area-inset-bottom) + 12px));width:104px;height:104px;border-radius:50%;padding:0;background:#2fa6f2;box-shadow:0 6px 0 #1a6fa8,0 10px 18px rgba(20,48,61,.25);display:grid;place-items:center;touch-action:none;transition:transform .06s,box-shadow .06s}
+.atk svg{width:52px;height:52px;position:relative}
+.atk::before{content:'';position:absolute;inset:-7px;border-radius:50%;background:conic-gradient(rgba(255,255,255,.95) calc(var(--cd,1)*360deg),rgba(255,255,255,.18) 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px));mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px))}
+.atk.cool{filter:saturate(.12) brightness(1.12)}
+.atk.down{transform:translateY(5px);box-shadow:0 1px 0 #1a6fa8,0 4px 10px rgba(20,48,61,.25)}
+.btns{display:flex;gap:8px;pointer-events:auto}
+.btns button{min-height:36px;font-size:13px;padding:0 10px;opacity:.85}
+.right{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.hearts{display:flex;gap:6px}
+.heart{width:40px;height:35px;display:block}
+.heart svg,.flyheart svg{width:100%;height:100%;display:block;overflow:visible}
+.heart svg{filter:drop-shadow(0 2px 0 rgba(20,48,61,.35))}
+.hf{fill:rgba(20,48,61,.32)}
+.heart.full .hf{fill:#e8303a}
+.heart.lost{animation:lost .45s ease-out}
+.heart.gain{animation:gain .35s ease-out}
+@keyframes lost{0%{transform:scale(1.35)}20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}100%{transform:none}}
+@keyframes gain{0%{transform:scale(1.5)}100%{transform:scale(1)}}
+.flyheart{position:fixed;left:0;top:0;width:40px;height:35px;z-index:3;pointer-events:none;transition:transform .45s cubic-bezier(.5,0,.9,.6)}
+.flyheart .hf{fill:#e8303a}
+button{font:500 15px Rubik,system-ui,sans-serif;color:var(--ink);background:rgba(255,255,255,.82);border:0;border-radius:12px;min-height:44px;padding:0 14px;cursor:pointer;box-shadow:0 2px 0 rgba(20,48,61,.18)}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.stick{position:fixed;left:0;top:0;width:128px;height:128px;margin:-64px 0 0 -64px;border-radius:50%;background:rgba(255,255,255,.16);border:2px solid rgba(255,255,255,.55);pointer-events:none;opacity:.45;transition:opacity .15s}
+.stick.on{opacity:1}
+.knob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:rgba(255,255,255,.92);box-shadow:0 3px 0 rgba(20,48,61,.25)}
+.hint{position:fixed;left:max(24px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));font-size:13px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.3);pointer-events:none;transition:opacity .4s}
+.banner{position:fixed;left:0;right:0;top:22%;text-align:center;font-weight:800;font-size:40px;line-height:1.05;color:#fff;text-shadow:0 3px 0 rgba(20,48,61,.35);pointer-events:none;opacity:0}
+.banner.show{animation:ban 1.6s ease-out forwards}
+@keyframes ban{0%{opacity:0;transform:scale(.85)}12%{opacity:1;transform:scale(1.04)}22%{transform:scale(1)}75%{opacity:1}100%{opacity:0}}
+.over{position:fixed;inset:0;display:none;place-items:center;background:rgba(20,48,61,.35);text-align:center;color:#fff}
+.over.show{display:grid}
+.over h1{font-weight:800;font-size:46px;line-height:1.05;margin:0 0 6px;text-shadow:0 3px 0 rgba(0,0,0,.2)}
+.over p{margin:0 0 18px;font-size:17px}
+.over button{background:var(--acc);color:#fff;font-weight:800;font-size:18px;padding:0 28px;min-height:52px}
+.rot{position:fixed;inset:0;display:none;place-items:center;text-align:center;background:#14303d;color:#fff;padding:24px}
+.rot svg{width:84px;height:84px;margin-bottom:12px;animation:tilt 1.8s ease-in-out infinite}
+@keyframes tilt{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+@media (orientation:portrait){.rot{display:grid}}
+@media (prefers-reduced-motion:reduce){.rot svg{animation:none}}
+.load{position:fixed;inset:0;display:grid;place-items:center;color:#fff;font-weight:800;font-size:20px}
+</style>
+</head>
+<body>
+<div class="load" id="load">Caricamento…</div>
+<div class="hud">
+  <div class="score"><div class="downs" id="downs">Wave 1</div><div class="downs"><span class="lv" id="plv">Livello 1</span></div></div>
+  <div class="right">
+    <div class="hearts" id="hearts" aria-label="Vita"></div>
+    <div class="btns">
+      <button id="cam" type="button">Vista: 3/4</button>
+      <button id="fs" type="button">Schermo intero</button>
+    </div>
+  </div>
+</div>
+<div class="stick" id="stick"><div class="knob" id="knob"></div></div>
+<div class="hint" id="hint">Sinistra: trascina per muoverti · Destra: spada</div>
+<button class="atk" id="atk" type="button" aria-label="Colpisci con la spada"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M38 6l4 0 0 4-20 20-4-4z"/><path d="M14 26l8 8"/><path d="M17 31l-7 7"/><path d="M8 36l4 4"/></svg></button>
+<div class="banner" id="banner"></div>
+<div class="over" id="over">
+  <div>
+    <h1 id="otitle">Sei caduto</h1>
+    <p id="res">Sei rimasto in piedi 0.0 s</p>
+    <button id="again" type="button">Riprova</button>
+  </div>
+</div>
+<div class="rot"><div>
+  <svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"><rect x="20" y="6" width="24" height="52" rx="5"/><line x1="29" y1="50" x2="35" y2="50"/></svg>
+  <div style="font-weight:800;font-size:22px">Ruota il telefono</div>
+  <div style="opacity:.8">Si gioca in orizzontale</div>
+</div></div>
+
+<script src="vendor/three.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+$('load').remove();
+
+// ---------- costanti ----------
+const R = 20;             // raggio arena (più grande dello schermo, la camera segue)
+const EDGE = R + 0.15;    // oltre questo si cade
+const MAX_SPEED = 8.5;    // +30% rispetto a 6.5
+const ACC_K = 7.5;        // reattività in accelerazione (esponenziale): ~95% velocità in 0.4s
+const DEC_K = 10;         // frenata un filo più rapida dell'accelerazione
+const GRAV = 32;
+const VIEW_H = 21;        // altezza del mondo inquadrata (unità) ≈ 9 volte il personaggio
+const DEG = Math.PI / 180;
+
+// ---------- renderer & scena ----------
+const renderer = new THREE.WebGLRenderer({antialias: true, alpha: true});
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+const FOG = 0xd9e9ee;
+scene.fog = new THREE.Fog(FOG, 40, 160);
+
+scene.add(new THREE.HemisphereLight(0xdcecff, 0x6b5a48, 0.55));
+const sun = new THREE.DirectionalLight(0xfff1dc, 0.6);
+sun.position.set(7, 22, 9);
+sun.castShadow = true;
+Object.assign(sun.shadow.camera, {left: -22, right: 22, top: 22, bottom: -22, near: 1, far: 80});
+sun.shadow.mapSize.set(2048, 2048);
+scene.add(sun.target);
+sun.shadow.bias = -0.0015;
+scene.add(sun);
+
+const lam = (c) => new THREE.MeshLambertMaterial({color: c, flatShading: true});
+
+// ---------- pilastro + arena ----------
+const pillar = new THREE.Group();
+const top = new THREE.Mesh(new THREE.CylinderGeometry(R, R, 1.2, 72), lam(0xdcb985));
+top.position.y = -0.6; top.receiveShadow = true;
+pillar.add(top);
+// anello sul bordo (a filo, solo decorativo)
+const rim = new THREE.Mesh(new THREE.RingGeometry(R - 1.2, R, 72, 1), lam(0xb88f5c));
+rim.rotation.x = -Math.PI / 2; rim.position.y = 0.005; rim.receiveShadow = true;
+pillar.add(rim);
+// lastre interne
+// disegno a terra: anelli concentrici + raggi (servono anche a percepire il movimento)
+const lineMat = lam(0xc39d6b);
+for (const rr of [3, 7.5, 12, 16]) {
+  const ring = new THREE.Mesh(new THREE.RingGeometry(rr - 0.18, rr + 0.18, 64, 1), lineMat);
+  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.006; ring.receiveShadow = true;
+  pillar.add(ring);
+}
+for (let i = 0; i < 16; i++) {
+  const a = i / 16 * Math.PI * 2, r0 = i % 2 ? 7.5 : 3, len = (R - 1.2) - r0;
+  const ray = new THREE.Mesh(new THREE.PlaneGeometry(0.3, len), lineMat);
+  ray.rotation.x = -Math.PI / 2; ray.rotation.z = a;
+  ray.position.set(Math.sin(a) * (r0 + len / 2), 0.007, Math.cos(a) * (r0 + len / 2));
+  ray.receiveShadow = true; pillar.add(ray);
+}
+// lastre sparse più scure, per dare grana
+const slabMat = lam(0xd0ab78);
+for (let i = 0; i < 70; i++) {
+  const a = Math.random() * Math.PI * 2, d = Math.sqrt(Math.random()) * (R - 2);
+  const sl = new THREE.Mesh(new THREE.PlaneGeometry(0.8 + Math.random() * 1.4, 0.8 + Math.random() * 1.4), slabMat);
+  sl.rotation.x = -Math.PI / 2; sl.rotation.z = Math.random() * 3;
+  sl.position.set(Math.cos(a) * d, 0.004, Math.sin(a) * d); sl.receiveShadow = true;
+  pillar.add(sl);
+}
+// fusto: tamburi di pietra sfalsati
+const stones = [0xc49a66, 0xb48a58, 0xbd9461];
+for (let i = 0; i < 30; i++) {
+  const h = 10, r = R * (0.92 - i * 0.004);
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 0.995, h - 0.25, 18), lam(stones[i % 3]));
+  m.position.y = -1.2 - h / 2 - i * h;
+  m.rotation.y = i * 0.35;
+  pillar.add(m);
+}
+// cornice sotto il piano
+const lip = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.97, R * 0.9, 0.8, 72), lam(0xa98055));
+lip.position.y = -1.6;
+pillar.add(lip);
+scene.add(pillar);
+
+// ---------- nuvole low poly ----------
+const clouds = [];
+const cloudMat = new THREE.MeshLambertMaterial({color: 0xffffff, flatShading: true});
+for (let i = 0; i < 40; i++) {
+  const g = new THREE.Group();
+  const n = 2 + (i % 3);
+  for (let k = 0; k < n; k++) {
+    const s = 3 + Math.random() * 4;
+    const b = new THREE.Mesh(new THREE.IcosahedronGeometry(s, 0), cloudMat);
+    b.position.set(k * s * 1.1, Math.random() * 1.5, Math.random() * 2);
+    b.scale.y = 0.55;
+    g.add(b);
+  }
+  const a = Math.random() * Math.PI * 2, d = R + 8 + Math.random() * 70;
+  g.position.set(Math.cos(a) * d, -25 - Math.random() * 50, Math.sin(a) * d);
+  g.userData.v = 0.4 + Math.random() * 0.8;
+  scene.add(g); clouds.push(g);
+}
+
+// ---------- personaggi (umanoidi a cubi) ----------
+function limb(w, h, d, mat, y) {
+  const pivot = new THREE.Object3D();
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  m.position.y = -h / 2; m.castShadow = true;
+  pivot.add(m); pivot.position.y = y;
+  return pivot;
+}
+function makeHumanoid(c) {
+  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+  const shirt = lam(c.shirt), pants = lam(c.pants), skin = lam(c.skin), dark = lam(c.dark);
+  const box = (w, h, d, mat, x, y, z) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(x, y, z); m.castShadow = true; body.add(m); return m;
+  };
+  box(0.62, 0.72, 0.36, shirt, 0, 1.2, 0);
+  box(0.46, 0.46, 0.46, skin, 0, 1.82, 0);
+  if (c.hair) {                                    // capelli: calotta + nuca
+    const hair = lam(c.hair);
+    box(0.5, 0.14, 0.5, hair, 0, 2.08, -0.01);
+    box(0.5, 0.3, 0.1, hair, 0, 1.9, -0.22);
+  }
+  if (c.hood) {                                    // cappuccio da brigante: lascia scoperto solo il volto
+    const hood = lam(c.hood);
+    box(0.56, 0.14, 0.56, hood, 0, 2.11, -0.01);      // calotta
+    box(0.07, 0.52, 0.54, hood, -0.265, 1.86, -0.01); // lati
+    box(0.07, 0.52, 0.54, hood, 0.265, 1.86, -0.01);
+    box(0.56, 0.56, 0.08, hood, 0, 1.86, -0.27);      // nuca
+    box(0.56, 0.09, 0.07, hood, 0, 2.02, 0.255);      // bordo sulla fronte
+    box(0.72, 0.12, 0.46, hood, 0, 1.6, 0);           // mantellina sulle spalle
+    const tip = box(0.2, 0.2, 0.26, hood, 0, 2.02, -0.36); // punta che ricade dietro
+    tip.rotation.x = 0.5;
+  }
+  box(0.07, 0.09, 0.02, dark, -0.1, 1.84, 0.235);
+  box(0.07, 0.09, 0.02, dark, 0.1, 1.84, 0.235);
+  const legL = limb(0.24, 0.84, 0.26, pants, 0.84); legL.position.x = -0.16; body.add(legL);
+  const legR = limb(0.24, 0.84, 0.26, pants, 0.84); legR.position.x = 0.16; body.add(legR);
+  const armL = limb(0.18, 0.66, 0.2, shirt, 1.52); armL.position.x = -0.42; body.add(armL);
+  const armR = limb(0.18, 0.66, 0.2, shirt, 1.52); armR.position.x = 0.42; body.add(armR);
+  armR.rotation.order = 'YXZ';
+  if (c.bow) {
+    // arco sempre in mano (sinistra): flettenti verso l'avanti, corda dietro. bow.rotation.x = "polso"
+    const bow = new THREE.Group(); bow.position.y = -0.6; armL.add(bow);
+    const wood = lam(0x8a5228), dk = lam(0x4a2c16), str = lam(0xf1ead8);
+    const bp = (w, h, d, mat, y, z, rx, parent) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      m.position.set(0, y, z); m.rotation.x = rx || 0; m.castShadow = true; (parent || bow).add(m); return m;
+    };
+    bp(0.12, 0.24, 0.13, dk, 0, 0.02);                                        // impugnatura
+    bp(0.11, 0.4, 0.11, wood, 0.28, -0.04, -0.3); bp(0.11, 0.4, 0.11, wood, -0.28, -0.04, 0.3);   // flettenti
+    bp(0.09, 0.24, 0.09, wood, 0.56, -0.18, -0.75); bp(0.09, 0.24, 0.09, wood, -0.56, -0.18, 0.75); // punte
+    bp(0.025, 1.3, 0.025, str, 0, -0.25);                                     // corda
+    // freccia incoccata: visibile solo in mira (lungo l'asse z dell'arco = avanti quando è alzato)
+    const nock = new THREE.Group(); bow.add(nock); nock.visible = false;
+    const nockMat = lam(0xd8c39a);
+    bp(0.045, 0.045, 1.0, nockMat, 0, 0.22, 0, nock);
+    bp(0.1, 0.1, 0.18, lam(0x55606a), 0, 0.78, 0, nock);
+    bp(0.02, 0.16, 0.2, lam(0xe8e8e8), 0, -0.18, 0, nock);
+    bow.scale.setScalar(1.45);                 // arco ingombrante: si legge a colpo d'occhio
+    // faretra sulla schiena, in diagonale, con le penne delle frecce che spuntano
+    const quiver = new THREE.Group(); quiver.position.set(0.1, 1.28, -0.3); quiver.rotation.z = -0.4; body.add(quiver);
+    bp(0.26, 0.78, 0.2, wood, 0, 0, 0, quiver);
+    bp(0.3, 0.08, 0.24, dk, 0, 0.36, 0, quiver);              // bordo
+    bp(0.3, 0.06, 0.24, dk, 0, -0.2, 0, quiver);              // fascia
+    const feather = lam(0xe8e8e8);
+    for (const [x, z, h] of [[-0.06, 0.03, 0.2], [0.05, -0.03, 0.26], [0.0, 0.05, 0.16]]) bp(0.05, h, 0.05, feather, 0, 0.4 + h / 2, z, quiver).position.x = x;
+    g.scale.setScalar(1.35);
+    scene.add(g);
+    return {g, body, legL, legR, armL, armR, bow, nock, nockMat, mats: [shirt, pants, skin, dark]};
+  }
+  // spada nella mano: la lama prosegue l'asse del braccio, il "polso" (sword.rotation.x) la inclina avanti
+  const sword = new THREE.Group(); sword.position.y = -0.6; armR.add(sword);
+  const part = (w, h, d, mat, y) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.y = y; m.castShadow = true; sword.add(m); return m;
+  };
+  const gold = lam(c.guard), grip = lam(0x3a2a1e);
+  const bladeMat = lam(c.blade), fullerMat = lam(c.fuller);
+  part(0.1, 0.08, 0.1, gold, 0.07);          // pomolo
+  part(0.07, 0.24, 0.07, grip, -0.06);       // impugnatura
+  part(0.42, 0.07, 0.12, gold, -0.21);       // guardia
+  part(0.13, 0.92, 0.04, bladeMat, -0.7);    // lama
+  part(0.07, 0.12, 0.035, bladeMat, -1.2);   // punta
+  part(0.03, 0.86, 0.05, fullerMat, -0.69);  // sguscio
+  g.scale.setScalar(1.35);
+  scene.add(g);
+  return {g, body, legL, legR, armL, armR, sword, bladeMat, fullerMat, mats: [shirt, pants, skin, dark]};
+}
+function makeEntity(model) {
+  return {m: model, pos: new THREE.Vector3(), vel: new THREE.Vector3(), yaw: 0, walk: 0,
+          st: 'ground', tFall: 0, spin: new THREE.Vector3(), flash: 0, hitId: -1, pop: 1,
+          atkT: -1, stun: 0};
+}
+// player: colori neutri. Grammatica della spada: azzurra = pronta, bianca = in ricarica
+const P = makeEntity(makeHumanoid({shirt: 0x8b9199, pants: 0x1b1c1f, skin: 0xf3b9a6, dark: 0x1b1c1f, hair: 0x15161a,
+                                   guard: 0xd9a441, blade: 0x3db5ff, fuller: 0x1f86d1}));
+const BLADE_READY = new THREE.Color(0x3db5ff), BLADE_COOL = new THREE.Color(0xe4ebf0);
+const FULLER_READY = new THREE.Color(0x1f86d1), FULLER_COOL = new THREE.Color(0xb9c4cc);
+let bladeReady = true, bladePop = 0;
+function setBlade(ready) {
+  bladeReady = ready;
+  P.m.bladeMat.color.copy(ready ? BLADE_READY : BLADE_COOL);
+  P.m.fullerMat.color.copy(ready ? FULLER_READY : FULLER_COOL);
+  if (ready) bladePop = 0.25;
+}
+// nemico archetipo Fighter (brigante): gambe verde scuro, busto verde chiaro, cappuccio verde, spada bianca
+const enemies = [];
+const starGeo = new THREE.OctahedronGeometry(0.16, 0), starMat = new THREE.MeshBasicMaterial({color: 0xffd23a});
+function getEnemy(type) {   // riusa un nemico inattivo dello stesso tipo, altrimenti ne crea uno nuovo
+  let e = enemies.find(x => !x.active && x.type === type);
+  if (!e && type === 'archer') {
+    // Archer: stessi colori del Fighter, senza cappuccio, capelli biondi, arco marrone
+    e = makeEntity(makeHumanoid({shirt: 0x86c96a, pants: 0x2d5a2b, skin: 0xd6dde3, dark: 0x22302a, hair: 0xe8c45a, bow: true}));
+    e.type = 'archer';
+    e.sweep = makeSweep(0xffffff);
+    // linea di mira a terra durante l'anticipation
+    e.aim = new THREE.Group();
+    const lm = new THREE.Mesh(new THREE.PlaneGeometry(0.18, AIM_LEN), new THREE.MeshBasicMaterial({color: 0xe0202c, transparent: true, opacity: 0, depthWrite: false}));
+    lm.rotation.x = -Math.PI / 2; lm.position.set(0, 0.03, AIM_LEN / 2 + 0.8);
+    e.aim.add(lm); e.aimMat = lm.material; e.aim.visible = false; scene.add(e.aim);
+    enemies.push(e);
+  }
+  if (!e) {
+    e = makeEntity(makeHumanoid({shirt: 0x86c96a, pants: 0x2d5a2b, skin: 0xd6dde3, dark: 0x22302a, hood: 0x4f8f3f,
+                                 guard: 0x8d969e, blade: 0xeef2f5, fuller: 0xc3ccd3}));
+    e.type = 'fighter';
+    e.sweep = makeSweep(0xffffff);
+    // stelline dello stordimento: girano sopra la testa
+    e.stars = new THREE.Group(); e.stars.position.y = 2.45; e.stars.visible = false;
+    for (let k = 0; k < 4; k++) {
+      const st = new THREE.Mesh(starGeo, starMat), a = k / 4 * Math.PI * 2;
+      st.position.set(Math.cos(a) * 0.55, (k % 2) * 0.12, Math.sin(a) * 0.55); e.stars.add(st);
+    }
+    e.m.body.add(e.stars);
+    enemies.push(e);
+  }
+  return e;
+}
+
+// scia del fendente (feedback visivo), una per personaggio
+function makeSweep(color) {
+  const g = new THREE.Group();
+  const mat = new THREE.MeshBasicMaterial({color, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide});
+  const mesh = new THREE.Mesh(new THREE.RingGeometry(0.9, 3.2, 20, 1, (-90 - 60) * DEG, 120 * DEG), mat);
+  mesh.rotation.x = -Math.PI / 2; mesh.position.y = 0.05;
+  g.add(mesh); scene.add(g);
+  return {g, mat};
+}
+P.sweep = makeSweep(0x3db5ff);
+
+// ---------- fulmine di spawn ----------
+const add = (mat) => Object.assign(mat, {transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false});
+const strikes = [];
+const strikeLight = new THREE.PointLight(0xbfe6ff, 0, 16, 2);
+scene.add(strikeLight);
+function makeStrike() {
+  const g = new THREE.Group();
+  const H = 70;
+  const core = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, H, 6, 1, true), add(new THREE.MeshBasicMaterial({color: 0xffffff})));
+  const glow = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, H, 10, 1, true), add(new THREE.MeshBasicMaterial({color: 0x7cc8ff, opacity: 0.35})));
+  core.position.y = glow.position.y = H / 2;
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(2.4, 24), add(new THREE.MeshBasicMaterial({color: 0xbfe6ff, opacity: 0.6})));
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.85, 1, 32), add(new THREE.MeshBasicMaterial({color: 0xffffff, opacity: 0.9, side: THREE.DoubleSide})));
+  disc.rotation.x = ring.rotation.x = -Math.PI / 2; disc.position.y = 0.04; ring.position.y = 0.05;
+  g.add(core, glow, disc, ring); scene.add(g);
+  return {g, core, glow, disc, ring, t: 9};
+}
+const STRIKE_T = 0.45;
+function strike(x, z) {
+  let s = strikes.find(k => k.t >= STRIKE_T);
+  if (!s) { s = makeStrike(); strikes.push(s); }
+  s.t = 0; s.g.position.set(x, 0, z); s.g.visible = true;
+  strikeLight.position.set(x, 3, z); strikeLight.intensity = 4;
+  const d = Math.hypot(x - P.pos.x, z - P.pos.z);
+  shake = Math.max(shake, d < 10 ? 0.16 : 0.08);
+}
+function updateStrikes(dt) {
+  for (const s of strikes) {
+    if (s.t >= STRIKE_T) { s.g.visible = false; continue; }
+    s.t += dt;
+    const u = Math.min(1, s.t / STRIKE_T), fade = 1 - u;
+    const flick = u < 0.35 ? (Math.random() < 0.5 ? 1 : 0.55) : 1;  // tremolio iniziale
+    s.core.material.opacity = fade * flick;
+    s.glow.material.opacity = 0.4 * fade * flick;
+    const w = u < 0.15 ? 1 + u * 6 : Math.max(0.05, 1.9 * fade);
+    s.core.scale.set(w, 1, w); s.glow.scale.set(w, 1, w);
+    s.disc.material.opacity = 0.6 * fade;
+    s.ring.scale.setScalar(1 + ease(u) * 3.2); s.ring.material.opacity = 0.9 * fade;
+  }
+  strikeLight.intensity = Math.max(0, strikeLight.intensity - dt * 12);
+}
+
+// ---------- teschio stilizzato al centro (inciso nel pavimento) ----------
+// lo schermo "in alto" corrisponde a -z: la calotta sta verso -z, la mandibola verso +z
+const skullMat = lam(0xc39d6b), skullDark = lam(0x8f6d45);
+const SKULL_BASE = new THREE.Color(0xc39d6b), SKULL_RED = new THREE.Color(0xd3202a);
+const SKULL_DARK_BASE = new THREE.Color(0x8f6d45), SKULL_DARK_RED = new THREE.Color(0x5a0a0e);
+const skullG = new THREE.Group(); scene.add(skullG);
+function flat(geo, mat, x, z, y, rot) {
+  const m = new THREE.Mesh(geo, mat);
+  m.rotation.x = -Math.PI / 2; if (rot) m.rotation.z = rot;
+  m.position.set(x, y, z); m.receiveShadow = true; skullG.add(m); return m;
+}
+flat(new THREE.CircleGeometry(1.5, 9), skullMat, 0, -0.35, 0.008);          // calotta
+flat(new THREE.PlaneGeometry(1.7, 0.95), skullMat, 0, 0.85, 0.0085);         // mandibola
+flat(new THREE.PlaneGeometry(1.1, 0.5), skullMat, 0, 1.4, 0.0082);           // mento
+flat(new THREE.CircleGeometry(0.42, 6), skullDark, -0.55, -0.25, 0.01);      // orbite
+flat(new THREE.CircleGeometry(0.42, 6), skullDark, 0.55, -0.25, 0.01);
+flat(new THREE.CircleGeometry(0.22, 3), skullDark, 0, 0.42, 0.01, -Math.PI / 2); // naso (triangolo)
+for (const x of [-0.4, 0, 0.4]) flat(new THREE.PlaneGeometry(0.09, 0.55), skullDark, x, 1.2, 0.011); // denti
+let skullGlow = 0;
+// anello di carica attorno al teschio: progress bar radiale, si riempie a ogni pulse
+const CHARGE_PER_PULSE = 0.2;     // quanto riempie ogni assorbimento (0.2 = 5 assorbimenti)
+const CENTER_TOUCH_R = 1.9;       // distanza dal centro a cui il player "tocca" il teschio carico
+const CH_R0 = 2.05, CH_R1 = 2.6;
+flat(new THREE.RingGeometry(CH_R0, CH_R1, 64, 1), lam(0xa98055), 0, 0, 0.0075);   // scanalatura vuota
+const fillMat = new THREE.MeshLambertMaterial({color: 0xd3202a, emissive: 0x3a0306, flatShading: true});
+const chargeFill = flat(new THREE.RingGeometry(CH_R0 + 0.06, CH_R1 - 0.06, 4, 1, 0, 0.01), fillMat, 0, 0, 0.009);
+function setFill(f) {   // riempimento in senso orario partendo dall'alto dello schermo
+  chargeFill.visible = f > 0.002;
+  if (!chargeFill.visible) return;
+  chargeFill.geometry.dispose();
+  const len = Math.PI * 2 * Math.min(1, f);
+  chargeFill.geometry = new THREE.RingGeometry(CH_R0 + 0.06, CH_R1 - 0.06, Math.max(4, Math.ceil(64 * f)), 1, Math.PI / 2 - len, len);
+}
+let skullCharge = 0, chargeShown = 0, charged = false, chargedT = 0, pLevel = 1;
+
+// ---------- sangue: particelle ----------
+const bloodMat = new THREE.MeshLambertMaterial({color: 0xb3131b, flatShading: true});
+const bloodGeo = new THREE.BoxGeometry(0.13, 0.13, 0.13);
+const drops = [];
+function emitBlood(x, y, z, kx, kz, n) {
+  for (let i = 0; i < n; i++) {
+    let d = drops.find(p => p.life <= 0);
+    if (!d) { d = {m: new THREE.Mesh(bloodGeo, bloodMat), v: new THREE.Vector3(), life: 0}; scene.add(d.m); drops.push(d); }
+    const sp = 2.5 + Math.random() * 4.5, a = Math.atan2(kx, kz) + (Math.random() - 0.5) * 1.6;
+    d.m.position.set(x + (Math.random() - 0.5) * 0.3, y + Math.random() * 0.4, z + (Math.random() - 0.5) * 0.3);
+    d.v.set(Math.sin(a) * sp, 2.5 + Math.random() * 4, Math.cos(a) * sp);
+    d.life = d.max = 0.55 + Math.random() * 0.4;
+    d.s = 0.6 + Math.random() * 0.9; d.m.visible = true;
+    d.m.rotation.set(Math.random() * 3, Math.random() * 3, 0);
+  }
+}
+function updateDrops(dt) {
+  for (const d of drops) {
+    if (d.life <= 0) continue;
+    d.life -= dt;
+    if (d.m.position.y > 0.04) {
+      d.v.y -= 25 * dt; d.m.position.addScaledVector(d.v, dt);
+      d.m.rotation.x += dt * 8;
+      if (d.m.position.y <= 0.04) { d.m.position.y = 0.04; d.m.rotation.set(0, d.m.rotation.y, 0); }
+    }
+    const k = Math.min(1, d.life / 0.25);
+    d.m.scale.set(d.s * k, d.s * k * (d.m.position.y <= 0.04 ? 0.3 : 1), d.s * k);
+    if (d.life <= 0) d.m.visible = false;
+  }
+}
+
+// ---------- macchia a terra + energia assorbita dal pattern fino al centro ----------
+// geometria del pattern (stessa usata per disegnarlo): anelli e 16 raggi
+const RINGS = [3, 7.5, 12, 16], RAYS = 16, RAY_END = R - 1.2, SKULL_R = 1.7;
+const rayStart = i => (i % 2 ? 7.5 : 3);
+const rayPt = (i, r) => { const a = i / RAYS * Math.PI * 2; return [Math.sin(a) * r, Math.cos(a) * r]; };
+function buildPath(x, z) {
+  const step = Math.PI * 2 / RAYS, th = Math.atan2(x, z);
+  let r = Math.min(RAY_END, Math.max(SKULL_R, Math.hypot(x, z)));
+  let i = ((Math.round(th / step) % RAYS) + RAYS) % RAYS;
+  if (i % 2 && r < 7.5) {   // dentro l'anello di 7.5 i raggi dispari non esistono: usa il pari più vicino
+    const d = th / step - Math.round(th / step);
+    i = (i + (d >= 0 ? 1 : -1) + RAYS) % RAYS;
+  }
+  const pts = [];
+  if (r < 3) { pts.push([x, z]); }
+  else pts.push(rayPt(i, r));
+  if (i % 2) {
+    pts.push(rayPt(i, 7.5));
+    // arco lungo l'anello 7.5 fino al raggio pari vicino, dal lato del punto d'impatto
+    const d = th / step - Math.round(th / step), j = (i + (d >= 0 ? 1 : -1) + RAYS) % RAYS;
+    const a0 = i / RAYS * Math.PI * 2;
+    let a1 = j / RAYS * Math.PI * 2;
+    if (a1 - a0 > Math.PI) a1 -= Math.PI * 2; if (a0 - a1 > Math.PI) a1 += Math.PI * 2;
+    for (let k = 1; k <= 6; k++) { const a = a0 + (a1 - a0) * k / 6; pts.push([Math.sin(a) * 7.5, Math.cos(a) * 7.5]); }
+    i = j;
+  }
+  if (r >= 3 || i % 2) pts.push(rayPt(i, 3));
+  const [ex, ez] = pts[pts.length - 1], el = Math.hypot(ex, ez) || 1;
+  pts.push([ex / el * SKULL_R, ez / el * SKULL_R]);
+  // lunghezze cumulative
+  const cum = [0];
+  for (let k = 1; k < pts.length; k++) cum.push(cum[k - 1] + Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]));
+  return {pts, cum, len: cum[cum.length - 1]};
+}
+function pathAt(p, s) {
+  s = Math.max(0, Math.min(p.len, s));
+  let k = 1; while (k < p.cum.length - 1 && p.cum[k] < s) k++;
+  const a = p.pts[k - 1], b = p.pts[k], seg = (p.cum[k] - p.cum[k - 1]) || 1, t = (s - p.cum[k - 1]) / seg;
+  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, Math.atan2(b[0] - a[0], b[1] - a[1])];
+}
+const COMET_N = 20, COMET_STEP = 0.26;
+const cometGeo = new THREE.PlaneGeometry(0.5, COMET_STEP * 1.25);
+const absorbs = [];
+function makeSplatGeo() {
+  // macchia irregolare: un poligono dai raggi casuali + qualche goccia attorno
+  const g = new THREE.Group();
+  const shape = new THREE.Shape(), n = 14;
+  for (let k = 0; k <= n; k++) {
+    const a = k / n * Math.PI * 2, r = 0.9 + Math.random() * 0.55;
+    k ? shape.lineTo(Math.cos(a) * r, Math.sin(a) * r) : shape.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  return shape;
+}
+function startAbsorb(x, z, noSplat, noFlow) {
+  let A = absorbs.find(a => !a.on);
+  if (!A) {
+    A = {splat: new THREE.Group(), quads: []};
+    const sm = new THREE.MeshBasicMaterial({color: 0x9e0f16, transparent: true, depthWrite: false});
+    A.splatMat = sm;
+    A.splat.add(new THREE.Mesh(new THREE.ShapeGeometry(makeSplatGeo()), sm));
+    for (let k = 0; k < 5; k++) {
+      const d = new THREE.Mesh(new THREE.CircleGeometry(0.12 + Math.random() * 0.18, 7), sm);
+      const a = Math.random() * Math.PI * 2, r = 1.5 + Math.random() * 0.9;
+      d.position.set(Math.cos(a) * r, Math.sin(a) * r, 0); A.splat.add(d);
+    }
+    A.splat.rotation.x = -Math.PI / 2; scene.add(A.splat);
+    for (let k = 0; k < COMET_N; k++) {
+      const q = new THREE.Mesh(cometGeo, new THREE.MeshBasicMaterial({color: 0xd3202a, transparent: true, depthWrite: false}));
+      q.rotation.order = 'YXZ'; q.rotation.x = -Math.PI / 2; q.visible = false; scene.add(q); A.quads.push(q);
+    }
+    absorbs.push(A);
+  }
+  A.on = true; A.t = noSplat ? SPLAT_HOLD : 0; A.s = 0; A.v = 0; A.hit = false; A.noSplat = !!noSplat; A.noFlow = !!noFlow;
+  A.splat.position.set(x, 0.015, z); A.splat.rotation.z = Math.random() * 6; A.splat.scale.setScalar(0.01); A.splat.visible = true;
+  A.path = buildPath(x, z);
+}
+// tempi dell'effetto (secondi dall'impatto del corpo a terra)
+const SPLAT_IN = 0.15, SPLAT_HOLD = 0.55, SPLAT_OUT = 0.5, CHARGE = 0.4;
+function updateAbsorbs(dt) {
+  for (const A of absorbs) {
+    if (!A.on) continue;
+    A.t += dt;
+    // macchia: appare, resta, si rimpicciolisce fino a sparire
+    let sc;
+    if (A.t < SPLAT_IN) sc = ease(A.t / SPLAT_IN);
+    else if (A.t < SPLAT_HOLD) sc = 1;
+    else sc = Math.max(0, 1 - (A.t - SPLAT_HOLD) / SPLAT_OUT);
+    if (A.noSplat) sc = 0;
+    A.splat.scale.setScalar(Math.max(0.01, sc)); A.splat.visible = sc > 0.01;
+    // energia: il pattern più vicino si accende, poi corre verso il centro accelerando
+    const t0 = SPLAT_HOLD;
+    let charge = 0;
+    if (A.t > t0) {
+      charge = Math.min(1, (A.t - t0) / CHARGE);
+      if (charge >= 1) { A.v = Math.min(34, A.v + 70 * dt); A.s += A.v * dt; }
+      else A.s = charge * 2.0;
+    }
+    const alive = A.t > t0 && !A.noFlow;
+    if (A.noFlow && A.t > SPLAT_HOLD + SPLAT_OUT) { A.on = false; A.splat.visible = false; continue; }
+    for (let k = 0; k < COMET_N; k++) {
+      const q = A.quads[k], sk = A.s - k * COMET_STEP;
+      if (!alive || sk < 0 || sk > A.path.len) { q.visible = false; continue; }
+      const [px, pz, ang] = pathAt(A.path, sk);
+      q.visible = true; q.position.set(px, 0.012, pz); q.rotation.y = ang;
+      q.material.opacity = (1 - k / COMET_N) * (charge < 1 ? charge : 1) * 0.95;
+    }
+    if (!A.hit && A.s >= A.path.len) {
+      A.hit = true; skullGlow = Math.min(1.6, skullGlow + 1);
+      if (!charged) skullCharge = Math.min(1, skullCharge + CHARGE_PER_PULSE);
+    }
+    if (A.s - COMET_N * COMET_STEP > A.path.len) {   // tutta la scia è entrata nel teschio
+      A.on = false; A.splat.visible = false; for (const q of A.quads) q.visible = false;
+    }
+  }
+  // teschio: si accende di rosso a ogni assorbimento, poi torna inciso
+  skullGlow = Math.max(0, skullGlow - dt * 0.9);
+  let g = Math.min(1, skullGlow);
+  if (charged) g = Math.max(g, 0.55 + 0.45 * Math.sin(chargedT * 6));
+  skullMat.color.copy(SKULL_BASE).lerp(SKULL_RED, g);
+  skullDark.color.copy(SKULL_DARK_BASE).lerp(SKULL_DARK_RED, g);
+  skullMat.emissive.setRGB(0.35, 0.02, 0.02).multiplyScalar(g);
+}
+const enMats = [add(new THREE.MeshBasicMaterial({color: 0xff4a2e})), add(new THREE.MeshBasicMaterial({color: 0xffc23a}))];
+const enGeo = new THREE.BoxGeometry(0.15, 0.15, 0.15);
+const energy = [];
+function emitEnergy(x, z, n, r, up, gold) {
+  for (let i = 0; i < n; i++) {
+    let k = energy.find(p => p.life <= 0);
+    if (!k) { k = {m: new THREE.Mesh(enGeo, enMats[0]), v: new THREE.Vector3(), life: 0}; scene.add(k.m); energy.push(k); }
+    k.m.material = enMats[gold || Math.random() < 0.3 ? 1 : 0];
+    const a = Math.random() * Math.PI * 2, rr = Math.sqrt(Math.random()) * r;
+    k.m.position.set(x + Math.cos(a) * rr, 0.1 + Math.random() * 0.3, z + Math.sin(a) * rr);
+    k.v.set(Math.cos(a) * up * 0.25, up * (0.6 + Math.random() * 0.8), Math.sin(a) * up * 0.25);
+    k.life = k.max = 0.7 + Math.random() * 0.6; k.m.visible = true; k.s = 0.6 + Math.random() * 0.9;
+  }
+}
+function updateEnergy(dt) {
+  for (const k of energy) {
+    if (k.life <= 0) continue;
+    k.life -= dt;
+    // leggero vortice attorno all'asse verticale del punto di emissione
+    const vx = k.v.x; k.v.x -= k.v.z * dt * 2.5; k.v.z += vx * dt * 2.5;
+    k.m.position.addScaledVector(k.v, dt);
+    k.m.rotation.x += dt * 6; k.m.rotation.y += dt * 4;
+    k.m.scale.setScalar(Math.max(0.01, k.s * k.life / k.max));
+    if (k.life <= 0) k.m.visible = false;
+  }
+}
+// colonna di luce sul teschio carico
+const column = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 2.2, 3.2, 20, 1, true),
+  add(new THREE.MeshBasicMaterial({color: 0xff3a24, opacity: 0.2, side: THREE.DoubleSide})));
+column.position.y = 1.6; column.visible = false; scene.add(column);
+// freccia a terra sotto il player che indica il centro
+const guide = new THREE.Group(), guideMat = new THREE.MeshBasicMaterial({color: 0xe0202c, transparent: true, opacity: 0.8, depthWrite: false});
+const guideTri = new THREE.Mesh(new THREE.CircleGeometry(0.5, 3), guideMat);
+guideTri.rotation.set(-Math.PI / 2, 0, -Math.PI / 2); guideTri.scale.set(1.5, 1, 1); guideTri.position.y = 0.03;
+guide.add(guideTri); guide.visible = false; scene.add(guide);
+// onda a terra del level up
+const lvlRing = new THREE.Mesh(new THREE.RingGeometry(0.85, 1, 40), add(new THREE.MeshBasicMaterial({color: 0xffc23a, side: THREE.DoubleSide})));
+lvlRing.rotation.x = -Math.PI / 2; lvlRing.visible = false; scene.add(lvlRing);
+let lvlT = 9;
+function updateCharge(dt) {
+  // la barra raggiunge il valore con un'animazione rapida
+  if (chargeShown !== skullCharge) {
+    chargeShown += (skullCharge - chargeShown) * (1 - Math.exp(-7 * dt));
+    if (Math.abs(skullCharge - chargeShown) < 0.003) chargeShown = skullCharge;
+    setFill(chargeShown);
+  }
+  if (!charged && skullCharge >= 1 && chargeShown >= 1) {
+    charged = true; chargedT = 0;
+    emitEnergy(0, 0, 40, 1.6, 7);
+    shake = Math.max(shake, 0.18);
+  }
+  if (charged) {
+    chargedT += dt;
+    const pu = 0.5 + 0.5 * Math.sin(chargedT * 6);
+    skullG.scale.setScalar(1 + 0.08 * pu);
+    fillMat.emissive.setRGB(0.25 + 0.5 * pu, 0.03, 0.02);
+    column.visible = true; column.material.opacity = 0.12 + 0.14 * pu;
+    if (Math.random() < dt * 28) emitEnergy(0, 0, 1, 1.5, 4.5);
+    // freccia guida se il centro è lontano
+    const d = Math.hypot(P.pos.x, P.pos.z);
+    guide.visible = P.st === 'ground' && d > 4;
+    if (guide.visible) {
+      const yaw = Math.atan2(-P.pos.x, -P.pos.z);
+      guide.rotation.y = yaw;
+      guide.position.set(P.pos.x + Math.sin(yaw) * 1.9, 0, P.pos.z + Math.cos(yaw) * 1.9);
+      guideMat.opacity = 0.45 + 0.45 * pu;
+    }
+  }
+  if (lvlT < 0.6) {
+    lvlT += dt; const u = lvlT / 0.6;
+    lvlRing.visible = lvlT < 0.6; lvlRing.scale.setScalar(1 + ease(u) * 5); lvlRing.material.opacity = 1 - u;
+  }
+}
+function resetCharge() {
+  skullCharge = chargeShown = 0; charged = false; setFill(0);
+  skullG.scale.setScalar(1); fillMat.emissive.setHex(0x3a0306);
+  column.visible = false; guide.visible = false;
+}
+function levelUp() {
+  pLevel++; $('plv').textContent = 'Livello ' + pLevel;
+  resetCharge();
+  skullGlow = 1.6;
+  emitEnergy(P.pos.x, P.pos.z, 46, 0.8, 9, true);
+  emitSparks(P.pos.x, 1.4, P.pos.z, 20);
+  lvlT = 0; lvlRing.position.set(P.pos.x, 0.05, P.pos.z); lvlRing.visible = true;
+  P.flash = 0.18; shake = 0.3; hitstop = 0.08;
+  banner('Livello ' + pLevel + '!');
+  if (navigator.vibrate) try { navigator.vibrate([30, 40, 60]); } catch (_) {}
+}
+function updateFx(dt) { updateDrops(dt); updateAbsorbs(dt); updateEnergy(dt); updateCharge(dt); }
+
+// ---------- vita del player (cuori) ----------
+const MAX_HP = 3;                 // parametro espandibile
+const INVULN = 0.8;               // invulnerabilità dopo un colpo subito (evita colpi doppi simultanei)
+const HEART_DROP = 0.1;           // probabilità che un Fighter ucciso lasci un cuore
+const HEART_LIFE = 10, HEART_BLINK = 3, HEART_PICK_R = 1.3;
+let hp = MAX_HP, hpShown = MAX_HP;   // hpShown: cuori pieni disegnati (quelli in volo non contano ancora)
+const HEART_ROWS = ['.XX.XX.', 'XXXXXXX', 'XXXXXXX', '.XXXXX.', '..XXX..', '...X...'];
+const heartSvg = (() => {
+  let r = '';
+  HEART_ROWS.forEach((row, y) => [...row].forEach((c, x) => { if (c === 'X') r += `<rect x="${x}" y="${y}" width="1.02" height="1.02"/>`; }));
+  return `<svg viewBox="-0.5 -0.5 8 7"><g class="hf">${r}</g></svg>`;
+})();
+const heartsEl = $('hearts');
+function renderHearts(lost) {
+  heartsEl.innerHTML = Array.from({length: MAX_HP}, (_, i) =>
+    `<span class="heart${i < hpShown ? ' full' : ''}${i === lost ? ' lost' : ''}">${heartSvg}</span>`).join('');
+}
+function damagePlayer() {
+  hp--; hpShown = Math.min(hpShown, hp);
+  renderHearts(hp);
+  if (hp <= 0) killPlayer();
+}
+function killPlayer() {
+  P.st = 'dead'; P.deadT = 0; state = 'fall';
+  P.atkT = -1;
+}
+
+// cuori raccoglibili a terra (modello voxel fluttuante)
+const pickMat = new THREE.MeshLambertMaterial({color: 0xe8303a, emissive: 0x4a0508, flatShading: true});
+const pickGeo = new THREE.BoxGeometry(0.2, 0.2, 0.2);
+const pickShadow = new THREE.MeshBasicMaterial({color: 0x000000, transparent: true, opacity: 0.22, depthWrite: false});
+const pickups = [];
+function makePickup() {
+  const g = new THREE.Group(), h = new THREE.Group(), sway = new THREE.Group();
+  h.add(sway);
+  HEART_ROWS.forEach((row, y) => [...row].forEach((c, x) => {
+    if (c !== 'X') return;
+    const b = new THREE.Mesh(pickGeo, pickMat);
+    b.position.set((x - 3) * 0.2, (2.5 - y) * 0.2, 0); b.castShadow = true; sway.add(b);
+  }));
+  const sh = new THREE.Mesh(new THREE.CircleGeometry(0.55, 12), pickShadow);
+  sh.rotation.x = -Math.PI / 2; sh.position.y = 0.02;
+  g.add(h, sh); scene.add(g);
+  return {g, h, sway, sh, on: false};
+}
+function dropHeart(x, z) {
+  let k = pickups.find(p => !p.on);
+  if (!k) { k = makePickup(); pickups.push(k); }
+  const r = Math.hypot(x, z);
+  if (r > R - 2) { x *= (R - 2) / r; z *= (R - 2) / r; }   // mai sul ciglio
+  Object.assign(k, {on: true, t: 0, x, z, gone: 0});
+  k.g.position.set(x, 0, z); k.g.visible = true;
+}
+function flyHeartToHud(k) {
+  // proiezione a schermo del cuore 3D, poi volo DOM fino allo slot vuoto
+  const v = new THREE.Vector3(k.x, 1.1, k.z).project(camera);
+  const sx = (v.x + 1) / 2 * innerWidth, sy = (1 - v.y) / 2 * innerHeight;
+  const slot = heartsEl.children[hp - 1];
+  const tr = slot.getBoundingClientRect();
+  const f = document.createElement('div');
+  f.className = 'flyheart'; f.innerHTML = heartSvg;
+  f.style.transform = `translate(${sx - 20}px,${sy - 20}px) scale(1.4)`;
+  document.body.appendChild(f);
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    f.style.transform = `translate(${tr.left + tr.width / 2 - 20}px,${tr.top + tr.height / 2 - 20}px) scale(${tr.width / 40})`;
+  }));
+  const done = () => {
+    if (!f.isConnected) return;
+    f.remove(); hpShown = Math.min(hp, hpShown + 1); renderHearts();
+    const s = heartsEl.children[hpShown - 1]; if (s) s.classList.add('gain');
+  };
+  f.addEventListener('transitionend', done); setTimeout(done, 700);
+}
+function updatePickups(dt) {
+  for (const k of pickups) {
+    if (!k.on) continue;
+    k.t += dt;
+    if (k.gone > 0) {                      // raccolto a vita piena: si dissolve, poi parte l'assorbimento
+      k.gone -= dt; k.h.scale.setScalar(Math.max(0.01, k.gone / 0.25));
+      if (k.gone <= 0) { k.on = false; k.g.visible = false; }
+      continue;
+    }
+    const left = HEART_LIFE - k.t;
+    k.h.position.y = 1.0 + Math.sin(k.t * 3) * 0.18;
+    // inclinato verso la camera (così non appare schiacciato) e con una leggera oscillazione
+    k.h.rotation.x = -presets[pi].pitch * DEG * 0.85;
+    k.sway.rotation.y = Math.sin(k.t * 2) * 0.5;
+    k.h.scale.setScalar(Math.min(1, k.t * 5));
+    // ultimi secondi: lampeggio forte, sempre più rapido
+    const hz = left < 1 ? 14 : 8;
+    k.g.visible = left > HEART_BLINK || Math.floor(k.t * hz) % 2 === 0;
+    if (left <= 0) { k.on = false; k.g.visible = false; continue; }
+    if (P.st === 'ground' && Math.hypot(P.pos.x - k.x, P.pos.z - k.z) < HEART_PICK_R) {
+      if (hp < MAX_HP) {
+        hp++; k.on = false; k.g.visible = false;
+        flyHeartToHud(k);
+      } else if (!charged) {             // teschio carico: a vita piena il cuore resta a terra
+        k.gone = 0.25; k.g.visible = true;
+        startAbsorb(k.x, k.z, true);       // il cuore in più viene assorbito dall'arena
+      }
+    }
+  }
+}
+
+// ---------- camere ----------
+const presets = [
+  {label: '3/4', type: 'p', pitch: 62, fov: 38},
+  {label: 'Isometrica', type: 'o', pitch: 35.26},
+  {label: 'Top-down', type: 'p', pitch: 89, fov: 30},
+];
+let pi = 0, camera, camDist = 30, shake = 0;
+const camOff = new THREE.Vector3();          // offset camera rispetto al punto seguito
+const camTarget = new THREE.Vector3(0, 0.6, 0);
+const persp = new THREE.PerspectiveCamera(40, 1, 0.5, 700);
+const ortho = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.5, 700);
+function setupCamera() {
+  const p = presets[pi], pitch = p.pitch * DEG, asp = innerWidth / innerHeight;
+  if (p.type === 'p') {
+    camera = persp;
+    camera.fov = p.fov; camera.aspect = asp;
+    camDist = (VIEW_H / 2) / Math.tan(p.fov * DEG / 2);
+  } else {
+    camera = ortho;
+    const half = VIEW_H / 2;
+    Object.assign(camera, {left: -half * asp, right: half * asp, top: half, bottom: -half});
+    camDist = 80;
+  }
+  camOff.set(0, Math.sin(pitch) * camDist, Math.cos(pitch) * camDist);
+  camera.up.set(0, 1, 0);
+  camera.updateProjectionMatrix();
+  scene.fog.near = camDist + 15; scene.fog.far = camDist + 140;
+  placeCamera();
+  $('cam').textContent = 'Vista: ' + p.label;
+}
+function placeCamera() {
+  camera.position.copy(camTarget).add(camOff);
+  if (shake > 0) {
+    const a = shake * 1.2;
+    camera.position.x += (Math.random() - 0.5) * a; camera.position.z += (Math.random() - 0.5) * a;
+  }
+  camera.lookAt(camTarget);
+  // l'ombra segue la camera
+  sun.target.position.set(camTarget.x, 0, camTarget.z);
+  sun.position.set(camTarget.x + 10, 30, camTarget.z + 12);
+}
+function resize() {
+  renderer.setSize(innerWidth, innerHeight, false);
+  setupCamera();
+}
+addEventListener('resize', resize);
+resize();
+
+// ---------- input: stick virtuale ----------
+const stickEl = $('stick'), knobEl = $('knob');
+const STICK_R = 54;
+const input = {x: 0, y: 0};
+let sid = null, sx = 0, sy = 0;
+function restPos() {
+  const l = Math.max(90, innerWidth * 0.14), b = innerHeight - Math.max(100, innerHeight * 0.26);
+  stickEl.style.transform = `translate(${l}px,${b}px)`;
+  knobEl.style.transform = '';
+}
+restPos(); addEventListener('resize', () => { if (sid === null) restPos(); });
+
+addEventListener('pointerdown', e => {
+  if (e.target.closest('button')) return;
+  if (state === 'over') { tryRestart(); return; }
+  if (sid !== null || e.clientX > innerWidth * 0.5) return;
+  sid = e.pointerId; sx = e.clientX; sy = e.clientY;
+  stickEl.style.transform = `translate(${sx}px,${sy}px)`;
+  stickEl.classList.add('on');
+  $('hint').style.opacity = 0;
+});
+addEventListener('pointermove', e => {
+  if (e.pointerId !== sid) return;
+  let dx = e.clientX - sx, dy = e.clientY - sy;
+  const d = Math.hypot(dx, dy);
+  if (d > STICK_R) { dx *= STICK_R / d; dy *= STICK_R / d; }
+  knobEl.style.transform = `translate(${dx}px,${dy}px)`;
+  let m = Math.min(d, STICK_R) / STICK_R;
+  m = m < 0.12 ? 0 : (m - 0.12) / 0.88;
+  const a = Math.atan2(dy, dx);
+  input.x = Math.cos(a) * m; input.y = Math.sin(a) * m;
+});
+function endStick(e) {
+  if (e.pointerId !== sid) return;
+  sid = null; input.x = input.y = 0;
+  stickEl.classList.remove('on'); restPos();
+}
+addEventListener('pointerup', endStick);
+addEventListener('pointercancel', endStick);
+
+// tastiera per test da desktop
+const keys = {};
+addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (e.repeat) return;
+  if (e.code === 'Space' || e.code === 'KeyJ' || e.code === 'Enter') pressAttack();
+});
+addEventListener('keyup', e => { keys[e.code] = false; });
+
+// ---------- pulsanti ----------
+$('cam').addEventListener('click', () => { pi = (pi + 1) % presets.length; setupCamera(); });
+// installata come app è già a schermo intero: il pulsante non serve
+const installed = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone;
+if (!document.fullscreenEnabled || installed) $('fs').style.display = 'none';
+$('fs').addEventListener('click', async () => {
+  try {
+    if (!document.fullscreenElement) {
+      await document.documentElement.requestFullscreen();
+      try { await screen.orientation.lock('landscape'); } catch (_) {}
+    } else await document.exitFullscreen();
+  } catch (_) { $('fs').textContent = 'Non disponibile'; }
+});
+document.addEventListener('fullscreenchange', () => {
+  $('fs').textContent = document.fullscreenElement ? 'Esci' : 'Schermo intero';
+});
+$('again').addEventListener('click', tryRestart);
+$('atk').addEventListener('pointerdown', e => {
+  e.preventDefault(); pressAttack();
+  $('atk').classList.add('down');
+});
+for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) $('atk').addEventListener(ev, () => $('atk').classList.remove('down'));
+
+// ---------- stato di gioco ----------
+const BODY_R = 0.75;                 // raggio di collisione dei corpi
+const ATK_T = 0.34, ATK_CD = 0.6;    // player: durata fendente / tempo minimo tra due colpi
+const HIT_AT = 0.1;                  // istante del colpo (a metà fendente)
+const ATK_RANGE = 3.2, ATK_ARC = 60 * DEG, AIM_RANGE = 4.2, AIM_ARC = 80 * DEG;
+const KB = 16, LUNGE = 5, FRICTION = 3.6;
+// Fighter
+const F_HP = 2, F_SPEED = 9.5, F_ACC = 9;
+const F_TRIGGER = 2.7;               // distanza a cui inizia il preavviso
+const F_WINDUP = 1.0;                // anticipation: spada dritta davanti (colpirlo ora = parry)
+const F_WINDUP_FAST = 0.3;           // ultimi istanti dell'anticipation: lampeggio rapido
+const PARRY_KB = 13;                 // spinta subita dal Fighter quando para (il colpo pesa anche se parato)
+const PARRY_STAGGER = 0.28;          // durata della scivolata all'indietro dopo la parata
+const PARRY_WINDOW = 2, PARRY_TO_DAZE = 2;   // 2 parate entro 2 secondi = stordito
+const F_DAZE = 2;                    // durata dello stordimento (completamente vulnerabile)
+const F_RECOVER = 0.45;              // recovery: spada ferma a terra dopo il fendente (scoperto)
+const ACTIVE_T = ATK_T * 0.6;        // finestra in cui la lama è "attiva": due lame attive si scontrano
+const KB_PARRY = 10, KB_CLASH = 11;
+const F_CD = 3.0;                    // ricarica tra due attacchi
+const F_RETREAT = 1.2;               // quanto si allontana dopo l'attacco
+const F_ORBIT = 5;                   // distanza a cui gira attorno mentre ricarica
+const F_GONE = 2;
+// Archer
+const A_HP = 1, A_SPEED = 6.2;
+const A_NEAR = 8, A_FAR = 13;          // fascia di distanza che vuole mantenere dal player
+const A_RANGE = 19;                    // oltre questa distanza non tira
+const A_CD = [2.4, 4.5];               // attesa tra due tiri (min, max)
+const A_AIM = 1.2;                     // anticipation: arco alzato in mira
+const A_LOCK = 0.3;                    // negli ultimi istanti la mira si blocca (si può schivare)
+const A_LOOSE = 0.45;                  // dopo il tiro: abbassa l'arco
+const AIM_LEN = 12;                    // lunghezza della linea di mira a terra
+const ARROW_SPEED = 11.7;                 // volutamente lenta: si può colpire in volo
+const ARROW_DEFLECT = 3;               // moltiplicatore di velocità della freccia deviata
+const ARROW_HIT_R = 0.8;
+const DEFLECT_ARC = 75 * DEG;
+const DEFLECT_SWING = 0.4;             // quanto il verso dello swing piega il rimbalzo (0 = specchio puro)                    // secondi dalla morte alla rimozione dalla scena
+
+// ---------- ondate ----------
+// lista di preset: per ora uno solo, ripetuto all'infinito
+const waveDef = () => WAVES[(level - 1) % WAVES.length];
+const WAVES = [
+  {spawns: ['fighter', 'fighter', 'archer'], delay: [0.2, 0.6]},
+  {spawns: ['fighter', 'fighter', 'archer', 'archer'], delay: [0.2, 0.6]},
+];
+const WAVE_PAUSE = 3, FIRST_WAVE_DELAY = 1;
+const KB_PLAYER = 9, STUN_PLAYER = 0.18;   // impatto subito dal player (lieve)
+
+let state = 'play', tAlive = 0, overAt = 0, kills = 0;
+let level = 1, wavePhase = 'pause', waveT = 0, spawnQueue = [], spawnT = 0, spawnedPts = [];
+let atkCd = 0, atkBuf = 0, atkId = 0, hitstop = 0;
+
+function randomSpawnPoint() {
+  // punto a caso sull'arena, non addosso al player né agli altri spawn della stessa ondata
+  let x, z, tries = 0;
+  do {
+    const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * (R - 5);
+    x = Math.sin(a) * r; z = Math.cos(a) * r; tries++;
+  } while (tries < 60 && (Math.hypot(x - P.pos.x, z - P.pos.z) < 6 ||
+           spawnedPts.some(p => Math.hypot(x - p[0], z - p[1]) < 4)));
+  spawnedPts.push([x, z]);
+  return [x, z];
+}
+function spawnEnemyAt(type, x, z) {
+  const F = getEnemy(type), archer = type === 'archer';
+  Object.assign(F, {active: true, st: 'ground', hp: archer ? A_HP : F_HP, ai: 'spawn', aiT: 0.55,
+                    cd: archer ? A_CD[0] * 0.5 + Math.random() * A_CD[0] : 0.6 + Math.random() * 1.4,
+                    atkT: -1, stun: 0, flash: 0.2, pop: 0, deadT: 0, hitId: -1, splat: false, parries: [], side: Math.random() < 0.5 ? 1 : -1});
+  F.pos.set(x, 0, z); F.vel.set(0, 0, 0);
+  F.yaw = Math.atan2(P.pos.x - x, P.pos.z - z);
+  F.m.body.rotation.set(0, 0, 0); F.m.body.position.set(0, 0, 0); F.m.armR.rotation.set(0, 0, 0); F.m.armL.rotation.set(0, 0, 0);
+  if (F.m.bow) F.m.bow.rotation.set(0, 0, 0);
+  F.m.g.visible = true;
+}
+function startWave() {
+  const w = waveDef();
+  spawnQueue = w.spawns.slice(); spawnT = 0; spawnedPts = [];
+  wavePhase = 'spawning';
+  banner('Wave ' + level);
+}
+function updateWaves(dt) {
+  if (state !== 'play') return;
+  if (wavePhase === 'pause') {
+    waveT -= dt;
+    if (waveT <= 0) startWave();
+  } else if (wavePhase === 'spawning') {
+    spawnT -= dt;
+    if (spawnT <= 0 && spawnQueue.length) {
+      const type = spawnQueue.shift(), [x, z] = randomSpawnPoint();
+      strike(x, z);
+      spawnEnemyAt(type, x, z);
+      const [d0, d1] = waveDef().delay;
+      spawnT = d0 + Math.random() * (d1 - d0);
+    }
+    if (!spawnQueue.length) wavePhase = 'fighting';
+  } else if (wavePhase === 'fighting') {
+    if (!enemies.some(e => e.active && e.st === 'ground')) {
+      level++; $('downs').textContent = 'Wave ' + level;
+      wavePhase = 'pause'; waveT = WAVE_PAUSE;
+      banner('Wave superata');
+    }
+  }
+}
+function banner(text) {
+  const b = $('banner'); b.textContent = text;
+  b.classList.remove('show'); void b.offsetWidth; b.classList.add('show');
+}
+function reset() {
+  Object.assign(P, {st: 'ground', yaw: Math.PI, walk: 0, atkT: -1, stun: 0, flash: 0});
+  P.pos.set(0, 0, 0); P.vel.set(0, 0, 0);
+  P.m.body.rotation.set(0, 0, 0); P.m.body.position.set(0, 0, 0); P.m.armR.rotation.y = 0; P.m.g.visible = true;
+  P.inv = 0; P.deadT = 0; hp = hpShown = MAX_HP; renderHearts();
+  for (const k of pickups) { k.on = false; k.g.visible = false; }
+  document.querySelectorAll('.flyheart').forEach(n => n.remove());
+  setBlade(true); tAlive = 0; kills = 0; atkCd = 0; atkBuf = 0; state = 'play';
+  for (const e of enemies) { e.active = false; e.m.g.visible = false; e.sweep.mat.opacity = 0; if (e.aim) e.aim.visible = false; }
+  for (const a of arrows) { a.on = false; a.g.visible = false; }
+  for (const A of absorbs) { A.on = false; A.splat.visible = false; for (const q of A.quads) q.visible = false; }
+  for (const d of drops) { d.life = 0; d.m.visible = false; }
+  for (const k of sparks) { k.life = 0; k.m.visible = false; }
+  skullGlow = 0;
+  level = 1; wavePhase = 'pause'; waveT = FIRST_WAVE_DELAY; spawnQueue = [];
+  camTarget.set(0, 0.6, 0);
+  $('over').classList.remove('show'); $('downs').textContent = 'Wave 1';
+  pLevel = 1; $('plv').textContent = 'Livello 1';
+  resetCharge(); lvlT = 9; lvlRing.visible = false;
+  for (const k of energy) { k.life = 0; k.m.visible = false; }
+}
+function tryRestart() {
+  if (state === 'over' && performance.now() - overAt > 300) reset();
+}
+function pressAttack() {
+  if (state === 'over') { tryRestart(); return; }
+  atkBuf = 0.15;
+}
+function startFall(e) {
+  e.st = 'fall'; e.tFall = 0;
+  const out = new THREE.Vector3(e.pos.x, 0, e.pos.z).normalize();
+  const vOut = e.vel.dot(out);
+  if (vOut < 2.5) e.vel.addScaledVector(out, 2.5 - vOut);
+  e.vel.y = 1.5;
+  e.spin.set(out.z * 5, 0, -out.x * 5);
+  if (e === P) state = 'fall';
+  else killFighter(e, true);
+}
+function killFighter(e, fell) {
+  kills++;
+  e.deadT = 0; e.atkT = -1;
+  if (e.stars) e.stars.visible = false;
+  if (e.aim) { e.aim.visible = false; e.m.nock.visible = false; }
+  if (!fell) {
+    e.st = 'dead';
+    if (Math.random() < HEART_DROP) dropHeart(e.pos.x, e.pos.z);
+  }
+}
+function gameOver(title) {
+  $('otitle').textContent = title || 'Sei caduto';
+  state = 'over'; overAt = performance.now();
+  $('res').textContent = `Wave ${level} · Livello ${pLevel} · ${kills} nemici uccisi`;
+  $('over').classList.add('show');
+}
+const lerpAngle = (a, b, t) => {
+  let d = ((b - a + Math.PI) % (Math.PI * 2)) - Math.PI;
+  if (d < -Math.PI) d += Math.PI * 2;
+  return a + d * t;
+};
+const angDiff = (a, b) => Math.abs(Math.atan2(Math.sin(b - a), Math.cos(b - a)));
+const ease = t => t * t * (3 - 2 * t);
+
+function fallStep(e, dt) {
+  e.tFall += dt;
+  e.vel.y -= GRAV * dt;
+  e.pos.addScaledVector(e.vel, dt);
+  e.vel.x *= 0.995; e.vel.z *= 0.995;
+  const m = e.m;
+  m.body.rotation.x += e.spin.x * dt * 0.6;
+  m.body.rotation.z += e.spin.z * dt * 0.6;
+  m.armR.rotation.y = 0;
+  m.armL.rotation.x = m.armR.rotation.x = -2.6 + Math.sin(e.tFall * 20) * 0.4;
+  m.legL.rotation.x = Math.sin(e.tFall * 16) * 0.6; m.legR.rotation.x = -m.legL.rotation.x;
+  if (e.pos.y < -200) m.g.visible = false;
+}
+// posa del fendente, condivisa da player e Fighter (u: 0..1)
+function slashPose(m, u) {
+  let ay, ax, wr, by;
+  if (u < 0.2) { const t = ease(u / 0.2); ay = 1.5 * t; ax = -0.35 - 1.15 * t; wr = -1.3 * (1 - t); by = 0.45 * t; }
+  else if (u < 0.55) { const t = ease((u - 0.2) / 0.35); ay = 1.5 - 3.0 * t; ax = -1.5; wr = 0; by = 0.45 - 0.9 * t; }
+  else { const t = ease((u - 0.55) / 0.45); ay = -1.5 * (1 - t); ax = -1.5 + 1.15 * t; wr = -1.3 * t; by = -0.45 * (1 - t); }
+  m.armR.rotation.y = ay; m.armR.rotation.x = ax; m.sword.rotation.x = wr;
+  m.body.rotation.y = by; m.armL.rotation.x = 0.5; m.body.rotation.x = 0.18;
+}
+function idleSwordPose(e, amt) {
+  e.m.armR.rotation.x = -0.35 + Math.sin(e.walk) * 0.25 * amt; e.m.armR.rotation.y = 0;
+  e.m.sword.rotation.x = -1.3; e.m.body.rotation.y = 0;
+}
+function animateWalk(e, sp, t, max) {
+  const m = e.m;
+  e.walk += t * sp * 1.7;
+  const amt = Math.min(1, sp / max), sw = Math.sin(e.walk) * 0.75 * amt;
+  m.legL.rotation.x = sw; m.legR.rotation.x = -sw;
+  m.armL.rotation.x = -sw * 0.9; m.armR.rotation.x = sw * 0.9;
+  m.body.position.y = Math.abs(Math.cos(e.walk)) * 0.08 * amt;
+  m.body.rotation.x = amt * 0.12;
+  return amt;
+}
+// colpo in arco davanti ad "a": restituisce true se "b" è dentro
+function inArc(a, b, range, arc) {
+  const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, dist = Math.hypot(dx, dz);
+  return dist <= range && angDiff(a.yaw, Math.atan2(dx, dz)) <= arc;
+}
+function knockDir(a, b) {
+  const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, d = Math.hypot(dx, dz) || 1;
+  let kx = Math.sin(a.yaw) * 0.5 + dx / d * 0.5, kz = Math.cos(a.yaw) * 0.5 + dz / d * 0.5;
+  const l = Math.hypot(kx, kz) || 1;
+  return [kx / l, kz / l];
+}
+function showSweep(e) { e.sweep.g.position.set(e.pos.x, 0, e.pos.z); e.sweep.g.rotation.y = e.yaw; e.sweep.mat.opacity = 0.7; }
+
+// --- player attacca ---
+function startAttack(ix, iz) {
+  P.atkT = 0; atkCd = ATK_CD; atkId++;
+  let face = (ix || iz) ? Math.atan2(ix, iz) : P.yaw;
+  for (const d of enemies) {   // aim assist morbido
+    if (!d.active || d.st !== 'ground') continue;
+    const dx = d.pos.x - P.pos.x, dz = d.pos.z - P.pos.z;
+    if (Math.hypot(dx, dz) < AIM_RANGE && angDiff(face, Math.atan2(dx, dz)) < AIM_ARC) face = Math.atan2(dx, dz);
+  }
+  P.yaw = face;
+  P.vel.x += Math.sin(face) * LUNGE; P.vel.z += Math.cos(face) * LUNGE;
+}
+function playerHits() {
+  showSweep(P);
+  let hit = false;
+  for (const d of enemies) {
+    if (!d.active || d.st !== 'ground' || d.hitId === atkId || !inArc(P, d, ATK_RANGE, ATK_ARC)) continue;
+    d.hitId = atkId;
+    if (d.ai === 'windup') { parry(d); continue; }                                   // in guardia: parry
+    if (d.ai === 'attack' && d.atkT >= 0 && d.atkT <= ACTIVE_T) { clash(d); continue; } // lame che si incontrano
+    hit = true;
+    const [kx, kz] = knockDir(P, d);
+    hurtEnemy(d, kx, kz);
+  }
+  if (hit) { hitstop = 0.07; shake = 0.22; if (navigator.vibrate) try { navigator.vibrate(25); } catch (_) {} }
+}
+// colpo andato a segno su un nemico (spadata o freccia deviata)
+function hurtEnemy(d, kx, kz) {
+  d.hp--;
+  const kb = d.hp <= 0 ? KB * 1.25 : KB;
+  d.vel.x = kx * kb; d.vel.z = kz * kb;
+  d.flash = 0.14; d.atkT = -1; d.stun = 0.45;
+  emitBlood(d.pos.x, 1.6, d.pos.z, kx, kz, d.hp <= 0 ? 16 : 10);
+  if (d.m.bladeMat) d.m.bladeMat.emissive.setScalar(0);
+  if (d.hp <= 0) killFighter(d, false);
+  else if (d.type === 'archer') { d.ai = 'move'; d.cd = Math.max(d.cd, 1.2); d.aim.visible = false; d.m.nock.visible = false; }
+  else if (d.ai !== 'daze') { d.ai = 'approach'; d.cd = Math.max(d.cd, 1.2); }
+}
+// colpo subito dal player (spadata o freccia)
+function hurtPlayer(kx, kz) {
+  P.vel.x = kx * KB_PLAYER; P.vel.z = kz * KB_PLAYER;
+  P.stun = STUN_PLAYER; P.flash = 0.12;
+  emitBlood(P.pos.x, 1.6, P.pos.z, kx, kz, 7);
+  hitstop = 0.04; shake = 0.14;
+  P.inv = INVULN; damagePlayer();
+  if (navigator.vibrate) try { navigator.vibrate(40); } catch (_) {}
+}
+// --- scintille (parry / scontro di lame) ---
+const sparkMat = new THREE.MeshBasicMaterial({color: 0xfff1b0, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false});
+const sparkGeo = new THREE.BoxGeometry(0.07, 0.07, 0.38);
+const sparks = [];
+function emitSparks(x, y, z, n) {
+  for (let i = 0; i < n; i++) {
+    let k = sparks.find(p => p.life <= 0);
+    if (!k) { k = {m: new THREE.Mesh(sparkGeo, sparkMat), v: new THREE.Vector3(), life: 0}; scene.add(k.m); sparks.push(k); }
+    const a = Math.random() * Math.PI * 2, up = Math.random() * 1.2 - 0.2, sp = 6 + Math.random() * 7;
+    k.v.set(Math.cos(a) * sp, up * sp * 0.7 + 2, Math.sin(a) * sp);
+    k.m.position.set(x, y, z); k.life = k.max = 0.22 + Math.random() * 0.2; k.m.visible = true;
+  }
+  strikeLight.position.set(x, y + 0.5, z); strikeLight.intensity = Math.max(strikeLight.intensity, 2.5);
+}
+function updateSparks(dt) {
+  for (const k of sparks) {
+    if (k.life <= 0) continue;
+    k.life -= dt; k.v.y -= 22 * dt;
+    k.m.position.addScaledVector(k.v, dt);
+    k.m.lookAt(k.m.position.x + k.v.x, k.m.position.y + k.v.y, k.m.position.z + k.v.z);
+    k.m.scale.setScalar(Math.max(0.01, k.life / k.max));
+    if (k.life <= 0) k.m.visible = false;
+  }
+}
+const midPt = (a, b) => [(a.pos.x + b.pos.x) / 2, 1.5, (a.pos.z + b.pos.z) / 2];
+function push(e, from, kb, stun) {
+  const dx = e.pos.x - from.pos.x, dz = e.pos.z - from.pos.z, l = Math.hypot(dx, dz) || 1;
+  e.vel.x = dx / l * kb; e.vel.z = dz / l * kb; e.stun = Math.max(e.stun, stun);
+}
+// parry: il Fighter in guardia non subisce danno, ma i colpi incalzanti lo spingono indietro
+function parry(e) {
+  const [x, y, z] = midPt(P, e);
+  emitSparks(x, y, z, 16);
+  const [kx, kz] = knockDir(P, e);
+  e.vel.x = kx * PARRY_KB; e.vel.z = kz * PARRY_KB;
+  e.stun = Math.max(e.stun, PARRY_STAGGER);   // scivola indietro senza controllo, guardia alzata
+  e.flash = 0.08;                             // lampo bianco: il colpo è arrivato, anche se parato
+  e.aiT = Math.max(e.aiT, PARRY_STAGGER + 0.5);   // dopo una parata non contrattacca all'istante
+  P.vel.x *= 0.3; P.vel.z *= 0.3;             // il player resta piantato: è lui a spingere
+  hitstop = 0.075; shake = 0.2;
+  if (navigator.vibrate) try { navigator.vibrate([15, 30, 15]); } catch (_) {}
+  // parate ravvicinate: alla seconda entro la finestra va in stordimento
+  e.parries = (e.parries || []).filter(t => tAlive - t < PARRY_WINDOW);
+  e.parries.push(tAlive);
+  if (e.parries.length >= PARRY_TO_DAZE) {
+    e.parries = []; e.ai = 'daze'; e.aiT = F_DAZE; e.atkT = -1;
+    emitSparks(e.pos.x, 2.9, e.pos.z, 10);
+  }
+}
+// scontro di lame: parry per entrambi, knockback opposto, nessun danno
+function clash(e) {
+  const [x, y, z] = midPt(P, e);
+  emitSparks(x, y, z, 26);
+  push(P, e, KB_CLASH, 0.25);
+  push(e, P, KB_CLASH, 0.35);
+  P.atkT = -1; setBlade(false);
+  e.atkT = -1; e.ai = 'retreat'; e.aiT = F_RETREAT; e.cd = Math.max(e.cd, F_CD * 0.6);
+  e.hitId = atkId;
+  hitstop = 0.09; shake = 0.25;
+  if (navigator.vibrate) try { navigator.vibrate([20, 30, 20]); } catch (_) {}
+}
+
+// --- IA del Fighter ---
+function steer(e, dx, dz, speed, dt) {
+  // evita il bordo: vicino al ciglio toglie la componente verso l'esterno e spinge verso il centro
+  const r = Math.hypot(e.pos.x, e.pos.z);
+  if (r > R - 4 && r > 0.01) {
+    const ox = e.pos.x / r, oz = e.pos.z / r, out = dx * ox + dz * oz;
+    const w = Math.min(1, (r - (R - 4)) / 2.5);
+    if (out > 0) { dx -= ox * out; dz -= oz * out; }
+    dx -= ox * w; dz -= oz * w;
+  }
+  const l = Math.hypot(dx, dz);
+  const tx = l > 0.001 ? dx / l * speed : 0, tz = l > 0.001 ? dz / l * speed : 0;
+  const k = 1 - Math.exp(-F_ACC * dt);
+  e.vel.x += (tx - e.vel.x) * k; e.vel.z += (tz - e.vel.z) * k;
+}
+function fighterStep(e, dt) {
+  const m = e.m;
+  e.cd -= dt; e.aiT -= dt;
+  const dx = P.pos.x - e.pos.x, dz = P.pos.z - e.pos.z, dist = Math.hypot(dx, dz) || 0.001;
+  const toP = Math.atan2(dx, dz);
+  let blink = 0;
+
+  if (state !== 'play' && e.ai !== 'idle') {   // player morto o caduto: i nemici si fermano
+    e.ai = 'idle'; e.atkT = -1;
+  }
+  if (e.ai === 'idle' && e.stun <= 0) {
+    const f = Math.exp(-6 * dt); e.vel.x *= f; e.vel.z *= f;
+  } else if (e.stun > 0) {                       // sbalzato: nessun controllo, solo attrito
+    e.stun -= dt;
+    const f = Math.exp(-FRICTION * dt); e.vel.x *= f; e.vel.z *= f;
+  } else if (e.ai === 'spawn') {
+    e.vel.multiplyScalar(0.8);
+    e.yaw = lerpAngle(e.yaw, toP, 1 - Math.exp(-4 * dt));
+    if (e.aiT <= 0) e.ai = 'approach';
+  } else if (e.ai === 'approach') {
+    if (e.cd <= 0) {
+      steer(e, dx, dz, F_SPEED, dt);
+      if (dist < F_TRIGGER) { e.ai = 'windup'; e.aiT = F_WINDUP; }
+    } else {
+      // in ricarica: gira attorno al player a distanza
+      const tx = -dz / dist * e.side, tz = dx / dist * e.side, radial = (dist - F_ORBIT) * 0.6;
+      steer(e, tx + dx / dist * radial, tz + dz / dist * radial, F_SPEED * 0.6, dt);
+      if (Math.random() < dt * 0.3) e.side *= -1;
+    }
+    if (Math.hypot(e.vel.x, e.vel.z) > 0.5) e.yaw = lerpAngle(e.yaw, e.cd <= 0 ? Math.atan2(e.vel.x, e.vel.z) : toP, 1 - Math.exp(-10 * dt));
+  } else if (e.ai === 'windup') {
+    // anticipation: si pianta, spada dritta davanti che lampeggia, segue il player con lo sguardo
+    const f = Math.exp(-7 * dt); e.vel.x *= f; e.vel.z *= f;
+    e.yaw = lerpAngle(e.yaw, toP, 1 - Math.exp(-8 * dt));
+    blink = Math.floor((F_WINDUP - e.aiT) / (e.aiT < F_WINDUP_FAST ? 0.06 : 0.16)) % 2 === 0 ? 1 : 0;
+    if (e.aiT <= 0) {
+      e.ai = 'attack'; e.atkT = 0; e.cd = F_CD; e.didHit = false;
+      e.vel.x += Math.sin(e.yaw) * LUNGE; e.vel.z += Math.cos(e.yaw) * LUNGE;
+    }
+  } else if (e.ai === 'attack') {
+    // direzione bloccata durante il fendente: il player può schivare di lato
+    const f = Math.exp(-5 * dt); e.vel.x *= f; e.vel.z *= f;
+    const prev = e.atkT; e.atkT += dt;
+    if (prev < HIT_AT && e.atkT >= HIT_AT) {
+      showSweep(e);
+      const pActive = P.st === 'ground' && P.atkT >= 0 && P.atkT <= ACTIVE_T;
+      if (pActive && inArc(e, P, ATK_RANGE, ATK_ARC) && inArc(P, e, ATK_RANGE, ATK_ARC)) {
+        clash(e);                                    // anche il player sta colpendo: le lame si incontrano
+      } else if (P.st === 'ground' && P.inv <= 0 && inArc(e, P, ATK_RANGE - 0.2, ATK_ARC)) {
+        const [kx, kz] = knockDir(e, P);
+        hurtPlayer(kx, kz);
+      }
+    }
+    if (e.ai === 'attack' && e.atkT >= ATK_T) { e.atkT = -1; e.ai = 'recover'; e.aiT = F_RECOVER; }
+  } else if (e.ai === 'daze') {
+    // stordito: fermo, guardia abbassata, stelline sulla testa
+    const f = Math.exp(-6 * dt); e.vel.x *= f; e.vel.z *= f;
+    if (e.aiT <= 0) { e.ai = 'retreat'; e.aiT = F_RETREAT * 0.7; e.cd = Math.max(e.cd, 1); e.side = Math.random() < 0.5 ? 1 : -1; }
+  } else if (e.ai === 'recover') {
+    // recovery: fermo, lama appoggiata a terra. Totalmente scoperto
+    const f = Math.exp(-14 * dt); e.vel.x *= f; e.vel.z *= f;
+    if (e.aiT <= 0) { e.ai = 'retreat'; e.aiT = F_RETREAT; e.side = Math.random() < 0.5 ? 1 : -1; }
+  } else if (e.ai === 'retreat') {
+    // si allontana in diagonale, poi riapproccia
+    const ax = -dx / dist, az = -dz / dist, tx = -az * e.side, tz = ax * e.side;
+    steer(e, ax + tx * 0.7, az + tz * 0.7, F_SPEED * 0.9, dt);
+    if (Math.hypot(e.vel.x, e.vel.z) > 0.5) e.yaw = lerpAngle(e.yaw, Math.atan2(e.vel.x, e.vel.z), 1 - Math.exp(-10 * dt));
+    if (e.aiT <= 0) e.ai = 'approach';
+  }
+
+  e.pos.x += e.vel.x * dt; e.pos.z += e.vel.z * dt;
+  const sp = Math.hypot(e.vel.x, e.vel.z);
+  const amt = animateWalk(e, e.stun > 0 ? 0 : sp, dt, F_SPEED);
+  m.body.rotation.z = 0;
+  e.stars.visible = e.ai === 'daze';
+  if (e.stars.visible) e.stars.rotation.y += dt * 6;
+  if (e.atkT >= 0) slashPose(m, Math.min(1, e.atkT / ATK_T));
+  else if (e.ai === 'windup') {
+    // spada dritta, verticale davanti al volto
+    const t = ease(Math.max(0, Math.min(1, (F_WINDUP - e.aiT) / 0.08)));
+    m.armR.rotation.y = -0.35 * t; m.armR.rotation.x = -1.25 * t;
+    m.sword.rotation.x = -1.85 * t; m.body.rotation.y = 0; m.body.rotation.x = -0.08;
+    m.armL.rotation.x = -0.9 * t;
+  } else if (e.ai === 'daze') {
+    const w = Math.sin(tAlive * 5);
+    m.armR.rotation.y = 0; m.armR.rotation.x = 0.25; m.sword.rotation.x = -0.4;
+    m.armL.rotation.x = 0.2; m.body.rotation.y = 0;
+    m.body.rotation.z = w * 0.12; m.body.rotation.x = 0.1 + Math.cos(tAlive * 5) * 0.06;
+  } else if (e.ai === 'recover') {
+    // lama ferma a terra, sul lato dove ha finito il fendente
+    m.armR.rotation.y = -0.55; m.armR.rotation.x = -0.45; m.sword.rotation.x = -0.45;
+    m.body.rotation.y = -0.3; m.body.rotation.x = 0.28; m.armL.rotation.x = 0.4;
+    m.legL.rotation.x = 0.35; m.legR.rotation.x = -0.25;
+  } else {
+    // camminata: spada abbassata, punta verso terra davanti
+    idleSwordPose(e, amt);
+    m.armR.rotation.x = 0.1 + Math.sin(e.walk) * 0.2 * amt; m.sword.rotation.x = -0.85;
+  }
+  if (e.stun > 0) { m.body.rotation.x = -0.35; m.armL.rotation.x = -1.2; }
+  m.bladeMat.emissive.setScalar(blink ? 0.9 : 0);
+  m.bladeMat.color.setHex(blink ? 0xffffff : 0xeef2f5);
+  if (Math.hypot(e.pos.x, e.pos.z) > EDGE) startFall(e);
+}
+// --- Archer: tiene le distanze, mira a lungo, scocca frecce lente che si possono deviare ---
+function archerStep(e, dt) {
+  const m = e.m;
+  e.cd -= dt; e.aiT -= dt;
+  const dx = P.pos.x - e.pos.x, dz = P.pos.z - e.pos.z, dist = Math.hypot(dx, dz) || 0.001;
+  const toP = Math.atan2(dx, dz);
+  if (state !== 'play' && e.ai !== 'idle') e.ai = 'idle';
+  if (e.ai === 'idle' && e.stun <= 0) {
+    const f = Math.exp(-6 * dt); e.vel.x *= f; e.vel.z *= f;
+  } else if (e.stun > 0) {
+    e.stun -= dt;
+    const f = Math.exp(-FRICTION * dt); e.vel.x *= f; e.vel.z *= f;
+  } else if (e.ai === 'spawn') {
+    e.vel.multiplyScalar(0.8);
+    e.yaw = lerpAngle(e.yaw, toP, 1 - Math.exp(-4 * dt));
+    if (e.aiT <= 0) e.ai = 'move';
+  } else if (e.ai === 'move') {
+    // vuole stare lontano: scappa se il player si avvicina, si riavvicina solo se è troppo lontano
+    const ux = dx / dist, uz = dz / dist, tx = -uz * e.side, tz = ux * e.side;
+    let mx, mz, sp = A_SPEED;
+    if (dist < A_NEAR) { mx = -ux + tx * 0.35; mz = -uz + tz * 0.35; }
+    else if (dist > A_FAR) { mx = ux; mz = uz; sp *= 0.7; }
+    else { mx = tx; mz = tz; sp *= 0.35; }
+    steer(e, mx, mz, sp, dt);
+    if (Math.random() < dt * 0.25) e.side *= -1;
+    e.yaw = lerpAngle(e.yaw, toP, 1 - Math.exp(-8 * dt));      // arretra guardando il bersaglio
+    if (e.cd <= 0 && dist < A_RANGE) { e.ai = 'aim'; e.aiT = A_AIM; }
+  } else if (e.ai === 'aim') {
+    // anticipation: piantato, arco alzato, linea di mira. Negli ultimi istanti la mira si blocca
+    const f = Math.exp(-8 * dt); e.vel.x *= f; e.vel.z *= f;
+    if (e.aiT > A_LOCK) { e.yaw = lerpAngle(e.yaw, toP, 1 - Math.exp(-10 * dt)); e.tx = P.pos.x; e.tz = P.pos.z; }
+    if (e.aiT <= 0) { shootArrow(e); e.ai = 'loose'; e.aiT = A_LOOSE; e.cd = A_CD[0] + Math.random() * (A_CD[1] - A_CD[0]); }
+  } else if (e.ai === 'loose') {
+    const f = Math.exp(-8 * dt); e.vel.x *= f; e.vel.z *= f;
+    if (e.aiT <= 0) { e.ai = 'move'; e.side = Math.random() < 0.5 ? 1 : -1; }
+  }
+  e.pos.x += e.vel.x * dt; e.pos.z += e.vel.z * dt;
+  const sp = Math.hypot(e.vel.x, e.vel.z);
+  animateWalk(e, e.stun > 0 ? 0 : sp, dt, A_SPEED);
+  m.body.rotation.y = 0; m.body.rotation.z = 0;
+  // pose: arco alzato in mira (t = 0..1)
+  let t = 0;
+  if (e.ai === 'aim') t = ease(Math.min(1, (A_AIM - e.aiT) / 0.25));
+  else if (e.ai === 'loose') t = Math.max(0, e.aiT / A_LOOSE);
+  if (t > 0) {
+    m.armL.rotation.x = -1.5 * t; m.bow.rotation.x = 1.5 * t; m.armL.rotation.z = -0.35 * (1 - t);
+    m.armR.rotation.y = -0.9 * t; m.armR.rotation.x = -1.35 * t;
+    m.legL.rotation.x = 0.25 * t; m.legR.rotation.x = -0.2 * t; m.body.rotation.x = -0.05;
+  } else { m.bow.rotation.x = 0.25; m.armR.rotation.y = 0; m.armL.rotation.z = -0.35; m.armL.rotation.x *= 0.5; }
+  if (e.stun > 0) { m.body.rotation.x = -0.35; }
+  const aiming = e.ai === 'aim' && e.stun <= 0;
+  m.nock.visible = aiming && t > 0.5;
+  const blink = aiming && e.aiT < 0.35 && Math.floor(e.aiT / 0.06) % 2 === 0;
+  m.nockMat.emissive.setScalar(blink ? 0.9 : 0);
+  e.aim.visible = aiming;
+  if (aiming) {
+    e.aim.position.set(e.pos.x, 0, e.pos.z); e.aim.rotation.y = e.yaw;
+    e.aimMat.opacity = e.aiT < 0.35 ? (blink ? 0.75 : 0.25) : 0.12 + 0.3 * (1 - e.aiT / A_AIM);
+  }
+  if (Math.hypot(e.pos.x, e.pos.z) > EDGE) startFall(e);
+}
+const arrows = [];
+function makeArrow() {
+  const g = new THREE.Group(), shaftMat = lam(0xd8c39a), fletchMat = lam(0xe8e8e8);
+  g.rotation.order = 'YXZ'; g.scale.setScalar(1.3);
+  const pc = (w, h, d, mat, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.z = z; m.castShadow = true; g.add(m); return m; };
+  pc(0.07, 0.07, 1.2, shaftMat, 0);
+  pc(0.14, 0.14, 0.24, lam(0x55606a), 0.66);
+  pc(0.03, 0.22, 0.26, fletchMat, -0.5); pc(0.22, 0.03, 0.26, fletchMat, -0.5);
+  const trailMat = add(new THREE.MeshBasicMaterial({color: 0xffffff, opacity: 0.3, side: THREE.DoubleSide}));
+  const trail = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 1), trailMat);
+  trail.rotation.x = -Math.PI / 2; g.add(trail);
+  scene.add(g);
+  return {g, shaftMat, fletchMat, trail, trailMat, v: new THREE.Vector3(), on: false};
+}
+function shootArrow(e) {
+  let a = arrows.find(k => !k.on);
+  if (!a) { a = makeArrow(); arrows.push(a); }
+  // parte dalla mano con l'arco (a sinistra dell'arciere), verso il punto mirato
+  const c = Math.cos(e.yaw), s = Math.sin(e.yaw), lx = -0.57, lz = 1.1;
+  const x = e.pos.x + lx * c + lz * s, z = e.pos.z - lx * s + lz * c;
+  let dx = (e.tx ?? P.pos.x) - x, dz = (e.tz ?? P.pos.z) - z;
+  const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
+  Object.assign(a, {on: true, t: 0, fall: false, deflected: false, owner: e});
+  a.v.set(dx * ARROW_SPEED, 0, dz * ARROW_SPEED);
+  a.g.position.set(x, 1.9, z); a.g.rotation.set(0, Math.atan2(dx, dz), 0); a.g.visible = true;
+  a.shaftMat.color.setHex(0xd8c39a); a.fletchMat.color.setHex(0xe8e8e8);
+  a.shaftMat.emissive.setScalar(0); a.trailMat.color.setHex(0xffffff); a.trailMat.opacity = 0.3;
+  a.trail.scale.y = 1.6; a.trail.position.z = -1.4;
+}
+// il fendente del player intercetta le frecce in volo e le rilancia, molto più veloci
+function deflectArrows() {
+  for (const a of arrows) {
+    if (!a.on || a.fall || a.deflected) continue;
+    const dx = a.g.position.x - P.pos.x, dz = a.g.position.z - P.pos.z, d = Math.hypot(dx, dz);
+    if (d > ATK_RANGE + 0.6 || angDiff(P.yaw, Math.atan2(dx, dz)) > DEFLECT_ARC) continue;
+    // rimbalzo a specchio sull'arco del fendente: la superficie è la curva attorno al player,
+    // quindi la normale nel punto d'impatto è radiale (dal player verso la freccia)
+    const nx = dx / (d || 1), nz = dz / (d || 1), vn = a.v.x * nx + a.v.z * nz;
+    let rx = a.v.x, rz = a.v.z;
+    if (vn < 0) { rx -= 2 * vn * nx; rz -= 2 * vn * nz; }   // in arrivo: riflessa
+    else { rx += nx * vn; rz += nz * vn; }                 // già in uscita (di striscio): prosegue allontanandosi
+    // effetto dello swing: la lama spazza da destra a sinistra e "taglia" la freccia in quel verso
+    // (tangente all'arco nel punto d'impatto)
+    const rl = Math.hypot(rx, rz) || 1;
+    rx = rx / rl - nz * DEFLECT_SWING; rz = rz / rl + nx * DEFLECT_SWING;
+    const dir = Math.atan2(rx, rz);
+    a.deflected = true; a.t = 0;
+    a.v.set(Math.sin(dir) * ARROW_SPEED * ARROW_DEFLECT, 0, Math.cos(dir) * ARROW_SPEED * ARROW_DEFLECT);
+    a.g.rotation.y = dir;
+    a.shaftMat.color.setHex(0x3db5ff); a.fletchMat.color.setHex(0x1f86d1);
+    a.shaftMat.emissive.setRGB(0.05, 0.25, 0.45);
+    a.trailMat.color.setHex(0x3db5ff); a.trailMat.opacity = 0.75;
+    a.trail.scale.y = 3.5; a.trail.position.z = -2.3;
+    emitSparks(a.g.position.x, a.g.position.y, a.g.position.z, 14);
+    hitstop = Math.max(hitstop, 0.06); shake = Math.max(shake, 0.16);
+    if (navigator.vibrate) try { navigator.vibrate(20); } catch (_) {}
+  }
+}
+function updateArrows(dt) {
+  for (const a of arrows) {
+    if (!a.on) continue;
+    a.t += dt;
+    const p = a.g.position;
+    if (a.fall) {                                  // uscita dall'arena: precipita nel vuoto
+      a.v.y -= GRAV * 0.6 * dt; p.addScaledVector(a.v, dt);
+      a.g.rotation.x = Math.min(1.2, a.g.rotation.x + dt * 1.5);
+      if (p.y < -40) { a.on = false; a.g.visible = false; }
+      continue;
+    }
+    p.addScaledVector(a.v, dt);
+    if (Math.hypot(p.x, p.z) > R + 1 || a.t > 10) { a.fall = true; a.trail.visible = false; continue; }
+    a.trail.visible = true;
+    const vx = a.v.x, vz = a.v.z, sp = Math.hypot(vx, vz) || 1;
+    if (!a.deflected) {
+      if (P.st === 'ground' && P.inv <= 0 && Math.hypot(P.pos.x - p.x, P.pos.z - p.z) < ARROW_HIT_R) {
+        hurtPlayer(vx / sp, vz / sp);
+        a.on = false; a.g.visible = false;
+      }
+    } else {
+      for (const n of enemies) {
+        if (!n.active || n.st !== 'ground' || Math.hypot(n.pos.x - p.x, n.pos.z - p.z) > ARROW_HIT_R + 0.2) continue;
+        hurtEnemy(n, vx / sp, vz / sp);              // come una spadata del player
+        hitstop = 0.07; shake = 0.22;
+        a.on = false; a.g.visible = false;
+        break;
+      }
+    }
+  }
+}
+function deadStep(e, dt) {
+  // morto: sbalzato, cade all'indietro, poi sparisce
+  e.deadT += dt;
+  const f = Math.exp(-FRICTION * dt); e.vel.x *= f; e.vel.z *= f;
+  e.pos.x += e.vel.x * dt; e.pos.z += e.vel.z * dt;
+  const t = Math.min(1, e.deadT / 0.35);
+  e.m.body.rotation.x = -1.45 * ease(t); e.m.body.position.y = 0.25 * ease(t);
+  e.m.armR.rotation.y = 0; e.m.armL.rotation.x = e.m.armR.rotation.x = -2.8 * t;
+  if (e.deadT > 0.9) e.pop = Math.max(0, 1 - (e.deadT - 0.9) / 0.3);
+  // il corpo tocca terra: macchia di sangue sotto il busto (non succede se cade dall'arena)
+  if (!e.splat && e.deadT >= 0.35) {
+    e.splat = true;
+    startAbsorb(e.pos.x - Math.sin(e.yaw) * 1.3, e.pos.z - Math.cos(e.yaw) * 1.3, false, charged);  // teschio carico: la macchia resta e svanisce
+  }
+  if (Math.hypot(e.pos.x, e.pos.z) > EDGE) { e.st = 'fall'; e.tFall = 0; e.vel.y = 1; e.spin.set(0, 0, 0); }
+}
+
+function collide(a, b) {
+  const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, dist = Math.hypot(dx, dz), min = BODY_R * 2;
+  if (dist >= min || dist < 1e-5) return;
+  const nx = dx / dist, nz = dz / dist, push = (min - dist) / 2;
+  a.pos.x -= nx * push; a.pos.z -= nz * push; b.pos.x += nx * push; b.pos.z += nz * push;
+  const vr = (b.vel.x - a.vel.x) * nx + (b.vel.z - a.vel.z) * nz;
+  if (vr < 0) {
+    const j = -vr * 0.65;
+    a.vel.x -= nx * j; a.vel.z -= nz * j; b.vel.x += nx * j; b.vel.z += nz * j;
+  }
+}
+
+const atkBtn = $('atk');
+function update(dt) {
+  let ix = input.x, iz = input.y;
+  const kx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
+  const kz = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0);
+  if (kx || kz) { const l = Math.hypot(kx, kz); ix = kx / l; iz = kz / l; }
+
+  // --- player ---
+  if (P.st === 'ground') {
+    tAlive += dt;
+    atkCd -= dt; atkBuf -= dt;
+    if (atkBuf > 0 && atkCd <= 0 && P.stun <= 0) { atkBuf = 0; startAttack(ix, iz); }
+
+    if (P.stun > 0) {                     // colpito: breve perdita di controllo
+      P.stun -= dt;
+      const f = Math.exp(-FRICTION * dt); P.vel.x *= f; P.vel.z *= f;
+    } else {
+      const moving = ix || iz;
+      const slow = P.atkT >= 0 ? 0.35 : 1;
+      const tx = ix * MAX_SPEED * slow, tz = iz * MAX_SPEED * slow;
+      const k = 1 - Math.exp(-(moving ? ACC_K : DEC_K) * dt);
+      P.vel.x += (tx - P.vel.x) * k; P.vel.z += (tz - P.vel.z) * k;
+      if (!moving && Math.hypot(P.vel.x, P.vel.z) < 0.05) P.vel.x = P.vel.z = 0;
+    }
+    P.pos.x += P.vel.x * dt; P.pos.z += P.vel.z * dt;
+
+    const sp = Math.hypot(P.vel.x, P.vel.z);
+    if (P.atkT < 0 && P.stun <= 0 && sp > 0.3) P.yaw = lerpAngle(P.yaw, Math.atan2(P.vel.x, P.vel.z), 1 - Math.exp(-12 * dt));
+    const amtW = animateWalk(P, P.stun > 0 ? 0 : sp, dt, MAX_SPEED);
+    if (P.atkT >= 0) {
+      const prev = P.atkT; P.atkT += dt;
+      if (prev < HIT_AT && P.atkT >= HIT_AT) playerHits();
+      if (P.atkT >= HIT_AT && P.atkT <= ACTIVE_T + 0.05) deflectArrows();   // finestra per deviare le frecce
+    }
+    if (P.atkT >= 0) {                     // (uno scontro di lame può aver interrotto il fendente)
+      const u = Math.min(1, P.atkT / ATK_T);
+      slashPose(P.m, u);
+      if (u >= 0.55 && bladeReady) setBlade(false);   // colpo eseguito: lama bianca
+      if (P.atkT >= ATK_T) P.atkT = -1;
+    } else idleSwordPose(P, amtW);
+    if (P.stun > 0) P.m.body.rotation.x = -0.3;
+    if (charged && state === 'play' && Math.hypot(P.pos.x, P.pos.z) < CENTER_TOUCH_R) levelUp();
+    if (Math.hypot(P.pos.x, P.pos.z) > EDGE) startFall(P);
+  } else if (P.st === 'dead') {
+    // senza cuori: cade all'indietro sul pavimento
+    P.deadT += dt;
+    const f = Math.exp(-FRICTION * dt); P.vel.x *= f; P.vel.z *= f;
+    P.pos.x += P.vel.x * dt; P.pos.z += P.vel.z * dt;
+    const t = Math.min(1, P.deadT / 0.35);
+    P.m.body.rotation.x = -1.45 * ease(t); P.m.body.position.y = 0.25 * ease(t);
+    P.m.armR.rotation.y = 0; P.m.armL.rotation.x = P.m.armR.rotation.x = -2.8 * t;
+    if (state === 'fall' && P.deadT > 1.3) gameOver('Sconfitto');
+  } else {
+    fallStep(P, dt);
+    if (state === 'fall' && P.tFall > 1.0) gameOver('Sei caduto');
+  }
+  // invulnerabilità: il player lampeggia
+  if (P.inv > 0) P.inv -= dt;
+  P.m.g.visible = P.st !== 'ground' || P.inv <= 0 || Math.floor(P.inv * 14) % 2 === 0;
+
+  // --- nemici ---
+  updateWaves(dt);
+  updateStrikes(dt);
+  updateFx(dt);
+  updatePickups(dt);
+  updateSparks(dt);
+  updateArrows(dt);
+  for (const e of enemies) {
+    if (!e.active) continue;
+    if (e.st === 'ground') (e.type === 'archer' ? archerStep : fighterStep)(e, dt);
+    else if (e.st === 'dead') deadStep(e, dt);
+    else fallStep(e, dt);
+    if (e.st !== 'ground') {
+      e.deadT += e.st === 'fall' ? dt : 0;
+      if (e.deadT >= F_GONE) { e.active = false; e.m.g.visible = false; }
+    }
+    if (e.st === 'ground' || e.deadT < 0.9) e.pop = Math.min(1, e.pop + dt * 4);
+  }
+
+  // --- collisioni tra corpi a terra ---
+  const all = [P, ...enemies].filter(e => e.st === 'ground' && e.active !== false);
+  for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) collide(all[i], all[j]);
+
+  // --- applica ai modelli ---
+  for (const e of [P, ...enemies]) {
+    if (e.active === false) { e.sweep.mat.opacity = 0; continue; }
+    e.m.g.position.copy(e.pos);
+    e.m.g.rotation.y = e.yaw;
+    const s = 1.35 * (e.pop < 1 ? (e.st === 'ground' ? 1 - Math.pow(1 - e.pop, 3) : e.pop) : 1);
+    e.m.g.scale.setScalar(Math.max(0.01, s));
+    e.flash = Math.max(0, e.flash - dt);
+    const fl = e.flash > 0 ? 0.9 : 0;
+    for (const mt of e.m.mats) mt.emissive.setScalar(fl);
+    e.sweep.mat.opacity = Math.max(0, e.sweep.mat.opacity - dt * 2.2);
+  }
+
+  if (state === 'play') {
+    const ck = 1 - Math.exp(-6 * dt);
+    camTarget.x += (P.pos.x - camTarget.x) * ck;
+    camTarget.z += (P.pos.z - camTarget.z) * ck;
+  }
+  shake = Math.max(0, shake - dt);
+  placeCamera();
+  // anello di ricarica sul pulsante + colore della lama
+  const cdv = Math.max(0, Math.min(1, 1 - atkCd / ATK_CD));
+  atkBtn.style.setProperty('--cd', cdv.toFixed(3));
+  atkBtn.classList.toggle('cool', cdv < 1);
+  if (cdv >= 1 && !bladeReady && P.atkT < 0) setBlade(true);
+  bladePop = Math.max(0, bladePop - dt);
+  P.m.bladeMat.emissive.setRGB(0.05, 0.25, 0.45).multiplyScalar(bladeReady ? 0.6 + bladePop * 4 : 0);
+
+  for (const c of clouds) {
+    c.position.x += c.userData.v * dt;
+    if (c.position.x > 110) c.position.x = -110;
+  }
+}
+
+// ---------- loop ----------
+let last = performance.now();
+reset();
+function frame(now) {
+  const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;
+  const portrait = innerHeight > innerWidth;
+  if (!portrait) {
+    if (hitstop > 0) { hitstop -= dt; shake = Math.max(0, shake - dt); placeCamera(); }
+    else update(dt);
+  }
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+}
+// web app installabile: service worker (solo quando servita da un sito, non dentro l'anteprima)
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost'))
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
