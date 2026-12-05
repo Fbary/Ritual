@@ -118,13 +118,17 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .ubuy:disabled{background:rgba(20,48,61,.15);color:rgba(20,48,61,.4);box-shadow:none;cursor:default}
 .ubuy.nope{animation:nope .3s}
 @keyframes nope{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
-.upginfo{position:fixed;inset:0;z-index:8;display:grid;place-items:center;background:rgba(20,48,61,.35);padding:16px}
-.upginfo[hidden]{display:none}
-.uinfobox{width:min(420px,100%);display:flex;flex-direction:column;gap:8px;padding:18px 20px;border-radius:16px;background:#fff;box-shadow:0 6px 0 rgba(20,48,61,.25)}
-.uinfobox h3{margin:0;font-weight:800;font-size:22px}
-.uinfobox p{margin:0;font-size:15px}
-.uinfostat{font-weight:700;opacity:.75}
-#uinfook{align-self:flex-end;min-width:96px;font-weight:800;background:#2fa6f2;color:#fff;box-shadow:0 4px 0 #1a6fa8}
+/* bubble info: compare solo finché si tiene premuto il tasto i */
+.ububble{position:fixed;z-index:8;width:min(300px,calc(100vw - 24px));display:flex;flex-direction:column;gap:4px;padding:10px 14px;border-radius:12px;background:#14303d;color:#fff;font-size:14px;line-height:1.35;box-shadow:0 6px 16px rgba(20,48,61,.35);pointer-events:none}
+.ububble[hidden]{display:none}
+.ububble b{font-size:16px}
+.ububble .ubstat{font-weight:700;color:#8fd3ff}
+.ububble::after{content:"";position:absolute;left:var(--ax,24px);width:12px;height:12px;background:#14303d;transform:rotate(45deg)}
+.ububble.below::after{top:-6px}
+.ububble:not(.below)::after{bottom:-6px}
+.uinfo{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+.uinfo.held{background:#14303d;color:#fff}
+.uicon{flex:none;width:34px;height:34px;display:block}
 #upgback{align-self:center;min-width:150px;min-height:50px;font-weight:800;font-size:18px;background:#2fa6f2;color:#fff;box-shadow:0 5px 0 #1a6fa8}
 body.upgopen .menu{visibility:hidden}
 .mbtns button{min-width:150px;min-height:54px;font-weight:800;font-size:19px}
@@ -167,14 +171,7 @@ body.inmenu .hud,body.inmenu .stick,body.inmenu .atk,body.inmenu .hint{display:n
     <button id="upgback" type="button">Back</button>
   </div>
 </div>
-<div class="upginfo" id="upginfo" role="dialog" aria-labelledby="uinfotitle" hidden>
-  <div class="uinfobox">
-    <h3 id="uinfotitle"></h3>
-    <p id="uinfodesc"></p>
-    <p class="uinfostat" id="uinfostat"></p>
-    <button id="uinfook" type="button">Ok</button>
-  </div>
-</div>
+<div class="ububble" id="ububble" role="tooltip" hidden><b id="ubtitle"></b><span id="ubdesc"></span><span class="ubstat" id="ubstat"></span></div>
 <div id="deathfx"></div>
 <div class="over" id="over">
   <div>
@@ -1480,6 +1477,8 @@ $('start').addEventListener('click', startGame);
 // ---------- potenziamenti: livelli salvati, costo crescente per livello ----------
 const UPGRADES = [
   {id: 'magnet', name: 'Magnete', max: 5, costs: [10, 20, 35, 55, 80],
+   // magnete a U: corpo grigio, estremità rossa e blu
+   icon: '<svg class="uicon" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 3H13V16A3 3 0 0 0 19 16V3H27V16A11 11 0 0 1 5 16Z" fill="#6b7680"/><path d="M5 16A11 11 0 0 0 27 16H25A9 9 0 0 1 7 16Z" fill="#525c65"/><rect x="5" y="3" width="8" height="6" fill="#e0453b"/><rect x="19" y="3" width="8" height="6" fill="#2f8fe0"/><rect x="5" y="3" width="8" height="1.6" fill="#f07a70"/><rect x="19" y="3" width="8" height="1.6" fill="#6cb8f5"/></svg>',
    desc: 'Aumenta il raggio entro cui i coin a terra vengono attirati verso di te.',
    value: lv => MAGNET_R * (1 + 0.25 * lv),
    stat: lv => `Raggio: ${(MAGNET_R * (1 + 0.25 * lv)).toFixed(1)} m`},
@@ -1494,7 +1493,7 @@ function renderUpgrades(fresh) {
     const lv = lvOf(u.id), maxed = lv >= u.max, cost = maxed ? 0 : u.costs[lv];
     const pips = Array.from({length: u.max}, (_, i) => `<span class="pip${i < lv ? ' on' : ''}${fresh === u.id && i === lv - 1 ? ' new' : ''}"></span>`).join('');
     return `<div class="urow" data-id="${u.id}">
-      <div class="uname"><span>${u.name}</span><button class="uinfo" type="button" aria-label="Info ${u.name}">i</button></div>
+      <div class="uname">${u.icon || ''}<span>${u.name}</span><button class="uinfo" type="button" aria-label="Info ${u.name} (tieni premuto)">i</button></div>
       <div class="upips" aria-label="Livello ${lv} di ${u.max}">${pips}<span class="ulv">${lv}/${u.max}</span></div>
       <div class="ucost${maxed ? ' max' : coins < cost ? ' poor' : ''}">${maxed ? 'MAX' : `<span class="ci"></span>${cost}`}</div>
       <button class="ubuy" type="button" aria-label="Potenzia ${u.name}"${maxed ? ' disabled' : ''}>+</button>
@@ -1509,25 +1508,47 @@ function buyUpgrade(id, btn) {
   SAVE.set('coins', coins); SAVE.set('upgrades', upgLv);
   applyUpgrades(); showCoins(); renderUpgrades(id);
 }
-function showUpgInfo(id) {
-  const u = UPGRADES.find(x => x.id === id), lv = lvOf(id);
-  $('uinfotitle').textContent = u.name; $('uinfodesc').textContent = u.desc;
-  $('uinfostat').textContent = u.stat(lv) + (lv < u.max ? ` → ${u.stat(lv + 1).split(': ')[1]} al prossimo livello` : ' (massimo)');
-  $('upginfo').hidden = false; $('uinfook').focus();
+// info: la bubble resta visibile solo mentre il tasto i è tenuto premuto
+let heldInfo = null;
+function showUpgInfo(btn) {
+  const u = UPGRADES.find(x => x.id === btn.closest('.urow').dataset.id), lv = lvOf(u.id), bb = $('ububble');
+  $('ubtitle').textContent = u.name; $('ubdesc').textContent = u.desc;
+  $('ubstat').textContent = u.stat(lv) + (lv < u.max ? ` → ${u.stat(lv + 1).split(': ')[1]} al prossimo livello` : ' (massimo)');
+  bb.hidden = false; btn.classList.add('held'); heldInfo = btn;
+  // sopra il tasto se c'è spazio, altrimenti sotto; freccia puntata sul tasto
+  const r = btn.getBoundingClientRect(), w = bb.offsetWidth, h = bb.offsetHeight;
+  const left = Math.max(12, Math.min(innerWidth - w - 12, r.left + r.width / 2 - 24));
+  const below = r.top - h - 12 < 8;
+  bb.classList.toggle('below', below);
+  bb.style.left = left + 'px'; bb.style.top = (below ? r.bottom + 12 : r.top - h - 12) + 'px';
+  bb.style.setProperty('--ax', (r.left + r.width / 2 - left - 6) + 'px');
+}
+function hideUpgInfo() {
+  $('ububble').hidden = true;
+  if (heldInfo) heldInfo.classList.remove('held');
+  heldInfo = null;
 }
 $('upglist').addEventListener('click', ev => {
-  const row = ev.target.closest('.urow'); if (!row) return;
-  if (ev.target.closest('.ubuy')) buyUpgrade(row.dataset.id, ev.target.closest('.ubuy'));
-  else if (ev.target.closest('.uinfo')) showUpgInfo(row.dataset.id);
+  const row = ev.target.closest('.urow'), b = ev.target.closest('.ubuy');
+  if (row && b) buyUpgrade(row.dataset.id, b);
 });
-$('uinfook').addEventListener('click', () => { $('upginfo').hidden = true; });
-$('upginfo').addEventListener('click', ev => { if (ev.target.id === 'upginfo') $('upginfo').hidden = true; });
+$('upglist').addEventListener('pointerdown', ev => {
+  const b = ev.target.closest('.uinfo'); if (!b) return;
+  ev.preventDefault();
+  try { b.setPointerCapture(ev.pointerId); } catch (_) {}
+  showUpgInfo(b);
+});
+for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) $('upglist').addEventListener(t, () => { if (heldInfo) hideUpgInfo(); });
+$('upglist').addEventListener('contextmenu', ev => { if (ev.target.closest('.uinfo')) ev.preventDefault(); });
+$('upglist').addEventListener('keydown', ev => { const b = ev.target.closest('.uinfo'); if (b && (ev.key === ' ' || ev.key === 'Enter') && !ev.repeat) { ev.preventDefault(); showUpgInfo(b); } });
+$('upglist').addEventListener('keyup', ev => { if (heldInfo && (ev.key === ' ' || ev.key === 'Enter')) hideUpgInfo(); });
 function openUpgrades() {
   renderUpgrades();
   $('upg').hidden = false; document.body.classList.add('upgopen');
   $('upgback').focus();
 }
 function closeUpgrades() {
+  hideUpgInfo();
   $('upg').hidden = true; document.body.classList.remove('upgopen');
   $('upgbtn').focus();
 }
