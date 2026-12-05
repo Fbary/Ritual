@@ -803,7 +803,7 @@ function flyHeartToHud(k) {
 }
 // ---------- coin (progressione persistente) ----------
 // ogni nemico eliminato lancia a parabola dei gettoni d'oro; si raccolgono solo dopo l'atterraggio
-const COIN_DROP = {fighter: [1, 2], archer: [1, 2], knight: [1, 2]};   // quanti coin per nemico (min, max)
+const COIN_DROP = {fighter: [1, 2], archer: [1, 2], knight: [3, 3]};   // quanti coin per nemico (min, max)
 const COIN_FLIGHT = 0.5, COIN_SCATTER = 2.6, COIN_ARC = 2.4;
 const COIN_LIFE = 10, COIN_BLINK = 3;
 // magnete: raggio attorno al player entro cui i coin a terra vengono attirati e assorbiti
@@ -1129,7 +1129,7 @@ const DEFLECT_SWING = 0.4;             // quanto il verso dello swing piega il r
 // lista di preset: per ora uno solo, ripetuto all'infinito
 const waveDef = () => WAVES[(level - 1) % WAVES.length];
 const WAVES = [
-  {spawns: ['fighter', 'fighter', 'archer'], delay: [0.2, 0.6]},
+  {spawns: ['fighter', 'fighter', 'archer', 'knight'], delay: [0.2, 0.6]},
   {spawns: ['fighter', 'fighter', 'archer', 'archer'], delay: [0.2, 0.6]},
   {spawns: ['knight', 'fighter', 'archer'], delay: [0.2, 0.6]},
 ];
