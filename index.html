@@ -1240,9 +1240,17 @@ const WAVES = [
   {spawns: ['archer', 'archer', 'knight'], delay: [0.2, 0.6]},
 ];
 const RANDOM_WAVE_SIZE = 5, ARCHETYPES = ['fighter', 'archer', 'knight'];
-const waveDef = () => level <= WAVES.length ? WAVES[level - 1] : {
-  spawns: Array.from({length: RANDOM_WAVE_SIZE}, () => ARCHETYPES[Math.floor(Math.random() * ARCHETYPES.length)]),
-  delay: [0.2, 0.6]};
+const WAVE_MAX = {knight: 2};   // tetto per archetipo nelle wave casuali
+function randomSpawns() {
+  const out = [], count = {};
+  while (out.length < RANDOM_WAVE_SIZE) {
+    const pool = ARCHETYPES.filter(t => (count[t] || 0) < (WAVE_MAX[t] ?? Infinity));
+    const t = pool[Math.floor(Math.random() * pool.length)];
+    count[t] = (count[t] || 0) + 1; out.push(t);
+  }
+  return out;
+}
+const waveDef = () => level <= WAVES.length ? WAVES[level - 1] : {spawns: randomSpawns(), delay: [0.2, 0.6]};
 const WAVE_PAUSE = 3, FIRST_WAVE_DELAY = 3;   // dopo lo spawn del player, qualche secondo prima della prima wave
 const KB_PLAYER = 9, STUN_PLAYER = 0.18;   // impatto subito dal player (lieve)
 
