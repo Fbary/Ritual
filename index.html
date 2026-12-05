@@ -92,6 +92,16 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .mbtns{display:flex;gap:14px}
 .mcoins{position:fixed;top:max(14px,env(safe-area-inset-top));left:max(18px,env(safe-area-inset-left));display:flex;align-items:center;gap:8px;padding:6px 14px 6px 8px;border-radius:999px;background:rgba(20,48,61,.35);color:#fff;font-weight:800;font-size:22px;text-shadow:0 2px 0 rgba(20,48,61,.35)}
 .mcoins .ci{width:22px;height:22px}
+.upg{position:fixed;inset:0;z-index:7;display:grid;place-items:center;background:rgba(20,48,61,.45);padding:max(16px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left))}
+.upg[hidden]{display:none}
+.upgbox{width:min(640px,100%);max-height:100%;display:flex;flex-direction:column;gap:14px;padding:18px 20px;border-radius:18px;background:rgba(246,241,233,.96);box-shadow:0 8px 0 rgba(20,48,61,.25)}
+.upghead{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.upg h2{margin:0;font-weight:800;font-size:30px;color:var(--ink)}
+.upgcoins{position:static}
+.upglist{flex:1;min-height:110px;overflow:auto;display:grid;place-items:center}
+.upgempty{margin:0;color:var(--ink);opacity:.55;font-size:15px}
+#upgback{align-self:center;min-width:150px;min-height:50px;font-weight:800;font-size:18px;background:#2fa6f2;color:#fff;box-shadow:0 5px 0 #1a6fa8}
+body.upgopen .menu{visibility:hidden}
 .mbtns button{min-width:150px;min-height:54px;font-weight:800;font-size:19px}
 #start{background:#2fa6f2;color:#fff;box-shadow:0 5px 0 #1a6fa8}
 .mnote{position:fixed;left:0;right:0;bottom:6px;text-align:center;font-size:13px;color:#fff;opacity:0;transition:opacity .3s;pointer-events:none}
@@ -120,10 +130,18 @@ body.inmenu .hud,body.inmenu .stick,body.inmenu .atk,body.inmenu .hint{display:n
   <h1>Ritual</h1>
   <div class="mbtns">
     <button id="start" type="button">Start</button>
+    <button id="upgbtn" type="button">Upgrades</button>
     <button id="exit" type="button">Esci</button>
   </div>
 </div>
 <div class="mnote" id="mnote">Chiudi l'app dal telefono</div>
+<div class="upg" id="upg" role="dialog" aria-labelledby="upgtitle" hidden>
+  <div class="upgbox">
+    <div class="upghead"><h2 id="upgtitle">Upgrades</h2><div class="mcoins upgcoins"><span class="ci"></span><span id="upgcoinsN">0</span></div></div>
+    <div class="upglist" id="upglist"><p class="upgempty">Nessun potenziamento disponibile, per ora.</p></div>
+    <button id="upgback" type="button">Back</button>
+  </div>
+</div>
 <div id="deathfx"></div>
 <div class="over" id="over">
   <div>
@@ -1425,6 +1443,18 @@ document.addEventListener('fullscreenchange', () => {
 });
 $('again').addEventListener('click', tryRestart);
 $('start').addEventListener('click', startGame);
+// finestra potenziamenti (per ora vuota): si apre dal menu, Back torna al menu
+function openUpgrades() {
+  $('upgcoinsN').textContent = coins;
+  $('upg').hidden = false; document.body.classList.add('upgopen');
+  $('upgback').focus();
+}
+function closeUpgrades() {
+  $('upg').hidden = true; document.body.classList.remove('upgopen');
+  $('upgbtn').focus();
+}
+$('upgbtn').addEventListener('click', openUpgrades);
+$('upgback').addEventListener('click', closeUpgrades);
 $('exit').addEventListener('click', () => {
   window.close();                            // funziona nell'app installata; nel browser può essere bloccato
   setTimeout(() => { const n = $('mnote'); n.style.opacity = 1; setTimeout(() => n.style.opacity = 0, 2200); }, 300);
