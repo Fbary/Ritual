@@ -245,6 +245,7 @@ function limb(w, h, d, mat, y) {
   pivot.add(m); pivot.position.y = y;
   return pivot;
 }
+const HEAD_Y = 1.82;
 function makeHumanoid(c) {
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
   const shirt = lam(c.shirt), pants = lam(c.pants), skin = lam(c.skin), dark = lam(c.dark);
@@ -253,11 +254,13 @@ function makeHumanoid(c) {
     m.position.set(x, y, z); m.castShadow = true; body.add(m); return m;
   };
   box(0.62, 0.72, 0.36, shirt, 0, 1.2, 0);
-  box(0.46, 0.46, 0.46, skin, 0, 1.82, 0);
+  const head = new THREE.Group(); head.position.y = HEAD_Y; body.add(head);
+  const hbox = (w, h, d, mat, x, y, z) => { const m = box(w, h, d, mat, x, y - HEAD_Y, z); head.add(m); return m; };
+  hbox(0.46, 0.46, 0.46, skin, 0, 1.82, 0);
   if (c.hair) {                                    // capelli: calotta + nuca
     const hair = lam(c.hair);
-    box(0.5, 0.14, 0.5, hair, 0, 2.08, -0.01);
-    box(0.5, 0.3, 0.1, hair, 0, 1.9, -0.22);
+    hbox(0.5, 0.14, 0.5, hair, 0, 2.08, -0.01);
+    hbox(0.5, 0.3, 0.1, hair, 0, 1.9, -0.22);
   }
   if (c.hood) {                                    // cappuccio da brigante: lascia scoperto solo il volto
     const hood = lam(c.hood);
@@ -281,8 +284,8 @@ function makeHumanoid(c) {
     box(0.09, 0.24, 0.46, plume, 0, 2.22, -0.02);    // pennacchio
     box(0.09, 0.18, 0.22, plume, 0, 2.12, -0.3);
   }
-  box(0.07, 0.09, 0.02, dark, -0.1, 1.84, 0.235);
-  box(0.07, 0.09, 0.02, dark, 0.1, 1.84, 0.235);
+  hbox(0.07, 0.09, 0.02, dark, -0.1, 1.84, 0.235);
+  hbox(0.07, 0.09, 0.02, dark, 0.1, 1.84, 0.235);
   const legL = limb(0.24, 0.84, 0.26, pants, 0.84); legL.position.x = -0.16; body.add(legL);
   const legR = limb(0.24, 0.84, 0.26, pants, 0.84); legR.position.x = 0.16; body.add(legR);
   const armL = limb(0.18, 0.66, 0.2, shirt, 1.52); armL.position.x = -0.42; body.add(armL);
@@ -316,7 +319,7 @@ function makeHumanoid(c) {
     for (const [x, z, h] of [[-0.06, 0.03, 0.2], [0.05, -0.03, 0.26], [0.0, 0.05, 0.16]]) bp(0.05, h, 0.05, feather, 0, 0.4 + h / 2, z, quiver).position.x = x;
     g.scale.setScalar(1.35);
     scene.add(g);
-    return {g, body, legL, legR, armL, armR, bow, nock, nockMat, mats: [shirt, pants, skin, dark, ...extraMats]};
+    return {g, body, head, legL, legR, armL, armR, bow, nock, nockMat, mats: [shirt, pants, skin, dark, ...extraMats]};
   }
   // spada nella mano: la lama prosegue l'asse del braccio, il "polso" (sword.rotation.x) la inclina avanti
   const sword = new THREE.Group(); sword.position.y = -0.6; armR.add(sword);
@@ -334,7 +337,7 @@ function makeHumanoid(c) {
   part(0.03, 0.86, 0.05, fullerMat, -0.69);  // sguscio
   g.scale.setScalar(1.35);
   scene.add(g);
-  return {g, body, legL, legR, armL, armR, sword, bladeMat, fullerMat, mats: [shirt, pants, skin, dark, ...extraMats]};
+  return {g, body, head, legL, legR, armL, armR, sword, bladeMat, fullerMat, mats: [shirt, pants, skin, dark, ...extraMats]};
 }
 function makeEntity(model) {
   return {m: model, pos: new THREE.Vector3(), vel: new THREE.Vector3(), yaw: 0, walk: 0,
@@ -518,10 +521,26 @@ let skullCharge = 0, chargeShown = 0, charged = false, chargedT = 0, pLevel = 1;
 const bloodMat = new THREE.MeshLambertMaterial({color: 0xb3131b, flatShading: true});
 const bloodGeo = new THREE.BoxGeometry(0.13, 0.13, 0.13);
 const drops = [];
+function getDrop() {
+  let d = drops.find(p => p.life <= 0);
+  if (!d) { d = {m: new THREE.Mesh(bloodGeo, bloodMat), v: new THREE.Vector3(), life: 0}; scene.add(d.m); drops.push(d); }
+  return d;
+}
+// fontana: getto quasi verticale che ricade attorno al punto (collo mozzato)
+function emitFountain(x, y, z, n) {
+  for (let i = 0; i < n; i++) {
+    const d = getDrop(); d.m.material = bloodMat;
+    const a = Math.random() * Math.PI * 2, sp = Math.random() * 1.8;
+    d.m.position.set(x + (Math.random() - 0.5) * 0.15, y, z + (Math.random() - 0.5) * 0.15);
+    d.v.set(Math.sin(a) * sp, 6 + Math.random() * 5, Math.cos(a) * sp);
+    d.life = d.max = 0.9 + Math.random() * 0.5;
+    d.s = 0.7 + Math.random() * 0.9; d.m.visible = true;
+    d.m.rotation.set(Math.random() * 3, Math.random() * 3, 0);
+  }
+}
 function emitBlood(x, y, z, kx, kz, n, mat) {
   for (let i = 0; i < n; i++) {
-    let d = drops.find(p => p.life <= 0);
-    if (!d) { d = {m: new THREE.Mesh(bloodGeo, bloodMat), v: new THREE.Vector3(), life: 0}; scene.add(d.m); drops.push(d); }
+    const d = getDrop();
     d.m.material = mat || bloodMat;
     const sp = 2.5 + Math.random() * 4.5, a = Math.atan2(kx, kz) + (Math.random() - 0.5) * 1.6;
     d.m.position.set(x + (Math.random() - 0.5) * 0.3, y + Math.random() * 0.4, z + (Math.random() - 0.5) * 0.3);
@@ -546,6 +565,53 @@ function updateDrops(dt) {
   }
 }
 
+// ---------- teste mozzate: rimbalzano, rotolano, possono cadere dal bordo ----------
+const heads = [];
+const HEAD_R = 0.31, HEAD_LIFE = 4;
+const _q = new THREE.Quaternion(), _ax = new THREE.Vector3();
+function launchHead(e, kx, kz) {
+  let h = heads.find(o => !o.on);
+  if (!h) { h = {on: false, v: new THREE.Vector3(), w: new THREE.Vector3(), g: null}; heads.push(h); }
+  if (h.g) scene.remove(h.g);
+  h.g = e.m.head.clone(); scene.add(h.g);
+  e.m.head.getWorldPosition(h.g.position);
+  e.m.head.getWorldQuaternion(h.g.quaternion);
+  h.g.scale.copy(e.m.g.scale);
+  const sp = 4.5 + Math.random() * 1.5;
+  h.v.set(kx * sp + (Math.random() - 0.5) * 1.5, 7 + Math.random() * 2, kz * sp + (Math.random() - 0.5) * 1.5);
+  h.w.set((Math.random() - 0.5) * 18, (Math.random() - 0.5) * 10, (Math.random() - 0.5) * 18);
+  h.on = true; h.t = 0; h.trail = 0;
+  e.m.head.visible = false;
+}
+function updateHeads(dt) {
+  for (const h of heads) {
+    if (!h.on) continue;
+    h.t += dt;
+    const p = h.g.position, over = Math.hypot(p.x, p.z) > R;
+    h.v.y -= 25 * dt;
+    p.addScaledVector(h.v, dt);
+    const grounded = !over && p.y <= HEAD_R;
+    if (grounded) {
+      p.y = HEAD_R;
+      if (h.v.y < -2) {   // rimbalzo: perde energia, schizzo di sangue
+        h.v.y *= -0.38; h.w.multiplyScalar(0.5);
+        emitBlood(p.x, 0.3, p.z, h.v.x, h.v.z, 3);
+      } else h.v.y = 0;
+      const f = Math.exp(-2.2 * dt); h.v.x *= f; h.v.z *= f;
+      // rotolamento: ruota attorno all'asse orizzontale perpendicolare al moto
+      const sp = Math.hypot(h.v.x, h.v.z);
+      if (sp > 0.05) { _ax.set(h.v.z / sp, 0, -h.v.x / sp); _q.setFromAxisAngle(_ax, sp * dt / HEAD_R); h.g.quaternion.premultiply(_q); }
+    } else {
+      const wl = h.w.length();
+      if (wl > 0.01) { _ax.copy(h.w).divideScalar(wl); _q.setFromAxisAngle(_ax, wl * dt); h.g.quaternion.premultiply(_q); }
+      h.trail -= dt;
+      if (h.t < 0.7 && h.trail <= 0) { h.trail = 0.04; emitBlood(p.x, p.y, p.z, -h.v.x, -h.v.z, 1); }
+    }
+    const k = h.t > HEAD_LIFE ? Math.max(0, 1 - (h.t - HEAD_LIFE) / 0.4) : 1;
+    h.g.scale.setScalar(1.35 * k);
+    if (k <= 0 || p.y < -40) { h.on = false; scene.remove(h.g); }
+  }
+}
 // ---------- macchia a terra + energia assorbita dal pattern fino al centro ----------
 // geometria del pattern (stessa usata per disegnarlo): anelli e 16 raggi
 const RINGS = [3, 7.5, 12, 16], RAYS = 16, RAY_END = R - 1.2, SKULL_R = 1.7;
@@ -757,7 +823,7 @@ function levelUp() {
   banner('Livello ' + pLevel + '!');
   if (navigator.vibrate) try { navigator.vibrate([30, 40, 60]); } catch (_) {}
 }
-function updateFx(dt) { updateDrops(dt); updateAbsorbs(dt); updateEnergy(dt); updateCharge(dt); }
+function updateFx(dt) { updateDrops(dt); updateHeads(dt); updateAbsorbs(dt); updateEnergy(dt); updateCharge(dt); }
 
 // ---------- vita del player (cuori) ----------
 const MAX_HP = 3;                 // parametro espandibile
@@ -1282,7 +1348,7 @@ function spawnEnemyAt(type, x, z) {
     F.shield = true; F.shieldHp = K_SHIELD_HP; F.shFlash = 0; F.shieldT = 0; F.turnT = K_TURN_STEP * Math.random(); F.snap = 0;
     F.shieldG.visible = true; F.shieldMat.color.setHex(SHIELD_COLOR);
   }
-  F.m.g.visible = true;
+  F.m.g.visible = true; F.m.head.visible = true; F.fount = 0; F.splatAt = null;
 }
 function startWave() {
   const w = curWave = waveDef();
@@ -1332,6 +1398,7 @@ function reset() {
   for (const a of arrows) { a.on = false; a.g.visible = false; }
   for (const A of absorbs) { A.on = false; A.splat.visible = false; for (const q of A.quads) q.visible = false; }
   for (const d of drops) { d.life = 0; d.m.visible = false; }
+  for (const h of heads) if (h.on) { h.on = false; scene.remove(h.g); }
   for (const k of sparks) { k.life = 0; k.m.visible = false; }
   skullGlow = 0;
   level = 1; wavePhase = 'pause'; waveT = FIRST_WAVE_DELAY; spawnQueue = [];
@@ -1467,6 +1534,15 @@ function playerHits() {
 // colpo andato a segno su un nemico (spadata o freccia deviata)
 function hurtEnemy(d, kx, kz) {
   d.hp--;
+  if (d.hp <= 0 && d.type === 'archer') {   // ultimo colpo: testa mozzata, il corpo resta sul posto
+    d.vel.set(0, 0, 0); d.flash = 0.14; d.atkT = -1;
+    launchHead(d, kx, kz);
+    emitBlood(d.pos.x, 2.3, d.pos.z, kx, kz, 12);
+    d.fount = 0.75; d.splatAt = [d.pos.x, d.pos.z];
+    hitstop = Math.max(hitstop, 0.1); shake = Math.max(shake, 0.3);
+    killFighter(d, false);
+    return;
+  }
   const kb = d.hp <= 0 ? KB * 1.25 : KB;
   d.vel.x = kx * kb; d.vel.z = kz * kb;
   d.flash = 0.14; d.atkT = -1; d.stun = 0.45;
@@ -1954,6 +2030,15 @@ function deadStep(e, dt) {
   e.m.armR.rotation.y = 0; e.m.armL.rotation.x = e.m.armR.rotation.x = -2.8 * t;
   if (e.deadT > 0.9) e.pop = Math.max(0, 1 - (e.deadT - 0.9) / 0.3);
   // il corpo tocca terra: macchia di sangue sotto il busto (non succede se cade dall'arena)
+  if (e.fount > 0) {   // getto dal collo mozzato, segue il corpo che cade
+    e.fount -= dt;
+    const n = e.m.body.localToWorld(_ax.set(0, 1.6, 0));
+    emitFountain(n.x, n.y, n.z, e.fount > 0.4 ? 3 : 1);
+  }
+  if (e.splatAt && !e.splat) {   // decapitato: la macchia nasce subito dove ha ricevuto il colpo
+    e.splat = true;
+    startAbsorb(e.splatAt[0], e.splatAt[1], false, charged);
+  }
   if (!e.splat && e.deadT >= 0.35) {
     e.splat = true;
     startAbsorb(e.pos.x - Math.sin(e.yaw) * 1.3, e.pos.z - Math.cos(e.yaw) * 1.3, false, charged);  // teschio carico: la macchia resta e svanisce
