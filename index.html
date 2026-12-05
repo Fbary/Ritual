@@ -98,8 +98,33 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .upghead{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .upg h2{margin:0;font-weight:800;font-size:30px;color:var(--ink)}
 .upgcoins{position:static}
-.upglist{flex:1;min-height:110px;overflow:auto;display:grid;place-items:center}
-.upgempty{margin:0;color:var(--ink);opacity:.55;font-size:15px}
+.upglist{flex:1;min-height:110px;overflow:auto;display:flex;flex-direction:column;gap:10px}
+/* riga upgrade: nome + info | pallini livello | costo | + */
+.urow{display:grid;grid-template-columns:minmax(0,1fr) auto 92px 52px;align-items:center;gap:14px;padding:10px 12px 10px 16px;border-radius:14px;background:#fff;box-shadow:0 3px 0 rgba(20,48,61,.12)}
+.uname{display:flex;align-items:center;gap:8px;min-width:0;font-weight:800;font-size:18px;color:var(--ink)}
+.uname span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.uinfo{flex:none;width:30px;min-height:30px;height:30px;padding:0;border-radius:50%;font:800 16px Rubik,system-ui,sans-serif;font-style:italic;background:rgba(20,48,61,.1);box-shadow:none}
+.upips{display:flex;align-items:center;gap:6px}
+.pip{width:14px;height:14px;border-radius:50%;background:rgba(20,48,61,.15);box-shadow:inset 0 0 0 2px rgba(20,48,61,.12)}
+.pip.on{background:#2fa6f2;box-shadow:inset 0 -2px 0 #1a6fa8}
+.pip.new{animation:pipnew .4s ease-out}
+@keyframes pipnew{0%{transform:scale(1.8)}100%{transform:scale(1)}}
+.ulv{margin-left:6px;font-weight:800;font-size:14px;color:var(--ink);opacity:.6;min-width:28px}
+.ucost{display:flex;align-items:center;justify-content:flex-end;gap:6px;font-weight:800;font-size:18px;color:var(--ink)}
+.ucost .ci{width:18px;height:18px}
+.ucost.poor{color:#c0392b}
+.ucost.max{font-size:15px;opacity:.55}
+.ubuy{width:52px;min-height:48px;height:48px;padding:0;border-radius:14px;font:800 28px/1 Rubik,system-ui,sans-serif;background:#3fbf6a;color:#fff;box-shadow:0 4px 0 #2a8a4b}
+.ubuy:disabled{background:rgba(20,48,61,.15);color:rgba(20,48,61,.4);box-shadow:none;cursor:default}
+.ubuy.nope{animation:nope .3s}
+@keyframes nope{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.upginfo{position:fixed;inset:0;z-index:8;display:grid;place-items:center;background:rgba(20,48,61,.35);padding:16px}
+.upginfo[hidden]{display:none}
+.uinfobox{width:min(420px,100%);display:flex;flex-direction:column;gap:8px;padding:18px 20px;border-radius:16px;background:#fff;box-shadow:0 6px 0 rgba(20,48,61,.25)}
+.uinfobox h3{margin:0;font-weight:800;font-size:22px}
+.uinfobox p{margin:0;font-size:15px}
+.uinfostat{font-weight:700;opacity:.75}
+#uinfook{align-self:flex-end;min-width:96px;font-weight:800;background:#2fa6f2;color:#fff;box-shadow:0 4px 0 #1a6fa8}
 #upgback{align-self:center;min-width:150px;min-height:50px;font-weight:800;font-size:18px;background:#2fa6f2;color:#fff;box-shadow:0 5px 0 #1a6fa8}
 body.upgopen .menu{visibility:hidden}
 .mbtns button{min-width:150px;min-height:54px;font-weight:800;font-size:19px}
@@ -138,8 +163,16 @@ body.inmenu .hud,body.inmenu .stick,body.inmenu .atk,body.inmenu .hint{display:n
 <div class="upg" id="upg" role="dialog" aria-labelledby="upgtitle" hidden>
   <div class="upgbox">
     <div class="upghead"><h2 id="upgtitle">Upgrades</h2><div class="mcoins upgcoins"><span class="ci"></span><span id="upgcoinsN">0</span></div></div>
-    <div class="upglist" id="upglist"><p class="upgempty">Nessun potenziamento disponibile, per ora.</p></div>
+    <div class="upglist" id="upglist"></div>
     <button id="upgback" type="button">Back</button>
+  </div>
+</div>
+<div class="upginfo" id="upginfo" role="dialog" aria-labelledby="uinfotitle" hidden>
+  <div class="uinfobox">
+    <h3 id="uinfotitle"></h3>
+    <p id="uinfodesc"></p>
+    <p class="uinfostat" id="uinfostat"></p>
+    <button id="uinfook" type="button">Ok</button>
   </div>
 </div>
 <div id="deathfx"></div>
@@ -1444,8 +1477,53 @@ document.addEventListener('fullscreenchange', () => {
 $('again').addEventListener('click', tryRestart);
 $('start').addEventListener('click', startGame);
 // finestra potenziamenti (per ora vuota): si apre dal menu, Back torna al menu
-function openUpgrades() {
+// ---------- potenziamenti: livelli salvati, costo crescente per livello ----------
+const UPGRADES = [
+  {id: 'magnet', name: 'Magnete', max: 5, costs: [10, 20, 35, 55, 80],
+   desc: 'Aumenta il raggio entro cui i coin a terra vengono attirati verso di te.',
+   value: lv => MAGNET_R * (1 + 0.25 * lv),
+   stat: lv => `Raggio: ${(MAGNET_R * (1 + 0.25 * lv)).toFixed(1)} m`},
+];
+const upgLv = Object.assign({}, SAVE.get('upgrades', {}));
+const lvOf = id => Math.max(0, Math.min(UPGRADES.find(u => u.id === id).max, upgLv[id] | 0));
+function applyUpgrades() { P.magnet = UPGRADES[0].value(lvOf('magnet')); }
+applyUpgrades();
+function renderUpgrades(fresh) {
   $('upgcoinsN').textContent = coins;
+  $('upglist').innerHTML = UPGRADES.map(u => {
+    const lv = lvOf(u.id), maxed = lv >= u.max, cost = maxed ? 0 : u.costs[lv];
+    const pips = Array.from({length: u.max}, (_, i) => `<span class="pip${i < lv ? ' on' : ''}${fresh === u.id && i === lv - 1 ? ' new' : ''}"></span>`).join('');
+    return `<div class="urow" data-id="${u.id}">
+      <div class="uname"><span>${u.name}</span><button class="uinfo" type="button" aria-label="Info ${u.name}">i</button></div>
+      <div class="upips" aria-label="Livello ${lv} di ${u.max}">${pips}<span class="ulv">${lv}/${u.max}</span></div>
+      <div class="ucost${maxed ? ' max' : coins < cost ? ' poor' : ''}">${maxed ? 'MAX' : `<span class="ci"></span>${cost}`}</div>
+      <button class="ubuy" type="button" aria-label="Potenzia ${u.name}"${maxed ? ' disabled' : ''}>+</button>
+    </div>`;
+  }).join('');
+}
+function buyUpgrade(id, btn) {
+  const u = UPGRADES.find(x => x.id === id), lv = lvOf(id);
+  if (lv >= u.max) return;
+  if (coins < u.costs[lv]) { btn.classList.remove('nope'); void btn.offsetWidth; btn.classList.add('nope'); return; }
+  coins -= u.costs[lv]; upgLv[id] = lv + 1;
+  SAVE.set('coins', coins); SAVE.set('upgrades', upgLv);
+  applyUpgrades(); showCoins(); renderUpgrades(id);
+}
+function showUpgInfo(id) {
+  const u = UPGRADES.find(x => x.id === id), lv = lvOf(id);
+  $('uinfotitle').textContent = u.name; $('uinfodesc').textContent = u.desc;
+  $('uinfostat').textContent = u.stat(lv) + (lv < u.max ? ` → ${u.stat(lv + 1).split(': ')[1]} al prossimo livello` : ' (massimo)');
+  $('upginfo').hidden = false; $('uinfook').focus();
+}
+$('upglist').addEventListener('click', ev => {
+  const row = ev.target.closest('.urow'); if (!row) return;
+  if (ev.target.closest('.ubuy')) buyUpgrade(row.dataset.id, ev.target.closest('.ubuy'));
+  else if (ev.target.closest('.uinfo')) showUpgInfo(row.dataset.id);
+});
+$('uinfook').addEventListener('click', () => { $('upginfo').hidden = true; });
+$('upginfo').addEventListener('click', ev => { if (ev.target.id === 'upginfo') $('upginfo').hidden = true; });
+function openUpgrades() {
+  renderUpgrades();
   $('upg').hidden = false; document.body.classList.add('upgopen');
   $('upgback').focus();
 }
