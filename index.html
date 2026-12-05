@@ -68,17 +68,25 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 @keyframes tilt{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
 @media (orientation:portrait){.rot{display:grid}}
 @media (prefers-reduced-motion:reduce){.rot svg{animation:none}}
+.menu{position:fixed;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:max(26px,env(safe-area-inset-top)) 24px max(26px,env(safe-area-inset-bottom));pointer-events:none;opacity:0;transition:opacity .6s}
+.menu.show{opacity:1}
+.menu.show .mbtns{pointer-events:auto}
+.menu h1{margin:0;font-weight:800;font-size:64px;line-height:1;letter-spacing:.06em;color:#fff;text-shadow:0 4px 0 rgba(20,48,61,.35)}
+.mbtns{display:flex;gap:14px}
+.mbtns button{min-width:150px;min-height:54px;font-weight:800;font-size:19px}
+#start{background:#2fa6f2;color:#fff;box-shadow:0 5px 0 #1a6fa8}
+.mnote{position:fixed;left:0;right:0;bottom:6px;text-align:center;font-size:13px;color:#fff;opacity:0;transition:opacity .3s;pointer-events:none}
+body.inmenu .hud,body.inmenu .stick,body.inmenu .atk,body.inmenu .hint{display:none}
 .load{position:fixed;inset:0;display:grid;place-items:center;color:#fff;font-weight:800;font-size:20px}
 </style>
 </head>
-<body>
+<body class="inmenu">
 <div class="load" id="load">Caricamento…</div>
 <div class="hud">
   <div class="score"><div class="downs" id="downs">Wave 1</div><div class="downs"><span class="lv" id="plv">Livello 1</span></div></div>
   <div class="right">
     <div class="hearts" id="hearts" aria-label="Vita"></div>
     <div class="btns">
-      <button id="cam" type="button">Vista: 3/4</button>
       <button id="fs" type="button">Schermo intero</button>
     </div>
   </div>
@@ -87,6 +95,14 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 <div class="hint" id="hint">Sinistra: trascina per muoverti · Destra: spada</div>
 <button class="atk" id="atk" type="button" aria-label="Colpisci con la spada"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M38 6l4 0 0 4-20 20-4-4z"/><path d="M14 26l8 8"/><path d="M17 31l-7 7"/><path d="M8 36l4 4"/></svg></button>
 <div class="banner" id="banner"></div>
+<div class="menu" id="menu">
+  <h1>Ritual</h1>
+  <div class="mbtns">
+    <button id="start" type="button">Start</button>
+    <button id="exit" type="button">Esci</button>
+  </div>
+</div>
+<div class="mnote" id="mnote">Chiudi l'app dal telefono</div>
 <div class="over" id="over">
   <div>
     <h1 id="otitle">Sei caduto</h1>
@@ -762,7 +778,7 @@ function updatePickups(dt) {
     const left = HEART_LIFE - k.t;
     k.h.position.y = 1.0 + Math.sin(k.t * 3) * 0.18;
     // inclinato verso la camera (così non appare schiacciato) e con una leggera oscillazione
-    k.h.rotation.x = -presets[pi].pitch * DEG * 0.85;
+    k.h.rotation.x = -CAM_PITCH * DEG * 0.85;
     k.sway.rotation.y = Math.sin(k.t * 2) * 0.5;
     k.h.scale.setScalar(Math.min(1, k.t * 5));
     // ultimi secondi: lampeggio forte, sempre più rapido
@@ -782,34 +798,22 @@ function updatePickups(dt) {
 }
 
 // ---------- camere ----------
-const presets = [
-  {label: '3/4', type: 'p', pitch: 62, fov: 38},
-  {label: 'Isometrica', type: 'o', pitch: 35.26},
-  {label: 'Top-down', type: 'p', pitch: 89, fov: 30},
-];
-let pi = 0, camera, camDist = 30, shake = 0;
+const CAM_PITCH = 62, CAM_FOV = 38;          // vista 3/4 fissa
+let camera, camDist = 30, shake = 0;
+let state = 'menu', introT = 0;
 const camOff = new THREE.Vector3();          // offset camera rispetto al punto seguito
 const camTarget = new THREE.Vector3(0, 0.6, 0);
 const persp = new THREE.PerspectiveCamera(40, 1, 0.5, 700);
-const ortho = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.5, 700);
 function setupCamera() {
-  const p = presets[pi], pitch = p.pitch * DEG, asp = innerWidth / innerHeight;
-  if (p.type === 'p') {
-    camera = persp;
-    camera.fov = p.fov; camera.aspect = asp;
-    camDist = (VIEW_H / 2) / Math.tan(p.fov * DEG / 2);
-  } else {
-    camera = ortho;
-    const half = VIEW_H / 2;
-    Object.assign(camera, {left: -half * asp, right: half * asp, top: half, bottom: -half});
-    camDist = 80;
-  }
+  const pitch = CAM_PITCH * DEG;
+  camera = persp;
+  camera.fov = CAM_FOV; camera.aspect = innerWidth / innerHeight;
+  camDist = (VIEW_H / 2) / Math.tan(CAM_FOV * DEG / 2);
   camOff.set(0, Math.sin(pitch) * camDist, Math.cos(pitch) * camDist);
   camera.up.set(0, 1, 0);
   camera.updateProjectionMatrix();
   scene.fog.near = camDist + 15; scene.fog.far = camDist + 140;
-  placeCamera();
-  $('cam').textContent = 'Vista: ' + p.label;
+  if (state === 'menu') introCamera(); else placeCamera();
 }
 function placeCamera() {
   camera.position.copy(camTarget).add(camOff);
@@ -821,6 +825,48 @@ function placeCamera() {
   // l'ombra segue la camera
   sun.target.position.set(camTarget.x, 0, camTarget.z);
   sun.position.set(camTarget.x + 10, 30, camTarget.z + 12);
+}
+const INTRO_T = 5.5;                         // durata della salita
+const easeIO = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const _from = new THREE.Vector3(), _to = new THREE.Vector3(), _look = new THREE.Vector3();
+function introCamera() {
+  const u = easeIO(Math.min(1, introT / INTRO_T));
+  // da sotto, a lato del fusto, girando un poco attorno al pilastro mentre sale
+  const end = _to.copy(camTarget).add(camOff);
+  const a = -0.9 * (1 - u), y0 = -170, d0 = 64;
+  const endD = Math.hypot(end.x, end.z);
+  // resta larga mentre sale (mai dentro il fusto) e si avvicina solo dopo aver superato la cima
+  const d = d0 + (endD - d0) * Math.pow(u, 4), y = y0 + (end.y - y0) * u;
+  camera.position.set(Math.sin(a) * d, y, Math.cos(a) * d);
+  _look.set(0, (y0 + 30) + (camTarget.y - (y0 + 30)) * u, 0);   // all'inizio guarda in su, verso la cima
+  camera.lookAt(_look);
+  sun.target.position.set(0, 0, 0); sun.position.set(10, 30, 12);
+}
+function showMenu() {
+  reset();
+  state = 'menu'; introT = 0;
+  P.m.g.visible = false;
+  document.body.classList.add('inmenu');
+  $('menu').classList.remove('show');
+  introCamera();
+}
+function updateMenu(dt) {
+  if (introT < INTRO_T) {
+    introT += dt;
+    if (introT >= INTRO_T) $('menu').classList.add('show');
+  }
+  introCamera();
+  updateStrikes(dt);
+  for (const c of clouds) { c.position.x += c.userData.v * dt; if (c.position.x > 110) c.position.x = -110; }
+}
+function startGame() {
+  reset();
+  $('menu').classList.remove('show');
+  document.body.classList.remove('inmenu');
+  // il player arriva come i nemici: fulmine al centro esatto e comparsa
+  strike(0, 0);
+  P.pop = 0; P.flash = 0.2; P.m.g.visible = true;
+  state = 'play';
 }
 function resize() {
   renderer.setSize(innerWidth, innerHeight, false);
@@ -844,6 +890,10 @@ restPos(); addEventListener('resize', () => { if (sid === null) restPos(); });
 addEventListener('pointerdown', e => {
   if (e.target.closest('button')) return;
   if (state === 'over') { tryRestart(); return; }
+  if (state === 'menu') {                    // tocco durante la salita: salta l'intro
+    if (introT < INTRO_T) { introT = INTRO_T; $('menu').classList.add('show'); }
+    return;
+  }
   if (sid !== null || e.clientX > innerWidth * 0.5) return;
   sid = e.pointerId; sx = e.clientX; sy = e.clientY;
   stickEl.style.transform = `translate(${sx}px,${sy}px)`;
@@ -879,7 +929,6 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { keys[e.code] = false; });
 
 // ---------- pulsanti ----------
-$('cam').addEventListener('click', () => { pi = (pi + 1) % presets.length; setupCamera(); });
 // installata come app è già a schermo intero: il pulsante non serve
 const installed = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone;
 if (!document.fullscreenEnabled || installed) $('fs').style.display = 'none';
@@ -895,6 +944,11 @@ document.addEventListener('fullscreenchange', () => {
   $('fs').textContent = document.fullscreenElement ? 'Esci' : 'Schermo intero';
 });
 $('again').addEventListener('click', tryRestart);
+$('start').addEventListener('click', startGame);
+$('exit').addEventListener('click', () => {
+  window.close();                            // funziona nell'app installata; nel browser può essere bloccato
+  setTimeout(() => { const n = $('mnote'); n.style.opacity = 1; setTimeout(() => n.style.opacity = 0, 2200); }, 300);
+});
 $('atk').addEventListener('pointerdown', e => {
   e.preventDefault(); pressAttack();
   $('atk').classList.add('down');
@@ -945,10 +999,10 @@ const WAVES = [
   {spawns: ['fighter', 'fighter', 'archer'], delay: [0.2, 0.6]},
   {spawns: ['fighter', 'fighter', 'archer', 'archer'], delay: [0.2, 0.6]},
 ];
-const WAVE_PAUSE = 3, FIRST_WAVE_DELAY = 1;
+const WAVE_PAUSE = 3, FIRST_WAVE_DELAY = 3;   // dopo lo spawn del player, qualche secondo prima della prima wave
 const KB_PLAYER = 9, STUN_PLAYER = 0.18;   // impatto subito dal player (lieve)
 
-let state = 'play', tAlive = 0, overAt = 0, kills = 0;
+let tAlive = 0, overAt = 0, kills = 0;
 let level = 1, wavePhase = 'pause', waveT = 0, spawnQueue = [], spawnT = 0, spawnedPts = [];
 let atkCd = 0, atkBuf = 0, atkId = 0, hitstop = 0;
 
@@ -1014,7 +1068,7 @@ function reset() {
   P.inv = 0; P.deadT = 0; hp = hpShown = MAX_HP; renderHearts();
   for (const k of pickups) { k.on = false; k.g.visible = false; }
   document.querySelectorAll('.flyheart').forEach(n => n.remove());
-  setBlade(true); tAlive = 0; kills = 0; atkCd = 0; atkBuf = 0; state = 'play';
+  setBlade(true); tAlive = 0; kills = 0; atkCd = 0; atkBuf = 0; P.pop = 1;
   for (const e of enemies) { e.active = false; e.m.g.visible = false; e.sweep.mat.opacity = 0; if (e.aim) e.aim.visible = false; }
   for (const a of arrows) { a.on = false; a.g.visible = false; }
   for (const A of absorbs) { A.on = false; A.splat.visible = false; for (const q of A.quads) q.visible = false; }
@@ -1029,10 +1083,11 @@ function reset() {
   for (const k of energy) { k.life = 0; k.m.visible = false; }
 }
 function tryRestart() {
-  if (state === 'over' && performance.now() - overAt > 300) reset();
+  if (state === 'over' && performance.now() - overAt > 300) startGame();
 }
 function pressAttack() {
   if (state === 'over') { tryRestart(); return; }
+  if (state === 'menu') { if ($('menu').classList.contains('show')) startGame(); return; }
   atkBuf = 0.15;
 }
 function startFall(e) {
@@ -1532,6 +1587,7 @@ function update(dt) {
   if (kx || kz) { const l = Math.hypot(kx, kz); ix = kx / l; iz = kz / l; }
 
   // --- player ---
+  P.pop = Math.min(1, P.pop + dt * 4);
   if (P.st === 'ground') {
     tAlive += dt;
     atkCd -= dt; atkBuf -= dt;
@@ -1643,12 +1699,13 @@ function update(dt) {
 
 // ---------- loop ----------
 let last = performance.now();
-reset();
+showMenu();
 function frame(now) {
   const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;
   const portrait = innerHeight > innerWidth;
   if (!portrait) {
-    if (hitstop > 0) { hitstop -= dt; shake = Math.max(0, shake - dt); placeCamera(); }
+    if (state === 'menu') updateMenu(dt);
+    else if (hitstop > 0) { hitstop -= dt; shake = Math.max(0, shake - dt); placeCamera(); }
     else update(dt);
   }
   renderer.render(scene, camera);
