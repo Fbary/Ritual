@@ -1,6 +1,6 @@
 // Service worker: rende il gioco installabile e giocabile offline.
 // La pagina va sempre prima in rete (così ogni deploy arriva subito), il resto dalla cache.
-const CACHE = 'pillar-arena-v1';
+const CACHE = 'ritual-v1';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'vendor/three.min.js',
                'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
