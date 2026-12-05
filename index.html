@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="it">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -129,6 +129,9 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .uinfo{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
 .uinfo.held{background:#14303d;color:#fff}
 .uicon{flex:none;width:34px;height:34px;display:block}
+.uiheart{padding:4px 2px}
+.uiheart svg{width:100%;height:100%;display:block;overflow:visible}
+.uiheart .hf{fill:#e8303a}
 #upgback{align-self:center;min-width:150px;min-height:50px;font-weight:800;font-size:18px;background:#2fa6f2;color:#fff;box-shadow:0 5px 0 #1a6fa8}
 body.upgopen .menu{visibility:hidden}
 .mbtns button{min-width:150px;min-height:54px;font-weight:800;font-size:19px}
@@ -139,34 +142,34 @@ body.inmenu .hud,body.inmenu .stick,body.inmenu .atk,body.inmenu .hint{display:n
 </style>
 </head>
 <body class="inmenu">
-<div class="load" id="load">Caricamento…</div>
+<div class="load" id="load">Loading…</div>
 <div class="hud">
-  <div class="score"><div class="downs" id="downs">Wave 1</div><div class="downs"><span class="lv" id="plv">Livello 1</span></div><div class="downs coins" id="coinbox"><span class="ci"></span><span id="coins">0</span></div></div>
+  <div class="score"><div class="downs" id="downs">Wave 1</div><div class="downs"><span class="lv" id="plv">Level 1</span></div><div class="downs coins" id="coinbox"><span class="ci"></span><span id="coins">0</span></div></div>
   <div class="right">
-    <div class="hearts" id="hearts" aria-label="Vita"></div>
-    <div class="shields" id="shields" aria-label="Scudo" hidden></div>
+    <div class="hearts" id="hearts" aria-label="Health"></div>
+    <div class="shields" id="shields" aria-label="Shield" hidden></div>
     <div class="btns">
-      <button id="fs" type="button">Schermo intero</button>
+      <button id="fs" type="button">Fullscreen</button>
     </div>
   </div>
 </div>
 <div class="stick" id="stick"><div class="knob" id="knob"></div></div>
-<div class="hint" id="hint">Sinistra: trascina per muoverti · Destra: spada</div>
-<button class="atk" id="atk" type="button" aria-label="Colpisci con la spada"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M38 6l4 0 0 4-20 20-4-4z"/><path d="M14 26l8 8"/><path d="M17 31l-7 7"/><path d="M8 36l4 4"/></svg></button>
+<div class="hint" id="hint">Left: drag to move · Right: sword</div>
+<button class="atk" id="atk" type="button" aria-label="Sword attack"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M38 6l4 0 0 4-20 20-4-4z"/><path d="M14 26l8 8"/><path d="M17 31l-7 7"/><path d="M8 36l4 4"/></svg></button>
 <div class="banner" id="banner"></div>
 <div class="menu" id="menu">
   <div class="mcoins"><span class="ci"></span><span id="mcoinsN">0</span></div>
   <h1>Ritual</h1>
   <div class="mbtns">
     <button id="start" type="button">Start</button>
-    <button id="upgbtn" type="button">Upgrades</button>
-    <button id="exit" type="button">Esci</button>
+    <button id="upgbtn" type="button">Power-up</button>
+    <button id="exit" type="button">Exit</button>
   </div>
 </div>
-<div class="mnote" id="mnote">Chiudi l'app dal telefono</div>
+<div class="mnote" id="mnote">Close the app from your phone</div>
 <div class="upg" id="upg" role="dialog" aria-labelledby="upgtitle" hidden>
   <div class="upgbox">
-    <div class="upghead"><h2 id="upgtitle">Upgrades</h2><div class="mcoins upgcoins"><span class="ci"></span><span id="upgcoinsN">0</span></div></div>
+    <div class="upghead"><h2 id="upgtitle">Power-up</h2><div class="mcoins upgcoins"><span class="ci"></span><span id="upgcoinsN">0</span></div></div>
     <div class="upglist" id="upglist"></div>
     <button id="upgback" type="button">Back</button>
   </div>
@@ -175,15 +178,15 @@ body.inmenu .hud,body.inmenu .stick,body.inmenu .atk,body.inmenu .hint{display:n
 <div id="deathfx"></div>
 <div class="over" id="over">
   <div>
-    <h1 id="otitle">Sei caduto</h1>
-    <p id="res">Sei rimasto in piedi 0.0 s</p>
-    <button id="again" type="button">Riprova</button>
+    <h1 id="otitle">You fell</h1>
+    <p id="res"></p>
+    <button id="again" type="button">Retry</button>
   </div>
 </div>
 <div class="rot"><div>
   <svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"><rect x="20" y="6" width="24" height="52" rx="5"/><line x1="29" y1="50" x2="35" y2="50"/></svg>
-  <div style="font-weight:800;font-size:22px">Ruota il telefono</div>
-  <div style="opacity:.8">Si gioca in orizzontale</div>
+  <div style="font-weight:800;font-size:22px">Rotate your phone</div>
+  <div style="opacity:.8">The game is played in landscape</div>
 </div></div>
 
 <script src="vendor/three.min.js"></script>
@@ -994,14 +997,14 @@ function resetCharge() {
   column.visible = false; guide.visible = false;
 }
 function levelUp() {
-  pLevel++; $('plv').textContent = 'Livello ' + pLevel;
+  pLevel++; $('plv').textContent = 'Level ' + pLevel;
   resetCharge();
   skullGlow = 1.6;
   emitEnergy(P.pos.x, P.pos.z, 46, 0.8, 9, true);
   emitSparks(P.pos.x, 1.4, P.pos.z, 20);
   lvlT = 0; lvlRing.position.set(P.pos.x, 0.05, P.pos.z); lvlRing.visible = true;
   P.flash = 0.18; shake = 0.3; hitstop = 0.08;
-  banner('Livello ' + pLevel + '!');
+  banner('Level ' + pLevel + '!');
   if (navigator.vibrate) try { navigator.vibrate([30, 40, 60]); } catch (_) {}
 }
 function updateFx(dt) { updateDrops(dt); updateHeads(dt); updateTops(dt); updateShock(dt); updateAbsorbs(dt); updateEnergy(dt); updateCharge(dt); }
@@ -1011,6 +1014,7 @@ const MAX_HP = 3;                 // parametro espandibile
 const INVULN = 0.8;               // invulnerabilità dopo un colpo subito (evita colpi doppi simultanei)
 const HEART_DROP = 0.1;           // probabilità che un Fighter ucciso lasci un cuore
 const HEART_LIFE = 10, HEART_BLINK = 3, HEART_PICK_R = 1.3;
+let maxHp = MAX_HP;                // MAX_HP + livello dell'upgrade Max Health
 let hp = MAX_HP, hpShown = MAX_HP;   // hpShown: cuori pieni disegnati (quelli in volo non contano ancora)
 const HEART_ROWS = ['.XX.XX.', 'XXXXXXX', 'XXXXXXX', '.XXXXX.', '..XXX..', '...X...'];
 const heartSvg = (() => {
@@ -1046,7 +1050,7 @@ function renderShields(lost) {
 }
 const heartsEl = $('hearts');
 function renderHearts(lost) {
-  heartsEl.innerHTML = Array.from({length: MAX_HP}, (_, i) =>
+  heartsEl.innerHTML = Array.from({length: maxHp}, (_, i) =>
     `<span class="heart${i < hpShown ? ' full' : ''}${i === lost ? ' lost' : ''}">${heartSvg}</span>`).join('');
 }
 function damagePlayer() {
@@ -1313,7 +1317,7 @@ function updatePickups(dt) {
     k.g.visible = left > HEART_BLINK || Math.floor(k.t * hz) % 2 === 0;
     if (left <= 0) { k.on = false; k.g.visible = false; continue; }
     if (P.st === 'ground' && Math.hypot(P.pos.x - k.x, P.pos.z - k.z) < HEART_PICK_R) {
-      if (hp < MAX_HP) {
+      if (hp < maxHp) {
         hp++; k.on = false; k.g.visible = false;
         flyHeartToHud(k);
       } else if (!charged) {             // teschio carico: a vita piena il cuore resta a terra
@@ -1466,26 +1470,35 @@ $('fs').addEventListener('click', async () => {
       await document.documentElement.requestFullscreen();
       try { await screen.orientation.lock('landscape'); } catch (_) {}
     } else await document.exitFullscreen();
-  } catch (_) { $('fs').textContent = 'Non disponibile'; }
+  } catch (_) { $('fs').textContent = 'Not available'; }
 });
 document.addEventListener('fullscreenchange', () => {
-  $('fs').textContent = document.fullscreenElement ? 'Esci' : 'Schermo intero';
+  $('fs').textContent = document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen';
 });
 $('again').addEventListener('click', tryRestart);
 $('start').addEventListener('click', startGame);
 // finestra potenziamenti (per ora vuota): si apre dal menu, Back torna al menu
 // ---------- potenziamenti: livelli salvati, costo crescente per livello ----------
 const UPGRADES = [
-  {id: 'magnet', name: 'Magnete', max: 5, costs: [10, 20, 35, 55, 80],
+  {id: 'magnet', name: 'Magnet', max: 5, costs: [10, 20, 35, 55, 80],
    // magnete a U: corpo grigio, estremità rossa e blu
    icon: '<svg class="uicon" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 3H13V16A3 3 0 0 0 19 16V3H27V16A11 11 0 0 1 5 16Z" fill="#6b7680"/><path d="M5 16A11 11 0 0 0 27 16H25A9 9 0 0 1 7 16Z" fill="#525c65"/><rect x="5" y="3" width="8" height="6" fill="#e0453b"/><rect x="19" y="3" width="8" height="6" fill="#2f8fe0"/><rect x="5" y="3" width="8" height="1.6" fill="#f07a70"/><rect x="19" y="3" width="8" height="1.6" fill="#6cb8f5"/></svg>',
-   desc: 'Aumenta il raggio entro cui i coin a terra vengono attirati verso di te.',
+   desc: 'Increases the range within which coins on the ground are pulled towards you.',
    value: lv => MAGNET_R * (1 + 0.25 * lv),
-   stat: lv => `Raggio: ${(MAGNET_R * (1 + 0.25 * lv)).toFixed(1)} m`},
+   stat: lv => `Range: ${(MAGNET_R * (1 + 0.25 * lv)).toFixed(1)} m`},
+  {id: 'health', name: 'Max Health', max: 3, costs: [30, 60, 100],
+   icon: `<span class="uicon uiheart">${heartSvg}</span>`,
+   desc: 'Adds one extra heart to your maximum health.',
+   value: lv => MAX_HP + lv,
+   stat: lv => `Hearts: ${MAX_HP + lv}`},
 ];
 const upgLv = Object.assign({}, SAVE.get('upgrades', {}));
 const lvOf = id => Math.max(0, Math.min(UPGRADES.find(u => u.id === id).max, upgLv[id] | 0));
-function applyUpgrades() { P.magnet = UPGRADES[0].value(lvOf('magnet')); }
+const upg = id => UPGRADES.find(u => u.id === id);
+function applyUpgrades() {
+  P.magnet = upg('magnet').value(lvOf('magnet'));
+  maxHp = upg('health').value(lvOf('health'));
+}
 applyUpgrades();
 function renderUpgrades(fresh) {
   $('upgcoinsN').textContent = coins;
@@ -1493,10 +1506,10 @@ function renderUpgrades(fresh) {
     const lv = lvOf(u.id), maxed = lv >= u.max, cost = maxed ? 0 : u.costs[lv];
     const pips = Array.from({length: u.max}, (_, i) => `<span class="pip${i < lv ? ' on' : ''}${fresh === u.id && i === lv - 1 ? ' new' : ''}"></span>`).join('');
     return `<div class="urow" data-id="${u.id}">
-      <div class="uname">${u.icon || ''}<span>${u.name}</span><button class="uinfo" type="button" aria-label="Info ${u.name} (tieni premuto)">i</button></div>
-      <div class="upips" aria-label="Livello ${lv} di ${u.max}">${pips}<span class="ulv">${lv}/${u.max}</span></div>
+      <div class="uname">${u.icon || ''}<span>${u.name}</span><button class="uinfo" type="button" aria-label="Info ${u.name} (hold)">i</button></div>
+      <div class="upips" aria-label="Level ${lv} of ${u.max}">${pips}<span class="ulv">${lv}/${u.max}</span></div>
       <div class="ucost${maxed ? ' max' : coins < cost ? ' poor' : ''}">${maxed ? 'MAX' : `<span class="ci"></span>${cost}`}</div>
-      <button class="ubuy" type="button" aria-label="Potenzia ${u.name}"${maxed ? ' disabled' : ''}>+</button>
+      <button class="ubuy" type="button" aria-label="Upgrade ${u.name}"${maxed ? ' disabled' : ''}>+</button>
     </div>`;
   }).join('');
 }
@@ -1513,7 +1526,7 @@ let heldInfo = null;
 function showUpgInfo(btn) {
   const u = UPGRADES.find(x => x.id === btn.closest('.urow').dataset.id), lv = lvOf(u.id), bb = $('ububble');
   $('ubtitle').textContent = u.name; $('ubdesc').textContent = u.desc;
-  $('ubstat').textContent = u.stat(lv) + (lv < u.max ? ` → ${u.stat(lv + 1).split(': ')[1]} al prossimo livello` : ' (massimo)');
+  $('ubstat').textContent = u.stat(lv) + (lv < u.max ? ` → ${u.stat(lv + 1).split(': ')[1]} at next level` : ' (max)');
   bb.hidden = false; btn.classList.add('held'); heldInfo = btn;
   // sopra il tasto se c'è spazio, altrimenti sotto; freccia puntata sul tasto
   const r = btn.getBoundingClientRect(), w = bb.offsetWidth, h = bb.offsetHeight;
@@ -1692,7 +1705,7 @@ function updateWaves(dt) {
     if (!enemies.some(e => e.active && e.st === 'ground')) {
       level++; $('downs').textContent = 'Wave ' + level;
       wavePhase = 'pause'; waveT = WAVE_PAUSE;
-      banner('Wave superata');
+      banner('Wave cleared');
     }
   }
 }
@@ -1706,7 +1719,7 @@ function reset() {
   P.m.body.rotation.set(0, 0, 0); P.m.body.position.set(0, 0, 0); P.m.armR.rotation.y = 0; P.m.g.visible = true;
   for (const l of [P.m.armL, P.m.armR, P.m.legL, P.m.legR]) l.rotation.set(0, 0, 0);
   P.m.sword.visible = true; P.landed = 0; camZoom = camZoomTo = 1; slowmo = 0; $('deathfx').classList.remove('on');
-  P.inv = 0; P.deadT = 0; hp = hpShown = MAX_HP; renderHearts();
+  P.inv = 0; P.deadT = 0; hp = hpShown = maxHp; renderHearts();
   P.shieldHp = 0; P.shieldG.visible = false; renderShields();
   for (const k of shieldDrops) { k.on = false; k.g.visible = false; }
   for (const k of pickups) { k.on = false; k.g.visible = false; }
@@ -1725,7 +1738,7 @@ function reset() {
   level = 1; wavePhase = 'pause'; waveT = FIRST_WAVE_DELAY; spawnQueue = [];
   camTarget.set(0, 0.6, 0);
   $('over').classList.remove('show'); $('downs').textContent = 'Wave 1';
-  pLevel = 1; $('plv').textContent = 'Livello 1';
+  pLevel = 1; $('plv').textContent = 'Level 1';
   resetCharge(); lvlT = 9; lvlRing.visible = false;
   for (const k of energy) { k.life = 0; k.m.visible = false; }
 }
@@ -1757,9 +1770,9 @@ function killFighter(e, fell) {
   if (e.type === 'knight' && e.shield) e.shieldG.visible = false;
 }
 function gameOver(title) {
-  $('otitle').textContent = title || 'Sei caduto';
+  $('otitle').textContent = title || 'You fell';
   state = 'over'; overAt = performance.now();
-  $('res').textContent = `Wave ${level} · Livello ${pLevel} · ${kills} nemici uccisi`;
+  $('res').textContent = `Wave ${level} · Level ${pLevel} · ${kills} enemies killed`;
   $('over').classList.add('show');
 }
 const lerpAngle = (a, b, t) => {
@@ -2562,10 +2575,10 @@ function update(dt) {
     camTarget.x += (P.pos.x - camTarget.x) * (1 - Math.exp(-8 * dt));
     camTarget.z += (P.pos.z - camTarget.z) * (1 - Math.exp(-8 * dt));
     if (Math.hypot(P.pos.x, P.pos.z) > EDGE) { P.pos.y = Math.max(P.pos.y, 0); startFall(P); }
-    else if (state === 'fall' && P.deadT > 2.2) gameOver('Sconfitto');
+    else if (state === 'fall' && P.deadT > 2.2) gameOver('Defeated');
   } else {
     fallStep(P, dt);
-    if (state === 'fall' && P.tFall > 1.0) gameOver('Sei caduto');
+    if (state === 'fall' && P.tFall > 1.0) gameOver('You fell');
   }
   // invulnerabilità: il player lampeggia
   if (P.inv > 0) P.inv -= dt;

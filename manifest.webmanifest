@@ -1,8 +1,8 @@
 {
   "name": "Ritual",
   "short_name": "Ritual",
-  "description": "Arena circolare in cima a un pilastro altissimo: resisti alle ondate.",
-  "lang": "it",
+  "description": "A circular arena on top of a towering pillar: survive the waves.",
+  "lang": "en",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
