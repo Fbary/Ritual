@@ -48,8 +48,9 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .shields[hidden]{display:none}
 .pshield{width:28px;height:28px;display:block}
 .pshield svg{width:100%;height:100%;display:block;filter:drop-shadow(0 2px 0 rgba(20,48,61,.35))}
-.sf{fill:rgba(20,48,61,.32)}
+.sf,.sr{fill:rgba(20,48,61,.32)}
 .pshield.full .sf{fill:#3fa9f0}
+.pshield.full .sr{fill:#d6dde3}
 .pshield.lost{animation:lost .45s ease-out}
 .shields.gain{animation:gain .35s ease-out}
 .heart svg,.flyheart svg{width:100%;height:100%;display:block;overflow:visible}
@@ -770,11 +771,24 @@ const heartSvg = (() => {
   HEART_ROWS.forEach((row, y) => [...row].forEach((c, x) => { if (c === 'X') r += `<rect x="${x}" y="${y}" width="1.02" height="1.02"/>`; }));
   return `<svg viewBox="-0.5 -0.5 8 7"><g class="hf">${r}</g></svg>`;
 })();
-const SHIELD_ROWS = ['XXXXXXX', 'XXXXXXX', 'XXXXXXX', 'XXXXXXX', '.XXXXX.', '..XXX..', '...X...'];
+// come il modello: bordo e croce chiari (R), tavola azzurra (B), umbone al centro della croce
+const SHIELD_ROWS = [
+  'RRRRRRRRR',
+  'RBBBRBBBR',
+  'RRRRRRRRR',
+  'RBBRRRBBR',
+  'RBBBRBBBR',
+  '.RBBRBBR.',
+  '..RBRBR..',
+  '...RRR...',
+  '....R....'];
 const shieldSvg = (() => {
-  let r = '';
-  SHIELD_ROWS.forEach((row, y) => [...row].forEach((c, x) => { if (c === 'X') r += `<rect x="${x}" y="${y}" width="1.02" height="1.02"/>`; }));
-  return `<svg viewBox="-0.5 -0.5 8 8"><g class="sf">${r}</g></svg>`;
+  let r = '', b = '';
+  SHIELD_ROWS.forEach((row, y) => [...row].forEach((c, x) => {
+    const q = `<rect x="${x}" y="${y}" width="1.02" height="1.02"/>`;
+    if (c === 'R') r += q; else if (c === 'B') b += q;
+  }));
+  return `<svg viewBox="-0.5 -0.5 10 10"><g class="sf">${b}</g><g class="sr">${r}</g></svg>`;
 })();
 const shieldsEl = $('shields');
 function renderShields(lost) {
@@ -1454,7 +1468,7 @@ function hurtEnemy(d, kx, kz) {
 function hurtPlayer(kx, kz) {
   // colpo frontale con lo scudo in mano: lo assorbe lo scudo (k = direzione della spinta, l'attacco arriva da -k)
   if (P.shieldHp > 0 && angDiff(P.yaw, Math.atan2(-kx, -kz)) < SHIELD_GUARD_ARC) {
-    P.shieldHp--; P.shFlash = 0.16; P.inv = INVULN;
+    P.shieldHp--; P.shFlash = 0.16; P.inv = INVULN; P.invShield = true;
     P.vel.x = kx * KB_PLAYER * 0.6; P.vel.z = kz * KB_PLAYER * 0.6;
     P.shieldMat.color.setHex(SHIELD_COLOR).lerp(SHIELD_WORN, 1 - P.shieldHp / P_SHIELD_MAX);
     const fx = P.pos.x + Math.sin(P.yaw) * 0.9, fz = P.pos.z + Math.cos(P.yaw) * 0.9;
@@ -1469,7 +1483,7 @@ function hurtPlayer(kx, kz) {
   P.stun = STUN_PLAYER; P.flash = 0.12;
   emitBlood(P.pos.x, 1.6, P.pos.z, kx, kz, 7);
   hitstop = 0.04; shake = 0.14;
-  P.inv = INVULN; damagePlayer();
+  P.inv = INVULN; P.invShield = false; damagePlayer();
   if (navigator.vibrate) try { navigator.vibrate(40); } catch (_) {}
 }
 // --- scintille (parry / scontro di lame) ---
@@ -2012,7 +2026,10 @@ function update(dt) {
   }
   // invulnerabilità: il player lampeggia
   if (P.inv > 0) P.inv -= dt;
-  P.m.g.visible = P.st !== 'ground' || P.inv <= 0 || Math.floor(P.inv * 14) % 2 === 0;
+  const blinkOn = P.st !== 'ground' || P.inv <= 0 || Math.floor(P.inv * 14) % 2 === 0;
+  // colpo parato: lampeggia solo lo scudo; colpo subito: lampeggia tutto il personaggio
+  P.m.g.visible = P.invShield ? true : blinkOn;
+  P.shieldG.visible = P.shieldHp > 0 && (!P.invShield || blinkOn);
 
   // --- nemici ---
   updateWaves(dt);
