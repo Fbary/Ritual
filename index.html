@@ -43,6 +43,9 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .right{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 .hearts{display:flex;gap:6px}
 .heart{width:28px;height:25px;display:block}
+#deathfx{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:5;background:radial-gradient(ellipse at center,rgba(120,0,0,0) 35%,rgba(110,0,6,.85) 100%)}
+#deathfx.on{animation:deathfx 2.4s ease-out forwards}
+@keyframes deathfx{0%{opacity:1;background-color:rgba(255,30,30,.55)}12%{background-color:rgba(255,30,30,0)}100%{opacity:.8;background-color:rgba(0,0,0,0)}}
 .hearts{gap:5px}
 .shields{display:flex;gap:5px}
 .shields[hidden]{display:none}
@@ -72,7 +75,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .banner{position:fixed;left:0;right:0;top:22%;text-align:center;font-weight:800;font-size:40px;line-height:1.05;color:#fff;text-shadow:0 3px 0 rgba(20,48,61,.35);pointer-events:none;opacity:0}
 .banner.show{animation:ban 1.6s ease-out forwards}
 @keyframes ban{0%{opacity:0;transform:scale(.85)}12%{opacity:1;transform:scale(1.04)}22%{transform:scale(1)}75%{opacity:1}100%{opacity:0}}
-.over{position:fixed;inset:0;display:none;place-items:center;background:rgba(20,48,61,.35);text-align:center;color:#fff}
+.over{position:fixed;inset:0;z-index:6;display:none;place-items:center;background:rgba(20,48,61,.35);text-align:center;color:#fff}
 .over.show{display:grid}
 .over h1{font-weight:800;font-size:46px;line-height:1.05;margin:0 0 6px;text-shadow:0 3px 0 rgba(0,0,0,.2)}
 .over p{margin:0 0 18px;font-size:17px}
@@ -118,6 +121,7 @@ body.inmenu .hud,body.inmenu .stick,body.inmenu .atk,body.inmenu .hint{display:n
   </div>
 </div>
 <div class="mnote" id="mnote">Chiudi l'app dal telefono</div>
+<div id="deathfx"></div>
 <div class="over" id="over">
   <div>
     <h1 id="otitle">Sei caduto</h1>
@@ -603,20 +607,23 @@ function updateDrops(dt) {
 const heads = [];
 const HEAD_R = 0.31, HEAD_LIFE = 4;
 const _q = new THREE.Quaternion(), _ax = new THREE.Vector3();
-function launchHead(e, kx, kz) {
+function launchHead(e, kx, kz) { launchPiece(e.m.head, kx, kz, HEAD_R, true); }
+// stacca un pezzo del modello (copia in scena) e lo lancia come oggetto fisico. r: raggio d'appoggio a terra
+function launchPiece(src, kx, kz, r, bleed, speed = 1) {
   let h = heads.find(o => !o.on);
   if (!h) { h = {on: false, v: new THREE.Vector3(), w: new THREE.Vector3(), g: null}; heads.push(h); }
   if (h.g) scene.remove(h.g);
-  h.g = e.m.head.clone(); scene.add(h.g);
-  e.m.head.getWorldPosition(h.g.position);
-  e.m.head.getWorldQuaternion(h.g.quaternion);
-  h.g.scale.copy(e.m.g.scale);
-  const sp = 4.5 + Math.random() * 1.5;
+  h.g = src.clone(); h.g.visible = true; scene.add(h.g);
+  src.updateMatrixWorld(true);
+  src.matrixWorld.decompose(h.g.position, h.g.quaternion, _ws);
+  h.g.scale.copy(_ws); h.s = _ws.x; h.r = r; h.bleed = bleed;
+  const sp = (4.5 + Math.random() * 1.5) * speed;
   h.v.set(kx * sp + (Math.random() - 0.5) * 1.5, 7 + Math.random() * 2, kz * sp + (Math.random() - 0.5) * 1.5);
   h.w.set((Math.random() - 0.5) * 18, (Math.random() - 0.5) * 10, (Math.random() - 0.5) * 18);
   h.on = true; h.t = 0; h.trail = 0;
-  e.m.head.visible = false;
+  src.visible = false;
 }
+const _ws = new THREE.Vector3();
 function updateHeads(dt) {
   for (const h of heads) {
     if (!h.on) continue;
@@ -624,25 +631,25 @@ function updateHeads(dt) {
     const p = h.g.position, over = Math.hypot(p.x, p.z) > R;
     h.v.y -= 25 * dt;
     p.addScaledVector(h.v, dt);
-    const grounded = !over && p.y <= HEAD_R;
+    const grounded = !over && p.y <= h.r;
     if (grounded) {
-      p.y = HEAD_R;
+      p.y = h.r;
       if (h.v.y < -2) {   // rimbalzo: perde energia, schizzo di sangue
         h.v.y *= -0.38; h.w.multiplyScalar(0.5);
-        emitBlood(p.x, 0.3, p.z, h.v.x, h.v.z, 3);
+        if (h.bleed) emitBlood(p.x, 0.3, p.z, h.v.x, h.v.z, 3);
       } else h.v.y = 0;
       const f = Math.exp(-2.2 * dt); h.v.x *= f; h.v.z *= f;
       // rotolamento: ruota attorno all'asse orizzontale perpendicolare al moto
       const sp = Math.hypot(h.v.x, h.v.z);
-      if (sp > 0.05) { _ax.set(h.v.z / sp, 0, -h.v.x / sp); _q.setFromAxisAngle(_ax, sp * dt / HEAD_R); h.g.quaternion.premultiply(_q); }
+      if (sp > 0.05) { _ax.set(h.v.z / sp, 0, -h.v.x / sp); _q.setFromAxisAngle(_ax, sp * dt / h.r); h.g.quaternion.premultiply(_q); }
     } else {
       const wl = h.w.length();
       if (wl > 0.01) { _ax.copy(h.w).divideScalar(wl); _q.setFromAxisAngle(_ax, wl * dt); h.g.quaternion.premultiply(_q); }
       h.trail -= dt;
-      if (h.t < 0.7 && h.trail <= 0) { h.trail = 0.04; emitBlood(p.x, p.y, p.z, -h.v.x, -h.v.z, 1); }
+      if (h.bleed && h.t < 0.7 && h.trail <= 0) { h.trail = 0.04; emitBlood(p.x, p.y, p.z, -h.v.x, -h.v.z, 1); }
     }
     const k = h.t > HEAD_LIFE ? Math.max(0, 1 - (h.t - HEAD_LIFE) / 0.4) : 1;
-    h.g.scale.setScalar(1.35 * k);
+    h.g.scale.setScalar(h.s * k);
     if (k <= 0 || p.y < -40) { h.on = false; scene.remove(h.g); }
   }
 }
@@ -721,7 +728,7 @@ function splitKnight(e, kx, kz) {
   emitSparks(cx, 1.3, cz, 30);
   emitBlood(cx, 1.2, cz, kx, kz, 22);
   emitFountain(cx, 1.1, cz, 14);
-  slowmo = SLOWMO_T; hitstop = Math.max(hitstop, 0.16); shake = Math.max(shake, 0.45);
+  slowmo = SLOWMO_T; slowScale = SLOWMO_SCALE; hitstop = Math.max(hitstop, 0.16); shake = Math.max(shake, 0.45);
   if (navigator.vibrate) try { navigator.vibrate([40, 30, 80]); } catch (_) {}
 }
 function updateShock(dt) {
@@ -991,9 +998,22 @@ function damagePlayer() {
   renderHearts(hp);
   if (hp <= 0) killPlayer();
 }
+// morte: hitstop lungo, rallentatore dedicato, zoom sul corpo che vola via e sbatte a terra, spada che schizza lontano
+const DEATH_SLOW_T = 1.1, DEATH_SLOW_SCALE = 0.18, DEATH_ZOOM = 0.6, DEATH_KB = 8;
 function killPlayer() {
   P.st = 'dead'; P.deadT = 0; state = 'fall';
-  P.atkT = -1;
+  P.atkT = -1; P.inv = 0; P.landed = 0; P.flash = 0.05;
+  const vl = Math.hypot(P.vel.x, P.vel.z);
+  const kx = vl > 0.01 ? P.vel.x / vl : -Math.sin(P.yaw), kz = vl > 0.01 ? P.vel.z / vl : -Math.cos(P.yaw);
+  P.yaw = Math.atan2(-kx, -kz);                     // guarda da dove è arrivato il colpo: cade all'indietro
+  P.vel.set(kx * DEATH_KB, 7, kz * DEATH_KB); P.pos.y = 0.01;
+  emitBlood(P.pos.x, 1.6, P.pos.z, kx, kz, 34);
+  emitFountain(P.pos.x, 1.7, P.pos.z, 14);
+  launchPiece(P.m.sword, -kx * 0.4 + kz * 0.8, -kz * 0.4 - kx * 0.8, 0.06, false, 0.8);
+  hitstop = 0.24; shake = 0.6;
+  slowmo = DEATH_SLOW_T; slowScale = DEATH_SLOW_SCALE; camZoomTo = DEATH_ZOOM;
+  const fx = $('deathfx'); fx.classList.remove('on'); void fx.offsetWidth; fx.classList.add('on');
+  if (navigator.vibrate) try { navigator.vibrate([90, 40, 180]); } catch (_) {}
 }
 
 // cuori raccoglibili a terra (modello voxel fluttuante)
@@ -1246,6 +1266,7 @@ let camera, camDist = 30, shake = 0;
 let state = 'menu', introT = 0;
 const camOff = new THREE.Vector3();          // offset camera rispetto al punto seguito
 const camTarget = new THREE.Vector3(0, 0.6, 0);
+let camZoom = 1, camZoomTo = 1;      // <1 = camera più vicina (morte del player)
 const persp = new THREE.PerspectiveCamera(40, 1, 0.5, 700);
 function setupCamera() {
   const pitch = CAM_PITCH * DEG;
@@ -1259,7 +1280,7 @@ function setupCamera() {
   if (state === 'menu') introCamera(); else placeCamera();
 }
 function placeCamera() {
-  camera.position.copy(camTarget).add(camOff);
+  camera.position.copy(camTarget).addScaledVector(camOff, camZoom);
   if (shake > 0) {
     const a = shake * 1.2;
     camera.position.x += (Math.random() - 0.5) * a; camera.position.z += (Math.random() - 0.5) * a;
@@ -1471,7 +1492,7 @@ const KB_PLAYER = 9, STUN_PLAYER = 0.18;   // impatto subito dal player (lieve)
 
 let tAlive = 0, overAt = 0, kills = 0;
 let curWave = null, level = 1, wavePhase = 'pause', waveT = 0, spawnQueue = [], spawnT = 0, spawnedPts = [];
-let atkCd = 0, atkBuf = 0, atkId = 0, hitstop = 0, slowmo = 0;   // slowmo: secondi reali di rallentatore
+let atkCd = 0, atkBuf = 0, atkId = 0, hitstop = 0, slowmo = 0, slowScale = 0.3;   // slowmo: secondi reali di rallentatore
 
 function randomSpawnPoint() {
   // punto a caso sull'arena, non addosso al player né agli altri spawn della stessa ondata
@@ -1538,6 +1559,8 @@ function reset() {
   Object.assign(P, {st: 'ground', yaw: Math.PI, walk: 0, atkT: -1, stun: 0, flash: 0});
   P.pos.set(0, 0, 0); P.vel.set(0, 0, 0);
   P.m.body.rotation.set(0, 0, 0); P.m.body.position.set(0, 0, 0); P.m.armR.rotation.y = 0; P.m.g.visible = true;
+  for (const l of [P.m.armL, P.m.armR, P.m.legL, P.m.legR]) l.rotation.set(0, 0, 0);
+  P.m.sword.visible = true; P.landed = 0; camZoom = camZoomTo = 1; slowmo = 0; $('deathfx').classList.remove('on');
   P.inv = 0; P.deadT = 0; hp = hpShown = MAX_HP; renderHearts();
   P.shieldHp = 0; P.shieldG.visible = false; renderShields();
   for (const k of shieldDrops) { k.on = false; k.g.visible = false; }
@@ -2359,14 +2382,35 @@ function update(dt) {
     if (charged && state === 'play' && Math.hypot(P.pos.x, P.pos.z) < CENTER_TOUCH_R) levelUp();
     if (Math.hypot(P.pos.x, P.pos.z) > EDGE) startFall(P);
   } else if (P.st === 'dead') {
-    // senza cuori: cade all'indietro sul pavimento
+    // senza cuori: sbalzato all'indietro, vola, sbatte a terra e rimbalza
     P.deadT += dt;
-    const f = Math.exp(-FRICTION * dt); P.vel.x *= f; P.vel.z *= f;
-    P.pos.x += P.vel.x * dt; P.pos.z += P.vel.z * dt;
-    const t = Math.min(1, P.deadT / 0.35);
-    P.m.body.rotation.x = -1.45 * ease(t); P.m.body.position.y = 0.25 * ease(t);
-    P.m.armR.rotation.y = 0; P.m.armL.rotation.x = P.m.armR.rotation.x = -2.8 * t;
-    if (state === 'fall' && P.deadT > 1.3) gameOver('Sconfitto');
+    const m = P.m, air = P.pos.y > 0;
+    P.vel.y -= 25 * dt;
+    P.pos.addScaledVector(P.vel, dt);
+    if (P.pos.y <= 0) {
+      P.pos.y = 0;
+      if (P.vel.y < -3) {                             // impatto col pavimento
+        if (!P.landed) { startAbsorb(P.pos.x, P.pos.z, false, true); shake = Math.max(shake, 0.35); }
+        P.landed++;
+        emitBlood(P.pos.x, 0.4, P.pos.z, P.vel.x, P.vel.z, P.landed === 1 ? 14 : 5);
+        P.vel.y *= -0.3;
+      } else P.vel.y = 0;
+      const f = Math.exp(-7 * dt); P.vel.x *= f; P.vel.z *= f;
+    }
+    const t = Math.min(1, P.deadT / 0.3);
+    // in volo: si ribalta all'indietro con gli arti scomposti; a terra: steso, braccia e gambe aperte
+    m.body.rotation.x = -1.55 * ease(t) - (air ? Math.sin(P.deadT * 9) * 0.15 : 0);
+    m.body.rotation.z = air ? Math.sin(P.deadT * 7) * 0.25 : 0.12;
+    m.body.position.y = 0.25 * ease(t);
+    m.armR.rotation.y = 0;
+    m.armL.rotation.set(-2.5 + (air ? Math.sin(P.deadT * 20) * 0.5 : 0), 0, -0.9);
+    m.armR.rotation.set(-2.2 + (air ? Math.cos(P.deadT * 18) * 0.5 : 0), 0, 1.1);
+    m.legL.rotation.set(air ? Math.sin(P.deadT * 16) * 0.6 : 0.15, 0, -0.35);
+    m.legR.rotation.set(air ? -Math.sin(P.deadT * 16) * 0.6 : -0.1, 0, 0.3);
+    camTarget.x += (P.pos.x - camTarget.x) * (1 - Math.exp(-8 * dt));
+    camTarget.z += (P.pos.z - camTarget.z) * (1 - Math.exp(-8 * dt));
+    if (Math.hypot(P.pos.x, P.pos.z) > EDGE) { P.pos.y = Math.max(P.pos.y, 0); startFall(P); }
+    else if (state === 'fall' && P.deadT > 2.2) gameOver('Sconfitto');
   } else {
     fallStep(P, dt);
     if (state === 'fall' && P.tFall > 1.0) gameOver('Sei caduto');
@@ -2424,6 +2468,7 @@ function update(dt) {
     camTarget.z += (P.pos.z - camTarget.z) * ck;
   }
   shake = Math.max(0, shake - dt);
+  camZoom += (camZoomTo - camZoom) * (1 - Math.exp(-(camZoomTo < camZoom ? 9 : 4) * dt / Math.max(0.15, slowmo > 0 ? slowScale : 1)));
   placeCamera();
   // anello di ricarica sul pulsante + colore della lama
   const cdv = Math.max(0, Math.min(1, 1 - atkCd / ATK_CD));
@@ -2448,7 +2493,7 @@ function frame(now) {
   if (!portrait) {
     if (state === 'menu') updateMenu(dt);
     else if (hitstop > 0) { hitstop -= dt; shake = Math.max(0, shake - dt); placeCamera(); }
-    else if (slowmo > 0) { slowmo -= dt; update(dt * SLOWMO_SCALE); }
+    else if (slowmo > 0) { slowmo -= dt; update(dt * slowScale); }
     else update(dt);
   }
   renderer.render(scene, camera);
