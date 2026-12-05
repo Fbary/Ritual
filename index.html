@@ -42,7 +42,16 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .btns button{min-height:36px;font-size:13px;padding:0 10px;opacity:.85}
 .right{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 .hearts{display:flex;gap:6px}
-.heart{width:40px;height:35px;display:block}
+.heart{width:28px;height:25px;display:block}
+.hearts{gap:5px}
+.shields{display:flex;gap:5px}
+.shields[hidden]{display:none}
+.pshield{width:28px;height:28px;display:block}
+.pshield svg{width:100%;height:100%;display:block;filter:drop-shadow(0 2px 0 rgba(20,48,61,.35))}
+.sf{fill:rgba(20,48,61,.32)}
+.pshield.full .sf{fill:#3fa9f0}
+.pshield.lost{animation:lost .45s ease-out}
+.shields.gain{animation:gain .35s ease-out}
 .heart svg,.flyheart svg{width:100%;height:100%;display:block;overflow:visible}
 .heart svg{filter:drop-shadow(0 2px 0 rgba(20,48,61,.35))}
 .hf{fill:rgba(20,48,61,.32)}
@@ -51,7 +60,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .heart.gain{animation:gain .35s ease-out}
 @keyframes lost{0%{transform:scale(1.35)}20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}100%{transform:none}}
 @keyframes gain{0%{transform:scale(1.5)}100%{transform:scale(1)}}
-.flyheart{position:fixed;left:0;top:0;width:40px;height:35px;z-index:3;pointer-events:none;transition:transform .45s cubic-bezier(.5,0,.9,.6)}
+.flyheart{position:fixed;left:0;top:0;width:28px;height:25px;z-index:3;pointer-events:none;transition:transform .45s cubic-bezier(.5,0,.9,.6)}
 .flyheart .hf{fill:#e8303a}
 button{font:500 15px Rubik,system-ui,sans-serif;color:var(--ink);background:rgba(255,255,255,.82);border:0;border-radius:12px;min-height:44px;padding:0 14px;cursor:pointer;box-shadow:0 2px 0 rgba(20,48,61,.18)}
 button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
@@ -90,6 +99,7 @@ body.inmenu .hud,body.inmenu .stick,body.inmenu .atk,body.inmenu .hint{display:n
   <div class="score"><div class="downs" id="downs">Wave 1</div><div class="downs"><span class="lv" id="plv">Livello 1</span></div><div class="downs coins" id="coinbox"><span class="ci"></span><span id="coins">0</span></div></div>
   <div class="right">
     <div class="hearts" id="hearts" aria-label="Vita"></div>
+    <div class="shields" id="shields" aria-label="Scudo" hidden></div>
     <div class="btns">
       <button id="fs" type="button">Schermo intero</button>
     </div>
@@ -333,6 +343,12 @@ function makeEntity(model) {
 // player: colori neutri. Grammatica della spada: azzurra = pronta, bianca = in ricarica
 const P = makeEntity(makeHumanoid({shirt: 0x8b9199, pants: 0x1b1c1f, skin: 0xf3b9a6, dark: 0x1b1c1f, hair: 0x15161a,
                                    guard: 0xd9a441, blade: 0x3db5ff, fuller: 0x1f86d1}));
+// scudo del player (raccolto da un Knight): tenuto davanti come il Knight, para i colpi frontali
+const P_SHIELD_MAX = 3;
+P.shieldHp = 0; P.shFlash = 0;
+P.shieldMat = new THREE.MeshLambertMaterial({color: 0x6cbcf0, flatShading: true});
+P.shieldG = makeShield(P.shieldMat); P.shieldG.position.set(-0.08, 1.3, 0.52); P.shieldG.rotation.x = -0.45;
+P.shieldG.visible = false; P.m.body.add(P.shieldG);
 const BLADE_READY = new THREE.Color(0x3db5ff), BLADE_COOL = new THREE.Color(0xe4ebf0);
 const FULLER_READY = new THREE.Color(0x1f86d1), FULLER_COOL = new THREE.Color(0xb9c4cc);
 let bladeReady = true, bladePop = 0;
@@ -354,24 +370,8 @@ function getEnemy(type) {   // riusa un nemico inattivo dello stesso tipo, altri
     e.type = 'knight';
     e.sweep = makeSweep(0xffffff);
     // scudo agganciato al busto, sempre davanti
-    const sg = new THREE.Group(); sg.position.set(-0.08, 1.3, 0.52); e.m.body.add(sg);
     e.shieldMat = lam(SHIELD_COLOR);
-    const rim = lam(0x8d969e);
-    const sp = (w, h, d, mat, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.castShadow = true; sg.add(m); };
-    // scudo a "goccia": sopra squadrato, sotto a punta (tavola azzurra su una sagoma di bordo più grande)
-    const heater = (w, top, mid, tip) => {
-      const sh = new THREE.Shape();
-      sh.moveTo(-w, top); sh.lineTo(w, top); sh.lineTo(w, mid); sh.lineTo(0, tip); sh.lineTo(-w, mid); sh.closePath();
-      return sh;
-    };
-    const plate = (shape, depth, mat, z) => {
-      const g = new THREE.ExtrudeGeometry(shape, {depth, bevelEnabled: false}); g.translate(0, 0, -depth / 2);
-      const m = new THREE.Mesh(g, mat); m.position.z = z; m.castShadow = true; sg.add(m);
-    };
-    plate(heater(0.5, 0.58, 0.02, -0.72), 0.08, rim, -0.02);        // bordo
-    plate(heater(0.43, 0.51, 0.02, -0.6), 0.08, e.shieldMat, 0.02); // tavola
-    sp(0.22, 0.22, 0.08, rim, 0, 0.12, 0.08);                       // umbone
-    sp(0.07, 0.95, 0.03, rim, 0, 0.0, 0.07); sp(0.62, 0.07, 0.03, rim, 0, 0.3, 0.07);   // croce
+    const sg = makeShield(e.shieldMat); sg.position.set(-0.08, 1.3, 0.52); e.m.body.add(sg);
     e.shieldG = sg;
     enemies.push(e);
   }
@@ -404,6 +404,27 @@ function getEnemy(type) {   // riusa un nemico inattivo dello stesso tipo, altri
   return e;
 }
 
+// scudo a "goccia": sopra squadrato, sotto a punta (tavola azzurra su una sagoma di bordo più grande)
+var shieldRim;   // var: makeShield serve già al player, prima di questa riga
+function makeShield(mat) {
+  shieldRim = shieldRim || lam(0x8d969e);
+  const sg = new THREE.Group();
+  const sp = (w, h, d, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), shieldRim); m.position.set(x, y, z); m.castShadow = true; sg.add(m); };
+  const heater = (w, top, mid, tip) => {
+    const sh = new THREE.Shape();
+    sh.moveTo(-w, top); sh.lineTo(w, top); sh.lineTo(w, mid); sh.lineTo(0, tip); sh.lineTo(-w, mid); sh.closePath();
+    return sh;
+  };
+  const plate = (shape, depth, m2, z) => {
+    const g = new THREE.ExtrudeGeometry(shape, {depth, bevelEnabled: false}); g.translate(0, 0, -depth / 2);
+    const m = new THREE.Mesh(g, m2); m.position.z = z; m.castShadow = true; sg.add(m);
+  };
+  plate(heater(0.5, 0.58, 0.02, -0.72), 0.08, shieldRim, -0.02);   // bordo
+  plate(heater(0.43, 0.51, 0.02, -0.6), 0.08, mat, 0.02);         // tavola
+  sp(0.22, 0.22, 0.08, 0, 0.12, 0.08);                            // umbone
+  sp(0.07, 0.95, 0.03, 0, 0.0, 0.07); sp(0.62, 0.07, 0.03, 0, 0.3, 0.07);   // croce
+  return sg;
+}
 // scia del fendente (feedback visivo), una per personaggio
 function makeSweep(color) {
   const g = new THREE.Group();
@@ -749,6 +770,19 @@ const heartSvg = (() => {
   HEART_ROWS.forEach((row, y) => [...row].forEach((c, x) => { if (c === 'X') r += `<rect x="${x}" y="${y}" width="1.02" height="1.02"/>`; }));
   return `<svg viewBox="-0.5 -0.5 8 7"><g class="hf">${r}</g></svg>`;
 })();
+const SHIELD_ROWS = ['XXXXXXX', 'XXXXXXX', 'XXXXXXX', 'XXXXXXX', '.XXXXX.', '..XXX..', '...X...'];
+const shieldSvg = (() => {
+  let r = '';
+  SHIELD_ROWS.forEach((row, y) => [...row].forEach((c, x) => { if (c === 'X') r += `<rect x="${x}" y="${y}" width="1.02" height="1.02"/>`; }));
+  return `<svg viewBox="-0.5 -0.5 8 8"><g class="sf">${r}</g></svg>`;
+})();
+const shieldsEl = $('shields');
+function renderShields(lost) {
+  // con lo scudo in mano: pieni + vuoti; perso l'ultimo, la riga sparisce del tutto
+  shieldsEl.hidden = P.shieldHp <= 0;
+  shieldsEl.innerHTML = Array.from({length: P_SHIELD_MAX}, (_, i) =>
+    `<span class="pshield${i < P.shieldHp ? ' full' : ''}${i === lost ? ' lost' : ''}">${shieldSvg}</span>`).join('');
+}
 const heartsEl = $('hearts');
 function renderHearts(lost) {
   heartsEl.innerHTML = Array.from({length: MAX_HP}, (_, i) =>
@@ -798,10 +832,10 @@ function flyHeartToHud(k) {
   const tr = slot.getBoundingClientRect();
   const f = document.createElement('div');
   f.className = 'flyheart'; f.innerHTML = heartSvg;
-  f.style.transform = `translate(${sx - 20}px,${sy - 20}px) scale(1.4)`;
+  f.style.transform = `translate(${sx - 14}px,${sy - 12}px) scale(1.6)`;
   document.body.appendChild(f);
   requestAnimationFrame(() => requestAnimationFrame(() => {
-    f.style.transform = `translate(${tr.left + tr.width / 2 - 20}px,${tr.top + tr.height / 2 - 20}px) scale(${tr.width / 40})`;
+    f.style.transform = `translate(${tr.left + tr.width / 2 - 14}px,${tr.top + tr.height / 2 - 12}px) scale(${tr.width / 28})`;
   }));
   const done = () => {
     if (!f.isConnected) return;
@@ -898,6 +932,53 @@ function collectCoin(c) {
   coins++; $('coins').textContent = coins;
   const box = $('coinbox'); box.classList.remove('pop'); void box.offsetWidth; box.classList.add('pop');
   emitSparks(c.x, c.g.position.y, c.z, 5);
+}
+// scudo lasciato da un Knight morto con lo scudo intatto: vola a terra, fluttua 10 s, si raccoglie toccandolo
+const shieldDrops = [];
+const dropShieldMat = new THREE.MeshLambertMaterial({color: 0x6cbcf0, emissive: 0x0a2a44, flatShading: true});
+function dropShield(x, z) {
+  let k = shieldDrops.find(d => !d.on);
+  if (!k) {
+    const g = new THREE.Group(), tilt = new THREE.Group(), sway = new THREE.Group();
+    g.add(tilt); tilt.add(sway); tilt.rotation.x = -CAM_PITCH * DEG * 0.8;
+    const s = makeShield(dropShieldMat); s.scale.setScalar(0.9); sway.add(s);
+    const sh = new THREE.Mesh(new THREE.CircleGeometry(0.6, 12), pickShadow); sh.rotation.x = -Math.PI / 2; g.add(sh);
+    scene.add(g);
+    k = {g, sway, sh}; shieldDrops.push(k);
+  }
+  const ang = Math.random() * Math.PI * 2, rr = 1 + Math.random() * 1.5;
+  let tx = x + Math.sin(ang) * rr, tz = z + Math.cos(ang) * rr;
+  const r = Math.hypot(tx, tz), lim = R - 2;
+  if (r > lim) { tx *= lim / r; tz *= lim / r; }
+  Object.assign(k, {on: true, t: 0, landed: false, x0: x, z0: z, x: tx, z: tz, life: 0});
+  k.g.position.set(x, 1.4, z); k.g.visible = true; k.sh.visible = false;
+}
+function updateShieldDrops(dt) {
+  for (const k of shieldDrops) {
+    if (!k.on) continue;
+    k.t += dt;
+    if (!k.landed) {
+      const u = Math.min(1, k.t / COIN_FLIGHT);
+      k.g.position.set(k.x0 + (k.x - k.x0) * u, 1.4 - 0.4 * u + 4 * u * (1 - u) * COIN_ARC, k.z0 + (k.z - k.z0) * u);
+      k.sway.rotation.y += dt * 14;
+      if (u >= 1) { k.landed = true; k.sh.visible = true; }
+      continue;
+    }
+    k.life += dt;
+    const left = HEART_LIFE - k.life;
+    k.g.position.y = 1.0 + Math.sin(k.life * 3) * 0.15;
+    k.sh.position.y = 0.02 - k.g.position.y;
+    k.sway.rotation.y = Math.sin(k.life * 2) * 0.5;
+    k.g.visible = left > HEART_BLINK || Math.floor(k.life * (left < 1 ? 14 : 8)) % 2 === 0;
+    if (left <= 0) { k.on = false; k.g.visible = false; continue; }
+    if (P.st === 'ground' && P.shieldHp < P_SHIELD_MAX && Math.hypot(P.pos.x - k.x, P.pos.z - k.z) < HEART_PICK_R) {
+      k.on = false; k.g.visible = false;
+      P.shieldHp = P_SHIELD_MAX; P.shieldG.visible = true; P.shieldMat.color.setHex(SHIELD_COLOR); P.shFlash = 0.25;
+      renderShields();
+      shieldsEl.classList.remove('gain'); void shieldsEl.offsetWidth; shieldsEl.classList.add('gain');
+      emitSparks(k.x, 1.2, k.z, 12);
+    }
+  }
 }
 function updatePickups(dt) {
   for (const k of pickups) {
@@ -1120,6 +1201,7 @@ const K_TRIGGER = 2.8, K_HOLD = 2.3;   // distanza d'attacco / distanza a cui si
 const K_WINDUP = 0.9, K_ATK_T = 0.42, K_RECOVER = 0.7, K_CD = 2.2;
 const K_GUARD_ARC = 90 * DEG;          // lo scudo copre tutto il davanti
 const SHIELD_COLOR = 0x6cbcf0, SHIELD_WORN = new THREE.Color(0x52697a);
+const SHIELD_GUARD_ARC = 90 * DEG;     // anche lo scudo del player copre tutto il davanti
 // Archer
 const A_HP = 1, A_SPEED = 6.2;
 const A_NEAR = 8, A_FAR = 13;          // fascia di distanza che vuole mantenere dal player
@@ -1214,6 +1296,8 @@ function reset() {
   P.pos.set(0, 0, 0); P.vel.set(0, 0, 0);
   P.m.body.rotation.set(0, 0, 0); P.m.body.position.set(0, 0, 0); P.m.armR.rotation.y = 0; P.m.g.visible = true;
   P.inv = 0; P.deadT = 0; hp = hpShown = MAX_HP; renderHearts();
+  P.shieldHp = 0; P.shieldG.visible = false; renderShields();
+  for (const k of shieldDrops) { k.on = false; k.g.visible = false; }
   for (const k of pickups) { k.on = false; k.g.visible = false; }
   for (const c of coinItems) { c.on = false; c.g.visible = false; }   // il totale dei coin resta
   document.querySelectorAll('.flyheart').forEach(n => n.remove());
@@ -1255,6 +1339,7 @@ function killFighter(e, fell) {
   e.deadT = 0; e.atkT = -1;
   if (e.stars) e.stars.visible = false;
   if (e.aim) { e.aim.visible = false; e.m.nock.visible = false; }
+  if (e.type === 'knight' && e.shield) { dropShield(e.pos.x, e.pos.z); e.shieldG.visible = false; }   // morto con lo scudo intatto
   if (!fell) {
     e.st = 'dead';
     if (Math.random() < HEART_DROP) dropHeart(e.pos.x, e.pos.z);
@@ -1367,6 +1452,19 @@ function hurtEnemy(d, kx, kz) {
 }
 // colpo subito dal player (spadata o freccia)
 function hurtPlayer(kx, kz) {
+  // colpo frontale con lo scudo in mano: lo assorbe lo scudo (k = direzione della spinta, l'attacco arriva da -k)
+  if (P.shieldHp > 0 && angDiff(P.yaw, Math.atan2(-kx, -kz)) < SHIELD_GUARD_ARC) {
+    P.shieldHp--; P.shFlash = 0.16; P.inv = INVULN;
+    P.vel.x = kx * KB_PLAYER * 0.6; P.vel.z = kz * KB_PLAYER * 0.6;
+    P.shieldMat.color.setHex(SHIELD_COLOR).lerp(SHIELD_WORN, 1 - P.shieldHp / P_SHIELD_MAX);
+    const fx = P.pos.x + Math.sin(P.yaw) * 0.9, fz = P.pos.z + Math.cos(P.yaw) * 0.9;
+    emitSparks(fx, 1.6, fz, 16);
+    hitstop = 0.06; shake = 0.16;
+    if (P.shieldHp <= 0) { P.shieldG.visible = false; emitBlood(fx, 1.3, fz, -kx, -kz, 14, shardMat); }
+    renderShields(P.shieldHp);
+    if (navigator.vibrate) try { navigator.vibrate([15, 30, 15]); } catch (_) {}
+    return;
+  }
   P.vel.x = kx * KB_PLAYER; P.vel.z = kz * KB_PLAYER;
   P.stun = STUN_PLAYER; P.flash = 0.12;
   emitBlood(P.pos.x, 1.6, P.pos.z, kx, kz, 7);
@@ -1849,6 +1947,11 @@ function collide(a, b) {
   }
 }
 
+function m_shieldPose() {
+  P.m.armL.rotation.x = -1.0;                  // braccio che regge lo scudo
+  P.shFlash -= 1 / 60;
+  P.shieldMat.emissive.setScalar(P.shFlash > 0 ? 0.85 : 0);
+}
 const atkBtn = $('atk');
 function update(dt) {
   let ix = input.x, iz = input.y;
@@ -1890,6 +1993,7 @@ function update(dt) {
       if (u >= 0.55 && bladeReady) setBlade(false);   // colpo eseguito: lama bianca
       if (P.atkT >= ATK_T) P.atkT = -1;
     } else idleSwordPose(P, amtW);
+    if (P.shieldHp > 0) m_shieldPose();
     if (P.stun > 0) P.m.body.rotation.x = -0.3;
     if (charged && state === 'play' && Math.hypot(P.pos.x, P.pos.z) < CENTER_TOUCH_R) levelUp();
     if (Math.hypot(P.pos.x, P.pos.z) > EDGE) startFall(P);
@@ -1916,6 +2020,7 @@ function update(dt) {
   updateFx(dt);
   updatePickups(dt);
   updateCoins(dt);
+  updateShieldDrops(dt);
   updateSparks(dt);
   updateArrows(dt);
   for (const e of enemies) {
