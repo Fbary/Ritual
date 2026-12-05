@@ -354,15 +354,24 @@ function getEnemy(type) {   // riusa un nemico inattivo dello stesso tipo, altri
     e.type = 'knight';
     e.sweep = makeSweep(0xffffff);
     // scudo agganciato al busto, sempre davanti
-    const sg = new THREE.Group(); sg.position.set(-0.08, 1.2, 0.5); e.m.body.add(sg);
+    const sg = new THREE.Group(); sg.position.set(-0.08, 1.3, 0.52); e.m.body.add(sg);
     e.shieldMat = lam(SHIELD_COLOR);
     const rim = lam(0x8d969e);
     const sp = (w, h, d, mat, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.castShadow = true; sg.add(m); };
-    sp(0.8, 1.0, 0.08, e.shieldMat, 0, 0, 0);                   // tavola
-    sp(0.86, 0.07, 0.1, rim, 0, 0.5, 0); sp(0.86, 0.07, 0.1, rim, 0, -0.5, 0);   // bordo
-    sp(0.07, 1.06, 0.1, rim, -0.41, 0, 0); sp(0.07, 1.06, 0.1, rim, 0.41, 0, 0);
-    sp(0.22, 0.22, 0.08, rim, 0, 0.05, 0.06);                   // umbone
-    sp(0.06, 0.7, 0.03, rim, 0, 0.05, 0.05); sp(0.5, 0.06, 0.03, rim, 0, 0.05, 0.05);   // croce
+    // scudo a "goccia": sopra squadrato, sotto a punta (tavola azzurra su una sagoma di bordo più grande)
+    const heater = (w, top, mid, tip) => {
+      const sh = new THREE.Shape();
+      sh.moveTo(-w, top); sh.lineTo(w, top); sh.lineTo(w, mid); sh.lineTo(0, tip); sh.lineTo(-w, mid); sh.closePath();
+      return sh;
+    };
+    const plate = (shape, depth, mat, z) => {
+      const g = new THREE.ExtrudeGeometry(shape, {depth, bevelEnabled: false}); g.translate(0, 0, -depth / 2);
+      const m = new THREE.Mesh(g, mat); m.position.z = z; m.castShadow = true; sg.add(m);
+    };
+    plate(heater(0.5, 0.58, 0.02, -0.72), 0.08, rim, -0.02);        // bordo
+    plate(heater(0.43, 0.51, 0.02, -0.6), 0.08, e.shieldMat, 0.02); // tavola
+    sp(0.22, 0.22, 0.08, rim, 0, 0.12, 0.08);                       // umbone
+    sp(0.07, 0.95, 0.03, rim, 0, 0.0, 0.07); sp(0.62, 0.07, 0.03, rim, 0, 0.3, 0.07);   // croce
     e.shieldG = sg;
     enemies.push(e);
   }
@@ -1105,7 +1114,8 @@ const F_GONE = 2;
 const K_HP = 3;                        // colpi sul corpo per ucciderlo
 const K_SHIELD_HP = 5;                 // colpi che lo scudo regge prima di rompersi
 const K_SPEED = 5.2, K_SPEED_BROKEN = 7;   // lento; senza scudo un po' più rapido
-const K_TURN = 2.2, K_TURN_BROKEN = 9;     // rotazione verso il player molto lenta (Fighter: 10)
+const K_TURN_STEP = 1.5;               // con lo scudo si gira verso il player a scatti, ogni 1.5 s
+const K_TURN_SNAP = 0.22, K_TURN_FAST = 16, K_TURN_BROKEN = 9;   // durata e rapidità dello scatto; senza scudo gira come il Fighter
 const K_TRIGGER = 2.8, K_HOLD = 2.3;   // distanza d'attacco / distanza a cui si ferma mentre ricarica
 const K_WINDUP = 0.9, K_ATK_T = 0.42, K_RECOVER = 0.7, K_CD = 2.2;
 const K_GUARD_ARC = 90 * DEG;          // lo scudo copre tutto il davanti
@@ -1161,7 +1171,7 @@ function spawnEnemyAt(type, x, z) {
   F.m.body.rotation.set(0, 0, 0); F.m.body.position.set(0, 0, 0); F.m.armR.rotation.set(0, 0, 0); F.m.armL.rotation.set(0, 0, 0);
   if (F.m.bow) F.m.bow.rotation.set(0, 0, 0);
   if (F.shieldG) {                                   // scudo nuovo
-    F.shield = true; F.shieldHp = K_SHIELD_HP; F.shFlash = 0; F.shieldT = 0;
+    F.shield = true; F.shieldHp = K_SHIELD_HP; F.shFlash = 0; F.shieldT = 0; F.turnT = K_TURN_STEP * Math.random(); F.snap = 0;
     F.shieldG.visible = true; F.shieldMat.color.setHex(SHIELD_COLOR);
   }
   F.m.g.visible = true;
@@ -1573,7 +1583,14 @@ function knightStep(e, dt) {
   e.cd -= dt; e.aiT -= dt;
   const dx = P.pos.x - e.pos.x, dz = P.pos.z - e.pos.z, dist = Math.hypot(dx, dz) || 0.001;
   const toP = Math.atan2(dx, dz);
-  const turn = e.shield ? K_TURN : K_TURN_BROKEN, speed = e.shield ? K_SPEED : K_SPEED_BROKEN;
+  const speed = e.shield ? K_SPEED : K_SPEED_BROKEN;
+  // rotazione: con lo scudo a scatti (resta fermo, poi si gira di colpo verso il player), senza scudo continua
+  const face = () => {
+    if (!e.shield) { e.yaw = lerpAngle(e.yaw, toP, 1 - Math.exp(-K_TURN_BROKEN * dt)); return; }
+    e.turnT -= dt;
+    if (e.turnT <= 0) { e.turnT = K_TURN_STEP; e.snap = K_TURN_SNAP; }
+    if (e.snap > 0) { e.snap -= dt; e.yaw = lerpAngle(e.yaw, toP, 1 - Math.exp(-K_TURN_FAST * dt)); }
+  };
   let blink = 0;
   if (state !== 'play' && e.ai !== 'idle') { e.ai = 'idle'; e.atkT = -1; }
   if (e.ai === 'idle' && e.stun <= 0) {
@@ -1589,11 +1606,11 @@ function knightStep(e, dt) {
     // avanza verso il player (in ricarica si ferma a breve distanza); lo sguardo lo segue lentamente
     if (e.cd <= 0 || dist > K_HOLD + 0.6) steer(e, dx, dz, speed, dt);
     else { const f = Math.exp(-6 * dt); e.vel.x *= f; e.vel.z *= f; }
-    e.yaw = lerpAngle(e.yaw, toP, 1 - Math.exp(-turn * dt));
+    face();
     if (e.cd <= 0 && dist < K_TRIGGER && angDiff(e.yaw, toP) < 0.6) { e.ai = 'windup'; e.aiT = K_WINDUP; }
   } else if (e.ai === 'windup') {
     const f = Math.exp(-7 * dt); e.vel.x *= f; e.vel.z *= f;
-    e.yaw = lerpAngle(e.yaw, toP, 1 - Math.exp(-turn * dt));
+    if (!e.shield) face();                  // con lo scudo, in anticipation la direzione resta bloccata
     blink = Math.floor((K_WINDUP - e.aiT) / (e.aiT < F_WINDUP_FAST ? 0.06 : 0.16)) % 2 === 0 ? 1 : 0;
     if (e.aiT <= 0) {
       e.ai = 'attack'; e.atkT = 0; e.cd = K_CD;
@@ -1633,7 +1650,10 @@ function knightStep(e, dt) {
     m.armL.rotation.x = -1.0;
     e.shieldT += ((e.ai === 'recover' ? 1 : 0) - e.shieldT) * Math.min(1, dt * 12);
     const sg = e.shieldG;
-    sg.rotation.x = 0.9 * e.shieldT; sg.position.y = 1.2 - 0.4 * e.shieldT; sg.position.x = -0.08 - 0.3 * e.shieldT;
+    // protetto: davanti, inclinato all'indietro per mostrare la faccia; scoperto: si apre verso l'esterno
+    const u = e.shieldT;
+    sg.rotation.x = -0.45 * (1 - u) + 0.2 * u; sg.rotation.y = -1.25 * u;
+    sg.position.set(-0.08 - 0.5 * u, 1.3 - 0.2 * u, 0.52 - 0.35 * u);
     e.shFlash -= dt;
     e.shieldMat.emissive.setScalar(e.shFlash > 0 ? 0.85 : 0);
   }
