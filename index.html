@@ -618,7 +618,8 @@ function updateHeads(dt) {
 // ---------- Fighter tagliato a metà: il busto vola via con la spinta, le gambe restano ----------
 const tops = [];
 const CUT_Y = 0.84, CUT_GONE = 2.3;   // CUT_GONE: gambe e busto restano in scena insieme          // altezza del taglio (anca), in coordinate del modello
-function launchTop(e, kx, kz) {
+// part: 'top' = busto (senza gambe), 'legs' = solo gambe. speed: moltiplicatore della spinta
+function launchTop(e, kx, kz, part = 'top', speed = 1) {
   let t = tops.find(o => !o.on);
   if (!t) {
     t = {on: false, v: new THREE.Vector3(), w: new THREE.Group(), tip: new THREE.Group(), g: null};
@@ -628,7 +629,8 @@ function launchTop(e, kx, kz) {
   const body = e.m.body, legs = [body.children.indexOf(e.m.legL), body.children.indexOf(e.m.legR)];
   t.g = e.m.g.clone(); t.tip.add(t.g);
   const cb = t.g.children[0].children;
-  legs.forEach(i => { cb[i].visible = false; });
+  if (part === 'legs') cb.forEach((c, i) => { if (!legs.includes(i)) c.visible = false; });
+  else legs.forEach(i => { cb[i].visible = false; });
   // braccia aperte, in modo asimmetrico (un braccio largo e alto, l'altro più basso)
   const side = Math.random() < 0.5 ? 1 : -1;
   const aL = cb[body.children.indexOf(e.m.armL)], aR = cb[body.children.indexOf(e.m.armR)];
@@ -638,9 +640,10 @@ function launchTop(e, kx, kz) {
   t.w.position.set(e.pos.x, CUT_Y * 1.35, e.pos.z); t.w.rotation.y = py; t.w.visible = true;
   t.tip.rotation.set(0, 0, 0);
   t.g.position.set(0, -CUT_Y * 1.35, 0); t.g.rotation.set(0, e.yaw - py, 0); t.g.scale.setScalar(1.35);
-  t.v.set(kx * KB * 0.6, 3.5, kz * KB * 0.6);
+  t.v.set(kx * KB * 0.6 * speed, 3.5, kz * KB * 0.6 * speed);
   t.on = true; t.t = 0; t.trail = 0;
-  // sul posto restano solo le gambe
+  if (part === 'legs' || e.type !== 'fighter') return;
+  // Fighter: sul posto restano solo le gambe
   e.cutHidden = body.children.filter((c, i) => c.visible && !legs.includes(i));
   e.cutHidden.forEach(c => { c.visible = false; });
 }
@@ -670,68 +673,32 @@ function updateTops(dt) {
     if (k <= 0 || p.y < -40) { t.on = false; t.w.visible = false; }
   }
 }
-// ---------- Knight: l'armatura va in frantumi, ogni pezzo diventa un oggetto fisico ----------
-const SLOWMO_T = 0.45, SLOWMO_SCALE = 0.3, SHATTER_GONE = 2.6;
-const shards = [];
+// ---------- Knight: tagliato a metà, le due metà volano via su angoli diversi ----------
+const SLOWMO_T = 0.45, SLOWMO_SCALE = 0.3, K_SPLIT = 0.6;   // K_SPLIT: apertura (rad) tra le traiettorie delle metà
 const waveMat = add(new THREE.MeshBasicMaterial({color: 0xbfe6ff, opacity: 0, side: THREE.DoubleSide}));
 const shockRing = new THREE.Mesh(new THREE.RingGeometry(0.8, 1, 48), waveMat);
 shockRing.rotation.x = -Math.PI / 2; shockRing.visible = false; scene.add(shockRing);
 let shockT = -1;
-const _wp = new THREE.Vector3(), _wq = new THREE.Quaternion(), _ws = new THREE.Vector3();
-function shatterKnight(e, kx, kz) {
-  e.m.g.updateMatrixWorld(true);
-  const cx = e.pos.x, cz = e.pos.z;
-  const walk = o => {
-    if (!o.visible) return;
-    if (o.isMesh) {
-      o.matrixWorld.decompose(_wp, _wq, _ws);
-      const m = new THREE.Mesh(o.geometry, o.material);
-      m.position.copy(_wp); m.quaternion.copy(_wq); m.scale.copy(_ws); m.castShadow = true;
-      scene.add(m);
-      // spinta radiale dal centro del corpo + verso del colpo; la testa (elmo, pennacchio) vola più in alto
-      let dx = _wp.x - cx, dz = _wp.z - cz; const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl;
-      const high = _wp.y > 2.1, sp = 3 + Math.random() * 4;
-      const v = new THREE.Vector3(dx * sp + kx * 6, (high ? 11 : 4) + Math.random() * 5, dz * sp + kz * 6);
-      const w = new THREE.Vector3((Math.random() - 0.5) * 20, (Math.random() - 0.5) * 20, (Math.random() - 0.5) * 20);
-      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
-      const bb = o.geometry.boundingBox, r = Math.min(bb.max.x - bb.min.x, bb.max.y - bb.min.y, bb.max.z - bb.min.z) * _ws.x / 2;
-      shards.push({m, v, w, t: 0, s: _ws.x, r: Math.max(0.04, r)});   // r: appoggio a terra sul lato più sottile
-    }
-    o.children.forEach(walk);
-  };
-  e.m.g.children.forEach(walk);
+function splitKnight(e, kx, kz) {
+  const py = Math.atan2(kx, kz), side = Math.random() < 0.5 ? 1 : -1;
+  const a1 = py + K_SPLIT * side, a2 = py - K_SPLIT * side;
+  launchTop(e, Math.sin(a1), Math.cos(a1), 'top', 1.05);
+  launchTop(e, Math.sin(a2), Math.cos(a2), 'legs', 0.8);
   e.m.g.visible = false;
-  // onda d'urto a terra, lampo, scintille
+  const cx = e.pos.x, cz = e.pos.z;
   shockRing.position.set(cx, 0.06, cz); shockRing.visible = true; shockT = 0;
-  emitSparks(cx, 1.8, cz, 34);
-  emitBlood(cx, 1.6, cz, kx, kz, 22);
+  emitSparks(cx, 1.3, cz, 30);
+  emitBlood(cx, 1.2, cz, kx, kz, 22);
+  emitFountain(cx, 1.1, cz, 14);
   slowmo = SLOWMO_T; hitstop = Math.max(hitstop, 0.16); shake = Math.max(shake, 0.45);
   if (navigator.vibrate) try { navigator.vibrate([40, 30, 80]); } catch (_) {}
 }
-function updateShards(dt) {
-  if (shockT >= 0) {
-    shockT += dt; const u = shockT / 0.45;
-    shockRing.scale.setScalar(1 + u * 7); waveMat.opacity = Math.max(0, 0.9 * (1 - u));
-    if (u >= 1) { shockT = -1; shockRing.visible = false; }
-  }
-  for (let i = shards.length - 1; i >= 0; i--) {
-    const k = shards[i], p = k.m.position;
-    k.t += dt;
-    const over = Math.hypot(p.x, p.z) > R;
-    k.v.y -= 25 * dt; p.addScaledVector(k.v, dt);
-    if (!over && p.y <= k.r) {
-      p.y = k.r;
-      if (k.v.y < -2.5) { k.v.y *= -0.35; k.w.multiplyScalar(0.6); } else k.v.y = 0;
-      const f = Math.exp(-4 * dt); k.v.x *= f; k.v.z *= f; k.w.multiplyScalar(Math.exp(-5 * dt));
-    }
-    const wl = k.w.length();
-    if (wl > 0.01) { _ax.copy(k.w).divideScalar(wl); _q.setFromAxisAngle(_ax, wl * dt); k.m.quaternion.premultiply(_q); }
-    const g = k.t > SHATTER_GONE - 0.3 ? Math.max(0, (SHATTER_GONE - k.t) / 0.3) : 1;
-    k.m.scale.setScalar(k.s * g);
-    if (g <= 0 || p.y < -40) { scene.remove(k.m); shards.splice(i, 1); }
-  }
+function updateShock(dt) {
+  if (shockT < 0) return;
+  shockT += dt; const u = shockT / 0.45;
+  shockRing.scale.setScalar(1 + u * 7); waveMat.opacity = Math.max(0, 0.9 * (1 - u));
+  if (u >= 1) { shockT = -1; shockRing.visible = false; }
 }
-function clearShards() { for (const k of shards) scene.remove(k.m); shards.length = 0; shockT = -1; shockRing.visible = false; }
 // ---------- macchia a terra + energia assorbita dal pattern fino al centro ----------
 // geometria del pattern (stessa usata per disegnarlo): anelli e 16 raggi
 const RINGS = [3, 7.5, 12, 16], RAYS = 16, RAY_END = R - 1.2, SKULL_R = 1.7;
@@ -943,7 +910,7 @@ function levelUp() {
   banner('Livello ' + pLevel + '!');
   if (navigator.vibrate) try { navigator.vibrate([30, 40, 60]); } catch (_) {}
 }
-function updateFx(dt) { updateDrops(dt); updateHeads(dt); updateTops(dt); updateShards(dt); updateAbsorbs(dt); updateEnergy(dt); updateCharge(dt); }
+function updateFx(dt) { updateDrops(dt); updateHeads(dt); updateTops(dt); updateShock(dt); updateAbsorbs(dt); updateEnergy(dt); updateCharge(dt); }
 
 // ---------- vita del player (cuori) ----------
 const MAX_HP = 3;                 // parametro espandibile
@@ -1550,7 +1517,7 @@ function reset() {
   for (const a of arrows) { a.on = false; a.g.visible = false; }
   for (const A of absorbs) { A.on = false; A.splat.visible = false; for (const q of A.quads) q.visible = false; }
   for (const d of drops) { d.life = 0; d.m.visible = false; }
-  pendingDrops.length = 0; clearShards(); slowmo = 0;
+  pendingDrops.length = 0; shockT = -1; shockRing.visible = false; slowmo = 0;
   for (const h of heads) if (h.on) { h.on = false; scene.remove(h.g); }
   for (const t of tops) { t.on = false; t.w.visible = false; }
   for (const k of sparks) { k.life = 0; k.m.visible = false; }
@@ -1694,11 +1661,11 @@ function hurtEnemy(d, kx, kz) {
     killFighter(d, false);
     return;
   }
-  if (d.hp <= 0 && d.type === 'knight') {   // ultimo colpo: l'armatura esplode in pezzi, rallentatore e onda d'urto
+  if (d.hp <= 0 && d.type === 'knight') {   // ultimo colpo: tagliato a metà, le metà volano via divergenti; rallentatore e onda d'urto
     d.vel.set(0, 0, 0); d.flash = 0.2; d.atkT = -1;
     d.splatAt = [d.pos.x, d.pos.z]; d.shattered = true;
     killFighter(d, false);           // prima: se lo scudo è intatto viene nascosto (cade come oggetto)
-    shatterKnight(d, kx, kz);
+    splitKnight(d, kx, kz);
     return;
   }
   if (d.hp <= 0 && d.type === 'fighter') {  // ultimo colpo: tagliato a metà, il busto vola via, le gambe restano
