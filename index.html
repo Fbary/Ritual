@@ -424,9 +424,10 @@ function makeHumanoid(c) {
     bp(0.025, 1.3, 0.025, str, 0, -0.25);                                     // corda
     // freccia incoccata: visibile solo in mira (lungo l'asse z dell'arco = avanti quando è alzato)
     const nock = new THREE.Group(); bow.add(nock); nock.visible = false;
-    const nockMat = lam(0xd8c39a);
+    const nockMat = lam(0x7a4a26);   // stesso legno scuro delle frecce in volo
     bp(0.045, 0.045, 1.0, nockMat, 0, 0.22, 0, nock);
-    bp(0.1, 0.1, 0.18, lam(0x55606a), 0, 0.78, 0, nock);
+    const ntip = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.24, 8), lam(0xb7c2cb));   // punta conica anche sulla freccia incoccata
+    ntip.rotation.x = Math.PI / 2; ntip.position.set(0, 0, 0.84); nock.add(ntip);
     bp(0.02, 0.16, 0.2, lam(0xe8e8e8), 0, -0.18, 0, nock);
     bow.scale.setScalar(1.45);                 // arco ingombrante: si legge a colpo d'occhio
     // faretra sulla schiena, in diagonale, con le penne delle frecce che spuntano
@@ -2452,7 +2453,8 @@ function makeArrow() {
   g.rotation.order = 'YXZ'; g.scale.setScalar(1.3);
   const pc = (w, h, d, mat, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.z = z; m.castShadow = true; g.add(m); return m; };
   pc(0.07, 0.07, 1.2, shaftMat, 0);
-  pc(0.14, 0.14, 0.24, lam(0xb7c2cb), 0.66);
+  const tip = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.32, 8), lam(0xb7c2cb));   // punta conica
+  tip.rotation.x = Math.PI / 2; tip.position.z = 0.76; tip.castShadow = true; g.add(tip);
   pc(0.03, 0.22, 0.26, fletchMat, -0.5); pc(0.22, 0.03, 0.26, fletchMat, -0.5);
   // scia: separata dalla freccia (parte dietro le penne), sfumata fino a sparire e assottigliata in coda
   const trailMat = add(new THREE.MeshBasicMaterial({color: 0xffffff, opacity: TRAIL_OP, side: THREE.DoubleSide, vertexColors: true}));
