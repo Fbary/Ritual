@@ -78,7 +78,10 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .over{position:fixed;inset:0;z-index:6;display:none;place-items:center;background:rgba(20,48,61,.35);text-align:center;color:#fff}
 .over.show{display:grid}
 .over h1{font-weight:800;font-size:46px;line-height:1.05;margin:0 0 6px;text-shadow:0 3px 0 rgba(0,0,0,.2)}
-.over p{margin:0 0 18px;font-size:17px}
+.recap{display:flex;justify-content:center;gap:12px;margin:6px 0 20px}
+.rstat{min-width:120px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 14px;border-radius:14px;background:rgba(20,48,61,.45)}
+.rval{font-weight:800;font-size:34px;line-height:1.1}
+.rlab{font-size:13px;font-weight:600;opacity:.85}
 .over button{background:var(--acc);color:#fff;font-weight:800;font-size:18px;padding:0 28px;min-height:52px}
 .rot{position:fixed;inset:0;display:none;place-items:center;text-align:center;background:#14303d;color:#fff;padding:24px}
 .rot svg{width:84px;height:84px;margin-bottom:12px;animation:tilt 1.8s ease-in-out infinite}
@@ -138,6 +141,7 @@ body.upgopen .menu{visibility:hidden}
 #start{background:#2fa6f2;color:#fff;box-shadow:0 5px 0 #1a6fa8}
 .mnote{position:fixed;left:0;right:0;bottom:6px;text-align:center;font-size:13px;color:#fff;opacity:0;transition:opacity .3s;pointer-events:none}
 body.inmenu .hud,body.inmenu .stick,body.inmenu .atk,body.inmenu .hint{display:none}
+body.isover .stick,body.isover .atk,body.isover .hint{display:none}
 .load{position:fixed;inset:0;display:grid;place-items:center;color:#fff;font-weight:800;font-size:20px}
 </style>
 </head>
@@ -179,8 +183,12 @@ body.inmenu .hud,body.inmenu .stick,body.inmenu .atk,body.inmenu .hint{display:n
 <div class="over" id="over">
   <div>
     <h1 id="otitle">You fell</h1>
-    <p id="res"></p>
-    <button id="again" type="button">Retry</button>
+    <div class="recap">
+      <div class="rstat"><span class="rval" id="rLevel">1</span><span class="rlab">Level reached</span></div>
+      <div class="rstat"><span class="rval" id="rWave">1</span><span class="rlab">Wave</span></div>
+      <div class="rstat"><span class="rval" id="rKills">0</span><span class="rlab">Enemies killed</span></div>
+    </div>
+    <button id="again" type="button">Back</button>
   </div>
 </div>
 <div class="rot"><div>
@@ -1374,12 +1382,12 @@ function introCamera() {
   camera.lookAt(_look);
   sun.target.position.set(0, 0, 0); sun.position.set(10, 30, 12);
 }
-function showMenu() {
+function showMenu(skipIntro) {
   reset();
-  state = 'menu'; introT = 0;
+  state = 'menu'; introT = skipIntro ? INTRO_T : 0;
   P.m.g.visible = false;
   document.body.classList.add('inmenu'); showCoins();
-  $('menu').classList.remove('show');
+  $('menu').classList.toggle('show', !!skipIntro);
   introCamera();
 }
 function updateMenu(dt) {
@@ -1421,7 +1429,7 @@ restPos(); addEventListener('resize', () => { if (sid === null) restPos(); });
 
 addEventListener('pointerdown', e => {
   if (e.target.closest('button')) return;
-  if (state === 'over') { tryRestart(); return; }
+  if (state === 'over') return;                    // dal recap si esce solo con Back
   if (state === 'menu') {                    // tocco durante la salita: salta l'intro
     if (introT < INTRO_T) { introT = INTRO_T; $('menu').classList.add('show'); }
     return;
@@ -1475,7 +1483,7 @@ $('fs').addEventListener('click', async () => {
 document.addEventListener('fullscreenchange', () => {
   $('fs').textContent = document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen';
 });
-$('again').addEventListener('click', tryRestart);
+$('again').addEventListener('click', backToMenu);
 $('start').addEventListener('click', startGame);
 // finestra potenziamenti (per ora vuota): si apre dal menu, Back torna al menu
 // ---------- potenziamenti: livelli salvati, costo crescente per livello ----------
@@ -1737,16 +1745,17 @@ function reset() {
   skullGlow = 0;
   level = 1; wavePhase = 'pause'; waveT = FIRST_WAVE_DELAY; spawnQueue = [];
   camTarget.set(0, 0.6, 0);
-  $('over').classList.remove('show'); $('downs').textContent = 'Wave 1';
+  $('over').classList.remove('show'); document.body.classList.remove('isover'); $('downs').textContent = 'Wave 1';
   pLevel = 1; $('plv').textContent = 'Level 1';
   resetCharge(); lvlT = 9; lvlRing.visible = false;
   for (const k of energy) { k.life = 0; k.m.visible = false; }
 }
-function tryRestart() {
-  if (state === 'over' && performance.now() - overAt > 300) startGame();
+// fine partita: Back riporta al menu (senza rifare l'intro), così si possono spendere i coin prima del prossimo match
+function backToMenu() {
+  if (state === 'over' && performance.now() - overAt > 300) showMenu(true);
 }
 function pressAttack() {
-  if (state === 'over') { tryRestart(); return; }
+  if (state === 'over') return;                    // dal recap si esce solo con Back
   if (state === 'menu') { if ($('menu').classList.contains('show')) startGame(); return; }
   atkBuf = 0.15;
 }
@@ -1772,8 +1781,8 @@ function killFighter(e, fell) {
 function gameOver(title) {
   $('otitle').textContent = title || 'You fell';
   state = 'over'; overAt = performance.now();
-  $('res').textContent = `Wave ${level} · Level ${pLevel} · ${kills} enemies killed`;
-  $('over').classList.add('show');
+  $('rLevel').textContent = pLevel; $('rWave').textContent = level; $('rKills').textContent = kills;
+  $('over').classList.add('show'); document.body.classList.add('isover');
 }
 const lerpAngle = (a, b, t) => {
   let d = ((b - a + Math.PI) % (Math.PI * 2)) - Math.PI;
