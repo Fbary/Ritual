@@ -1,13 +1,19 @@
 // Ritual — camera
-// (script classico: condivide lo scope globale con gli altri file di src/, caricati in ordine da index.html)
+import {DEG, VIEW_H} from '../core.js';
+import {game} from '../core/game.js';
+import {cloudPassage, clouds, renderer, scene, sun} from './world.js';
+import {P} from '../entities/Player.js';
+import {strike, updateStrikes} from '../fx/lightning.js';
+import {showCoins} from '../progression/pickups.js';
+import {reset} from '../game.js';
 
 // ---------- camere ----------
-const CAM_PITCH = 62, CAM_FOV = 38;          // vista 3/4 fissa
-let camera, camDist = 30, shake = 0;
-let state = 'menu', introT = 0;
-const camOff = new THREE.Vector3();          // offset camera rispetto al punto seguito
-const camTarget = new THREE.Vector3(0, 0.6, 0);
-let camZoom = 1, camZoomTo = 1;      // <1 = camera più vicina (morte del player)
+export const CAM_PITCH = 62, CAM_FOV = 38;          // vista 3/4 fissa
+export let camera, camDist = 30; game.shake = 0;
+game.state = 'menu'; game.introT = 0;
+export const camOff = new THREE.Vector3();          // offset camera rispetto al punto seguito
+export const camTarget = new THREE.Vector3(0, 0.6, 0);
+game.camZoom = 1; game.camZoomTo = 1;      // <1 = camera più vicina (morte del player)
 const persp = new THREE.PerspectiveCamera(40, 1, 0.5, 700);
 function setupCamera() {
   const pitch = CAM_PITCH * DEG;
@@ -17,13 +23,13 @@ function setupCamera() {
   camOff.set(0, Math.sin(pitch) * camDist, Math.cos(pitch) * camDist);
   camera.up.set(0, 1, 0);
   camera.updateProjectionMatrix();
-  fogNear = scene.fog.near = camDist + 15; fogFar = scene.fog.far = camDist + 190;
-  if (state === 'menu') introCamera(); else placeCamera();
+  game.fogNear = scene.fog.near = camDist + 15; game.fogFar = scene.fog.far = camDist + 190;
+  if (game.state === 'menu') introCamera(); else placeCamera();
 }
-function placeCamera() {
-  camera.position.copy(camTarget).addScaledVector(camOff, camZoom);
-  if (shake > 0) {
-    const a = shake * 1.2;
+export function placeCamera() {
+  camera.position.copy(camTarget).addScaledVector(camOff, game.camZoom);
+  if (game.shake > 0) {
+    const a = game.shake * 1.2;
     camera.position.x += (Math.random() - 0.5) * a; camera.position.z += (Math.random() - 0.5) * a;
   }
   camera.lookAt(camTarget);
@@ -31,11 +37,11 @@ function placeCamera() {
   sun.target.position.set(camTarget.x, 0, camTarget.z);
   sun.position.set(camTarget.x + 10, 30, camTarget.z + 12);
 }
-const INTRO_T = 5.5;                         // durata della salita
+export const INTRO_T = 5.5;                         // durata della salita
 const easeIO = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const _from = new THREE.Vector3(), _to = new THREE.Vector3(), _look = new THREE.Vector3();
 function introCamera() {
-  const u = easeIO(Math.min(1, introT / INTRO_T));
+  const u = easeIO(Math.min(1, game.introT / INTRO_T));
   // da sotto, a lato del fusto, girando un poco attorno al pilastro mentre sale
   const end = _to.copy(camTarget).add(camOff);
   const a = -0.9 * (1 - u), y0 = -170, d0 = 64;
@@ -48,29 +54,29 @@ function introCamera() {
   sun.target.position.set(0, 0, 0); sun.position.set(10, 30, 12);
   cloudPassage(y);
 }
-function showMenu(skipIntro) {
+export function showMenu(skipIntro) {
   reset();
-  state = 'menu'; introT = skipIntro ? INTRO_T : 0;
+  game.state = 'menu'; game.introT = skipIntro ? INTRO_T : 0;
   P.m.g.visible = false;
   game.menu.enter(skipIntro); showCoins();
   introCamera();
 }
-function updateMenu(dt) {
-  if (introT < INTRO_T) {
-    introT += dt;
-    if (introT >= INTRO_T) game.menu.reveal();
+export function updateMenu(dt) {
+  if (game.introT < INTRO_T) {
+    game.introT += dt;
+    if (game.introT >= INTRO_T) game.menu.reveal();
   }
   introCamera();
   updateStrikes(dt);
   clouds.rotation.y += dt * 0.006;
 }
-function startGame() {
+export function startGame() {
   reset();
   game.menu.leave();
   // il player arriva come i nemici: fulmine al centro esatto e comparsa
   strike(0, 0);
   P.pop = 0; P.flash = 0.2; P.m.g.visible = true;
-  state = 'play';
+  game.state = 'play';
 }
 function resize() {
   renderer.setSize(innerWidth, innerHeight, false);

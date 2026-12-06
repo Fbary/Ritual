@@ -3,7 +3,7 @@
 // - dare dei flag letti dal combattimento: 'defenseless' (non para), 'unblockable' (i suoi colpi non si parano), 'immune' (non subisce colpi)
 // - prendere il controllo del personaggio al posto della sua IA (controls = true, vedi control())
 // - colorare il modello (tint) e aggiornare i propri effetti visivi (render)
-class StatusEffect {
+export class StatusEffect {
   constructor(id, duration) { this.id = id; this.t = duration; this.flags = []; this.controls = false; }
   onApply(owner) {}
   onRemove(owner) {}
@@ -13,7 +13,7 @@ class StatusEffect {
   render(owner) {}
 }
 // gli stati attivi di un personaggio; uno stato con lo stesso id sostituisce il precedente
-class StatusSet {
+export class StatusSet {
   constructor(owner) { this.owner = owner; this.list = []; }
   get(id) { return this.list.find(s => s.id === id) || null; }
   has(id) { return this.list.some(s => s.id === id); }

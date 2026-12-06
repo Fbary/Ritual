@@ -1,5 +1,24 @@
 // Ritual — aggiornamento di ogni frame
-// (script classico: condivide lo scope globale con gli altri file di src/, caricati in ordine da index.html)
+import {ACC_K, DEC_K, EDGE, MAX_SPEED} from './core.js';
+import {game} from './core/game.js';
+import {ease, lerpAngle} from './core/math.js';
+import {ACTIVE_T, ATK_CD, ATK_T, BODY_R, FRICTION, F_GONE, HIT_AT} from './data/tuning.js';
+import {clouds} from './render/world.js';
+import {slashPose} from './entities/models.js';
+import {P, bladeReady, setBlade} from './entities/Player.js';
+import {strikeLight, updateStrikes} from './fx/lightning.js';
+import {CENTER_TOUCH_R} from './render/skull.js';
+import {emitBlood, updateDrops} from './fx/blood.js';
+import {CUT_GONE, updateHeads, updateShock, updateTops} from './fx/gore.js';
+import {levelUp, startAbsorb, updateAbsorbs, updateCharge, updateEnergy} from './progression/skull-charge.js';
+import {updateIceBits} from './combat/status/Frozen.js';
+import {updatePendingDrops} from './player-health.js';
+import {updateCoins, updatePickups, updateShieldDrops} from './progression/pickups.js';
+import {camTarget, placeCamera} from './render/camera.js';
+import {gameOver} from './game.js';
+import {playerHits, startAttack, updateSparks} from './combat.js';
+import {deflectArrows, updateArrows} from './entities/enemies/Archer.js';
+import {enemies} from './entities/enemies/registry.js';
 
 
 function collide(a, b) {
@@ -20,15 +39,15 @@ function m_shieldPose() {
   P.shieldMat.emissive.setScalar(P.shFlash > 0 ? 0.85 : 0);
 }
 function updateFx(dt) { updateDrops(dt); updateHeads(dt); updateTops(dt); updateShock(dt); updateAbsorbs(dt); updateEnergy(dt); updateCharge(dt); }
-function update(dt) {
+export function update(dt) {
   const mv = game.input.move(), ix = mv.x, iz = mv.z;
 
   // --- player ---
   P.pop = Math.min(1, P.pop + dt * 4);
   if (P.st === 'ground') {
-    tAlive += dt;
-    atkCd -= dt; atkBuf -= dt;
-    if (atkBuf > 0 && atkCd <= 0 && P.stun <= 0) { atkBuf = 0; startAttack(ix, iz); }
+    game.tAlive += dt;
+    game.atkCd -= dt; game.atkBuf -= dt;
+    if (game.atkBuf > 0 && game.atkCd <= 0 && P.stun <= 0) { game.atkBuf = 0; startAttack(ix, iz); }
 
     if (P.stun > 0) {                     // colpito: breve perdita di controllo
       P.stun -= dt;
@@ -59,7 +78,7 @@ function update(dt) {
     } else P.idleSwordPose(amtW);
     if (P.shieldHp > 0) m_shieldPose();
     if (P.stun > 0) P.m.body.rotation.x = -0.3;
-    if (charged && state === 'play' && Math.hypot(P.pos.x, P.pos.z) < CENTER_TOUCH_R) levelUp();
+    if (game.charged && game.state === 'play' && Math.hypot(P.pos.x, P.pos.z) < CENTER_TOUCH_R) levelUp();
     if (Math.hypot(P.pos.x, P.pos.z) > EDGE) P.startFall();
   } else if (P.st === 'dead') {
     // senza cuori: sbalzato all'indietro, vola, sbatte a terra e rimbalza
@@ -70,7 +89,7 @@ function update(dt) {
     if (P.pos.y <= 0) {
       P.pos.y = 0;
       if (P.vel.y < -3) {                             // impatto col pavimento
-        if (!P.landed) { startAbsorb(P.pos.x, P.pos.z, false, true); shake = Math.max(shake, 0.35); }
+        if (!P.landed) { startAbsorb(P.pos.x, P.pos.z, false, true); game.shake = Math.max(game.shake, 0.35); }
         P.landed++;
         emitBlood(P.pos.x, 0.4, P.pos.z, P.vel.x, P.vel.z, P.landed === 1 ? 14 : 5);
         P.vel.y *= -0.3;
@@ -90,10 +109,10 @@ function update(dt) {
     camTarget.x += (P.pos.x - camTarget.x) * (1 - Math.exp(-8 * dt));
     camTarget.z += (P.pos.z - camTarget.z) * (1 - Math.exp(-8 * dt));
     if (Math.hypot(P.pos.x, P.pos.z) > EDGE) { P.pos.y = Math.max(P.pos.y, 0); P.startFall(); }
-    else if (state === 'fall' && P.deadT > 2.2) gameOver('Defeated');
+    else if (game.state === 'fall' && P.deadT > 2.2) gameOver('Defeated');
   } else {
     P.fallStep(dt);
-    if (state === 'fall' && P.tFall > 1.0) gameOver(P.deadT > 0 ? 'Defeated' : 'You fell');   // ucciso e sbalzato giù dal bordo: resta una sconfitta
+    if (game.state === 'fall' && P.tFall > 1.0) gameOver(P.deadT > 0 ? 'Defeated' : 'You fell');   // ucciso e sbalzato giù dal bordo: resta una sconfitta
   }
   // invulnerabilità: il player lampeggia
   if (P.inv > 0) P.inv -= dt;
@@ -152,20 +171,20 @@ function update(dt) {
     e.sweep.mat.opacity = Math.max(0, e.sweep.mat.opacity - dt * 2.2);
   }
 
-  if (state === 'play') {
+  if (game.state === 'play') {
     const ck = 1 - Math.exp(-6 * dt);
     camTarget.x += (P.pos.x - camTarget.x) * ck;
     camTarget.z += (P.pos.z - camTarget.z) * ck;
   }
-  shake = Math.max(0, shake - dt);
-  camZoom += (camZoomTo - camZoom) * (1 - Math.exp(-(camZoomTo < camZoom ? 9 : 4) * dt / Math.max(0.15, slowmo > 0 ? slowScale : 1)));
+  game.shake = Math.max(0, game.shake - dt);
+  game.camZoom += (game.camZoomTo - game.camZoom) * (1 - Math.exp(-(game.camZoomTo < game.camZoom ? 9 : 4) * dt / Math.max(0.15, game.slowmo > 0 ? game.slowScale : 1)));
   placeCamera();
   // anello di ricarica sul pulsante + colore della lama
-  const cdv = Math.max(0, Math.min(1, 1 - atkCd / ATK_CD));
+  const cdv = Math.max(0, Math.min(1, 1 - game.atkCd / ATK_CD));
   game.hud.setCooldown(cdv);
   if (cdv >= 1 && !bladeReady && P.atkT < 0) setBlade(true);
-  bladePop = Math.max(0, bladePop - dt);
-  P.m.bladeMat.emissive.setRGB(0.05, 0.25, 0.45).multiplyScalar(bladeReady ? 0.6 + bladePop * 4 : 0);
+  game.bladePop = Math.max(0, game.bladePop - dt);
+  P.m.bladeMat.emissive.setRGB(0.05, 0.25, 0.45).multiplyScalar(bladeReady ? 0.6 + game.bladePop * 4 : 0);
 
   clouds.rotation.y += dt * 0.006;                  // la coltre deriva lentamente attorno al pilastro
 }

@@ -1,5 +1,8 @@
 // Ritual — menu principale (Start, Power-up, Exit), pulsante schermo intero
-class MenuScreen {
+import {$} from '../core.js';
+import {game} from '../core/game.js';
+import {INTRO_T} from '../render/camera.js';
+export class MenuScreen {
   constructor() {
     this.onStart = () => {};
     this.el = $('menu'); this.coinsEl = $('mcoinsN');
@@ -31,6 +34,6 @@ class MenuScreen {
   reveal() { this.el.classList.add('show'); }
   isShown() { return this.el.classList.contains('show'); }
   // tocco / A durante la salita della camera: salta l'intro
-  skipIntro() { if (introT < INTRO_T) { introT = INTRO_T; this.reveal(); } }
+  skipIntro() { if (game.introT < INTRO_T) { game.introT = INTRO_T; this.reveal(); } }
   setCoins(n) { this.coinsEl.textContent = n; }
 }

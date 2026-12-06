@@ -1,5 +1,6 @@
 // Ritual — scelta del favor al level up: una carta per favor, onChoose(id) alla scelta
-class FavorPanel {
+import {$, restartAnim} from '../core.js';
+export class FavorPanel {
   constructor() {
     this.onChoose = () => {};
     this.el = $('favor'); this.cards = $('favcards');

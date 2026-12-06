@@ -1,9 +1,11 @@
 // Ritual — input di gioco: stick virtuale (touch), tastiera, mouse, gamepad, pulsante di attacco
 // Raccoglie i comandi grezzi; cosa fare con l'attacco lo decide chi assegna onAttack (vedi main.js).
+import {$} from '../core.js';
+import {game} from '../core/game.js';
 const STICK_R = 54;        // raggio dello stick virtuale in px
 const PAD_DEAD = 0.2;      // zona morta della levetta del gamepad
 
-class Input {
+export class Input {
   constructor() {
     this.onAttack = () => {};          // attacco premuto (tocco, click, tasto, A)
     this.stickEl = $('stick'); this.knobEl = $('knob');
@@ -43,8 +45,8 @@ class Input {
   }
   pointerDown(e) {
     if (e.target.closest('button') || game.favors.isOpen) return;
-    if (state === 'over') return;                    // dal recap si esce solo con Back
-    if (state === 'menu') { game.menu.skipIntro(); return; }   // tocco durante la salita: salta l'intro
+    if (game.state === 'over') return;                    // dal recap si esce solo con Back
+    if (game.state === 'menu') { game.menu.skipIntro(); return; }   // tocco durante la salita: salta l'intro
     if (e.pointerType === 'mouse') { if (e.button === 0) this.onAttack(); return; }   // mouse: click sinistro = attacco (movimento da tastiera)
     if (this.sid !== null || e.clientX > innerWidth * 0.5) return;
     this.sid = e.pointerId; this.sx = e.clientX; this.sy = e.clientY;
@@ -111,9 +113,9 @@ class Input {
     } else {
       game.nav.idle();
       this.pad.x = ax; this.pad.y = ay;
-      if (state === 'menu' && (down(0) || down(9))) this.onAttack();          // durante la salita: salta l'intro
+      if (game.state === 'menu' && (down(0) || down(9))) this.onAttack();          // durante la salita: salta l'intro
       else if (down(0) || down(5) || down(7)) this.onAttack();               // A (o grilletto destro) attacca
-      if (state === 'menu' && (down(0) || down(9))) game.menu.skipIntro();
+      if (game.state === 'menu' && (down(0) || down(9))) game.menu.skipIntro();
     }
     this.padPrev = gp.buttons.map(b => b.pressed || b.value > 0.5);
   }

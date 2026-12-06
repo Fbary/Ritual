@@ -1,6 +1,13 @@
 // Ritual — regia delle ondate: pausa → comparsa dei nemici (fulmine + spawn) → combattimento → ondata superata
 // Cosa compare e quando lo dicono i dati (data/waves.js); qui solo il ritmo.
-class WaveDirector {
+import {R} from '../core.js';
+import {game} from '../core/game.js';
+import {ARCHETYPES} from '../data/archetypes.js';
+import {FIRST_WAVE_DELAY, RANDOM_WAVE, WAVES, WAVE_PAUSE} from '../data/waves.js';
+import {P} from '../entities/Player.js';
+import {strike} from '../fx/lightning.js';
+import {enemies, spawnEnemyAt} from '../entities/enemies/registry.js';
+export class WaveDirector {
   constructor(waves = WAVES, random = RANDOM_WAVE) {
     this.waves = waves; this.random = random;
     this.wave = 1; this.phase = 'pause'; this.t = 0;
@@ -36,7 +43,7 @@ class WaveDirector {
     game.hud.banner('Wave ' + this.wave);
   }
   update(dt) {
-    if (state !== 'play') return;
+    if (game.state !== 'play') return;
     if (this.phase === 'pause') {
       this.t -= dt;
       if (this.t <= 0) this.start();

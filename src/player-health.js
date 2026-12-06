@@ -1,22 +1,29 @@
 // Ritual — vita del player, cuori, drop
-// (script classico: condivide lo scope globale con gli altri file di src/, caricati in ordine da index.html)
+import {R} from './core.js';
+import {game} from './core/game.js';
+import {HEART_ROWS} from './ui/icons.js';
+import {scene} from './render/world.js';
+import {P} from './entities/Player.js';
+import {emitBlood, emitFountain} from './fx/blood.js';
+import {launchPiece} from './fx/gore.js';
+import {dropCoin, dropShield} from './progression/pickups.js';
 
 // ---------- vita del player (cuori) ----------
-const MAX_HP = 3;                 // parametro espandibile
-const INVULN = 0.8;               // invulnerabilità dopo un colpo subito (evita colpi doppi simultanei)
+export const MAX_HP = 3;                 // parametro espandibile
+export const INVULN = 0.8;               // invulnerabilità dopo un colpo subito (evita colpi doppi simultanei)
 const HEART_DROP = 0.1;           // probabilità che un Fighter ucciso lasci un cuore
-const HEART_LIFE = 10, HEART_BLINK = 3, HEART_PICK_R = 1.3;
-let maxHp = MAX_HP;                // MAX_HP + livello dell'upgrade Max Health
-let hp = MAX_HP, hpShown = MAX_HP;   // hpShown: cuori pieni disegnati (quelli in volo non contano ancora)
-function damagePlayer() {
-  hp--; hpShown = Math.min(hpShown, hp);
-  game.hud.renderHearts(hp);
-  if (hp <= 0) killPlayer();
+export const HEART_LIFE = 10, HEART_BLINK = 3, HEART_PICK_R = 1.3;
+game.maxHp = MAX_HP;                // MAX_HP + livello dell'upgrade Max Health
+game.hp = MAX_HP; game.hpShown = MAX_HP;   // hpShown: cuori pieni disegnati (quelli in volo non contano ancora)
+export function damagePlayer() {
+  game.hp--; game.hpShown = Math.min(game.hpShown, game.hp);
+  game.hud.renderHearts(game.hp);
+  if (game.hp <= 0) killPlayer();
 }
 // morte: hitstop lungo, rallentatore dedicato, zoom sul corpo che vola via e sbatte a terra, spada che schizza lontano
 const DEATH_SLOW_T = 1.1, DEATH_SLOW_SCALE = 0.18, DEATH_ZOOM = 0.42, DEATH_KB = 8;
 function killPlayer() {
-  P.st = 'dead'; P.deadT = 0; state = 'fall';
+  P.st = 'dead'; P.deadT = 0; game.state = 'fall';
   P.atkT = -1; P.inv = 0; P.landed = 0; P.flash = 0.05;
   const vl = Math.hypot(P.vel.x, P.vel.z);
   const kx = vl > 0.01 ? P.vel.x / vl : -Math.sin(P.yaw), kz = vl > 0.01 ? P.vel.z / vl : -Math.cos(P.yaw);
@@ -25,8 +32,8 @@ function killPlayer() {
   emitBlood(P.pos.x, 1.6, P.pos.z, kx, kz, 34);
   emitFountain(P.pos.x, 1.7, P.pos.z, 14);
   launchPiece(P.m.sword, -kx * 0.4 + kz * 0.8, -kz * 0.4 - kx * 0.8, 0.06, false, 0.8);
-  hitstop = 0.24; shake = 0.6;
-  slowmo = DEATH_SLOW_T; slowScale = DEATH_SLOW_SCALE; camZoomTo = DEATH_ZOOM;
+  game.hitstop = 0.24; game.shake = 0.6;
+  game.slowmo = DEATH_SLOW_T; game.slowScale = DEATH_SLOW_SCALE; game.camZoomTo = DEATH_ZOOM;
   game.screenFx.death();
   game.events.emit('playerKilled');
 }
@@ -34,8 +41,8 @@ function killPlayer() {
 // cuori raccoglibili a terra (modello voxel fluttuante)
 const pickMat = new THREE.MeshLambertMaterial({color: 0xe8303a, emissive: 0x4a0508, flatShading: true});
 const pickGeo = new THREE.BoxGeometry(0.2, 0.2, 0.2);
-const pickShadow = new THREE.MeshBasicMaterial({color: 0x000000, transparent: true, opacity: 0.22, depthWrite: false});
-const pickups = [];
+export const pickShadow = new THREE.MeshBasicMaterial({color: 0x000000, transparent: true, opacity: 0.22, depthWrite: false});
+export const pickups = [];
 function makePickup() {
   const g = new THREE.Group(), h = new THREE.Group(), sway = new THREE.Group();
   h.add(sway);
@@ -68,7 +75,7 @@ function dropPoint(x, z, ang) {
   }
   return best;
 }
-const pendingDrops = [];
+export const pendingDrops = [];
 game.events.on('enemyKilled', ({enemy}) => scheduleDrops(enemy));
 function scheduleDrops(e) {
   const items = [];
@@ -79,7 +86,7 @@ function scheduleDrops(e) {
   if (e.st === 'dead' && Math.random() < HEART_DROP) items.push('heart');
   pendingDrops.push({t: DROP_DELAY, x: e.pos.x, z: e.pos.z, items});
 }
-function updatePendingDrops(dt) {
+export function updatePendingDrops(dt) {
   for (let i = pendingDrops.length - 1; i >= 0; i--) {
     const d = pendingDrops[i];
     if ((d.t -= dt) > 0) continue;
@@ -94,7 +101,7 @@ function updatePendingDrops(dt) {
     });
   }
 }
-function dropHeart(x0, z0, x, z) {
+export function dropHeart(x0, z0, x, z) {
   let k = pickups.find(p => !p.on);
   if (!k) { k = makePickup(); pickups.push(k); }
   Object.assign(k, {on: true, t: 0, x, z, x0, z0, fly: 0, gone: 0, mag: false});

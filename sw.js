@@ -2,7 +2,7 @@
 // I file del sito (pagina, script, stili) vanno sempre prima in rete: dopo ogni deploy si caricano tutti nuovi insieme,
 // senza mischiare file vecchi e nuovi. La cache serve solo quando si è offline.
 // Le risorse di altri siti (font) e la libreria three.js, che non cambiano, vengono servite subito dalla cache.
-const CACHE = 'ritual-v2';
+const CACHE = 'ritual-v3';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'vendor/three.min.js',
                'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 

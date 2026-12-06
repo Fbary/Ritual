@@ -1,5 +1,15 @@
 // Ritual — coin, scudi, cuori a terra, magnete
-// (script classico: condivide lo scope globale con gli altri file di src/, caricati in ordine da index.html)
+import {DEG} from '../core.js';
+import {game} from '../core/game.js';
+import {SAVE} from '../core/save.js';
+import {SHIELD_COLOR} from '../data/tuning.js';
+import {scene} from '../render/world.js';
+import {makeShield} from '../entities/models.js';
+import {P, P_SHIELD_MAX} from '../entities/Player.js';
+import {startAbsorb} from './skull-charge.js';
+import {HEART_BLINK, HEART_LIFE, HEART_PICK_R, pickShadow, pickups} from '../player-health.js';
+import {CAM_PITCH} from '../render/camera.js';
+import {emitSparks} from '../combat.js';
 
 // ---------- coin (progressione persistente) ----------
 // ogni nemico eliminato lancia a parabola dei gettoni d'oro; si raccolgono solo dopo l'atterraggio
@@ -17,13 +27,13 @@ function magPull(k, dt, ok) {
   const step = Math.min(d, k.v * dt);
   k.x += dx / d * step; k.z += dz / d * step; k.g.position.x = k.x; k.g.position.z = k.z;
 }
-let coins = Math.max(0, Math.floor(SAVE.get('coins', 0)) || 0);   // totale, salvato tra una sessione e l'altra
-function showCoins() { game.hud.setCoins(coins); game.menu.setCoins(coins); }
+game.coins = Math.max(0, Math.floor(SAVE.get('coins', 0)) || 0);   // totale, salvato tra una sessione e l'altra
+export function showCoins() { game.hud.setCoins(game.coins); game.menu.setCoins(game.coins); }
 const coinMat = new THREE.MeshLambertMaterial({color: 0xf2c230, emissive: 0x5a3c00, flatShading: true});
 const coinEdge = new THREE.MeshLambertMaterial({color: 0xc8901a, emissive: 0x2a1a00, flatShading: true});
 const coinGeo = new THREE.CylinderGeometry(0.36, 0.36, 0.1, 10);
 const coinFace = new THREE.BoxGeometry(0.24, 0.24, 0.12);
-const coinItems = [];
+export const coinItems = [];
 function makeCoin() {
   const g = new THREE.Group(), tilt = new THREE.Group(), spin = new THREE.Group();
   g.add(tilt); tilt.add(spin);
@@ -36,13 +46,13 @@ function makeCoin() {
   scene.add(g);
   return {g, spin, sh, on: false};
 }
-function dropCoin(x, z, tx, tz) {
+export function dropCoin(x, z, tx, tz) {
   let c = coinItems.find(k => !k.on);
   if (!c) { c = makeCoin(); coinItems.push(c); }
   Object.assign(c, {on: true, t: 0, landed: false, x0: x, z0: z, x: tx, z: tz, gone: 0, life: 0, mag: false, v: 0});
   c.g.position.set(x, 1.4, z); c.g.visible = true; c.spin.scale.setScalar(1); c.sh.visible = false;
 }
-function updateCoins(dt) {
+export function updateCoins(dt) {
   for (const c of coinItems) {
     if (!c.on) continue;
     c.t += dt;
@@ -83,14 +93,14 @@ function updateCoins(dt) {
 }
 function collectCoin(c) {
   c.mag = false; c.gone = 0.22; c.g.visible = true; c.sh.visible = false;
-  coins++; SAVE.set('coins', coins); showCoins();
+  game.coins++; SAVE.set('coins', game.coins); showCoins();
   game.hud.coinPop();
   emitSparks(c.x, c.g.position.y, c.z, 5);
 }
 // scudo lasciato da un Knight morto con lo scudo intatto: vola a terra, fluttua 10 s, si raccoglie toccandolo
-const shieldDrops = [];
+export const shieldDrops = [];
 const dropShieldMat = new THREE.MeshLambertMaterial({color: 0x6cbcf0, emissive: 0x0a2a44, flatShading: true});
-function dropShield(x, z, tx, tz) {
+export function dropShield(x, z, tx, tz) {
   let k = shieldDrops.find(d => !d.on);
   if (!k) {
     const g = new THREE.Group(), tilt = new THREE.Group(), sway = new THREE.Group();
@@ -103,7 +113,7 @@ function dropShield(x, z, tx, tz) {
   Object.assign(k, {on: true, t: 0, landed: false, x0: x, z0: z, x: tx, z: tz, life: 0, mag: false});
   k.g.position.set(x, 1.4, z); k.g.visible = true; k.sh.visible = false;
 }
-function updateShieldDrops(dt) {
+export function updateShieldDrops(dt) {
   for (const k of shieldDrops) {
     if (!k.on) continue;
     k.t += dt;
@@ -130,7 +140,7 @@ function updateShieldDrops(dt) {
     }
   }
 }
-function updatePickups(dt) {
+export function updatePickups(dt) {
   for (const k of pickups) {
     if (!k.on) continue;
     if (k.fly < COIN_FLIGHT) {             // volo a parabola dal corpo al punto d'arrivo
@@ -154,12 +164,12 @@ function updatePickups(dt) {
     const hz = left < 1 ? 14 : 8;
     k.g.visible = left > HEART_BLINK || Math.floor(k.t * hz) % 2 === 0;
     if (left <= 0) { k.on = false; k.g.visible = false; continue; }
-    magPull(k, dt, hp < maxHp || !charged);
+    magPull(k, dt, game.hp < game.maxHp || !game.charged);
     if (P.st === 'ground' && Math.hypot(P.pos.x - k.x, P.pos.z - k.z) < HEART_PICK_R) {
-      if (hp < maxHp) {
-        hp++; k.on = false; k.g.visible = false;
+      if (game.hp < game.maxHp) {
+        game.hp++; k.on = false; k.g.visible = false;
         game.hud.flyHeart(k);
-      } else if (!charged) {             // teschio carico: a vita piena il cuore resta a terra
+      } else if (!game.charged) {             // teschio carico: a vita piena il cuore resta a terra
         k.gone = 0.25; k.g.visible = true;
         startAbsorb(k.x, k.z, true);       // il cuore in più viene assorbito dall'arena
       }

@@ -1,6 +1,17 @@
 // Ritual — Fighter (brigante): si avvicina, para i colpi in guardia, fendente con preavviso
+import {EDGE} from '../../core.js';
+import {game} from '../../core/game.js';
+import {ease, lerpAngle} from '../../core/math.js';
+import {ACTIVE_T, ATK_ARC, ATK_RANGE, ATK_T, FRICTION, F_CD, F_ORBIT, F_RECOVER, F_RETREAT, F_SPEED, F_TRIGGER, F_WINDUP, F_WINDUP_FAST, HIT_AT, LUNGE} from '../../data/tuning.js';
+import {Hit, resolveHit} from '../../combat/Hit.js';
+import {makeHumanoid, slashPose} from '../models.js';
+import {P} from '../Player.js';
+import {emitBlood} from '../../fx/blood.js';
+import {CUT_Y, launchTop} from '../../fx/gore.js';
+import {clash, inArc, knockDir, parry, showSweep} from '../../combat.js';
+import {Enemy} from './Enemy.js';
 const starGeo = new THREE.OctahedronGeometry(0.16, 0), starMat = new THREE.MeshBasicMaterial({color: 0xffd23a});
-class Fighter extends Enemy {
+export class Fighter extends Enemy {
   constructor() {
     // gambe verde scuro, busto verde chiaro, cappuccio verde, spada bianca
     super('fighter', makeHumanoid({shirt: 0x86c96a, pants: 0x2d5a2b, skin: 0xd6dde3, dark: 0x22302a, hood: 0x4f8f3f,
@@ -26,7 +37,7 @@ class Fighter extends Enemy {
     d.vel.set(0, 0, 0); d.flash = 0.14; d.atkT = -1;
     emitBlood(d.pos.x, 1.3, d.pos.z, kx, kz, 14);
     d.fount = 0.45; d.fountY = CUT_Y; d.splatAt = [d.pos.x, d.pos.z]; d.cut = true;
-    hitstop = Math.max(hitstop, 0.1); shake = Math.max(shake, 0.3);
+    game.hitstop = Math.max(game.hitstop, 0.1); game.shake = Math.max(game.shake, 0.3);
     d.kill(false);
     launchTop(d, kx, kz);
   }
@@ -40,7 +51,7 @@ class Fighter extends Enemy {
     const toP = Math.atan2(dx, dz);
     let blink = 0;
 
-    if (state !== 'play' && e.ai !== 'idle') {   // player morto o caduto: i nemici si fermano
+    if (game.state !== 'play' && e.ai !== 'idle') {   // player morto o caduto: i nemici si fermano
       e.ai = 'idle'; e.atkT = -1;
     }
     if (e.ai === 'idle' && e.stun <= 0) {
@@ -117,10 +128,10 @@ class Fighter extends Enemy {
       m.sword.rotation.x = -1.85 * t; m.body.rotation.y = 0; m.body.rotation.x = -0.08;
       m.armL.rotation.x = -0.9 * t;
     } else if (e.ai === 'daze') {
-      const w = Math.sin(tAlive * 5);
+      const w = Math.sin(game.tAlive * 5);
       m.armR.rotation.y = 0; m.armR.rotation.x = 0.25; m.sword.rotation.x = -0.4;
       m.armL.rotation.x = 0.2; m.body.rotation.y = 0;
-      m.body.rotation.z = w * 0.12; m.body.rotation.x = 0.1 + Math.cos(tAlive * 5) * 0.06;
+      m.body.rotation.z = w * 0.12; m.body.rotation.x = 0.1 + Math.cos(game.tAlive * 5) * 0.06;
     } else if (e.ai === 'recover') {
       // lama ferma a terra, sul lato dove ha finito il fendente
       m.armR.rotation.y = -0.55; m.armR.rotation.x = -0.45; m.sword.rotation.x = -0.45;

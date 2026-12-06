@@ -1,5 +1,89 @@
 // Ritual — avvio e loop principale
-// (script classico: condivide lo scope globale con gli altri file di src/, caricati in ordine da index.html)
+// tutti i moduli, nell'ordine in cui vanno avviati
+import './core.js';
+import './core/game.js';
+import './core/events.js';
+import './core/save.js';
+import './core/math.js';
+import './ui/icons.js';
+import './data/tuning.js';
+import './data/archetypes.js';
+import './data/favors.js';
+import './data/upgrades.js';
+import './data/waves.js';
+import './combat/Stats.js';
+import './combat/status/StatusEffect.js';
+import './combat/Hit.js';
+import './render/world.js';
+import './entities/models.js';
+import './entities/Entity.js';
+import './entities/Player.js';
+import './fx/lightning.js';
+import './render/skull.js';
+import './fx/blood.js';
+import './fx/gore.js';
+import './progression/skull-charge.js';
+import './combat/status/Frozen.js';
+import './combat/status/Wrath.js';
+import './player-health.js';
+import './progression/pickups.js';
+import './render/camera.js';
+import './game.js';
+import './fx/yells.js';
+import './combat.js';
+import './entities/enemies/Enemy.js';
+import './entities/enemies/Fighter.js';
+import './entities/enemies/Slime.js';
+import './entities/enemies/Knight.js';
+import './entities/enemies/Archer.js';
+import './entities/enemies/registry.js';
+import './favors/Favor.js';
+import './favors/IceStormFavor.js';
+import './favors/WrathFavor.js';
+import './favors/FavorManager.js';
+import './progression/Upgrades.js';
+import './progression/WaveDirector.js';
+import './update.js';
+import './input/Input.js';
+import './input/GamepadNav.js';
+import './input/Haptics.js';
+import './ui/Hud.js';
+import './ui/ScreenFx.js';
+import './ui/MenuScreen.js';
+import './ui/UpgradesPanel.js';
+import './ui/FavorPanel.js';
+import './ui/GameOverScreen.js';
+
+import {EDGE} from './core.js';
+import {game} from './core/game.js';
+import {UPGRADES} from './data/upgrades.js';
+import {Hit, resolveHit} from './combat/Hit.js';
+import {Frozen} from './combat/status/Frozen.js';
+import {Wrath} from './combat/status/Wrath.js';
+import {renderer, scene} from './render/world.js';
+import {P} from './entities/Player.js';
+import {heads} from './fx/gore.js';
+import {startAbsorb} from './progression/skull-charge.js';
+import {dropHeart, pickups} from './player-health.js';
+import {dropShield, shieldDrops, showCoins} from './progression/pickups.js';
+import {camTarget, camera, placeCamera, showMenu, startGame, updateMenu} from './render/camera.js';
+import {backToMenu, kills, pressAttack} from './game.js';
+import {updateYells} from './fx/yells.js';
+import {playerHits} from './combat.js';
+import {enemies, spawnEnemyAt} from './entities/enemies/registry.js';
+import {FavorManager} from './favors/FavorManager.js';
+import {Upgrades} from './progression/Upgrades.js';
+import {WaveDirector} from './progression/WaveDirector.js';
+import {update} from './update.js';
+import {Input} from './input/Input.js';
+import {GamepadNav} from './input/GamepadNav.js';
+import {Haptics} from './input/Haptics.js';
+import {Hud} from './ui/Hud.js';
+import {ScreenFx} from './ui/ScreenFx.js';
+import {MenuScreen} from './ui/MenuScreen.js';
+import {UpgradesPanel} from './ui/UpgradesPanel.js';
+import {FavorPanel} from './ui/FavorPanel.js';
+import {GameOverScreen} from './ui/GameOverScreen.js';
 
 // ---------- loop ----------
 // sistemi di input e interfaccia (prima di mostrare il menu)
@@ -26,13 +110,14 @@ showMenu();
 // accesso per i test automatici (tests/): attivo solo con ?test nell'indirizzo
 if (/[?&]test\b/.test(location.search)) window.__T = {
   get P() { return P; }, enemies, heads, pickups, shieldDrops, UPGRADES, EDGE,
-  get state() { return state; }, set state(v) { state = v; },
-  get hp() { return hp; }, set hp(v) { hp = v; }, get maxHp() { return maxHp; },
-  get favorOpen() { return game.favors.isOpen; }, get atkBuf() { return atkBuf; }, get introT() { return introT; },
-  get kills() { return kills; }, get level() { return game.waves.wave; }, get pLevel() { return pLevel; },
-  get skullCharge() { return skullCharge; }, get charged() { return charged; }, get coins() { return coins; },
+  get state() { return game.state; }, set state(v) { game.state = v; },
+  get hp() { return game.hp; }, set hp(v) { game.hp = v; }, get maxHp() { return game.maxHp; },
+  get favorOpen() { return game.favors.isOpen; }, get atkBuf() { return game.atkBuf; }, get introT() { return game.introT; },
+  get kills() { return kills; }, get level() { return game.waves.wave; }, get pLevel() { return game.pLevel; },
+  get skullCharge() { return game.skullCharge; }, get charged() { return game.charged; }, get coins() { return game.coins; },
   startGame, spawnEnemyAt, hurtEnemy: (d, kx, kz) => d.hurt(new Hit(P, d, kx, kz)), hurtPlayer: (kx, kz) => resolveHit(new Hit(null, P, kx, kz)), playerHits, openFavor: () => game.favors.open(), startAbsorb, dropHeart, dropShield, atkRange: () => P.stats.get('atkRange'),
-  zoom(z, x, y) { camZoomTo = camZoom = z; camTarget.set(x, 0.6, y); state = 'fall'; },
+  game, Hit, resolveHit, Frozen, Wrath,   // per prove più mirate
+  zoom(z, x, y) { game.camZoomTo = game.camZoom = z; camTarget.set(x, 0.6, y); game.state = 'fall'; },
 };
 function frame(now) {
   const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;
@@ -40,11 +125,11 @@ function frame(now) {
   game.input.poll(dt);
   if (!portrait) {
     if (game.favors.isOpen) { /* pausa: solo render, si aspetta la scelta */ }
-    else if (game.favors.countdown(dt) && state === 'play') game.favors.open();
-    else if (state === 'menu') updateMenu(dt);
+    else if (game.favors.countdown(dt) && game.state === 'play') game.favors.open();
+    else if (game.state === 'menu') updateMenu(dt);
     else if (game.favors.resumeT > 0) update(dt * game.favors.resumeScale(dt));   // ripresa dopo la scelta
-    else if (hitstop > 0) { hitstop -= dt; shake = Math.max(0, shake - dt); placeCamera(); }
-    else if (slowmo > 0) { slowmo -= dt; update(dt * slowScale); }
+    else if (game.hitstop > 0) { game.hitstop -= dt; game.shake = Math.max(0, game.shake - dt); placeCamera(); }
+    else if (game.slowmo > 0) { game.slowmo -= dt; update(dt * game.slowScale); }
     else update(dt);
   }
   updateYells();

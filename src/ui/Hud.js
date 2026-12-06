@@ -1,5 +1,10 @@
 // Ritual — HUD di gioco: cuori, scudi, coin, livello, ondata, banner, ricarica dell'attacco
-class Hud {
+import {$, restartAnim} from '../core.js';
+import {game} from '../core/game.js';
+import {heartSvg, shieldSvg} from './icons.js';
+import {P, P_SHIELD_MAX} from '../entities/Player.js';
+import {camera} from '../render/camera.js';
+export class Hud {
   constructor() {
     this.heartsEl = $('hearts'); this.shieldsEl = $('shields');
     this.coinsEl = $('coins'); this.coinBox = $('coinbox');
@@ -8,8 +13,8 @@ class Hud {
   }
   // cuori: pieni fino a hpShown (quelli in volo verso l'HUD non contano ancora); lost: indice dello slot appena perso
   renderHearts(lost) {
-    this.heartsEl.innerHTML = Array.from({length: maxHp}, (_, i) =>
-      `<span class="heart${i < hpShown ? ' full' : ''}${i === lost ? ' lost' : ''}">${heartSvg}</span>`).join('');
+    this.heartsEl.innerHTML = Array.from({length: game.maxHp}, (_, i) =>
+      `<span class="heart${i < game.hpShown ? ' full' : ''}${i === lost ? ' lost' : ''}">${heartSvg}</span>`).join('');
   }
   // con lo scudo in mano: pieni + vuoti; perso l'ultimo, la riga sparisce del tutto
   renderShields(lost) {
@@ -32,7 +37,7 @@ class Hud {
   flyHeart(k) {
     const v = new THREE.Vector3(k.x, 1.1, k.z).project(camera);
     const sx = (v.x + 1) / 2 * innerWidth, sy = (1 - v.y) / 2 * innerHeight;
-    const slot = this.heartsEl.children[hp - 1];
+    const slot = this.heartsEl.children[game.hp - 1];
     const tr = slot.getBoundingClientRect();
     const f = document.createElement('div');
     f.className = 'flyheart'; f.innerHTML = heartSvg;
@@ -43,8 +48,8 @@ class Hud {
     }));
     const done = () => {
       if (!f.isConnected) return;
-      f.remove(); hpShown = Math.min(hp, hpShown + 1); this.renderHearts();
-      const s = this.heartsEl.children[hpShown - 1]; if (s) s.classList.add('gain');
+      f.remove(); game.hpShown = Math.min(game.hp, game.hpShown + 1); this.renderHearts();
+      const s = this.heartsEl.children[game.hpShown - 1]; if (s) s.classList.add('gain');
     };
     f.addEventListener('transitionend', done); setTimeout(done, 700);
   }

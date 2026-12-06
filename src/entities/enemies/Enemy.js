@@ -1,7 +1,18 @@
 // Ritual — base dei nemici: spawn, colpi subiti, morte, corpo a terra
 // Ogni archetipo (Fighter, Archer, Knight, Slime) estende Enemy e ridefinisce solo ciò che lo distingue:
 // step() (IA e animazione), die() (stile della morte), blockHit() (parate), gli hook onSpawn / onHurt / onKilled / onFreeze.
-class Enemy extends Entity {
+import {EDGE, R} from '../../core.js';
+import {game} from '../../core/game.js';
+import {ease} from '../../core/math.js';
+import {FRICTION, F_ACC, KB} from '../../data/tuning.js';
+import {ARCHETYPES} from '../../data/archetypes.js';
+import {makeSweep} from '../models.js';
+import {Entity} from '../Entity.js';
+import {P} from '../Player.js';
+import {emitBlood, emitFountain} from '../../fx/blood.js';
+import {CUT_GONE, _ax} from '../../fx/gore.js';
+import {startAbsorb} from '../../progression/skull-charge.js';
+export class Enemy extends Entity {
   constructor(type, model) {
     super(model);
     this.type = type;
@@ -102,11 +113,11 @@ class Enemy extends Entity {
     }
     if (e.splatAt && !e.splat) {   // decapitato: la macchia nasce subito dove ha ricevuto il colpo
       e.splat = true;
-      startAbsorb(e.splatAt[0], e.splatAt[1], false, charged, e.arch.charge);
+      startAbsorb(e.splatAt[0], e.splatAt[1], false, game.charged, e.arch.charge);
     }
     if (!e.splat && e.deadT >= 0.35) {
       e.splat = true;
-      startAbsorb(e.pos.x - Math.sin(e.yaw) * 1.3, e.pos.z - Math.cos(e.yaw) * 1.3, false, charged, e.arch.charge);  // teschio carico: la macchia resta e svanisce
+      startAbsorb(e.pos.x - Math.sin(e.yaw) * 1.3, e.pos.z - Math.cos(e.yaw) * 1.3, false, game.charged, e.arch.charge);  // teschio carico: la macchia resta e svanisce
     }
     if (Math.hypot(e.pos.x, e.pos.z) > EDGE) { e.st = 'fall'; e.tFall = 0; e.vel.y = 1; e.spin.set(0, 0, 0); }
   }

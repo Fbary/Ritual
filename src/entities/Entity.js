@@ -1,5 +1,7 @@
 // Ritual — base di tutti i personaggi (player e nemici): posizione, velocità, modello, caduta, camminata
-class Entity {
+import {GRAV} from '../core.js';
+import {StatusSet} from '../combat/status/StatusEffect.js';
+export class Entity {
   constructor(model) {
     this.m = model;
     this.pos = new THREE.Vector3(); this.vel = new THREE.Vector3(); this.yaw = 0; this.walk = 0;

@@ -2,6 +2,7 @@
 // Così un sistema nuovo (audio, statistiche, achievement...) si aggancia agli eventi senza toccare il codice che li genera.
 // Eventi: enemyKilled {enemy, fell}, enemyFell {enemy}, hitLanded, parry, clash, shieldHit, arrowDeflected, knightSplit,
 //         playerBlocked, playerHurt, playerKilled, levelUp {level}, favorUsed {favor}
+import {game} from './game.js';
 class EventBus {
   constructor() { this.handlers = {}; }
   on(name, fn) { (this.handlers[name] = this.handlers[name] || []).push(fn); return () => this.off(name, fn); }

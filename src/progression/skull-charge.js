@@ -1,5 +1,12 @@
 // Ritual — macchie, assorbimento e carica del teschio
-// (script classico: condivide lo scope globale con gli altri file di src/, caricati in ordine da index.html)
+import {R} from '../core.js';
+import {game} from '../core/game.js';
+import {ease} from '../core/math.js';
+import {scene} from '../render/world.js';
+import {P} from '../entities/Player.js';
+import {add} from '../fx/lightning.js';
+import {CHARGE_PER_PULSE, SKULL_BASE, SKULL_DARK_BASE, SKULL_DARK_RED, SKULL_RED, fillMat, setFill, skullDark, skullG, skullMat} from '../render/skull.js';
+import {emitSparks} from '../combat.js';
 
 // ---------- macchia a terra + energia assorbita dal pattern fino al centro ----------
 // geometria del pattern (stessa usata per disegnarlo): anelli e 16 raggi
@@ -43,7 +50,7 @@ function pathAt(p, s) {
 }
 const COMET_N = 20, COMET_STEP = 0.26;
 const cometGeo = new THREE.PlaneGeometry(0.5, COMET_STEP * 1.25);
-const absorbs = [];
+export const absorbs = [];
 function makeSplatGeo() {
   // macchia irregolare: un poligono dai raggi casuali + qualche goccia attorno
   const g = new THREE.Group();
@@ -54,7 +61,7 @@ function makeSplatGeo() {
   }
   return shape;
 }
-function startAbsorb(x, z, noSplat, noFlow, charge = CHARGE_PER_PULSE) {
+export function startAbsorb(x, z, noSplat, noFlow, charge = CHARGE_PER_PULSE) {
   let A = absorbs.find(a => !a.on);
   if (!A) {
     A = {splat: new THREE.Group(), quads: []};
@@ -79,7 +86,7 @@ function startAbsorb(x, z, noSplat, noFlow, charge = CHARGE_PER_PULSE) {
 }
 // tempi dell'effetto (secondi dall'impatto del corpo a terra)
 const SPLAT_IN = 0.15, SPLAT_HOLD = 0.55, SPLAT_OUT = 0.5, CHARGE = 0.4;
-function updateAbsorbs(dt) {
+export function updateAbsorbs(dt) {
   for (const A of absorbs) {
     if (!A.on) continue;
     A.t += dt;
@@ -108,25 +115,25 @@ function updateAbsorbs(dt) {
       q.material.opacity = (1 - k / COMET_N) * (charge < 1 ? charge : 1) * 0.95;
     }
     if (!A.hit && A.s >= A.path.len) {
-      A.hit = true; skullGlow = Math.min(1.6, skullGlow + 1);
-      if (!charged) skullCharge = Math.min(1, skullCharge + A.charge);
+      A.hit = true; game.skullGlow = Math.min(1.6, game.skullGlow + 1);
+      if (!game.charged) game.skullCharge = Math.min(1, game.skullCharge + A.charge);
     }
     if (A.s - COMET_N * COMET_STEP > A.path.len) {   // tutta la scia è entrata nel teschio
       A.on = false; A.splat.visible = false; for (const q of A.quads) q.visible = false;
     }
   }
   // teschio: si accende di rosso a ogni assorbimento, poi torna inciso
-  skullGlow = Math.max(0, skullGlow - dt * 0.9);
-  let g = Math.min(1, skullGlow);
-  if (charged) g = Math.max(g, 0.55 + 0.45 * Math.sin(chargedT * 6));
+  game.skullGlow = Math.max(0, game.skullGlow - dt * 0.9);
+  let g = Math.min(1, game.skullGlow);
+  if (game.charged) g = Math.max(g, 0.55 + 0.45 * Math.sin(game.chargedT * 6));
   skullMat.color.copy(SKULL_BASE).lerp(SKULL_RED, g);
   skullDark.color.copy(SKULL_DARK_BASE).lerp(SKULL_DARK_RED, g);
   skullMat.emissive.setRGB(0.35, 0.02, 0.02).multiplyScalar(g);
 }
 const enMats = [add(new THREE.MeshBasicMaterial({color: 0xff4a2e})), add(new THREE.MeshBasicMaterial({color: 0xffc23a}))];
 const enGeo = new THREE.BoxGeometry(0.15, 0.15, 0.15);
-const energy = [];
-function emitEnergy(x, z, n, r, up, gold) {
+export const energy = [];
+export function emitEnergy(x, z, n, r, up, gold) {
   for (let i = 0; i < n; i++) {
     let k = energy.find(p => p.life <= 0);
     if (!k) { k = {m: new THREE.Mesh(enGeo, enMats[0]), v: new THREE.Vector3(), life: 0}; scene.add(k.m); energy.push(k); }
@@ -137,7 +144,7 @@ function emitEnergy(x, z, n, r, up, gold) {
     k.life = k.max = 0.7 + Math.random() * 0.6; k.m.visible = true; k.s = 0.6 + Math.random() * 0.9;
   }
 }
-function updateEnergy(dt) {
+export function updateEnergy(dt) {
   for (const k of energy) {
     if (k.life <= 0) continue;
     k.life -= dt;
@@ -159,24 +166,24 @@ const guideTri = new THREE.Mesh(new THREE.CircleGeometry(0.5, 3), guideMat);
 guideTri.rotation.set(-Math.PI / 2, 0, -Math.PI / 2); guideTri.scale.set(1.5, 1, 1); guideTri.position.y = 0.03;
 guide.add(guideTri); guide.visible = false; scene.add(guide);
 // onda a terra del level up
-const lvlRing = new THREE.Mesh(new THREE.RingGeometry(0.85, 1, 40), add(new THREE.MeshBasicMaterial({color: 0xffc23a, side: THREE.DoubleSide})));
+export const lvlRing = new THREE.Mesh(new THREE.RingGeometry(0.85, 1, 40), add(new THREE.MeshBasicMaterial({color: 0xffc23a, side: THREE.DoubleSide})));
 lvlRing.rotation.x = -Math.PI / 2; lvlRing.visible = false; scene.add(lvlRing);
-let lvlT = 9;
-function updateCharge(dt) {
+game.lvlT = 9;
+export function updateCharge(dt) {
   // la barra raggiunge il valore con un'animazione rapida
-  if (chargeShown !== skullCharge) {
-    chargeShown += (skullCharge - chargeShown) * (1 - Math.exp(-7 * dt));
-    if (Math.abs(skullCharge - chargeShown) < 0.003) chargeShown = skullCharge;
-    setFill(chargeShown);
+  if (game.chargeShown !== game.skullCharge) {
+    game.chargeShown += (game.skullCharge - game.chargeShown) * (1 - Math.exp(-7 * dt));
+    if (Math.abs(game.skullCharge - game.chargeShown) < 0.003) game.chargeShown = game.skullCharge;
+    setFill(game.chargeShown);
   }
-  if (!charged && skullCharge >= 1 && chargeShown >= 1) {
-    charged = true; chargedT = 0;
+  if (!game.charged && game.skullCharge >= 1 && game.chargeShown >= 1) {
+    game.charged = true; game.chargedT = 0;
     emitEnergy(0, 0, 40, 1.6, 7);
-    shake = Math.max(shake, 0.18);
+    game.shake = Math.max(game.shake, 0.18);
   }
-  if (charged) {
-    chargedT += dt;
-    const pu = 0.5 + 0.5 * Math.sin(chargedT * 6);
+  if (game.charged) {
+    game.chargedT += dt;
+    const pu = 0.5 + 0.5 * Math.sin(game.chargedT * 6);
     skullG.scale.setScalar(1 + 0.08 * pu);
     fillMat.emissive.setRGB(0.25 + 0.5 * pu, 0.03, 0.02);
     column.visible = true; column.material.opacity = 0.12 + 0.14 * pu;
@@ -191,26 +198,26 @@ function updateCharge(dt) {
       guideMat.opacity = 0.45 + 0.45 * pu;
     }
   }
-  if (lvlT < 0.6) {
-    lvlT += dt; const u = lvlT / 0.6;
-    lvlRing.visible = lvlT < 0.6; lvlRing.scale.setScalar(1 + ease(u) * 5); lvlRing.material.opacity = 1 - u;
+  if (game.lvlT < 0.6) {
+    game.lvlT += dt; const u = game.lvlT / 0.6;
+    lvlRing.visible = game.lvlT < 0.6; lvlRing.scale.setScalar(1 + ease(u) * 5); lvlRing.material.opacity = 1 - u;
   }
 }
-function resetCharge() {
-  skullCharge = chargeShown = 0; charged = false; setFill(0);
+export function resetCharge() {
+  game.skullCharge = game.chargeShown = 0; game.charged = false; setFill(0);
   skullG.scale.setScalar(1); fillMat.emissive.setHex(0x3a0306);
   column.visible = false; guide.visible = false;
 }
 // teschio carico toccato al centro: level up, esplosione, poi la scelta del favor
-function levelUp() {
-  pLevel++; game.hud.setLevel(pLevel);
+export function levelUp() {
+  game.pLevel++; game.hud.setLevel(game.pLevel);
   resetCharge();
-  skullGlow = 1.6;
+  game.skullGlow = 1.6;
   emitEnergy(P.pos.x, P.pos.z, 46, 0.8, 9, true);
   emitSparks(P.pos.x, 1.4, P.pos.z, 20);
-  lvlT = 0; lvlRing.position.set(P.pos.x, 0.05, P.pos.z); lvlRing.visible = true;
-  P.flash = 0.18; shake = 0.3; hitstop = 0.08;
-  game.hud.banner('Level ' + pLevel + '!');
-  game.events.emit('levelUp', {level: pLevel});
+  game.lvlT = 0; lvlRing.position.set(P.pos.x, 0.05, P.pos.z); lvlRing.visible = true;
+  P.flash = 0.18; game.shake = 0.3; game.hitstop = 0.08;
+  game.hud.banner('Level ' + game.pLevel + '!');
+  game.events.emit('levelUp', {level: game.pLevel});
   game.favors.schedule();   // poco dopo si apre la scelta del favor
 }

@@ -2,10 +2,11 @@
 
 Prototipo mobile: arena circolare in cima a un pilastro altissimo, ondate di nemici, si gioca in orizzontale.
 
-- `index.html` — markup della pagina; carica `css/style.css` e gli script di `src/` in ordine
-- `src/` — il gioco, diviso per sistema (Three.js r128 in `vendor/`). Per ora sono script classici che condividono
-  lo scope globale: l'ordine dei `<script>` in `index.html` conta. Il refactoring in moduli e classi è in corso.
+- `index.html` — markup della pagina; carica `css/style.css`, Three.js r128 (`vendor/`) e il modulo `src/main.js`
+- `src/` — il gioco in moduli ES, diviso per sistema: ogni file importa ciò che usa ed esporta ciò che offre.
+  `src/main.js` è il punto d'ingresso: importa tutti i moduli, crea i sistemi e avvia il loop.
   - `src/core/game.js` — registro `game`: i sistemi creati in `main.js` (`game.input`, `game.hud`, `game.menu`, ...)
+    e lo stato condiviso della partita (`game.state`, `game.hp`, `game.shake`, `game.hitstop`, ...)
   - `src/core/events.js` — bus degli eventi (`game.events`): uccisioni, colpi, level up, favor... la vibrazione, il punteggio
     e i drop reagiscono agli eventi invece di essere chiamati a mano
   - `src/input/` — `Input` (stick virtuale, tastiera, mouse, gamepad), `GamepadNav` (menu col pad), `Haptics` (vibrazione e rumble)

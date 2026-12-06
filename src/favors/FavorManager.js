@@ -1,9 +1,13 @@
 // Ritual — gestione dei favor: al level up, dopo una breve pausa, il gioco si ferma e si sceglie una scheda
+import {game} from '../core/game.js';
+import {FAVORS} from '../data/favors.js';
+import {IceStormFavor} from './IceStormFavor.js';
+import {WrathFavor} from './WrathFavor.js';
 const FAVOR_DELAY = 0.35;          // secondi reali tra il level up e l'apertura (si vede l'esplosione)
 const FAVOR_RESUME = 0.6;          // ritorno al gioco: il tempo riparte da fermo e risale a 1 in modo morbido
 const FAVOR_CHOICES = 2;           // schede proposte a ogni level up
 const FAVOR_CLASSES = {ice: IceStormFavor, wrath: WrathFavor};
-class FavorManager {
+export class FavorManager {
   constructor() {
     this.pool = FAVORS.map(d => new FAVOR_CLASSES[d.id](d));
     this.offer = [];
@@ -20,7 +24,7 @@ class FavorManager {
   }
   open() {
     this.isOpen = true;
-    game.input.releaseStick(); atkBuf = 0;   // nessun input "appeso"
+    game.input.releaseStick(); game.atkBuf = 0;   // nessun input "appeso"
     this.offer = this.pick(FAVOR_CHOICES);
     game.favorPanel.show(this.offer);
   }

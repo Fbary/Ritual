@@ -1,5 +1,7 @@
 // Ritual — finestra dei power-up permanenti: livelli, costi, acquisto, info tenendo premuto "i"
-class UpgradesPanel {
+import {$, restartAnim} from '../core.js';
+import {game} from '../core/game.js';
+export class UpgradesPanel {
   constructor() {
     this.el = $('upg'); this.list = $('upglist'); this.bubble = $('ububble');
     this.held = null;        // tasto "i" tenuto premuto (la bubble resta visibile solo intanto)
@@ -21,7 +23,7 @@ class UpgradesPanel {
     $('upgback').addEventListener('click', () => this.close());
   }
   render(fresh) {
-    $('upgcoinsN').textContent = coins;
+    $('upgcoinsN').textContent = game.coins;
     const ups = game.upgrades;
     this.list.innerHTML = ups.list.map(u => {
       const lv = ups.level(u.id), maxed = lv >= u.max, cost = maxed ? 0 : u.costs[lv];
@@ -29,7 +31,7 @@ class UpgradesPanel {
       return `<div class="urow" data-id="${u.id}">
       <div class="uname">${u.icon || ''}<span>${u.name}</span><button class="uinfo" type="button" aria-label="Info ${u.name} (hold)">i</button></div>
       <div class="upips" aria-label="Level ${lv} of ${u.max}">${pips}<span class="ulv">${lv}/${u.max}</span></div>
-      <div class="ucost${maxed ? ' max' : coins < cost ? ' poor' : ''}">${maxed ? 'MAX' : `<span class="ci"></span>${cost}`}</div>
+      <div class="ucost${maxed ? ' max' : game.coins < cost ? ' poor' : ''}">${maxed ? 'MAX' : `<span class="ci"></span>${cost}`}</div>
       <button class="ubuy" type="button" aria-label="Upgrade ${u.name}"${maxed ? ' disabled' : ''}>+</button>
     </div>`;
     }).join('');

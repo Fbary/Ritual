@@ -1,5 +1,6 @@
 // Ritual — recap di fine partita; Back riporta al menu
-class GameOverScreen {
+import {$} from '../core.js';
+export class GameOverScreen {
   constructor() {
     this.onBack = () => {};
     this.el = $('over');

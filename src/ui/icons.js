@@ -1,6 +1,6 @@
 // Ritual — icone pixel-art condivise (HUD, power-up, cuore 3D a terra)
-const HEART_ROWS = ['.XX.XX.', 'XXXXXXX', 'XXXXXXX', '.XXXXX.', '..XXX..', '...X...'];
-const heartSvg = (() => {
+export const HEART_ROWS = ['.XX.XX.', 'XXXXXXX', 'XXXXXXX', '.XXXXX.', '..XXX..', '...X...'];
+export const heartSvg = (() => {
   let r = '';
   HEART_ROWS.forEach((row, y) => [...row].forEach((c, x) => { if (c === 'X') r += `<rect x="${x}" y="${y}" width="1.02" height="1.02"/>`; }));
   return `<svg viewBox="-0.5 -0.5 8 7"><g class="hf">${r}</g></svg>`;
@@ -16,7 +16,7 @@ const SHIELD_ROWS = [
   '..RBBBR..',
   '...RBR...',
   '....R....'];
-const shieldSvg = (() => {
+export const shieldSvg = (() => {
   let r = '', b = '';
   SHIELD_ROWS.forEach((row, y) => [...row].forEach((c, x) => {
     const q = `<rect x="${x}" y="${y}" width="1.02" height="1.02"/>`;

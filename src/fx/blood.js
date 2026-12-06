@@ -1,17 +1,17 @@
 // Ritual — particelle di sangue
-// (script classico: condivide lo scope globale con gli altri file di src/, caricati in ordine da index.html)
+import {scene} from '../render/world.js';
 
 // ---------- sangue: particelle ----------
 const bloodMat = new THREE.MeshLambertMaterial({color: 0xb3131b, flatShading: true});
 const bloodGeo = new THREE.BoxGeometry(0.13, 0.13, 0.13);
-const drops = [];
+export const drops = [];
 function getDrop() {
   let d = drops.find(p => p.life <= 0);
   if (!d) { d = {m: new THREE.Mesh(bloodGeo, bloodMat), v: new THREE.Vector3(), life: 0}; scene.add(d.m); drops.push(d); }
   return d;
 }
 // fontana: getto quasi verticale che ricade attorno al punto (collo mozzato)
-function emitFountain(x, y, z, n) {
+export function emitFountain(x, y, z, n) {
   for (let i = 0; i < n; i++) {
     const d = getDrop(); d.m.material = bloodMat;
     const a = Math.random() * Math.PI * 2, sp = Math.random() * 1.8;
@@ -22,7 +22,7 @@ function emitFountain(x, y, z, n) {
     d.m.rotation.set(Math.random() * 3, Math.random() * 3, 0);
   }
 }
-function emitBlood(x, y, z, kx, kz, n, mat) {
+export function emitBlood(x, y, z, kx, kz, n, mat) {
   for (let i = 0; i < n; i++) {
     const d = getDrop();
     d.m.material = mat || bloodMat;
@@ -34,7 +34,7 @@ function emitBlood(x, y, z, kx, kz, n, mat) {
     d.m.rotation.set(Math.random() * 3, Math.random() * 3, 0);
   }
 }
-function updateDrops(dt) {
+export function updateDrops(dt) {
   for (const d of drops) {
     if (d.life <= 0) continue;
     d.life -= dt;

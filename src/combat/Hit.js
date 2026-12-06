@@ -1,6 +1,6 @@
 // Ritual — un colpo: chi colpisce, chi lo subisce, direzione della spinta (kx, kz)
 // opt.ranged: freccia (niente parry di spada); opt.from: punto da cui arriva (per lo scudo)
-class Hit {
+export class Hit {
   constructor(attacker, target, kx, kz, opt = {}) {
     this.attacker = attacker; this.target = target; this.kx = kx; this.kz = kz;
     this.ranged = !!opt.ranged;
@@ -10,7 +10,7 @@ class Hit {
   }
 }
 // risolve un colpo: 'immune' (nessun effetto), 'blocked' (scudo, parry, scontro di lame) oppure 'hit'
-function resolveHit(hit) {
+export function resolveHit(hit) {
   const t = hit.target;
   if (t.hasFlag('immune')) { t.shrugOff(hit); return 'immune'; }
   if (!hit.unblockable && t.blockHit(hit)) return 'blocked';

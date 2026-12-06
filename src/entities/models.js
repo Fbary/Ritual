@@ -1,4 +1,7 @@
 // Ritual — modelli a cubi: umanoidi, slime, scudo, scia del fendente, posa del fendente
+import {DEG} from '../core.js';
+import {ease} from '../core/math.js';
+import {lam, scene} from '../render/world.js';
 
 // ---------- personaggi (umanoidi a cubi) ----------
 function limb(w, h, d, mat, y) {
@@ -9,7 +12,7 @@ function limb(w, h, d, mat, y) {
   return pivot;
 }
 const HEAD_Y = 1.82;
-function makeHumanoid(c) {
+export function makeHumanoid(c) {
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
   const shirt = lam(c.shirt), pants = lam(c.pants), skin = lam(c.skin), dark = lam(c.dark);
   const box = (w, h, d, mat, x, y, z) => {
@@ -109,9 +112,9 @@ function makeHumanoid(c) {
   return {g, body, head, legL, legR, armL, armR, sword, bladeMat, fullerMat, eyes: [eyeL, eyeR], eyesX, mats: [shirt, pants, skin, dark, ...extraMats]};
 }
 // slime: blob azzurro denso e informe. Gli arti "finti" (Object3D vuoti) tengono compatibile il codice comune
-const SLIME_COLOR = 0x46b4e6, SLIME_EYE = 0x0d2733;
-const gooMat = new THREE.MeshLambertMaterial({color: 0x3fa6db, flatShading: true});
-function makeSlime() {
+export const SLIME_COLOR = 0x46b4e6, SLIME_EYE = 0x0d2733;
+export const gooMat = new THREE.MeshLambertMaterial({color: 0x3fa6db, flatShading: true});
+export function makeSlime() {
   const g = new THREE.Group(), body = new THREE.Group(), jel = new THREE.Group(); g.add(body); body.add(jel);
   const mat = new THREE.MeshLambertMaterial({color: SLIME_COLOR, flatShading: true});
   // cupola morbida: base larga e piatta, nessuna punta; solo un'ondulazione leggera per l'aspetto "informe"
@@ -140,7 +143,7 @@ function makeSlime() {
 }
 // scudo a "goccia": sopra squadrato, sotto a punta (tavola azzurra su una sagoma di bordo più grande)
 let shieldRim;
-function makeShield(mat) {
+export function makeShield(mat) {
   shieldRim = shieldRim || lam(0x8d969e);
   const sg = new THREE.Group();
   const sp = (w, h, d, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), shieldRim); m.position.set(x, y, z); m.castShadow = true; sg.add(m); };
@@ -160,7 +163,7 @@ function makeShield(mat) {
   return sg;
 }
 // scia del fendente (feedback visivo), una per personaggio
-function makeSweep(color, rs = 1, half = 60) {
+export function makeSweep(color, rs = 1, half = 60) {
   const g = new THREE.Group();
   const mat = new THREE.MeshBasicMaterial({color, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide});
   const mesh = new THREE.Mesh(new THREE.RingGeometry(0.9 * rs, 3.2 * rs, 24, 1, (-90 - half) * DEG, 2 * half * DEG), mat);
@@ -169,7 +172,7 @@ function makeSweep(color, rs = 1, half = 60) {
   return {g, mat};
 }
 // posa del fendente, condivisa da player e nemici con la spada (u: 0..1)
-function slashPose(m, u) {
+export function slashPose(m, u) {
   let ay, ax, wr, by;
   if (u < 0.2) { const t = ease(u / 0.2); ay = 1.5 * t; ax = -0.35 - 1.15 * t; wr = -1.3 * (1 - t); by = 0.45 * t; }
   else if (u < 0.55) { const t = ease((u - 0.2) / 0.35); ay = 1.5 - 3.0 * t; ax = -1.5; wr = 0; by = 0.45 - 0.9 * t; }

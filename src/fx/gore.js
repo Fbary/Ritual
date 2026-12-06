@@ -1,13 +1,19 @@
 // Ritual — teste mozzate, busti tagliati, knight diviso
-// (script classico: condivide lo scope globale con gli altri file di src/, caricati in ordine da index.html)
+import {R} from '../core.js';
+import {game} from '../core/game.js';
+import {FRICTION, KB} from '../data/tuning.js';
+import {scene} from '../render/world.js';
+import {add} from './lightning.js';
+import {emitBlood, emitFountain} from './blood.js';
+import {emitSparks} from '../combat.js';
 
 // ---------- teste mozzate: rimbalzano, rotolano, possono cadere dal bordo ----------
-const heads = [];
+export const heads = [];
 const HEAD_R = 0.31, HEAD_LIFE = 4;
-const _q = new THREE.Quaternion(), _ax = new THREE.Vector3();
-function launchHead(e, kx, kz) { launchPiece(e.m.head, kx, kz, HEAD_R, true); }
+export const _q = new THREE.Quaternion(), _ax = new THREE.Vector3();
+export function launchHead(e, kx, kz) { launchPiece(e.m.head, kx, kz, HEAD_R, true); }
 // stacca un pezzo del modello (copia in scena) e lo lancia come oggetto fisico. r: raggio d'appoggio a terra
-function launchPiece(src, kx, kz, r, bleed, speed = 1) {
+export function launchPiece(src, kx, kz, r, bleed, speed = 1) {
   let h = heads.find(o => !o.on);
   if (!h) { h = {on: false, v: new THREE.Vector3(), w: new THREE.Vector3(), g: null}; heads.push(h); }
   if (h.g) scene.remove(h.g);
@@ -22,7 +28,7 @@ function launchPiece(src, kx, kz, r, bleed, speed = 1) {
   src.visible = false;
 }
 const _ws = new THREE.Vector3();
-function updateHeads(dt) {
+export function updateHeads(dt) {
   for (const h of heads) {
     if (!h.on) continue;
     h.t += dt;
@@ -52,10 +58,10 @@ function updateHeads(dt) {
   }
 }
 // ---------- Fighter tagliato a metà: il busto vola via con la spinta, le gambe restano ----------
-const tops = [];
-const CUT_Y = 0.84, CUT_GONE = 2.3;   // CUT_GONE: gambe e busto restano in scena insieme          // altezza del taglio (anca), in coordinate del modello
+export const tops = [];
+export const CUT_Y = 0.84, CUT_GONE = 2.3;   // CUT_GONE: gambe e busto restano in scena insieme          // altezza del taglio (anca), in coordinate del modello
 // part: 'top' = busto (senza gambe), 'legs' = solo gambe. speed: moltiplicatore della spinta
-function launchTop(e, kx, kz, part = 'top', speed = 1) {
+export function launchTop(e, kx, kz, part = 'top', speed = 1) {
   let t = tops.find(o => !o.on);
   if (!t) {
     t = {on: false, v: new THREE.Vector3(), w: new THREE.Group(), tip: new THREE.Group(), g: null};
@@ -84,7 +90,7 @@ function launchTop(e, kx, kz, part = 'top', speed = 1) {
   e.cutHidden.forEach(c => { c.visible = false; });
 }
 const _cut = new THREE.Vector3();
-function updateTops(dt) {
+export function updateTops(dt) {
   for (const t of tops) {
     if (!t.on) continue;
     t.t += dt;
@@ -112,26 +118,26 @@ function updateTops(dt) {
 // ---------- Knight: tagliato a metà, le due metà volano via su angoli diversi ----------
 const SLOWMO_T = 0.45, SLOWMO_SCALE = 0.3, K_SPLIT = 0.6;   // K_SPLIT: apertura (rad) tra le traiettorie delle metà
 const waveMat = add(new THREE.MeshBasicMaterial({color: 0xbfe6ff, opacity: 0, side: THREE.DoubleSide}));
-const shockRing = new THREE.Mesh(new THREE.RingGeometry(0.8, 1, 48), waveMat);
+export const shockRing = new THREE.Mesh(new THREE.RingGeometry(0.8, 1, 48), waveMat);
 shockRing.rotation.x = -Math.PI / 2; shockRing.visible = false; scene.add(shockRing);
-let shockT = -1;
-function splitKnight(e, kx, kz) {
+game.shockT = -1;
+export function splitKnight(e, kx, kz) {
   const py = Math.atan2(kx, kz), side = Math.random() < 0.5 ? 1 : -1;
   const a1 = py + K_SPLIT * side, a2 = py - K_SPLIT * side;
   launchTop(e, Math.sin(a1), Math.cos(a1), 'top', 1.05);
   launchTop(e, Math.sin(a2), Math.cos(a2), 'legs', 0.8);
   e.m.g.visible = false;
   const cx = e.pos.x, cz = e.pos.z;
-  shockRing.position.set(cx, 0.06, cz); shockRing.visible = true; shockT = 0;
+  shockRing.position.set(cx, 0.06, cz); shockRing.visible = true; game.shockT = 0;
   emitSparks(cx, 1.3, cz, 30);
   emitBlood(cx, 1.2, cz, kx, kz, 22);
   emitFountain(cx, 1.1, cz, 14);
-  slowmo = SLOWMO_T; slowScale = SLOWMO_SCALE; hitstop = Math.max(hitstop, 0.16); shake = Math.max(shake, 0.45);
+  game.slowmo = SLOWMO_T; game.slowScale = SLOWMO_SCALE; game.hitstop = Math.max(game.hitstop, 0.16); game.shake = Math.max(game.shake, 0.45);
   game.events.emit('knightSplit');
 }
-function updateShock(dt) {
-  if (shockT < 0) return;
-  shockT += dt; const u = shockT / 0.45;
+export function updateShock(dt) {
+  if (game.shockT < 0) return;
+  game.shockT += dt; const u = game.shockT / 0.45;
   shockRing.scale.setScalar(1 + u * 7); waveMat.opacity = Math.max(0, 0.9 * (1 - u));
-  if (u >= 1) { shockT = -1; shockRing.visible = false; }
+  if (u >= 1) { game.shockT = -1; shockRing.visible = false; }
 }

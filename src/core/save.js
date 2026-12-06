@@ -1,6 +1,6 @@
 // Ritual — salvataggio locale
 // Memoria del browser per questo sito; le chiavi hanno il prefisso "ritual.".
-const SAVE = {
+export const SAVE = {
   get(k, def) { try { const v = localStorage.getItem('ritual.' + k); return v === null ? def : JSON.parse(v); } catch (_) { return def; } },
   set(k, v) { try { localStorage.setItem('ritual.' + k, JSON.stringify(v)); } catch (_) {} },
 };

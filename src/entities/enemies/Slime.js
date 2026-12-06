@@ -1,5 +1,15 @@
 // Ritual — Slime: si avvicina lento, in range si ferma e carica (occhi che lampeggiano), poi salta addosso al player
-class Slime extends Enemy {
+import {EDGE} from '../../core.js';
+import {game} from '../../core/game.js';
+import {lerpAngle} from '../../core/math.js';
+import {FRICTION, S_CD, S_HIT_R, S_JUMP_H, S_JUMP_MAX, S_JUMP_OVER, S_JUMP_T, S_RANGE, S_RECOVER, S_SPEED, S_TURN, S_WINDUP} from '../../data/tuning.js';
+import {Hit, resolveHit} from '../../combat/Hit.js';
+import {SLIME_EYE, gooMat, makeSlime} from '../models.js';
+import {P} from '../Player.js';
+import {emitBlood, emitFountain} from '../../fx/blood.js';
+import {camOff} from '../../render/camera.js';
+import {Enemy} from './Enemy.js';
+export class Slime extends Enemy {
   constructor() {
     super('slime', makeSlime());
     this.blob = true;   // basso e largo (forma del ghiaccio)
@@ -36,7 +46,7 @@ class Slime extends Enemy {
     e.cd -= dt; e.aiT -= dt; e.land = Math.max(0, (e.land || 0) - dt);
     const dx = P.pos.x - e.pos.x, dz = P.pos.z - e.pos.z, dist = Math.hypot(dx, dz) || 0.001, toP = Math.atan2(dx, dz);
     let blink = false, sy = 1, sxz = 1, hy = 0;
-    if (state !== 'play' && e.ai !== 'idle' && e.ai !== 'jump') e.ai = 'idle';
+    if (game.state !== 'play' && e.ai !== 'idle' && e.ai !== 'jump') e.ai = 'idle';
     const brake = k => { const f = Math.exp(-k * dt); e.vel.x *= f; e.vel.z *= f; };
     if (e.ai === 'idle' && e.stun <= 0) brake(6);
     else if (e.stun > 0) { e.stun -= dt; brake(FRICTION); }
@@ -64,12 +74,12 @@ class Slime extends Enemy {
       e.pos.x = e.j0x + (e.j1x - e.j0x) * u; e.pos.z = e.j0z + (e.j1z - e.j0z) * u;
       hy = 4 * u * (1 - u) * S_JUMP_H; sy = 1.3; sxz = 0.85;
       // impatto: il corpo dello slime travolge il player
-      if (!e.didHit && state === 'play' && P.st === 'ground' && P.inv <= 0 && Math.hypot(P.pos.x - e.pos.x, P.pos.z - e.pos.z) < S_HIT_R) {
+      if (!e.didHit && game.state === 'play' && P.st === 'ground' && P.inv <= 0 && Math.hypot(P.pos.x - e.pos.x, P.pos.z - e.pos.z) < S_HIT_R) {
         e.didHit = true; resolveHit(new Hit(e, P, e.jx, e.jz));
       }
       if (u >= 1) {
         e.ai = 'recover'; e.aiT = S_RECOVER; e.cd = S_CD; e.land = 0.3;
-        e.vel.x = e.jx * 2; e.vel.z = e.jz * 2; shake = Math.max(shake, 0.08);
+        e.vel.x = e.jx * 2; e.vel.z = e.jz * 2; game.shake = Math.max(game.shake, 0.08);
         emitBlood(e.pos.x, 0.2, e.pos.z, e.jx, e.jz, 5, gooMat);
       }
     } else if (e.ai === 'recover') {
@@ -83,7 +93,7 @@ class Slime extends Enemy {
       e.walk += dt * (5 + sp * 1.5);
       const hop = Math.abs(Math.sin(e.walk)), amt = Math.min(1, sp / S_SPEED);
       hy = hop * 0.35 * amt;
-      sy = 1 + (hop - 0.45) * 0.3 * amt + Math.sin(tAlive * 4 + e.side) * 0.04;
+      sy = 1 + (hop - 0.45) * 0.3 * amt + Math.sin(game.tAlive * 4 + e.side) * 0.04;
       sxz = 1 / Math.sqrt(sy);
     }
     if (e.land > 0) { const k = e.land / 0.3; sy *= 1 - 0.4 * k; sxz *= 1 + 0.3 * k; }

@@ -1,5 +1,11 @@
 // Ritual — stato Congelato (Ice Storm): bloccato in un blocco di ghiaccio per ICE_T secondi
 // non attacca e non para (lo scudo del Knight non regge); ucciso o spinto oltre il bordo, il ghiaccio esplode in schegge
+import {EDGE} from '../../core.js';
+import {game} from '../../core/game.js';
+import {StatusEffect} from './StatusEffect.js';
+import {scene} from '../../render/world.js';
+import {add, strikeLight} from '../../fx/lightning.js';
+import {emitSparks} from '../../combat.js';
 const ICE_T = 8, ICE_BLINK = 3, ICE_FRICTION = 4;   // ultimi 3 s: il ghiaccio lampeggia
 const iceMat = add(new THREE.MeshBasicMaterial({color: 0x7fd0ff, opacity: 0.42}));
 const iceShardMat = add(new THREE.MeshBasicMaterial({color: 0x5fbcff}));
@@ -25,7 +31,7 @@ function makeIce(e) {   // blocchi di ghiaccio attorno al corpo (in coordinate d
   g.userData = {H, R};
   scene.add(g); return g;
 }
-class Frozen extends StatusEffect {
+export class Frozen extends StatusEffect {
   constructor() { super('frozen', ICE_T); this.flags = ['defenseless']; this.controls = true; }
   onApply(e) {
     if (!e.ice) e.ice = makeIce(e);
@@ -65,7 +71,7 @@ class Frozen extends StatusEffect {
     }
     emitSparks(e.pos.x, 1.2, e.pos.z, 10);
     strikeLight.color.setHex(0x9fdcff);
-    shake = Math.max(shake, 0.28); hitstop = Math.max(hitstop, 0.08);
+    game.shake = Math.max(game.shake, 0.28); game.hitstop = Math.max(game.hitstop, 0.08);
   }
   tint(mats) { for (const mt of mats) mt.emissive.setRGB(0.06, 0.22, 0.34); }
   render(e) {   // ultimi ICE_BLINK secondi: il ghiaccio lampeggia
@@ -74,7 +80,7 @@ class Frozen extends StatusEffect {
   }
 }
 // schegge e raffiche di ghiaccio
-function updateIceBits(dt) {
+export function updateIceBits(dt) {
   for (const k of iceBits) {
     if (k.life <= 0) continue;
     k.life -= dt;
@@ -87,4 +93,4 @@ function updateIceBits(dt) {
     if (k.life <= 0) k.m.visible = false;
   }
 }
-function clearIceBits() { for (const k of iceBits) { k.life = 0; k.m.visible = false; } }
+export function clearIceBits() { for (const k of iceBits) { k.life = 0; k.m.visible = false; } }

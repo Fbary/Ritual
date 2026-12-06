@@ -1,7 +1,19 @@
 // Ritual — Knight: lento, gira piano, scudo sempre davanti
 // lo scudo para i colpi frontali; il corpo si colpisce solo in recovery o alle spalle
-const shardMat = new THREE.MeshLambertMaterial({color: SHIELD_COLOR, flatShading: true});
-class Knight extends Enemy {
+import {EDGE} from '../../core.js';
+import {game} from '../../core/game.js';
+import {angDiff, ease, lerpAngle} from '../../core/math.js';
+import {ATK_ARC, ATK_RANGE, ATK_T, FRICTION, F_WINDUP_FAST, HIT_AT, K_ATK_T, K_CD, K_GUARD_ARC, K_HOLD, K_RECOVER, K_SHIELD_HP, K_SPEED, K_SPEED_BROKEN, K_TRIGGER, K_TURN_BROKEN, K_TURN_FAST, K_TURN_SNAP, K_TURN_STEP, K_WINDUP, LUNGE, PARRY_KB, PARRY_STAGGER, SHIELD_COLOR, SHIELD_WORN} from '../../data/tuning.js';
+import {Hit, resolveHit} from '../../combat/Hit.js';
+import {lam} from '../../render/world.js';
+import {makeHumanoid, makeShield, slashPose} from '../models.js';
+import {P} from '../Player.js';
+import {emitBlood} from '../../fx/blood.js';
+import {splitKnight} from '../../fx/gore.js';
+import {emitSparks, inArc, knockDir, showSweep} from '../../combat.js';
+import {Enemy} from './Enemy.js';
+export const shardMat = new THREE.MeshLambertMaterial({color: SHIELD_COLOR, flatShading: true});
+export class Knight extends Enemy {
   constructor() {
     // armatura argentata, elmo chiuso con pennacchio azzurro, spada e grande scudo azzurrino
     super('knight', makeHumanoid({shirt: 0xb8c0c8, pants: 0x6e7781, skin: 0xd6dde3, dark: 0x2a3038, helm: 0xc9d0d7, plume: 0x4fb8ff,
@@ -36,13 +48,13 @@ class Knight extends Enemy {
     d.shFlash = 0.16; d.shieldHp--;
     d.shieldMat.color.setHex(SHIELD_COLOR).lerp(SHIELD_WORN, 1 - d.shieldHp / K_SHIELD_HP);   // si consuma a ogni colpo
     P.vel.x *= 0.3; P.vel.z *= 0.3;
-    hitstop = 0.075; shake = 0.2;
+    game.hitstop = 0.075; game.shake = 0.2;
     game.events.emit('shieldHit');
     if (d.shieldHp <= 0) {                                       // scudo distrutto
       d.shield = false; d.shieldG.visible = false;
       emitSparks(px, 1.4, pz, 30);
       emitBlood(px, 1.3, pz, kx, kz, 18, shardMat);
-      hitstop = 0.1; shake = 0.3;
+      game.hitstop = 0.1; game.shake = 0.3;
     }
   }
   // ultimo colpo: tagliato a metà, le metà volano via divergenti; rallentatore e onda d'urto
@@ -69,7 +81,7 @@ class Knight extends Enemy {
       if (e.snap > 0) { e.snap -= dt; e.yaw = lerpAngle(e.yaw, toP, 1 - Math.exp(-K_TURN_FAST * dt)); }
     };
     let blink = 0;
-    if (state !== 'play' && e.ai !== 'idle') { e.ai = 'idle'; e.atkT = -1; }
+    if (game.state !== 'play' && e.ai !== 'idle') { e.ai = 'idle'; e.atkT = -1; }
     if (e.ai === 'idle' && e.stun <= 0) {
       const f = Math.exp(-6 * dt); e.vel.x *= f; e.vel.z *= f;
     } else if (e.stun > 0) {

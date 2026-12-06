@@ -1,20 +1,21 @@
 // Ritual — renderer, scena, pilastro, arena, nuvole
-// (script classico: condivide lo scope globale con gli altri file di src/, caricati in ordine da index.html)
+import {R} from '../core.js';
+import {game} from '../core/game.js';
 
 // ---------- renderer & scena ----------
-const renderer = new THREE.WebGLRenderer({antialias: true, alpha: true});
+export const renderer = new THREE.WebGLRenderer({antialias: true, alpha: true});
 renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 document.body.prepend(renderer.domElement);
 
-const scene = new THREE.Scene();
+export const scene = new THREE.Scene();
 const FOG = 0x8b959b;                 // grigio coperto: si fonde col mare di nuvole all'orizzonte
 scene.fog = new THREE.Fog(FOG, 40, 160);
 
 // luce da cielo coperto: diffusa, fredda, ombre deboli
 scene.add(new THREE.HemisphereLight(0xd3dbe1, 0x5e5850, 0.68));
-const sun = new THREE.DirectionalLight(0xeeeae2, 0.45);
+export const sun = new THREE.DirectionalLight(0xeeeae2, 0.45);
 sun.position.set(7, 22, 9);
 sun.castShadow = true;
 Object.assign(sun.shadow.camera, {left: -22, right: 22, top: 22, bottom: -22, near: 1, far: 80});
@@ -23,10 +24,10 @@ scene.add(sun.target);
 sun.shadow.bias = -0.0015;
 scene.add(sun);
 
-const lam = (c) => new THREE.MeshLambertMaterial({color: c, flatShading: true});
+export const lam = (c) => new THREE.MeshLambertMaterial({color: c, flatShading: true});
 // colori del terreno (pavimento, dettagli, pilastro) un po' desaturati
 const GROUND_SAT = 0.68;
-const gc = (hex) => { const c = new THREE.Color(hex), h = {}; c.getHSL(h); return c.setHSL(h.h, h.s * GROUND_SAT, h.l).getHex(); };
+export const gc = (hex) => { const c = new THREE.Color(hex), h = {}; c.getHSL(h); return c.setHSL(h.h, h.s * GROUND_SAT, h.l).getHex(); };
 
 // ---------- pilastro + arena ----------
 const pillar = new THREE.Group();
@@ -78,7 +79,7 @@ scene.add(pillar);
 
 // ---------- strato di nuvole: coltre grigia spessa, con pochi buchi, attraversata dal pilastro ----------
 const CLOUD_TOP = -55, CLOUD_BOT = -80;     // quote della coltre (l'arena sta sopra, a y = 0)
-const clouds = new THREE.Group(); scene.add(clouds);
+export const clouds = new THREE.Group(); scene.add(clouds);
 {
   const holes = [];                          // pochi buchi, lontani dal pilastro
   for (let i = 0; i < 7; i++) {
@@ -115,11 +116,11 @@ const clouds = new THREE.Group(); scene.add(clouds);
 }
 // attraversamento della coltre nell'intro: nebbia fitta + velo grigio sullo schermo
 const veil = document.createElement('div'); veil.className = 'veil'; document.body.appendChild(veil);
-function cloudPassage(camY) {
+export function cloudPassage(camY) {
   const mid = (CLOUD_TOP + CLOUD_BOT) / 2, half = (CLOUD_TOP - CLOUD_BOT) / 2 + 6;
   const t = Math.max(0, 1 - Math.abs(camY - mid) / half);
   const k = Math.min(1, t * 1.6);
-  scene.fog.near = fogNear * (1 - k); scene.fog.far = fogFar + (14 - fogFar) * k;
+  scene.fog.near = game.fogNear * (1 - k); scene.fog.far = game.fogFar + (14 - game.fogFar) * k;
   veil.style.opacity = (Math.min(1, t * 1.3) * 0.9).toFixed(3);
 }
-let fogNear = 60, fogFar = 180;
+game.fogNear = 60; game.fogFar = 180;

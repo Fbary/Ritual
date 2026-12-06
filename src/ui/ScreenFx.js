@@ -1,5 +1,6 @@
 // Ritual — effetti a tutto schermo: lampo colorato dei favor, passata di vento, vignetta della morte
-class ScreenFx {
+import {$, restartAnim} from '../core.js';
+export class ScreenFx {
   constructor() { this.flashEl = $('favfx'); this.windEl = $('windfx'); this.deathEl = $('deathfx'); this.windT = 0; }
   flash(bg) { this.flashEl.style.background = bg; restartAnim(this.flashEl, 'on'); }
   // passata di vento davanti allo schermo: strisce lineari che attraversano da sinistra a destra

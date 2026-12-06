@@ -1,5 +1,19 @@
 // Ritual — Archer: tiene le distanze, mira a lungo, scocca frecce lente che si possono deviare
-class Archer extends Enemy {
+import {EDGE, GRAV, R} from '../../core.js';
+import {game} from '../../core/game.js';
+import {angDiff, ease, lerpAngle} from '../../core/math.js';
+import {AIM_LEN, ARROW_DEFLECT, ARROW_HIT_R, ARROW_SPEED, A_AIM, A_CD, A_FAR, A_LOCK, A_LOOSE, A_NEAR, A_RANGE, A_SPEED, DEFLECT_ARC, DEFLECT_SWING, FRICTION} from '../../data/tuning.js';
+import {Hit, resolveHit} from '../../combat/Hit.js';
+import {lam, scene} from '../../render/world.js';
+import {makeHumanoid} from '../models.js';
+import {P} from '../Player.js';
+import {add} from '../../fx/lightning.js';
+import {emitBlood} from '../../fx/blood.js';
+import {launchHead} from '../../fx/gore.js';
+import {emitSparks} from '../../combat.js';
+import {Enemy} from './Enemy.js';
+import {enemies} from './registry.js';
+export class Archer extends Enemy {
   constructor() {
     // stessi colori del Fighter, senza cappuccio, capelli biondi, arco marrone
     super('archer', makeHumanoid({shirt: 0x86c96a, pants: 0x2d5a2b, skin: 0xd6dde3, dark: 0x22302a, hair: 0xe8c45a, bow: true}));
@@ -21,7 +35,7 @@ class Archer extends Enemy {
     launchHead(d, kx, kz);
     emitBlood(d.pos.x, 2.3, d.pos.z, kx, kz, 12);
     d.fount = 0.75; d.splatAt = [d.pos.x, d.pos.z];
-    hitstop = Math.max(hitstop, 0.1); shake = Math.max(shake, 0.3);
+    game.hitstop = Math.max(game.hitstop, 0.1); game.shake = Math.max(game.shake, 0.3);
     d.kill(false);
   }
   onKilled() { this.hideAim(); }
@@ -32,7 +46,7 @@ class Archer extends Enemy {
     e.cd -= dt; e.aiT -= dt;
     const dx = P.pos.x - e.pos.x, dz = P.pos.z - e.pos.z, dist = Math.hypot(dx, dz) || 0.001;
     const toP = Math.atan2(dx, dz);
-    if (state !== 'play' && e.ai !== 'idle') e.ai = 'idle';
+    if (game.state !== 'play' && e.ai !== 'idle') e.ai = 'idle';
     if (e.ai === 'idle' && e.stun <= 0) {
       const f = Math.exp(-6 * dt); e.vel.x *= f; e.vel.z *= f;
     } else if (e.stun > 0) {
@@ -90,7 +104,7 @@ class Archer extends Enemy {
 }
 
 // ---------- frecce ----------
-const arrows = [];
+export const arrows = [];
 const ARROW_SHAFT = 0x7a4a26, TRAIL_OP = 0.24, TRAIL_GAP = 0.78;   // TRAIL_GAP: la scia inizia dietro le penne
 function setTrail(a, len) { a.trail.scale.y = len; a.trail.position.z = -TRAIL_GAP - len / 2; }
 function makeArrow() {
@@ -132,7 +146,7 @@ function shootArrow(e) {
   setTrail(a, 2.8);
 }
 // il fendente del player intercetta le frecce in volo e le rilancia, molto più veloci
-function deflectArrows() {
+export function deflectArrows() {
   for (const a of arrows) {
     if (!a.on || a.fall || a.deflected) continue;
     const dx = a.g.position.x - P.pos.x, dz = a.g.position.z - P.pos.z, d = Math.hypot(dx, dz);
@@ -156,11 +170,11 @@ function deflectArrows() {
     a.trailMat.color.setHex(0x3db5ff); a.trailMat.opacity = 0.75;
     setTrail(a, 4.2);
     emitSparks(a.g.position.x, a.g.position.y, a.g.position.z, 14);
-    hitstop = Math.max(hitstop, 0.06); shake = Math.max(shake, 0.16);
+    game.hitstop = Math.max(game.hitstop, 0.06); game.shake = Math.max(game.shake, 0.16);
     game.events.emit('arrowDeflected');
   }
 }
-function updateArrows(dt) {
+export function updateArrows(dt) {
   for (const a of arrows) {
     if (!a.on) continue;
     a.t += dt;
@@ -184,7 +198,7 @@ function updateArrows(dt) {
       for (const n of enemies) {
         if (!n.active || n.st !== 'ground' || Math.hypot(n.pos.x - p.x, n.pos.z - p.z) > ARROW_HIT_R + 0.2) continue;
         resolveHit(new Hit(null, n, vx / sp, vz / sp, {ranged: true, from: [p.x - vx / sp * 3, p.z - vz / sp * 3]}));   // come una spadata del player
-        hitstop = 0.07; shake = 0.22;
+        game.hitstop = 0.07; game.shake = 0.22;
         a.on = false; a.g.visible = false;
         break;
       }
