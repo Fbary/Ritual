@@ -47,4 +47,8 @@ const ARROW_SPEED = 11.7;                 // volutamente lenta: si può colpire 
 const ARROW_DEFLECT = 3;               // moltiplicatore di velocità della freccia deviata
 const ARROW_HIT_R = 0.8;
 const DEFLECT_ARC = 75 * DEG;
-const DEFLECT_SWING = 0.4;             // quanto il verso dello swing piega il rimbalzo (0 = specchio puro)                    // secondi dalla morte alla rimozione dalla scena
+const DEFLECT_SWING = 0.4;             // quanto il verso dello swing piega il rimbalzo (0 = specchio puro)
+// Slime: si avvicina lento, in range si ferma e carica, poi salta addosso al player
+const S_TURN = 0.5;   // rotazione massima (rad) verso destra/sinistra rispetto alla camera
+const S_HP = 1, S_SPEED = 2.6, S_RANGE = 4.2, S_WINDUP = 1.5, S_JUMP_T = 0.32, S_JUMP_H = 1.6, S_JUMP_OVER = 1.2,
+      S_JUMP_MAX = 6.5, S_HIT_R = 1.25, S_RECOVER = 0.7, S_CD = 1.2;

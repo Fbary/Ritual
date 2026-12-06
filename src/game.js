@@ -32,6 +32,10 @@ function reset() {
   resetCharge(); lvlT = 9; lvlRing.visible = false;
   for (const k of energy) { k.life = 0; k.m.visible = false; }
 }
+function gameOver(title) {
+  state = 'over'; overAt = performance.now();
+  game.gameOver.show(title || 'You fell', {level: pLevel, wave: level, kills});
+}
 // fine partita: Back riporta al menu (senza rifare l'intro), così si possono spendere i coin prima del prossimo match
 function backToMenu() {
   if (state === 'over' && performance.now() - overAt > 300) showMenu(true);

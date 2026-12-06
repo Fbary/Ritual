@@ -9,12 +9,11 @@ const WAVES = [
   {spawns: ['fighter', 'archer', 'archer', 'archer'], delay: [0.2, 0.6]},
   {spawns: ['archer', 'archer', 'knight'], delay: [0.2, 0.6]},
 ];
-const RANDOM_WAVE_SIZE = 5, ARCHETYPES = ['fighter', 'archer', 'knight', 'slime'];
-const WAVE_MAX = {knight: 2};   // tetto per archetipo nelle wave casuali
+const RANDOM_WAVE_SIZE = 5;
 function randomSpawns() {
   const out = [], count = {};
   while (out.length < RANDOM_WAVE_SIZE) {
-    const pool = ARCHETYPES.filter(t => (count[t] || 0) < (WAVE_MAX[t] ?? Infinity));
+    const pool = Object.keys(ARCHETYPES).filter(t => (count[t] || 0) < (ARCHETYPES[t].waveMax ?? Infinity));   // tetto per archetipo
     const t = pool[Math.floor(Math.random() * pool.length)];
     count[t] = (count[t] || 0) + 1; out.push(t);
   }
@@ -39,23 +38,7 @@ function randomSpawnPoint() {
   spawnedPts.push([x, z]);
   return [x, z];
 }
-function spawnEnemyAt(type, x, z) {
-  const F = getEnemy(type), archer = type === 'archer';
-  Object.assign(F, {active: true, st: 'ground', hp: {fighter: F_HP, archer: A_HP, knight: K_HP, slime: S_HP}[type], ai: 'spawn', aiT: 0.55,
-                    cd: archer ? A_CD[0] * 0.5 + Math.random() * A_CD[0] : 0.6 + Math.random() * 1.4,
-                    atkT: -1, stun: 0, flash: 0.2, pop: 0, deadT: 0, hitId: -1, splat: false, parries: [], frozen: 0, side: Math.random() < 0.5 ? 1 : -1});
-  F.pos.set(x, 0, z); F.vel.set(0, 0, 0); deadEyes(F, false);
-  F.yaw = type === 'slime' ? Math.atan2(camOff.x, camOff.z) : Math.atan2(P.pos.x - x, P.pos.z - z);
-  F.m.body.rotation.set(0, 0, 0); F.m.body.position.set(0, 0, 0); F.m.armR.rotation.set(0, 0, 0); F.m.armL.rotation.set(0, 0, 0);
-  if (F.m.bow) F.m.bow.rotation.set(0, 0, 0);
-  if (F.shieldG) {                                   // scudo nuovo
-    F.shield = true; F.shieldHp = K_SHIELD_HP; F.shFlash = 0; F.shieldT = 0; F.turnT = K_TURN_STEP * Math.random(); F.snap = 0;
-    F.shieldG.visible = true; F.shieldMat.color.setHex(SHIELD_COLOR);
-  }
-  if (F.m.jel) { F.m.jel.position.set(0, 0, 0); F.m.jel.scale.set(1, 1, 1); F.land = 0; F.m.eyes.forEach(o => { o.visible = true; }); }
-  F.m.g.visible = true; F.m.head.visible = true; F.fount = 0; F.fountY = 0; F.splatAt = null; F.cut = false; F.shattered = false;
-  if (F.cutHidden) { F.cutHidden.forEach(c => { c.visible = true; }); F.cutHidden = null; }
-}
+function spawnEnemyAt(type, x, z) { getEnemy(type).spawn(x, z); }
 function startWave() {
   const w = curWave = waveDef();
   spawnQueue = w.spawns.slice(); spawnT = 0; spawnedPts = [];

@@ -22,7 +22,6 @@ for (const x of [-0.4, 0, 0.4]) flat(new THREE.PlaneGeometry(0.09, 0.55), skullD
 let skullGlow = 0;
 // anello di carica attorno al teschio: progress bar radiale, si riempie a ogni pulse
 const CHARGE_PER_PULSE = 0.2;     // riempimento di default (es. cuore assorbito)
-const CHARGE_BY_TYPE = {slime: 0.10, archer: 0.15, fighter: 0.20, knight: 0.30};   // riempimento per archetipo ucciso
 const CENTER_TOUCH_R = 1.9;       // distanza dal centro a cui il player "tocca" il teschio carico
 const CH_R0 = 2.05, CH_R1 = 2.6;
 flat(new THREE.RingGeometry(CH_R0, CH_R1, 64, 1), lam(gc(0xa98055)), 0, 0, 0.0075);   // scanalatura vuota

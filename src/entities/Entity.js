@@ -1,0 +1,58 @@
+// Ritual — base di tutti i personaggi (player e nemici): posizione, velocità, modello, caduta, camminata
+class Entity {
+  constructor(model) {
+    this.m = model;
+    this.pos = new THREE.Vector3(); this.vel = new THREE.Vector3(); this.yaw = 0; this.walk = 0;
+    this.st = 'ground'; this.tFall = 0; this.spin = new THREE.Vector3(); this.flash = 0; this.hitId = -1; this.pop = 1;
+    this.atkT = -1; this.stun = 0;
+  }
+  // occhi a puntino ↔ occhi a X
+  setDeadEyes(dead) {
+    const e = this;
+    if (!e.m.eyesX) return;
+    e.m.eyes.forEach(o => { o.visible = !dead; }); e.m.eyesX.forEach(o => { o.visible = dead; });
+  }
+  // oltre il bordo: spinta verso l'esterno, rotazione, poi caduta nel vuoto
+  startFall() {
+    const e = this;
+    e.st = 'fall'; e.tFall = 0;
+    const out = new THREE.Vector3(e.pos.x, 0, e.pos.z).normalize();
+    const vOut = e.vel.dot(out);
+    if (vOut < 2.5) e.vel.addScaledVector(out, 2.5 - vOut);
+    e.vel.y = 1.5;
+    e.spin.set(out.z * 5, 0, -out.x * 5);
+    e.onFall();
+  }
+  onFall() {}
+  fallStep(dt) {
+    const e = this;
+    e.tFall += dt;
+    e.vel.y -= GRAV * dt;
+    e.pos.addScaledVector(e.vel, dt);
+    e.vel.x *= 0.995; e.vel.z *= 0.995;
+    const m = e.m;
+    m.body.rotation.x += e.spin.x * dt * 0.6;
+    m.body.rotation.z += e.spin.z * dt * 0.6;
+    m.armR.rotation.y = 0;
+    m.armL.rotation.x = m.armR.rotation.x = -2.6 + Math.sin(e.tFall * 20) * 0.4;
+    m.legL.rotation.x = Math.sin(e.tFall * 16) * 0.6; m.legR.rotation.x = -m.legL.rotation.x;
+    if (e.pos.y < -200) m.g.visible = false;
+  }
+  // camminata: oscillazione di gambe e braccia proporzionale alla velocità; restituisce l'intensità 0..1
+  animateWalk(sp, t, max) {
+    const e = this;
+    const m = e.m;
+    e.walk += t * sp * 1.7;
+    const amt = Math.min(1, sp / max), sw = Math.sin(e.walk) * 0.75 * amt;
+    m.legL.rotation.x = sw; m.legR.rotation.x = -sw;
+    m.armL.rotation.x = -sw * 0.9; m.armR.rotation.x = sw * 0.9;
+    m.body.position.y = Math.abs(Math.cos(e.walk)) * 0.08 * amt;
+    m.body.rotation.x = amt * 0.12;
+    return amt;
+  }
+  idleSwordPose(amt) {
+    const e = this;
+    e.m.armR.rotation.x = -0.35 + Math.sin(e.walk) * 0.25 * amt; e.m.armR.rotation.y = 0;
+    e.m.sword.rotation.x = -1.3; e.m.body.rotation.y = 0;
+  }
+}

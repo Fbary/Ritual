@@ -78,7 +78,7 @@ function launchTop(e, kx, kz, part = 'top', speed = 1) {
   t.g.position.set(0, -CUT_Y * 1.35, 0); t.g.rotation.set(0, e.yaw - py, 0); t.g.scale.setScalar(1.35);
   t.v.set(kx * KB * 0.6 * speed, 3.5, kz * KB * 0.6 * speed);
   t.on = true; t.t = 0; t.trail = 0;
-  if (part === 'legs' || e.type !== 'fighter') return;
+  if (part === 'legs' || e.shattered) return;
   // Fighter: sul posto restano solo le gambe
   e.cutHidden = body.children.filter((c, i) => c.visible && !legs.includes(i));
   e.cutHidden.forEach(c => { c.visible = false; });

@@ -19,7 +19,7 @@ function iceBit(x, y, z, vx, vy, vz, life, s, grav) {
   k.m.rotation.set(Math.random() * 3, Math.random() * 3, 0);
 }
 function makeIce(e) {   // blocchi di ghiaccio attorno al corpo (in coordinate del mondo, non scalati col modello)
-  const g = new THREE.Group(), slime = e.type === 'slime';
+  const g = new THREE.Group(), slime = !!e.blob;
   const H = slime ? 1.1 : 2.6, R = slime ? 0.8 : 0.75;
   const blocks = slime ? [[0, 0.45, 0, 1.5, 0.95, 1.4], [0.35, 0.8, 0.2, 0.8, 0.7, 0.8], [-0.4, 0.3, -0.2, 0.7, 0.6, 0.9]]
     : [[0, 0.5, 0, 1.3, 1.0, 1.2], [0.1, 1.35, 0, 1.15, 1.0, 1.05], [-0.15, 2.15, 0.05, 0.95, 0.9, 0.95], [0.5, 0.9, 0.3, 0.6, 0.9, 0.6], [-0.55, 1.6, -0.25, 0.6, 0.8, 0.6], [0.35, 2.4, -0.3, 0.45, 0.6, 0.5]];
@@ -36,17 +36,14 @@ function freeze(e) {
   if (!e.ice) e.ice = makeIce(e);
   e.frozen = ICE_T; e.atkT = -1; e.stun = 0;
   e.ice.rotation.y = Math.random() * Math.PI * 2;
-  if (e.aim) { e.aim.visible = false; e.m.nock.visible = false; }
-  if (e.stars) e.stars.visible = false;
-  if (e.m.bladeMat) e.m.bladeMat.emissive.setScalar(0);
-  if (e.type === 'slime') { if (e.ai === 'jump') e.vel.set(0, 0, 0); e.m.jel.position.set(0, 0, 0); e.m.jel.scale.set(1, 1, 1); e.ai = 'recover'; }
+  e.onFreeze();
   const H = e.ice.userData.H;
   for (let i = 0; i < 10; i++) iceBit(e.pos.x + (Math.random() - 0.5) * 1.4, Math.random() * H, e.pos.z + (Math.random() - 0.5) * 1.4,
     (Math.random() - 0.5) * 3, 1 + Math.random() * 2, (Math.random() - 0.5) * 3, 0.35 + Math.random() * 0.2, 0.12 + Math.random() * 0.1, true);
 }
 function thaw(e) {   // il ghiaccio si scioglie: tornano i comportamenti
   e.frozen = 0; e.ice.visible = false; e.atkT = -1; e.cd = Math.max(e.cd, 0.6);
-  e.ai = e.type === 'archer' ? 'move' : 'approach';
+  e.ai = e.roamAi;
   const H = e.ice.userData.H;
   for (let i = 0; i < 8; i++) iceBit(e.pos.x + (Math.random() - 0.5) * 1.2, Math.random() * H, e.pos.z + (Math.random() - 0.5) * 1.2,
     (Math.random() - 0.5) * 1.5, -0.5, (Math.random() - 0.5) * 1.5, 0.4, 0.14, true);
@@ -68,7 +65,7 @@ function frozenStep(e, dt) {   // bloccato nel ghiaccio: scivola solo per le spi
   e.frozen -= dt;
   const f = Math.exp(-ICE_FRICTION * dt); e.vel.x *= f; e.vel.z *= f;
   e.pos.x += e.vel.x * dt; e.pos.z += e.vel.z * dt;
-  if (Math.hypot(e.pos.x, e.pos.z) > EDGE) { shatterIce(e, e.vel.x, e.vel.z); startFall(e); return; }
+  if (Math.hypot(e.pos.x, e.pos.z) > EDGE) { shatterIce(e, e.vel.x, e.vel.z); e.startFall(); return; }
   if (e.frozen <= 0) thaw(e);
 }
 function iceStorm() {   // folata istantanea: tutti i nemici a terra congelati nello stesso momento

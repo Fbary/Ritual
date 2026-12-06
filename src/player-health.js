@@ -71,10 +71,10 @@ function dropPoint(x, z, ang) {
 const pendingDrops = [];
 function scheduleDrops(e) {
   const items = [];
-  const [a, b] = COIN_DROP[e.type] || [1, 1];
+  const [a, b] = e.arch.coins;
   const n = a + Math.floor(Math.random() * (b - a + 1));
   for (let i = 0; i < n; i++) items.push('coin');
-  if (e.type === 'knight' && e.shield) items.push('shield');   // morto con lo scudo intatto
+  if (e.shield) items.push('shield');   // morto con lo scudo intatto
   if (e.st === 'dead' && Math.random() < HEART_DROP) items.push('heart');
   pendingDrops.push({t: DROP_DELAY, x: e.pos.x, z: e.pos.z, items});
 }

@@ -3,7 +3,6 @@
 
 // ---------- coin (progressione persistente) ----------
 // ogni nemico eliminato lancia a parabola dei gettoni d'oro; si raccolgono solo dopo l'atterraggio
-const COIN_DROP = {fighter: [1, 2], archer: [1, 2], knight: [3, 3], slime: [1, 1]};   // quanti coin per nemico (min, max)
 const COIN_FLIGHT = 0.5, COIN_ARC = 2.4;
 const COIN_LIFE = 10, COIN_BLINK = 3;
 // magnete: raggio attorno al player entro cui i coin a terra vengono attirati e assorbiti

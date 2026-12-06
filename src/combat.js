@@ -1,6 +1,19 @@
 // Ritual — attacco del player, colpi, parry, scintille
 // (script classico: condivide lo scope globale con gli altri file di src/, caricati in ordine da index.html)
 
+// colpo in arco davanti ad "a": restituisce true se "b" è dentro
+function inArc(a, b, range, arc) {
+  const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, dist = Math.hypot(dx, dz);
+  return dist <= range && angDiff(a.yaw, Math.atan2(dx, dz)) <= arc;
+}
+function knockDir(a, b) {
+  const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, d = Math.hypot(dx, dz) || 1;
+  let kx = Math.sin(a.yaw) * 0.5 + dx / d * 0.5, kz = Math.cos(a.yaw) * 0.5 + dz / d * 0.5;
+  const l = Math.hypot(kx, kz) || 1;
+  return [kx / l, kz / l];
+}
+function showSweep(e, s = e.sweep) { s.g.position.set(e.pos.x, 0, e.pos.z); s.g.rotation.y = e.yaw; s.mat.opacity = 0.7; }
+const atkRange = () => ATK_RANGE * (P.wrath > 0 ? WRATH_RANGE : 1), atkArc = () => ATK_ARC * (P.wrath > 0 ? WRATH_ARC : 1);
 // --- player attacca ---
 function startAttack(ix, iz) {
   P.atkT = 0; atkCd = ATK_CD; atkId++;
@@ -21,65 +34,12 @@ function playerHits() {
     if (!d.active || d.st !== 'ground' || d.hitId === atkId || !inArc(P, d, rng, arc)) continue;
     d.hitId = atkId;
     const sure = d.frozen > 0 || P.wrath > 0;   // congelato o furia: il colpo va sempre sul corpo
-    if (sure) {}
-    else if (d.type === 'knight') {
-      if (knightGuard(d, P.pos.x, P.pos.z)) { const [kx, kz] = knockDir(P, d); shieldHit(d, kx, kz); continue; }
-    } else {
-    if (d.ai === 'windup') { parry(d); continue; }                                   // in guardia: parry
-    if (d.ai === 'attack' && d.atkT >= 0 && d.atkT <= ACTIVE_T) { clash(d); continue; } // lame che si incontrano
-    }
+    if (!sure && d.blockHit(P)) continue;       // parato (scudo, guardia, scontro di lame)
     hit = true;
     const [kx, kz] = knockDir(P, d);
-    hurtEnemy(d, kx, kz);
+    d.hurt(kx, kz);
   }
   if (hit) { hitstop = Math.max(hitstop, 0.07); shake = Math.max(shake, 0.22); game.haptics.buzz(25); }
-}
-// colpo andato a segno su un nemico (spadata o freccia deviata)
-function hurtEnemy(d, kx, kz) {
-  d.hp--;
-  if (d.hp <= 0) deadEyes(d, true);   // prima di staccare testa / busto: le copie hanno già le X
-  if (d.frozen > 0 && d.hp <= 0) shatterIce(d, kx, kz);
-  if (d.hp <= 0 && d.type === 'archer') {   // ultimo colpo: testa mozzata, il corpo resta sul posto
-    d.vel.set(0, 0, 0); d.flash = 0.14; d.atkT = -1;
-    launchHead(d, kx, kz);
-    emitBlood(d.pos.x, 2.3, d.pos.z, kx, kz, 12);
-    d.fount = 0.75; d.splatAt = [d.pos.x, d.pos.z];
-    hitstop = Math.max(hitstop, 0.1); shake = Math.max(shake, 0.3);
-    killFighter(d, false);
-    return;
-  }
-  if (d.hp <= 0 && d.type === 'slime') {   // si spappola: schizzi di gelatina, resta la macchia
-    d.vel.set(0, 0, 0); d.flash = 0.12; d.splatAt = [d.pos.x, d.pos.z];
-    emitBlood(d.pos.x, 0.7, d.pos.z, kx, kz, 20, gooMat);
-    d.m.eyes.forEach(o => { o.visible = false; });   // gli occhi sono la sua vita: spariscono subito
-    emitFountain(d.pos.x, 0.6, d.pos.z, 8);
-    killFighter(d, false);
-    return;
-  }
-  if (d.hp <= 0 && d.type === 'knight') {   // ultimo colpo: tagliato a metà, le metà volano via divergenti; rallentatore e onda d'urto
-    d.vel.set(0, 0, 0); d.flash = 0.2; d.atkT = -1;
-    d.splatAt = [d.pos.x, d.pos.z]; d.shattered = true;
-    killFighter(d, false);           // prima: se lo scudo è intatto viene nascosto (cade come oggetto)
-    splitKnight(d, kx, kz);
-    return;
-  }
-  if (d.hp <= 0 && d.type === 'fighter') {  // ultimo colpo: tagliato a metà, il busto vola via, le gambe restano
-    d.vel.set(0, 0, 0); d.flash = 0.14; d.atkT = -1;
-    emitBlood(d.pos.x, 1.3, d.pos.z, kx, kz, 14);
-    d.fount = 0.45; d.fountY = CUT_Y; d.splatAt = [d.pos.x, d.pos.z]; d.cut = true;
-    hitstop = Math.max(hitstop, 0.1); shake = Math.max(shake, 0.3);
-    killFighter(d, false);
-    launchTop(d, kx, kz);
-    return;
-  }
-  const kb = d.hp <= 0 ? KB * 1.25 : KB;
-  d.vel.x = kx * kb; d.vel.z = kz * kb;
-  d.flash = 0.14; d.atkT = -1; d.stun = 0.45;
-  emitBlood(d.pos.x, 1.6, d.pos.z, kx, kz, d.hp <= 0 ? 16 : 10);
-  if (d.m.bladeMat) d.m.bladeMat.emissive.setScalar(0);
-  if (d.hp <= 0) killFighter(d, false);
-  else if (d.type === 'archer') { d.ai = 'move'; d.cd = Math.max(d.cd, 1.2); d.aim.visible = false; d.m.nock.visible = false; }
-  else if (d.ai !== 'daze') { d.ai = 'approach'; d.cd = Math.max(d.cd, 1.2); }
 }
 // colpo subito dal player (spadata o freccia)
 function hurtPlayer(kx, kz) {

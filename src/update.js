@@ -1,42 +1,6 @@
 // Ritual — aggiornamento di ogni frame
 // (script classico: condivide lo scope globale con gli altri file di src/, caricati in ordine da index.html)
 
-function deadStep(e, dt) {
-  // morto: sbalzato, cade all'indietro, poi sparisce
-  e.deadT += dt;
-  const f = Math.exp(-FRICTION * dt); e.vel.x *= f; e.vel.z *= f;
-  e.pos.x += e.vel.x * dt; e.pos.z += e.vel.z * dt;
-  if (e.type === 'slime') {
-    const u = Math.min(1, e.deadT / 0.15);
-    e.m.jel.position.y = 0; e.m.jel.scale.set(1 + 0.9 * u, 1 - 0.85 * u, 1 + 0.9 * u);
-  } else if (e.shattered) {
-    // il modello è nascosto: i pezzi vivono da soli
-  } else if (e.cut) {
-    const u = Math.min(1, Math.max(0, e.deadT - 0.3) / 0.3);
-    e.m.body.rotation.x = 1.45 * ease(u); e.m.body.position.y = 0;
-  } else {
-  const t = Math.min(1, e.deadT / 0.35);
-  e.m.body.rotation.x = -1.45 * ease(t); e.m.body.position.y = 0.25 * ease(t);
-  e.m.armR.rotation.y = 0; e.m.armL.rotation.x = e.m.armR.rotation.x = -2.8 * t;
-  }
-  const popAt = e.cut ? CUT_GONE - 0.3 : 0.9;
-  if (e.deadT > popAt) e.pop = Math.max(0, 1 - (e.deadT - popAt) / 0.3);
-  // il corpo tocca terra: macchia di sangue sotto il busto (non succede se cade dall'arena)
-  if (e.fount > 0) {   // getto dal collo mozzato, segue il corpo che cade
-    e.fount -= dt;
-    const n = e.m.body.localToWorld(_ax.set(0, e.fountY || 1.6, 0));
-    emitFountain(n.x, n.y, n.z, e.fount > 0.3 ? 3 : 1);
-  }
-  if (e.splatAt && !e.splat) {   // decapitato: la macchia nasce subito dove ha ricevuto il colpo
-    e.splat = true;
-    startAbsorb(e.splatAt[0], e.splatAt[1], false, charged, CHARGE_BY_TYPE[e.type]);
-  }
-  if (!e.splat && e.deadT >= 0.35) {
-    e.splat = true;
-    startAbsorb(e.pos.x - Math.sin(e.yaw) * 1.3, e.pos.z - Math.cos(e.yaw) * 1.3, false, charged, CHARGE_BY_TYPE[e.type]);  // teschio carico: la macchia resta e svanisce
-  }
-  if (Math.hypot(e.pos.x, e.pos.z) > EDGE) { e.st = 'fall'; e.tFall = 0; e.vel.y = 1; e.spin.set(0, 0, 0); }
-}
 
 function collide(a, b) {
   const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, dist = Math.hypot(dx, dz), min = BODY_R * 2;
@@ -80,7 +44,7 @@ function update(dt) {
 
     const sp = Math.hypot(P.vel.x, P.vel.z);
     if (P.atkT < 0 && P.stun <= 0 && sp > 0.3) P.yaw = lerpAngle(P.yaw, Math.atan2(P.vel.x, P.vel.z), 1 - Math.exp(-12 * dt));
-    const amtW = animateWalk(P, P.stun > 0 ? 0 : sp, dt, MAX_SPEED);
+    const amtW = P.animateWalk(P.stun > 0 ? 0 : sp, dt, MAX_SPEED);
     if (P.atkT >= 0) {
       const prev = P.atkT; P.atkT += dt;
       if (prev < HIT_AT && P.atkT >= HIT_AT) playerHits();
@@ -91,11 +55,11 @@ function update(dt) {
       slashPose(P.m, u);
       if (u >= 0.55 && bladeReady) setBlade(false);   // colpo eseguito: lama bianca
       if (P.atkT >= ATK_T) P.atkT = -1;
-    } else idleSwordPose(P, amtW);
+    } else P.idleSwordPose(amtW);
     if (P.shieldHp > 0) m_shieldPose();
     if (P.stun > 0) P.m.body.rotation.x = -0.3;
     if (charged && state === 'play' && Math.hypot(P.pos.x, P.pos.z) < CENTER_TOUCH_R) levelUp();
-    if (Math.hypot(P.pos.x, P.pos.z) > EDGE) startFall(P);
+    if (Math.hypot(P.pos.x, P.pos.z) > EDGE) P.startFall();
   } else if (P.st === 'dead') {
     // senza cuori: sbalzato all'indietro, vola, sbatte a terra e rimbalza
     P.deadT += dt;
@@ -124,10 +88,10 @@ function update(dt) {
     m.legR.rotation.set(air ? -Math.sin(P.deadT * 16) * 0.6 : -0.1, 0, 0.3);
     camTarget.x += (P.pos.x - camTarget.x) * (1 - Math.exp(-8 * dt));
     camTarget.z += (P.pos.z - camTarget.z) * (1 - Math.exp(-8 * dt));
-    if (Math.hypot(P.pos.x, P.pos.z) > EDGE) { P.pos.y = Math.max(P.pos.y, 0); startFall(P); }
+    if (Math.hypot(P.pos.x, P.pos.z) > EDGE) { P.pos.y = Math.max(P.pos.y, 0); P.startFall(); }
     else if (state === 'fall' && P.deadT > 2.2) gameOver('Defeated');
   } else {
-    fallStep(P, dt);
+    P.fallStep(dt);
     if (state === 'fall' && P.tFall > 1.0) gameOver(P.deadT > 0 ? 'Defeated' : 'You fell');   // ucciso e sbalzato giù dal bordo: resta una sconfitta
   }
   // invulnerabilità: il player lampeggia
@@ -150,9 +114,9 @@ function update(dt) {
   updateArrows(dt);
   for (const e of enemies) {
     if (!e.active) continue;
-    if (e.st === 'ground') (e.frozen > 0 ? frozenStep : {archer: archerStep, knight: knightStep, slime: slimeStep}[e.type] || fighterStep)(e, dt);
-    else if (e.st === 'dead') deadStep(e, dt);
-    else fallStep(e, dt);
+    if (e.st === 'ground') { if (e.frozen > 0) frozenStep(e, dt); else e.step(dt); }
+    else if (e.st === 'dead') e.deadStep(dt);
+    else e.fallStep(dt);
     if (e.st !== 'ground') {
       e.deadT += e.st === 'fall' ? dt : 0;
       if (e.deadT >= (e.cut ? CUT_GONE : F_GONE)) { e.active = false; e.m.g.visible = false; }

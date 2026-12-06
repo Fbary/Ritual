@@ -28,7 +28,7 @@ if (/[?&]test\b/.test(location.search)) window.__T = {
   get favorOpen() { return favorOpen; }, get atkBuf() { return atkBuf; }, get introT() { return introT; },
   get kills() { return kills; }, get level() { return level; }, get pLevel() { return pLevel; },
   get skullCharge() { return skullCharge; }, get charged() { return charged; }, get coins() { return coins; },
-  startGame, spawnEnemyAt, hurtEnemy, hurtPlayer, playerHits, openFavor, startAbsorb, dropHeart, dropShield, atkRange,
+  startGame, spawnEnemyAt, hurtEnemy: (d, kx, kz) => d.hurt(kx, kz), hurtPlayer, playerHits, openFavor, startAbsorb, dropHeart, dropShield, atkRange,
   zoom(z, x, y) { camZoomTo = camZoom = z; camTarget.set(x, 0.6, y); state = 'fall'; },
 };
 function frame(now) {

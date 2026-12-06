@@ -1,5 +1,4 @@
-// Ritual — modelli a cubi (umanoidi, slime), player, pool dei nemici, sweep
-// (script classico: condivide lo scope globale con gli altri file di src/, caricati in ordine da index.html)
+// Ritual — modelli a cubi: umanoidi, slime, scudo, scia del fendente, posa del fendente
 
 // ---------- personaggi (umanoidi a cubi) ----------
 function limb(w, h, d, mat, y) {
@@ -109,11 +108,6 @@ function makeHumanoid(c) {
   scene.add(g);
   return {g, body, head, legL, legR, armL, armR, sword, bladeMat, fullerMat, eyes: [eyeL, eyeR], eyesX, mats: [shirt, pants, skin, dark, ...extraMats]};
 }
-function makeEntity(model) {
-  return {m: model, pos: new THREE.Vector3(), vel: new THREE.Vector3(), yaw: 0, walk: 0,
-          st: 'ground', tFall: 0, spin: new THREE.Vector3(), flash: 0, hitId: -1, pop: 1,
-          atkT: -1, stun: 0};
-}
 // slime: blob azzurro denso e informe. Gli arti "finti" (Object3D vuoti) tengono compatibile il codice comune
 const SLIME_COLOR = 0x46b4e6, SLIME_EYE = 0x0d2733;
 const gooMat = new THREE.MeshLambertMaterial({color: 0x3fa6db, flatShading: true});
@@ -144,78 +138,8 @@ function makeSlime() {
   g.scale.setScalar(1.35); scene.add(g);
   return {g, body, jel, eyeMat, eyes: [eyeL, eyeR], head: d(), legL: d(), legR: d(), armL: d(), armR: d(), sword: d(), mats: [mat]};   // occhi fuori da mats: il flash da colpo non copre il lampeggio
 }
-// player: colori neutri. Grammatica della spada: azzurra = pronta, bianca = in ricarica
-const P = makeEntity(makeHumanoid({shirt: 0x8b9199, pants: 0x1b1c1f, skin: 0xf3b9a6, dark: 0x1b1c1f, hair: 0x15161a,
-                                   guard: 0xd9a441, blade: 0x3db5ff, fuller: 0x1f86d1}));
-// scudo del player (raccolto da un Knight): tenuto davanti come il Knight, para i colpi frontali
-const P_SHIELD_MAX = 3;
-P.shieldHp = 0; P.shFlash = 0;
-P.shieldMat = new THREE.MeshLambertMaterial({color: 0x6cbcf0, flatShading: true});
-P.shieldG = makeShield(P.shieldMat); P.shieldG.position.set(-0.08, 1.3, 0.52); P.shieldG.rotation.x = -0.45;
-P.shieldG.visible = false; P.m.body.add(P.shieldG);
-const BLADE_READY = new THREE.Color(0x3db5ff), BLADE_COOL = new THREE.Color(0xe4ebf0);
-const FULLER_READY = new THREE.Color(0x1f86d1), FULLER_COOL = new THREE.Color(0xb9c4cc);
-let bladeReady = true, bladePop = 0;
-function setBlade(ready) {
-  bladeReady = ready;
-  P.m.bladeMat.color.copy(ready ? BLADE_READY : BLADE_COOL);
-  P.m.fullerMat.color.copy(ready ? FULLER_READY : FULLER_COOL);
-  if (ready) bladePop = 0.25;
-}
-// nemico archetipo Fighter (brigante): gambe verde scuro, busto verde chiaro, cappuccio verde, spada bianca
-const enemies = [];
-const starGeo = new THREE.OctahedronGeometry(0.16, 0), starMat = new THREE.MeshBasicMaterial({color: 0xffd23a});
-function getEnemy(type) {   // riusa un nemico inattivo dello stesso tipo, altrimenti ne crea uno nuovo
-  let e = enemies.find(x => !x.active && x.type === type);
-  if (!e && type === 'knight') {
-    // Knight: armatura argentata, elmo chiuso con pennacchio azzurro, spada e grande scudo azzurrino
-    e = makeEntity(makeHumanoid({shirt: 0xb8c0c8, pants: 0x6e7781, skin: 0xd6dde3, dark: 0x2a3038, helm: 0xc9d0d7, plume: 0x4fb8ff,
-                                 guard: 0x9aa4ad, blade: 0xeef2f5, fuller: 0xc3ccd3}));
-    e.type = 'knight';
-    e.sweep = makeSweep(0xffffff);
-    // scudo agganciato al busto, sempre davanti
-    e.shieldMat = lam(SHIELD_COLOR);
-    const sg = makeShield(e.shieldMat); sg.position.set(-0.08, 1.3, 0.52); e.m.body.add(sg);
-    e.shieldG = sg;
-    enemies.push(e);
-  }
-  if (!e && type === 'slime') {
-    e = makeEntity(makeSlime());
-    e.type = 'slime';
-    e.sweep = makeSweep(0xffffff);
-    enemies.push(e);
-  }
-  if (!e && type === 'archer') {
-    // Archer: stessi colori del Fighter, senza cappuccio, capelli biondi, arco marrone
-    e = makeEntity(makeHumanoid({shirt: 0x86c96a, pants: 0x2d5a2b, skin: 0xd6dde3, dark: 0x22302a, hair: 0xe8c45a, bow: true}));
-    e.type = 'archer';
-    e.sweep = makeSweep(0xffffff);
-    // linea di mira a terra durante l'anticipation
-    e.aim = new THREE.Group();
-    const lm = new THREE.Mesh(new THREE.PlaneGeometry(0.18, AIM_LEN), new THREE.MeshBasicMaterial({color: 0xe0202c, transparent: true, opacity: 0, depthWrite: false}));
-    lm.rotation.x = -Math.PI / 2; lm.position.set(0, 0.03, AIM_LEN / 2 + 0.8);
-    e.aim.add(lm); e.aimMat = lm.material; e.aim.visible = false; scene.add(e.aim);
-    enemies.push(e);
-  }
-  if (!e) {
-    e = makeEntity(makeHumanoid({shirt: 0x86c96a, pants: 0x2d5a2b, skin: 0xd6dde3, dark: 0x22302a, hood: 0x4f8f3f,
-                                 guard: 0x8d969e, blade: 0xeef2f5, fuller: 0xc3ccd3}));
-    e.type = 'fighter';
-    e.sweep = makeSweep(0xffffff);
-    // stelline dello stordimento: girano sopra la testa
-    e.stars = new THREE.Group(); e.stars.position.y = 2.45; e.stars.visible = false;
-    for (let k = 0; k < 4; k++) {
-      const st = new THREE.Mesh(starGeo, starMat), a = k / 4 * Math.PI * 2;
-      st.position.set(Math.cos(a) * 0.55, (k % 2) * 0.12, Math.sin(a) * 0.55); e.stars.add(st);
-    }
-    e.m.body.add(e.stars);
-    enemies.push(e);
-  }
-  return e;
-}
-
 // scudo a "goccia": sopra squadrato, sotto a punta (tavola azzurra su una sagoma di bordo più grande)
-var shieldRim;   // var: makeShield serve già al player, prima di questa riga
+let shieldRim;
 function makeShield(mat) {
   shieldRim = shieldRim || lam(0x8d969e);
   const sg = new THREE.Group();
@@ -244,6 +168,12 @@ function makeSweep(color, rs = 1, half = 60) {
   g.add(mesh); scene.add(g);
   return {g, mat};
 }
-P.sweep = makeSweep(0x3db5ff);
-const WRATH_RANGE = 1.4, WRATH_ARC = 1.3;   // furia: fendente più ampio
-P.sweepW = makeSweep(0xff3a24, WRATH_RANGE, 60 * WRATH_ARC);
+// posa del fendente, condivisa da player e nemici con la spada (u: 0..1)
+function slashPose(m, u) {
+  let ay, ax, wr, by;
+  if (u < 0.2) { const t = ease(u / 0.2); ay = 1.5 * t; ax = -0.35 - 1.15 * t; wr = -1.3 * (1 - t); by = 0.45 * t; }
+  else if (u < 0.55) { const t = ease((u - 0.2) / 0.35); ay = 1.5 - 3.0 * t; ax = -1.5; wr = 0; by = 0.45 - 0.9 * t; }
+  else { const t = ease((u - 0.55) / 0.45); ay = -1.5 * (1 - t); ax = -1.5 + 1.15 * t; wr = -1.3 * t; by = -0.45 * (1 - t); }
+  m.armR.rotation.y = ay; m.armR.rotation.x = ax; m.sword.rotation.x = wr;
+  m.body.rotation.y = by; m.armL.rotation.x = 0.5; m.body.rotation.x = 0.18;
+}

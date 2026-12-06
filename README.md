@@ -8,6 +8,9 @@ Prototipo mobile: arena circolare in cima a un pilastro altissimo, ondate di nem
   - `src/core/game.js` — registro `game`: i sistemi creati in `main.js` (`game.input`, `game.hud`, `game.menu`, ...)
   - `src/input/` — `Input` (stick virtuale, tastiera, mouse, gamepad), `GamepadNav` (menu col pad), `Haptics` (vibrazione e rumble)
   - `src/ui/` — `Hud`, `MenuScreen`, `UpgradesPanel`, `FavorPanel`, `GameOverScreen`, `ScreenFx`, icone pixel-art
+  - `src/entities/` — `Entity` (base di tutti i personaggi), `Player`, modelli a cubi; `enemies/`: `Enemy` e un file per
+    archetipo (`Fighter`, `Archer`, `Knight`, `Slime`) che ridefinisce IA, stile di morte e parate
+  - `src/data/` — `tuning.js` (parametri di combattimento) e `archetypes.js` (vita, carica del teschio, coin per archetipo)
 - `tests/run.js` — test di regressione automatici (`node tests/run.js`, oppure `node tests/run.js favor` per filtrare)
 - `manifest.webmanifest`, `sw.js`, `icons/` — web app installabile, a schermo intero e giocabile offline
 

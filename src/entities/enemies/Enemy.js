@@ -1,0 +1,128 @@
+// Ritual — base dei nemici: spawn, colpi subiti, morte, corpo a terra
+// Ogni archetipo (Fighter, Archer, Knight, Slime) estende Enemy e ridefinisce solo ciò che lo distingue:
+// step() (IA e animazione), die() (stile della morte), blockHit() (parate), gli hook onSpawn / onHurt / onKilled / onFreeze.
+class Enemy extends Entity {
+  constructor(type, model) {
+    super(model);
+    this.type = type;
+    this.arch = ARCHETYPES[type];     // dati dell'archetipo (src/data/archetypes.js)
+    this.active = false;
+    this.sweep = makeSweep(0xffffff);
+  }
+  // stato in cui si muove liberamente (dopo lo spawn, un colpo o il disgelo)
+  get roamAi() { return 'approach'; }
+  // attesa prima del primo attacco
+  initialCd() { return 0.6 + Math.random() * 1.4; }
+  spawn(x, z) {
+    const F = this;
+    Object.assign(F, {active: true, st: 'ground', hp: F.arch.hp, ai: 'spawn', aiT: 0.55, cd: F.initialCd(),
+                      atkT: -1, stun: 0, flash: 0.2, pop: 0, deadT: 0, hitId: -1, splat: false, parries: [], frozen: 0, side: Math.random() < 0.5 ? 1 : -1});
+    F.pos.set(x, 0, z); F.vel.set(0, 0, 0); F.setDeadEyes(false);
+    F.yaw = Math.atan2(P.pos.x - x, P.pos.z - z);
+    F.m.body.rotation.set(0, 0, 0); F.m.body.position.set(0, 0, 0); F.m.armR.rotation.set(0, 0, 0); F.m.armL.rotation.set(0, 0, 0);
+    F.m.g.visible = true; F.m.head.visible = true; F.fount = 0; F.fountY = 0; F.splatAt = null; F.cut = false; F.shattered = false;
+    if (F.cutHidden) { F.cutHidden.forEach(c => { c.visible = true; }); F.cutHidden = null; }
+    this.onSpawn();
+  }
+  onSpawn() {}
+  // IA e animazione a terra (ogni archetipo ha la sua)
+  step(dt) {}
+  // movimento verso (dx, dz): evita il bordo; vicino al ciglio toglie la componente verso l'esterno e spinge verso il centro
+  steer(dx, dz, speed, dt) {
+    const e = this;
+    const r = Math.hypot(e.pos.x, e.pos.z);
+    if (r > R - 4 && r > 0.01) {
+      const ox = e.pos.x / r, oz = e.pos.z / r, out = dx * ox + dz * oz;
+      const w = Math.min(1, (r - (R - 4)) / 2.5);
+      if (out > 0) { dx -= ox * out; dz -= oz * out; }
+      dx -= ox * w; dz -= oz * w;
+    }
+    const l = Math.hypot(dx, dz);
+    const tx = l > 0.001 ? dx / l * speed : 0, tz = l > 0.001 ? dz / l * speed : 0;
+    const k = 1 - Math.exp(-F_ACC * dt);
+    e.vel.x += (tx - e.vel.x) * k; e.vel.z += (tz - e.vel.z) * k;
+  }
+  // colpo del player in arrivo da attacker: true se è stato parato (nessun danno)
+  blockHit(attacker) { return false; }
+  // il nemico con lo scudo verso (sx, sz) para i colpi da quella direzione
+  shieldBlocks(sx, sz) { return false; }
+  // colpo andato a segno (spadata o freccia deviata)
+  hurt(kx, kz) {
+    const d = this;
+    d.hp--;
+    if (d.hp <= 0) {
+      d.setDeadEyes(true);   // prima di staccare testa / busto: le copie hanno già le X
+      if (d.frozen > 0) shatterIce(d, kx, kz);
+      d.die(kx, kz);
+      return;
+    }
+    d.vel.x = kx * KB; d.vel.z = kz * KB;
+    d.flash = 0.14; d.atkT = -1; d.stun = 0.45;
+    emitBlood(d.pos.x, 1.6, d.pos.z, kx, kz, 10);
+    if (d.m.bladeMat) d.m.bladeMat.emissive.setScalar(0);
+    d.onHurt();
+  }
+  // reazione a un colpo non letale
+  onHurt() { if (this.ai !== 'daze') { this.ai = 'approach'; this.cd = Math.max(this.cd, 1.2); } }
+  // colpo letale: stile di morte dell'archetipo (di base: sbalzato all'indietro)
+  die(kx, kz) {
+    const d = this;
+    d.vel.x = kx * KB * 1.25; d.vel.z = kz * KB * 1.25;
+    d.flash = 0.14; d.atkT = -1; d.stun = 0.45;
+    emitBlood(d.pos.x, 1.6, d.pos.z, kx, kz, 16);
+    if (d.m.bladeMat) d.m.bladeMat.emissive.setScalar(0);
+    d.kill(false);
+  }
+  // morte (fell: caduto dall'arena): conta l'uccisione e prepara i drop
+  kill(fell) {
+    const e = this;
+    e.setDeadEyes(true);
+    kills++;
+    e.deadT = 0; e.atkT = -1;
+    e.onKilled();
+    if (!fell) e.st = 'dead';
+    scheduleDrops(e);
+  }
+  onKilled() {}
+  onFall() { this.kill(true); yell(this); }
+  // congelato dall'Ice Storm: si interrompe ciò che stava facendo
+  onFreeze() { if (this.m.bladeMat) this.m.bladeMat.emissive.setScalar(0); }
+  // morto a terra: sbalzato, cade all'indietro, poi sparisce
+  deadStep(dt) {
+    const e = this;
+    e.deadT += dt;
+    const f = Math.exp(-FRICTION * dt); e.vel.x *= f; e.vel.z *= f;
+    e.pos.x += e.vel.x * dt; e.pos.z += e.vel.z * dt;
+    this.deadPose();
+    const popAt = e.cut ? CUT_GONE - 0.3 : 0.9;
+    if (e.deadT > popAt) e.pop = Math.max(0, 1 - (e.deadT - popAt) / 0.3);
+    // il corpo tocca terra: macchia di sangue sotto il busto (non succede se cade dall'arena)
+    if (e.fount > 0) {   // getto dal collo mozzato, segue il corpo che cade
+      e.fount -= dt;
+      const n = e.m.body.localToWorld(_ax.set(0, e.fountY || 1.6, 0));
+      emitFountain(n.x, n.y, n.z, e.fount > 0.3 ? 3 : 1);
+    }
+    if (e.splatAt && !e.splat) {   // decapitato: la macchia nasce subito dove ha ricevuto il colpo
+      e.splat = true;
+      startAbsorb(e.splatAt[0], e.splatAt[1], false, charged, e.arch.charge);
+    }
+    if (!e.splat && e.deadT >= 0.35) {
+      e.splat = true;
+      startAbsorb(e.pos.x - Math.sin(e.yaw) * 1.3, e.pos.z - Math.cos(e.yaw) * 1.3, false, charged, e.arch.charge);  // teschio carico: la macchia resta e svanisce
+    }
+    if (Math.hypot(e.pos.x, e.pos.z) > EDGE) { e.st = 'fall'; e.tFall = 0; e.vel.y = 1; e.spin.set(0, 0, 0); }
+  }
+  deadPose() {
+    const e = this;
+    if (e.shattered) {
+      // il modello è nascosto: i pezzi vivono da soli
+    } else if (e.cut) {
+      const u = Math.min(1, Math.max(0, e.deadT - 0.3) / 0.3);
+      e.m.body.rotation.x = 1.45 * ease(u); e.m.body.position.y = 0;
+    } else {
+      const t = Math.min(1, e.deadT / 0.35);
+      e.m.body.rotation.x = -1.45 * ease(t); e.m.body.position.y = 0.25 * ease(t);
+      e.m.armR.rotation.y = 0; e.m.armL.rotation.x = e.m.armR.rotation.x = -2.8 * t;
+    }
+  }
+}
