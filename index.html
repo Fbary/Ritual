@@ -142,6 +142,19 @@ body.upgopen .menu{visibility:hidden}
 .mnote{position:fixed;left:0;right:0;bottom:6px;text-align:center;font-size:13px;color:#fff;opacity:0;transition:opacity .3s;pointer-events:none}
 body.inmenu .hud,body.inmenu .stick,body.inmenu .atk,body.inmenu .hint{display:none}
 body.isover .stick,body.isover .atk,body.isover .hint{display:none}
+.favor{position:fixed;inset:0;z-index:7;display:grid;place-items:center;background:radial-gradient(ellipse at center,rgba(60,8,12,.55),rgba(10,14,18,.82));padding:max(14px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left))}
+.favor[hidden]{display:none}
+.favor.show .favbox{animation:favin .35s cubic-bezier(.2,.9,.3,1.3)}
+@keyframes favin{0%{transform:scale(.85);opacity:0}100%{transform:scale(1);opacity:1}}
+.favbox{display:flex;flex-direction:column;align-items:center;gap:6px;width:min(620px,100%);color:#fff;text-align:center}
+.favor h2{margin:0;font-weight:800;font-size:38px;letter-spacing:.04em;color:#ffd8a8;text-shadow:0 3px 0 rgba(0,0,0,.35),0 0 24px rgba(255,120,60,.45)}
+.favsub{margin:0 0 10px;font-size:14px;opacity:.85;max-width:460px}
+.favcards{display:flex;gap:18px;justify-content:center;width:100%}
+.fcard{flex:1;max-width:240px;min-height:0;display:flex;flex-direction:column;align-items:center;gap:8px;padding:18px 16px 16px;border-radius:18px;background:linear-gradient(#f6efe4,#e7dccb);color:var(--ink);box-shadow:0 6px 0 #8a5a2b,0 0 0 3px #d9a441 inset;transition:transform .08s}
+.fcard:active{transform:translateY(3px);box-shadow:0 3px 0 #8a5a2b,0 0 0 3px #d9a441 inset}
+.fcard svg{width:58px;height:58px}
+.fname{font-weight:800;font-size:21px}
+.fdesc{font-size:14px;opacity:.7;line-height:1.3}
 .veil{position:fixed;inset:0;pointer-events:none;opacity:0;background:#8b959b;z-index:1}
 .load{position:fixed;inset:0;display:grid;place-items:center;color:#fff;font-weight:800;font-size:20px}
 </style>
@@ -180,6 +193,13 @@ body.isover .stick,body.isover .atk,body.isover .hint{display:none}
   </div>
 </div>
 <div class="ububble" id="ububble" role="tooltip" hidden><b id="ubtitle"></b><span id="ubdesc"></span><span class="ubstat" id="ubstat"></span></div>
+<div class="favor" id="favor" role="dialog" aria-labelledby="favtitle" hidden>
+  <div class="favbox">
+    <h2 id="favtitle">God's Favor</h2>
+    <p class="favsub">The god rewards you for filling the ritual with the energy of the fallen. Choose one.</p>
+    <div class="favcards" id="favcards"></div>
+  </div>
+</div>
 <div id="deathfx"></div>
 <div class="over" id="over">
   <div>
@@ -1034,6 +1054,28 @@ function resetCharge() {
   skullG.scale.setScalar(1); fillMat.emissive.setHex(0x3a0306);
   column.visible = false; guide.visible = false;
 }
+// ---------- God's Favor: al level up il gioco si ferma e si sceglie una di due schede ----------
+const FAVORS = [   // per ora schede senza effetto
+  {id: 'favor1', name: 'Favor 1', desc: 'No effect yet.'},
+  {id: 'favor2', name: 'Favor 2', desc: 'No effect yet.'},
+];
+const FAVOR_ICON = '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="13" fill="#e8a33a"/><g stroke="#d9822b" stroke-width="5" stroke-linecap="round"><path d="M32 5v8M32 51v8M5 32h8M51 32h8M13 13l6 6M45 45l6 6M51 13l-6 6M19 45l-6 6"/></g><circle cx="32" cy="32" r="6" fill="#fff4d6"/></svg>';
+const FAVOR_DELAY = 0.35;          // secondi reali tra il level up e l'apertura (si vede l'esplosione)
+let favorOpen = false, favorT = 0;
+function openFavor() {
+  favorOpen = true;
+  sid = null; input.x = input.y = 0; stickEl.classList.remove('on'); restPos(); atkBuf = 0;   // nessun input "appeso"
+  $('favcards').innerHTML = FAVORS.map(f => `<button class="fcard" type="button" data-id="${f.id}">${FAVOR_ICON}<span class="fname">${f.name}</span><span class="fdesc">${f.desc}</span></button>`).join('');
+  const el = $('favor'); el.hidden = false; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+}
+function closeFavor() {
+  favorOpen = false; favorT = 0; $('favor').hidden = true;
+}
+$('favcards').addEventListener('click', ev => {
+  const c = ev.target.closest('.fcard'); if (!c || !favorOpen) return;
+  // TODO: effetto del favore scelto (c.dataset.id)
+  closeFavor();
+});
 function levelUp() {
   pLevel++; $('plv').textContent = 'Level ' + pLevel;
   resetCharge();
@@ -1044,6 +1086,7 @@ function levelUp() {
   P.flash = 0.18; shake = 0.3; hitstop = 0.08;
   banner('Level ' + pLevel + '!');
   if (navigator.vibrate) try { navigator.vibrate([30, 40, 60]); } catch (_) {}
+  favorT = FAVOR_DELAY;
 }
 function updateFx(dt) { updateDrops(dt); updateHeads(dt); updateTops(dt); updateShock(dt); updateAbsorbs(dt); updateEnergy(dt); updateCharge(dt); }
 
@@ -1459,7 +1502,7 @@ function restPos() {
 restPos(); addEventListener('resize', () => { if (sid === null) restPos(); });
 
 addEventListener('pointerdown', e => {
-  if (e.target.closest('button')) return;
+  if (e.target.closest('button') || favorOpen) return;
   if (state === 'over') return;                    // dal recap si esce solo con Back
   if (state === 'menu') {                    // tocco durante la salita: salta l'intro
     if (introT < INTRO_T) { introT = INTRO_T; $('menu').classList.add('show'); }
@@ -1753,6 +1796,7 @@ function banner(text) {
   b.classList.remove('show'); void b.offsetWidth; b.classList.add('show');
 }
 function reset() {
+  closeFavor();
   Object.assign(P, {st: 'ground', yaw: Math.PI, walk: 0, atkT: -1, stun: 0, flash: 0});
   P.pos.set(0, 0, 0); P.vel.set(0, 0, 0);
   P.m.body.rotation.set(0, 0, 0); P.m.body.position.set(0, 0, 0); P.m.armR.rotation.y = 0; P.m.g.visible = true;
@@ -1786,6 +1830,7 @@ function backToMenu() {
   if (state === 'over' && performance.now() - overAt > 300) showMenu(true);
 }
 function pressAttack() {
+  if (favorOpen) return;
   if (state === 'over') return;                    // dal recap si esce solo con Back
   if (state === 'menu') { if ($('menu').classList.contains('show')) startGame(); return; }
   atkBuf = 0.15;
@@ -2695,7 +2740,9 @@ function frame(now) {
   const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;
   const portrait = innerHeight > innerWidth;
   if (!portrait) {
-    if (state === 'menu') updateMenu(dt);
+    if (favorOpen) { /* pausa: solo render, si aspetta la scelta */ }
+    else if (favorT > 0 && (favorT -= dt) <= 0 && state === 'play') openFavor();
+    else if (state === 'menu') updateMenu(dt);
     else if (hitstop > 0) { hitstop -= dt; shake = Math.max(0, shake - dt); placeCamera(); }
     else if (slowmo > 0) { slowmo -= dt; update(dt * slowScale); }
     else update(dt);
