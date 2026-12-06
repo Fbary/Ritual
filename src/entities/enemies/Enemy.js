@@ -7,6 +7,7 @@ import {ease} from '../../core/math.js';
 import {FRICTION, F_ACC, KB} from '../../data/tuning.js';
 import {ARCHETYPES} from '../../data/archetypes.js';
 import {makeSweep} from '../models.js';
+import {PAL} from '../../data/palette.js';
 import {Entity} from '../Entity.js';
 import {P} from '../Player.js';
 import {emitBlood, emitFountain} from '../../fx/blood.js';
@@ -18,7 +19,7 @@ export class Enemy extends Entity {
     this.type = type;
     this.arch = ARCHETYPES[type];     // dati dell'archetipo (src/data/archetypes.js)
     this.active = false;
-    this.sweep = makeSweep(0xffffff);
+    this.sweep = makeSweep(PAL.danger);   // il colpo nemico è rosso come il suo preavviso
   }
   // stato in cui si muove liberamente (dopo lo spawn, un colpo o il disgelo)
   get roamAi() { return 'approach'; }

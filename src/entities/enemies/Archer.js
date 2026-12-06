@@ -8,7 +8,6 @@ import {Hit, resolveHit} from '../../combat/Hit.js';
 import {lam, scene} from '../../render/world.js';
 import {makeHumanoid} from '../models.js';
 import {P} from '../Player.js';
-import {add} from '../../fx/lightning.js';
 import {emitBlood} from '../../fx/blood.js';
 import {launchHead} from '../../fx/gore.js';
 import {emitSparks} from '../../combat.js';
@@ -106,7 +105,17 @@ export class Archer extends Enemy {
 
 // ---------- frecce ----------
 export const arrows = [];
-const ARROW_SHAFT = 0x7a4a26, TRAIL_OP = 0.24, TRAIL_GAP = 0.78;   // TRAIL_GAP: la scia inizia dietro le penne
+const ARROW_SHAFT = 0x7a4a26, TRAIL_OP = 0.6, TRAIL_GAP = 0.78;   // TRAIL_GAP: la scia inizia dietro le penne
+// sfumatura della scia: piena vicino alla freccia, sparisce in coda (alphaMap legge il canale verde)
+let fadeTex = null;
+function trailFade() {
+  if (fadeTex) return fadeTex;
+  const c = document.createElement('canvas'); c.width = 1; c.height = 64;
+  const x = c.getContext('2d'), gr = x.createLinearGradient(0, 0, 0, 64);
+  gr.addColorStop(0, '#000'); gr.addColorStop(0.5, '#555'); gr.addColorStop(1, '#fff');   // in alto nel canvas (v=1, +y locale) = coda trasparente
+  x.fillStyle = gr; x.fillRect(0, 0, 1, 64);
+  return (fadeTex = new THREE.CanvasTexture(c));
+}
 function setTrail(a, len) { a.trail.scale.y = len; a.trail.position.z = -TRAIL_GAP - len / 2; }
 function makeArrow() {
   const g = new THREE.Group(), shaftMat = lam(ARROW_SHAFT), fletchMat = lam(0xffffff);
@@ -117,15 +126,9 @@ function makeArrow() {
   tip.rotation.x = Math.PI / 2; tip.position.z = 0.76; tip.castShadow = true; g.add(tip);
   pc(0.03, 0.22, 0.26, fletchMat, -0.5); pc(0.22, 0.03, 0.26, fletchMat, -0.5);
   // scia: separata dalla freccia (parte dietro le penne), sfumata fino a sparire e assottigliata in coda
-  const trailMat = add(new THREE.MeshBasicMaterial({color: 0xffffff, opacity: TRAIL_OP, side: THREE.DoubleSide, vertexColors: true}));
-  const tg = new THREE.PlaneGeometry(0.16, 1, 1, 6), tp = tg.attributes.position, cols = [];
-  for (let i = 0; i < tp.count; i++) {
-    const u = tp.getY(i) + 0.5;                 // 0 = vicino alla freccia, 1 = coda (+y locale = indietro)
-    const k = Math.pow(1 - u, 1.6);
-    tp.setX(i, tp.getX(i) * (1 - 0.7 * u));
-    cols.push(k, k, k);                         // additiva: nero = trasparente
-  }
-  tg.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+  const trailMat = new THREE.MeshBasicMaterial({color: PAL.danger, transparent: true, opacity: TRAIL_OP, depthWrite: false, side: THREE.DoubleSide, alphaMap: trailFade()});
+  const tg = new THREE.PlaneGeometry(0.16, 1, 1, 6), tp = tg.attributes.position;
+  for (let i = 0; i < tp.count; i++) tp.setX(i, tp.getX(i) * (1 - 0.7 * (tp.getY(i) + 0.5)));   // assottigliata in coda (+y locale = indietro)
   const trail = new THREE.Mesh(tg, trailMat);
   trail.rotation.x = -Math.PI / 2; g.add(trail);
   scene.add(g);
@@ -143,7 +146,7 @@ function shootArrow(e) {
   a.v.set(dx * ARROW_SPEED, 0, dz * ARROW_SPEED);
   a.g.position.set(x, 1.9, z); a.g.rotation.set(0, Math.atan2(dx, dz), 0); a.g.visible = true;
   a.shaftMat.color.setHex(ARROW_SHAFT); a.fletchMat.color.setHex(0xffffff);
-  a.shaftMat.emissive.setScalar(0); a.trailMat.color.setHex(0xffffff); a.trailMat.opacity = TRAIL_OP;
+  a.shaftMat.emissive.setScalar(0); a.trailMat.color.setHex(PAL.danger); a.trailMat.opacity = TRAIL_OP;
   setTrail(a, 2.8);
 }
 // il fendente del player intercetta le frecce in volo e le rilancia, molto più veloci
