@@ -1,0 +1,178 @@
+// Ritual — coin, scudi, cuori a terra, magnete
+// (script classico: condivide lo scope globale con gli altri file di src/, caricati in ordine da index.html)
+
+// ---------- coin (progressione persistente) ----------
+// ogni nemico eliminato lancia a parabola dei gettoni d'oro; si raccolgono solo dopo l'atterraggio
+const COIN_DROP = {fighter: [1, 2], archer: [1, 2], knight: [3, 3], slime: [1, 1]};   // quanti coin per nemico (min, max)
+const COIN_FLIGHT = 0.5, COIN_ARC = 2.4;
+const COIN_LIFE = 10, COIN_BLINK = 3;
+// magnete: raggio attorno al player entro cui i coin a terra vengono attirati e assorbiti
+const MAGNET_R = 1.8;                 // valore base (ridotto): in futuro potrà crescere
+const MAGNET_ACC = 60, MAGNET_MAX = 22, COIN_GRAB_R = 0.5;
+// magnete anche su cuori e scudi a terra (solo se raccoglibili: ok)
+function magPull(k, dt, ok) {
+  if (!ok || P.st !== 'ground') { k.mag = false; return; }
+  const dx = P.pos.x - k.x, dz = P.pos.z - k.z, d = Math.hypot(dx, dz) || 0.001;
+  if (!k.mag && d < (P.magnet || MAGNET_R)) { k.mag = true; k.v = 2; }
+  if (!k.mag) return;
+  k.v = Math.min(MAGNET_MAX, k.v + MAGNET_ACC * dt);
+  const step = Math.min(d, k.v * dt);
+  k.x += dx / d * step; k.z += dz / d * step; k.g.position.x = k.x; k.g.position.z = k.z;
+}
+// salvataggio locale (memoria del browser per questo sito): le chiavi hanno il prefisso "ritual."
+const SAVE = {
+  get(k, def) { try { const v = localStorage.getItem('ritual.' + k); return v === null ? def : JSON.parse(v); } catch (_) { return def; } },
+  set(k, v) { try { localStorage.setItem('ritual.' + k, JSON.stringify(v)); } catch (_) {} },
+};
+// chiede al browser di non cancellare i dati quando libera spazio (dove supportato)
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+let coins = Math.max(0, Math.floor(SAVE.get('coins', 0)) || 0);   // totale, salvato tra una sessione e l'altra
+function showCoins() { $('coins').textContent = coins; $('mcoinsN').textContent = coins; }
+const coinMat = new THREE.MeshLambertMaterial({color: 0xf2c230, emissive: 0x5a3c00, flatShading: true});
+const coinEdge = new THREE.MeshLambertMaterial({color: 0xc8901a, emissive: 0x2a1a00, flatShading: true});
+const coinGeo = new THREE.CylinderGeometry(0.36, 0.36, 0.1, 10);
+const coinFace = new THREE.BoxGeometry(0.24, 0.24, 0.12);
+const coinItems = [];
+function makeCoin() {
+  const g = new THREE.Group(), tilt = new THREE.Group(), spin = new THREE.Group();
+  g.add(tilt); tilt.add(spin);
+  tilt.rotation.x = -CAM_PITCH * DEG * 0.8;          // inclinato verso la camera, come il cuoricino
+  const disc = new THREE.Mesh(coinGeo, [coinEdge, coinMat, coinMat]);
+  disc.rotation.x = Math.PI / 2; spin.add(disc);   // niente ombra proiettata: basta l'ombra tonda sotto
+  const face = new THREE.Mesh(coinFace, coinEdge); face.rotation.z = Math.PI / 4; spin.add(face);   // rombo inciso
+  const sh = new THREE.Mesh(new THREE.CircleGeometry(0.3, 10), pickShadow);
+  sh.rotation.x = -Math.PI / 2; sh.position.y = 0.02; g.add(sh);
+  scene.add(g);
+  return {g, spin, sh, on: false};
+}
+function dropCoin(x, z, tx, tz) {
+  let c = coinItems.find(k => !k.on);
+  if (!c) { c = makeCoin(); coinItems.push(c); }
+  Object.assign(c, {on: true, t: 0, landed: false, x0: x, z0: z, x: tx, z: tz, gone: 0, life: 0, mag: false, v: 0});
+  c.g.position.set(x, 1.4, z); c.g.visible = true; c.spin.scale.setScalar(1); c.sh.visible = false;
+}
+function updateCoins(dt) {
+  for (const c of coinItems) {
+    if (!c.on) continue;
+    c.t += dt;
+    if (c.gone > 0) {                                   // raccolto: sale e sparisce
+      c.gone -= dt;
+      c.g.position.y += dt * 9; c.spin.rotation.y += dt * 30;
+      c.spin.scale.setScalar(Math.max(0.01, c.gone / 0.22));
+      if (c.gone <= 0) { c.on = false; c.g.visible = false; }
+      continue;
+    }
+    if (!c.landed) {                                    // volo a parabola
+      const u = Math.min(1, c.t / COIN_FLIGHT);
+      c.g.position.set(c.x0 + (c.x - c.x0) * u, 1.4 + (0.7 - 1.4) * u + 4 * u * (1 - u) * COIN_ARC, c.z0 + (c.z - c.z0) * u);
+      c.spin.rotation.y += dt * 18; c.spin.rotation.x = u * 6;
+      if (u >= 1) { c.landed = true; c.life = 0; c.spin.rotation.x = 0; c.sh.visible = true; }
+      continue;
+    }
+    if (c.mag) {                                        // attirato dal magnete: vola verso il player
+      c.v = Math.min(MAGNET_MAX, c.v + MAGNET_ACC * dt);
+      const dx = P.pos.x - c.x, dz = P.pos.z - c.z, d = Math.hypot(dx, dz) || 0.001, step = Math.min(d, c.v * dt);
+      c.x += dx / d * step; c.z += dz / d * step;
+      c.g.position.set(c.x, c.g.position.y + (1.3 - c.g.position.y) * Math.min(1, dt * 10), c.z);
+      c.sh.position.y = 0.02 - c.g.position.y;
+      c.spin.rotation.y += dt * 14; c.g.visible = true;
+      if (d - step < COIN_GRAB_R && P.st === 'ground') collectCoin(c);
+      else if (P.st !== 'ground') c.mag = false;
+      continue;
+    }
+    c.life += dt;
+    const left = COIN_LIFE - c.life;
+    c.g.position.y = 0.7 + Math.sin(c.life * 3 + c.x) * 0.12;
+    c.sh.position.y = 0.02 - c.g.position.y;
+    c.spin.rotation.y = Math.sin(c.life * 2.5 + c.x) * 0.7;   // oscilla restando quasi di faccia
+    c.g.visible = left > COIN_BLINK || Math.floor(c.life * (left < 1 ? 14 : 8)) % 2 === 0;
+    if (left <= 0) { c.on = false; c.g.visible = false; continue; }
+    if (P.st === 'ground' && Math.hypot(P.pos.x - c.x, P.pos.z - c.z) < (P.magnet || MAGNET_R)) { c.mag = true; c.v = 2; }
+  }
+}
+function collectCoin(c) {
+  c.mag = false; c.gone = 0.22; c.g.visible = true; c.sh.visible = false;
+  coins++; SAVE.set('coins', coins); showCoins();
+  const box = $('coinbox'); box.classList.remove('pop'); void box.offsetWidth; box.classList.add('pop');
+  emitSparks(c.x, c.g.position.y, c.z, 5);
+}
+// scudo lasciato da un Knight morto con lo scudo intatto: vola a terra, fluttua 10 s, si raccoglie toccandolo
+const shieldDrops = [];
+const dropShieldMat = new THREE.MeshLambertMaterial({color: 0x6cbcf0, emissive: 0x0a2a44, flatShading: true});
+function dropShield(x, z, tx, tz) {
+  let k = shieldDrops.find(d => !d.on);
+  if (!k) {
+    const g = new THREE.Group(), tilt = new THREE.Group(), sway = new THREE.Group();
+    g.add(tilt); tilt.add(sway); tilt.rotation.x = -CAM_PITCH * DEG * 0.8;
+    const s = makeShield(dropShieldMat); s.scale.setScalar(0.9); sway.add(s);
+    const sh = new THREE.Mesh(new THREE.CircleGeometry(0.6, 12), pickShadow); sh.rotation.x = -Math.PI / 2; g.add(sh);
+    scene.add(g);
+    k = {g, sway, sh}; shieldDrops.push(k);
+  }
+  Object.assign(k, {on: true, t: 0, landed: false, x0: x, z0: z, x: tx, z: tz, life: 0, mag: false});
+  k.g.position.set(x, 1.4, z); k.g.visible = true; k.sh.visible = false;
+}
+function updateShieldDrops(dt) {
+  for (const k of shieldDrops) {
+    if (!k.on) continue;
+    k.t += dt;
+    if (!k.landed) {
+      const u = Math.min(1, k.t / COIN_FLIGHT);
+      k.g.position.set(k.x0 + (k.x - k.x0) * u, 1.4 - 0.4 * u + 4 * u * (1 - u) * COIN_ARC, k.z0 + (k.z - k.z0) * u);
+      k.sway.rotation.y += dt * 14;
+      if (u >= 1) { k.landed = true; k.sh.visible = true; }
+      continue;
+    }
+    k.life += dt;
+    const left = HEART_LIFE - k.life;
+    k.g.position.y = 1.0 + Math.sin(k.life * 3) * 0.15;
+    k.sh.position.y = 0.02 - k.g.position.y;
+    k.sway.rotation.y = Math.sin(k.life * 2) * 0.5;
+    k.g.visible = left > HEART_BLINK || Math.floor(k.life * (left < 1 ? 14 : 8)) % 2 === 0;
+    if (left <= 0) { k.on = false; k.g.visible = false; continue; }
+    magPull(k, dt, P.shieldHp < P_SHIELD_MAX);
+    if (P.st === 'ground' && P.shieldHp < P_SHIELD_MAX && Math.hypot(P.pos.x - k.x, P.pos.z - k.z) < HEART_PICK_R) {
+      k.on = false; k.g.visible = false;
+      P.shieldHp = P_SHIELD_MAX; P.shieldG.visible = true; P.shieldMat.color.setHex(SHIELD_COLOR); P.shFlash = 0.25;
+      renderShields();
+      shieldsEl.classList.remove('gain'); void shieldsEl.offsetWidth; shieldsEl.classList.add('gain');
+      emitSparks(k.x, 1.2, k.z, 12);
+    }
+  }
+}
+function updatePickups(dt) {
+  for (const k of pickups) {
+    if (!k.on) continue;
+    if (k.fly < COIN_FLIGHT) {             // volo a parabola dal corpo al punto d'arrivo
+      k.fly += dt; const u = Math.min(1, k.fly / COIN_FLIGHT);
+      k.g.position.set(k.x0 + (k.x - k.x0) * u, 0.4 * (1 - u) + 4 * u * (1 - u) * COIN_ARC, k.z0 + (k.z - k.z0) * u);
+      k.h.position.y = 1.0; k.h.scale.setScalar(0.4 + 0.6 * u);
+      continue;
+    }
+    k.t += dt;
+    if (k.gone > 0) {                      // raccolto a vita piena: si dissolve, poi parte l'assorbimento
+      k.gone -= dt; k.h.scale.setScalar(Math.max(0.01, k.gone / 0.25));
+      if (k.gone <= 0) { k.on = false; k.g.visible = false; }
+      continue;
+    }
+    const left = HEART_LIFE - k.t;
+    k.h.position.y = 1.0 + Math.sin(k.t * 3) * 0.18;
+    // inclinato verso la camera (così non appare schiacciato) e con una leggera oscillazione
+    k.h.rotation.x = -CAM_PITCH * DEG * 0.85;
+    k.sway.rotation.y = Math.sin(k.t * 2) * 0.5;
+    // ultimi secondi: lampeggio forte, sempre più rapido
+    const hz = left < 1 ? 14 : 8;
+    k.g.visible = left > HEART_BLINK || Math.floor(k.t * hz) % 2 === 0;
+    if (left <= 0) { k.on = false; k.g.visible = false; continue; }
+    magPull(k, dt, hp < maxHp || !charged);
+    if (P.st === 'ground' && Math.hypot(P.pos.x - k.x, P.pos.z - k.z) < HEART_PICK_R) {
+      if (hp < maxHp) {
+        hp++; k.on = false; k.g.visible = false;
+        flyHeartToHud(k);
+      } else if (!charged) {             // teschio carico: a vita piena il cuore resta a terra
+        k.gone = 0.25; k.g.visible = true;
+        startAbsorb(k.x, k.z, true);       // il cuore in più viene assorbito dall'arena
+      }
+    }
+  }
+}

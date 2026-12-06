@@ -1,0 +1,203 @@
+// Ritual — macchie, assorbimento e carica del teschio
+// (script classico: condivide lo scope globale con gli altri file di src/, caricati in ordine da index.html)
+
+// ---------- macchia a terra + energia assorbita dal pattern fino al centro ----------
+// geometria del pattern (stessa usata per disegnarlo): anelli e 16 raggi
+const RINGS = [3, 7.5, 12, 16], RAYS = 16, RAY_END = R - 1.2, SKULL_R = 1.7;
+const rayStart = i => (i % 2 ? 7.5 : 3);
+const rayPt = (i, r) => { const a = i / RAYS * Math.PI * 2; return [Math.sin(a) * r, Math.cos(a) * r]; };
+function buildPath(x, z) {
+  const step = Math.PI * 2 / RAYS, th = Math.atan2(x, z);
+  let r = Math.min(RAY_END, Math.max(SKULL_R, Math.hypot(x, z)));
+  let i = ((Math.round(th / step) % RAYS) + RAYS) % RAYS;
+  if (i % 2 && r < 7.5) {   // dentro l'anello di 7.5 i raggi dispari non esistono: usa il pari più vicino
+    const d = th / step - Math.round(th / step);
+    i = (i + (d >= 0 ? 1 : -1) + RAYS) % RAYS;
+  }
+  const pts = [];
+  if (r < 3) { pts.push([x, z]); }
+  else pts.push(rayPt(i, r));
+  if (i % 2) {
+    pts.push(rayPt(i, 7.5));
+    // arco lungo l'anello 7.5 fino al raggio pari vicino, dal lato del punto d'impatto
+    const d = th / step - Math.round(th / step), j = (i + (d >= 0 ? 1 : -1) + RAYS) % RAYS;
+    const a0 = i / RAYS * Math.PI * 2;
+    let a1 = j / RAYS * Math.PI * 2;
+    if (a1 - a0 > Math.PI) a1 -= Math.PI * 2; if (a0 - a1 > Math.PI) a1 += Math.PI * 2;
+    for (let k = 1; k <= 6; k++) { const a = a0 + (a1 - a0) * k / 6; pts.push([Math.sin(a) * 7.5, Math.cos(a) * 7.5]); }
+    i = j;
+  }
+  if (r >= 3 || i % 2) pts.push(rayPt(i, 3));
+  const [ex, ez] = pts[pts.length - 1], el = Math.hypot(ex, ez) || 1;
+  pts.push([ex / el * SKULL_R, ez / el * SKULL_R]);
+  // lunghezze cumulative
+  const cum = [0];
+  for (let k = 1; k < pts.length; k++) cum.push(cum[k - 1] + Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]));
+  return {pts, cum, len: cum[cum.length - 1]};
+}
+function pathAt(p, s) {
+  s = Math.max(0, Math.min(p.len, s));
+  let k = 1; while (k < p.cum.length - 1 && p.cum[k] < s) k++;
+  const a = p.pts[k - 1], b = p.pts[k], seg = (p.cum[k] - p.cum[k - 1]) || 1, t = (s - p.cum[k - 1]) / seg;
+  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, Math.atan2(b[0] - a[0], b[1] - a[1])];
+}
+const COMET_N = 20, COMET_STEP = 0.26;
+const cometGeo = new THREE.PlaneGeometry(0.5, COMET_STEP * 1.25);
+const absorbs = [];
+function makeSplatGeo() {
+  // macchia irregolare: un poligono dai raggi casuali + qualche goccia attorno
+  const g = new THREE.Group();
+  const shape = new THREE.Shape(), n = 14;
+  for (let k = 0; k <= n; k++) {
+    const a = k / n * Math.PI * 2, r = 0.9 + Math.random() * 0.55;
+    k ? shape.lineTo(Math.cos(a) * r, Math.sin(a) * r) : shape.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  return shape;
+}
+function startAbsorb(x, z, noSplat, noFlow, charge = CHARGE_PER_PULSE) {
+  let A = absorbs.find(a => !a.on);
+  if (!A) {
+    A = {splat: new THREE.Group(), quads: []};
+    const sm = new THREE.MeshBasicMaterial({color: 0x9e0f16, transparent: true, depthWrite: false});
+    A.splatMat = sm;
+    A.splat.add(new THREE.Mesh(new THREE.ShapeGeometry(makeSplatGeo()), sm));
+    for (let k = 0; k < 5; k++) {
+      const d = new THREE.Mesh(new THREE.CircleGeometry(0.12 + Math.random() * 0.18, 7), sm);
+      const a = Math.random() * Math.PI * 2, r = 1.5 + Math.random() * 0.9;
+      d.position.set(Math.cos(a) * r, Math.sin(a) * r, 0); A.splat.add(d);
+    }
+    A.splat.rotation.x = -Math.PI / 2; scene.add(A.splat);
+    for (let k = 0; k < COMET_N; k++) {
+      const q = new THREE.Mesh(cometGeo, new THREE.MeshBasicMaterial({color: 0xd3202a, transparent: true, depthWrite: false}));
+      q.rotation.order = 'YXZ'; q.rotation.x = -Math.PI / 2; q.visible = false; scene.add(q); A.quads.push(q);
+    }
+    absorbs.push(A);
+  }
+  A.on = true; A.t = noSplat ? SPLAT_HOLD : 0; A.s = 0; A.v = 0; A.hit = false; A.noSplat = !!noSplat; A.noFlow = !!noFlow; A.charge = charge;
+  A.splat.position.set(x, 0.015, z); A.splat.rotation.z = Math.random() * 6; A.splat.scale.setScalar(0.01); A.splat.visible = true;
+  A.path = buildPath(x, z);
+}
+// tempi dell'effetto (secondi dall'impatto del corpo a terra)
+const SPLAT_IN = 0.15, SPLAT_HOLD = 0.55, SPLAT_OUT = 0.5, CHARGE = 0.4;
+function updateAbsorbs(dt) {
+  for (const A of absorbs) {
+    if (!A.on) continue;
+    A.t += dt;
+    // macchia: appare, resta, si rimpicciolisce fino a sparire
+    let sc;
+    if (A.t < SPLAT_IN) sc = ease(A.t / SPLAT_IN);
+    else if (A.t < SPLAT_HOLD) sc = 1;
+    else sc = Math.max(0, 1 - (A.t - SPLAT_HOLD) / SPLAT_OUT);
+    if (A.noSplat) sc = 0;
+    A.splat.scale.setScalar(Math.max(0.01, sc)); A.splat.visible = sc > 0.01;
+    // energia: il pattern più vicino si accende, poi corre verso il centro accelerando
+    const t0 = SPLAT_HOLD;
+    let charge = 0;
+    if (A.t > t0) {
+      charge = Math.min(1, (A.t - t0) / CHARGE);
+      if (charge >= 1) { A.v = Math.min(34, A.v + 70 * dt); A.s += A.v * dt; }
+      else A.s = charge * 2.0;
+    }
+    const alive = A.t > t0 && !A.noFlow;
+    if (A.noFlow && A.t > SPLAT_HOLD + SPLAT_OUT) { A.on = false; A.splat.visible = false; continue; }
+    for (let k = 0; k < COMET_N; k++) {
+      const q = A.quads[k], sk = A.s - k * COMET_STEP;
+      if (!alive || sk < 0 || sk > A.path.len) { q.visible = false; continue; }
+      const [px, pz, ang] = pathAt(A.path, sk);
+      q.visible = true; q.position.set(px, 0.012, pz); q.rotation.y = ang;
+      q.material.opacity = (1 - k / COMET_N) * (charge < 1 ? charge : 1) * 0.95;
+    }
+    if (!A.hit && A.s >= A.path.len) {
+      A.hit = true; skullGlow = Math.min(1.6, skullGlow + 1);
+      if (!charged) skullCharge = Math.min(1, skullCharge + A.charge);
+    }
+    if (A.s - COMET_N * COMET_STEP > A.path.len) {   // tutta la scia è entrata nel teschio
+      A.on = false; A.splat.visible = false; for (const q of A.quads) q.visible = false;
+    }
+  }
+  // teschio: si accende di rosso a ogni assorbimento, poi torna inciso
+  skullGlow = Math.max(0, skullGlow - dt * 0.9);
+  let g = Math.min(1, skullGlow);
+  if (charged) g = Math.max(g, 0.55 + 0.45 * Math.sin(chargedT * 6));
+  skullMat.color.copy(SKULL_BASE).lerp(SKULL_RED, g);
+  skullDark.color.copy(SKULL_DARK_BASE).lerp(SKULL_DARK_RED, g);
+  skullMat.emissive.setRGB(0.35, 0.02, 0.02).multiplyScalar(g);
+}
+const enMats = [add(new THREE.MeshBasicMaterial({color: 0xff4a2e})), add(new THREE.MeshBasicMaterial({color: 0xffc23a}))];
+const enGeo = new THREE.BoxGeometry(0.15, 0.15, 0.15);
+const energy = [];
+function emitEnergy(x, z, n, r, up, gold) {
+  for (let i = 0; i < n; i++) {
+    let k = energy.find(p => p.life <= 0);
+    if (!k) { k = {m: new THREE.Mesh(enGeo, enMats[0]), v: new THREE.Vector3(), life: 0}; scene.add(k.m); energy.push(k); }
+    k.m.material = enMats[gold || Math.random() < 0.3 ? 1 : 0];
+    const a = Math.random() * Math.PI * 2, rr = Math.sqrt(Math.random()) * r;
+    k.m.position.set(x + Math.cos(a) * rr, 0.1 + Math.random() * 0.3, z + Math.sin(a) * rr);
+    k.v.set(Math.cos(a) * up * 0.25, up * (0.6 + Math.random() * 0.8), Math.sin(a) * up * 0.25);
+    k.life = k.max = 0.7 + Math.random() * 0.6; k.m.visible = true; k.s = 0.6 + Math.random() * 0.9;
+  }
+}
+function updateEnergy(dt) {
+  for (const k of energy) {
+    if (k.life <= 0) continue;
+    k.life -= dt;
+    // leggero vortice attorno all'asse verticale del punto di emissione
+    const vx = k.v.x; k.v.x -= k.v.z * dt * 2.5; k.v.z += vx * dt * 2.5;
+    k.m.position.addScaledVector(k.v, dt);
+    k.m.rotation.x += dt * 6; k.m.rotation.y += dt * 4;
+    k.m.scale.setScalar(Math.max(0.01, k.s * k.life / k.max));
+    if (k.life <= 0) k.m.visible = false;
+  }
+}
+// colonna di luce sul teschio carico
+const column = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 2.2, 3.2, 20, 1, true),
+  add(new THREE.MeshBasicMaterial({color: 0xff3a24, opacity: 0.2, side: THREE.DoubleSide})));
+column.position.y = 1.6; column.visible = false; scene.add(column);
+// freccia a terra sotto il player che indica il centro
+const guide = new THREE.Group(), guideMat = new THREE.MeshBasicMaterial({color: 0xe0202c, transparent: true, opacity: 0.8, depthWrite: false});
+const guideTri = new THREE.Mesh(new THREE.CircleGeometry(0.5, 3), guideMat);
+guideTri.rotation.set(-Math.PI / 2, 0, -Math.PI / 2); guideTri.scale.set(1.5, 1, 1); guideTri.position.y = 0.03;
+guide.add(guideTri); guide.visible = false; scene.add(guide);
+// onda a terra del level up
+const lvlRing = new THREE.Mesh(new THREE.RingGeometry(0.85, 1, 40), add(new THREE.MeshBasicMaterial({color: 0xffc23a, side: THREE.DoubleSide})));
+lvlRing.rotation.x = -Math.PI / 2; lvlRing.visible = false; scene.add(lvlRing);
+let lvlT = 9;
+function updateCharge(dt) {
+  // la barra raggiunge il valore con un'animazione rapida
+  if (chargeShown !== skullCharge) {
+    chargeShown += (skullCharge - chargeShown) * (1 - Math.exp(-7 * dt));
+    if (Math.abs(skullCharge - chargeShown) < 0.003) chargeShown = skullCharge;
+    setFill(chargeShown);
+  }
+  if (!charged && skullCharge >= 1 && chargeShown >= 1) {
+    charged = true; chargedT = 0;
+    emitEnergy(0, 0, 40, 1.6, 7);
+    shake = Math.max(shake, 0.18);
+  }
+  if (charged) {
+    chargedT += dt;
+    const pu = 0.5 + 0.5 * Math.sin(chargedT * 6);
+    skullG.scale.setScalar(1 + 0.08 * pu);
+    fillMat.emissive.setRGB(0.25 + 0.5 * pu, 0.03, 0.02);
+    column.visible = true; column.material.opacity = 0.12 + 0.14 * pu;
+    if (Math.random() < dt * 28) emitEnergy(0, 0, 1, 1.5, 4.5);
+    // freccia guida se il centro è lontano
+    const d = Math.hypot(P.pos.x, P.pos.z);
+    guide.visible = P.st === 'ground' && d > 4;
+    if (guide.visible) {
+      const yaw = Math.atan2(-P.pos.x, -P.pos.z);
+      guide.rotation.y = yaw;
+      guide.position.set(P.pos.x + Math.sin(yaw) * 1.9, 0, P.pos.z + Math.cos(yaw) * 1.9);
+      guideMat.opacity = 0.45 + 0.45 * pu;
+    }
+  }
+  if (lvlT < 0.6) {
+    lvlT += dt; const u = lvlT / 0.6;
+    lvlRing.visible = lvlT < 0.6; lvlRing.scale.setScalar(1 + ease(u) * 5); lvlRing.material.opacity = 1 - u;
+  }
+}
+function resetCharge() {
+  skullCharge = chargeShown = 0; charged = false; setFill(0);
+  skullG.scale.setScalar(1); fillMat.emissive.setHex(0x3a0306);
+  column.visible = false; guide.visible = false;
+}
