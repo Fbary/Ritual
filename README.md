@@ -11,6 +11,8 @@ Prototipo mobile: arena circolare in cima a un pilastro altissimo, ondate di nem
   - `src/entities/` — `Entity` (base di tutti i personaggi), `Player`, modelli a cubi; `enemies/`: `Enemy` e un file per
     archetipo (`Fighter`, `Archer`, `Knight`, `Slime`) che ridefinisce IA, stile di morte e parate
   - `src/data/` — `tuning.js` (parametri di combattimento) e `archetypes.js` (vita, carica del teschio, coin per archetipo)
+  - `src/combat/` — `Hit` e `resolveHit` (ogni colpo passa da qui: immune → parato → subito), `Stats` (statistiche con
+    modificatori), `status/`: stati temporanei (`Frozen`, `Wrath`) con durata, flag e effetti visivi
 - `tests/run.js` — test di regressione automatici (`node tests/run.js`, oppure `node tests/run.js favor` per filtrare)
 - `manifest.webmanifest`, `sw.js`, `icons/` — web app installabile, a schermo intero e giocabile offline
 

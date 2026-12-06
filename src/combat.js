@@ -13,7 +13,6 @@ function knockDir(a, b) {
   return [kx / l, kz / l];
 }
 function showSweep(e, s = e.sweep) { s.g.position.set(e.pos.x, 0, e.pos.z); s.g.rotation.y = e.yaw; s.mat.opacity = 0.7; }
-const atkRange = () => ATK_RANGE * (P.wrath > 0 ? WRATH_RANGE : 1), atkArc = () => ATK_ARC * (P.wrath > 0 ? WRATH_ARC : 1);
 // --- player attacca ---
 function startAttack(ix, iz) {
   P.atkT = 0; atkCd = ATK_CD; atkId++;
@@ -21,51 +20,22 @@ function startAttack(ix, iz) {
   for (const d of enemies) {   // aim assist morbido
     if (!d.active || d.st !== 'ground') continue;
     const dx = d.pos.x - P.pos.x, dz = d.pos.z - P.pos.z;
-    if (Math.hypot(dx, dz) < AIM_RANGE * (P.wrath > 0 ? WRATH_RANGE : 1) && angDiff(face, Math.atan2(dx, dz)) < AIM_ARC) face = Math.atan2(dx, dz);
+    if (Math.hypot(dx, dz) < P.stats.get('aimRange') && angDiff(face, Math.atan2(dx, dz)) < AIM_ARC) face = Math.atan2(dx, dz);
   }
   P.yaw = face;
   P.vel.x += Math.sin(face) * LUNGE; P.vel.z += Math.cos(face) * LUNGE;
 }
 function playerHits() {
-  showSweep(P, P.wrath > 0 ? P.sweepW : P.sweep);
+  showSweep(P, P.has('wrath') ? P.sweepW : P.sweep);
   let hit = false;
-  const rng = atkRange(), arc = atkArc();
+  const rng = P.stats.get('atkRange'), arc = P.stats.get('atkArc');
   for (const d of enemies) {
     if (!d.active || d.st !== 'ground' || d.hitId === atkId || !inArc(P, d, rng, arc)) continue;
     d.hitId = atkId;
-    const sure = d.frozen > 0 || P.wrath > 0;   // congelato o furia: il colpo va sempre sul corpo
-    if (!sure && d.blockHit(P)) continue;       // parato (scudo, guardia, scontro di lame)
-    hit = true;
     const [kx, kz] = knockDir(P, d);
-    d.hurt(kx, kz);
+    if (resolveHit(new Hit(P, d, kx, kz)) === 'hit') hit = true;   // altrimenti parato (scudo, guardia, scontro di lame)
   }
   if (hit) { hitstop = Math.max(hitstop, 0.07); shake = Math.max(shake, 0.22); game.haptics.buzz(25); }
-}
-// colpo subito dal player (spadata o freccia)
-function hurtPlayer(kx, kz) {
-  if (P.wrath > 0) {   // furia: i colpi rimbalzano, nessun effetto
-    emitSparks(P.pos.x - kx * 0.6, 1.5, P.pos.z - kz * 0.6, 8); shake = Math.max(shake, 0.08);
-    return;
-  }
-  // colpo frontale con lo scudo in mano: lo assorbe lo scudo (k = direzione della spinta, l'attacco arriva da -k)
-  if (P.shieldHp > 0 && angDiff(P.yaw, Math.atan2(-kx, -kz)) < SHIELD_GUARD_ARC) {
-    P.shieldHp--; P.shFlash = 0.16; P.inv = INVULN; P.invShield = true;
-    P.vel.x = kx * KB_PLAYER * 0.6; P.vel.z = kz * KB_PLAYER * 0.6;
-    P.shieldMat.color.setHex(SHIELD_COLOR).lerp(SHIELD_WORN, 1 - P.shieldHp / P_SHIELD_MAX);
-    const fx = P.pos.x + Math.sin(P.yaw) * 0.9, fz = P.pos.z + Math.cos(P.yaw) * 0.9;
-    emitSparks(fx, 1.6, fz, 16);
-    hitstop = 0.06; shake = 0.16;
-    if (P.shieldHp <= 0) { P.shieldG.visible = false; emitBlood(fx, 1.3, fz, -kx, -kz, 14, shardMat); }
-    game.hud.renderShields(P.shieldHp);
-    game.haptics.buzz([15, 30, 15]);
-    return;
-  }
-  P.vel.x = kx * KB_PLAYER; P.vel.z = kz * KB_PLAYER;
-  P.stun = STUN_PLAYER; P.flash = 0.12;
-  emitBlood(P.pos.x, 1.6, P.pos.z, kx, kz, 7);
-  hitstop = 0.04; shake = 0.14;
-  P.inv = INVULN; P.invShield = false; damagePlayer();
-  game.haptics.buzz(40);
 }
 // --- scintille (parry / scontro di lame) ---
 const sparkMat = new THREE.MeshBasicMaterial({color: 0xfff1b0, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false});

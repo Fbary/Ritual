@@ -65,7 +65,7 @@ class Slime extends Enemy {
       hy = 4 * u * (1 - u) * S_JUMP_H; sy = 1.3; sxz = 0.85;
       // impatto: il corpo dello slime travolge il player
       if (!e.didHit && state === 'play' && P.st === 'ground' && P.inv <= 0 && Math.hypot(P.pos.x - e.pos.x, P.pos.z - e.pos.z) < S_HIT_R) {
-        e.didHit = true; hurtPlayer(e.jx, e.jz);
+        e.didHit = true; resolveHit(new Hit(e, P, e.jx, e.jz));
       }
       if (u >= 1) {
         e.ai = 'recover'; e.aiT = S_RECOVER; e.cd = S_CD; e.land = 0.3;

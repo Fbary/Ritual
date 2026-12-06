@@ -114,7 +114,11 @@ function update(dt) {
   updateArrows(dt);
   for (const e of enemies) {
     if (!e.active) continue;
-    if (e.st === 'ground') { if (e.frozen > 0) frozenStep(e, dt); else e.step(dt); }
+    if (e.st === 'ground') {
+      e.statuses.update(dt);
+      const c = e.statuses.controller();   // es. congelato: lo stato prende il posto dell'IA
+      if (c) c.control(e, dt); else e.step(dt);
+    }
     else if (e.st === 'dead') e.deadStep(dt);
     else e.fallStep(dt);
     if (e.st !== 'ground') {
@@ -139,9 +143,8 @@ function update(dt) {
     e.flash = Math.max(0, e.flash - dt);
     const fl = e.flash > 0 ? 0.9 : 0;
     for (const mt of e.m.mats) mt.emissive.setScalar(fl);
-    if (!fl && e.frozen > 0) for (const mt of e.m.mats) mt.emissive.setRGB(0.06, 0.22, 0.34);
-    if (!fl && e === P && P.wrath > 0) for (const mt of e.m.mats) mt.emissive.setRGB(0.3 + 0.15 * Math.sin(tAlive * 14), 0.02, 0.01);
-    if (e.ice) { e.ice.visible = e.frozen > 0 && e.st === 'ground' && !(e.frozen < ICE_BLINK && Math.floor(e.frozen * 8) % 2 === 0); if (e.ice.visible) e.ice.position.set(e.pos.x, 0, e.pos.z); }
+    if (!fl) e.statuses.tint(e.m.mats);   // congelato, furia
+    e.statuses.render();
     e.sweep.mat.opacity = Math.max(0, e.sweep.mat.opacity - dt * 2.2);
   }
 

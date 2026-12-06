@@ -6,13 +6,12 @@
 const COIN_FLIGHT = 0.5, COIN_ARC = 2.4;
 const COIN_LIFE = 10, COIN_BLINK = 3;
 // magnete: raggio attorno al player entro cui i coin a terra vengono attirati e assorbiti
-const MAGNET_R = 1.8;                 // valore base (ridotto): in futuro potrà crescere
 const MAGNET_ACC = 60, MAGNET_MAX = 22, COIN_GRAB_R = 0.5;
 // magnete anche su cuori e scudi a terra (solo se raccoglibili: ok)
 function magPull(k, dt, ok) {
   if (!ok || P.st !== 'ground') { k.mag = false; return; }
   const dx = P.pos.x - k.x, dz = P.pos.z - k.z, d = Math.hypot(dx, dz) || 0.001;
-  if (!k.mag && d < (P.magnet || MAGNET_R)) { k.mag = true; k.v = 2; }
+  if (!k.mag && d < P.stats.get('magnet')) { k.mag = true; k.v = 2; }
   if (!k.mag) return;
   k.v = Math.min(MAGNET_MAX, k.v + MAGNET_ACC * dt);
   const step = Math.min(d, k.v * dt);
@@ -79,7 +78,7 @@ function updateCoins(dt) {
     c.spin.rotation.y = Math.sin(c.life * 2.5 + c.x) * 0.7;   // oscilla restando quasi di faccia
     c.g.visible = left > COIN_BLINK || Math.floor(c.life * (left < 1 ? 14 : 8)) % 2 === 0;
     if (left <= 0) { c.on = false; c.g.visible = false; continue; }
-    if (P.st === 'ground' && Math.hypot(P.pos.x - c.x, P.pos.z - c.z) < (P.magnet || MAGNET_R)) { c.mag = true; c.v = 2; }
+    if (P.st === 'ground' && Math.hypot(P.pos.x - c.x, P.pos.z - c.z) < P.stats.get('magnet')) { c.mag = true; c.v = 2; }
   }
 }
 function collectCoin(c) {

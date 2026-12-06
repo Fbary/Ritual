@@ -15,8 +15,9 @@ class Enemy extends Entity {
   initialCd() { return 0.6 + Math.random() * 1.4; }
   spawn(x, z) {
     const F = this;
+    F.statuses.clear();
     Object.assign(F, {active: true, st: 'ground', hp: F.arch.hp, ai: 'spawn', aiT: 0.55, cd: F.initialCd(),
-                      atkT: -1, stun: 0, flash: 0.2, pop: 0, deadT: 0, hitId: -1, splat: false, parries: [], frozen: 0, side: Math.random() < 0.5 ? 1 : -1});
+                      atkT: -1, stun: 0, flash: 0.2, pop: 0, deadT: 0, hitId: -1, splat: false, parries: [], side: Math.random() < 0.5 ? 1 : -1});
     F.pos.set(x, 0, z); F.vel.set(0, 0, 0); F.setDeadEyes(false);
     F.yaw = Math.atan2(P.pos.x - x, P.pos.z - z);
     F.m.body.rotation.set(0, 0, 0); F.m.body.position.set(0, 0, 0); F.m.armR.rotation.set(0, 0, 0); F.m.armL.rotation.set(0, 0, 0);
@@ -42,17 +43,15 @@ class Enemy extends Entity {
     const k = 1 - Math.exp(-F_ACC * dt);
     e.vel.x += (tx - e.vel.x) * k; e.vel.z += (tz - e.vel.z) * k;
   }
-  // colpo del player in arrivo da attacker: true se è stato parato (nessun danno)
-  blockHit(attacker) { return false; }
   // il nemico con lo scudo verso (sx, sz) para i colpi da quella direzione
   shieldBlocks(sx, sz) { return false; }
   // colpo andato a segno (spadata o freccia deviata)
-  hurt(kx, kz) {
+  hurt({kx, kz}) {
     const d = this;
     d.hp--;
     if (d.hp <= 0) {
       d.setDeadEyes(true);   // prima di staccare testa / busto: le copie hanno già le X
-      if (d.frozen > 0) shatterIce(d, kx, kz);
+      const fz = d.statuses.get('frozen'); if (fz) fz.shatter(d, kx, kz);
       d.die(kx, kz);
       return;
     }

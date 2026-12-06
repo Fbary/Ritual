@@ -7,6 +7,8 @@ const ATK_T = 0.34, ATK_CD = 0.6;    // player: durata fendente / tempo minimo t
 const HIT_AT = 0.1;                  // istante del colpo (a metà fendente)
 const ATK_RANGE = 3.2, ATK_ARC = 60 * DEG, AIM_RANGE = 4.2, AIM_ARC = 80 * DEG;
 const KB = 16, LUNGE = 5, FRICTION = 3.6;
+// magnete: raggio attorno al player entro cui coin, cuori e scudi a terra vengono attirati
+const MAGNET_R = 1.8;                 // valore base (ridotto): in futuro potrà crescere
 // Fighter
 const F_HP = 2, F_SPEED = 9.5, F_ACC = 9;
 const F_TRIGGER = 2.7;               // distanza a cui inizia il preavviso

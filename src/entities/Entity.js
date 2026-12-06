@@ -5,7 +5,14 @@ class Entity {
     this.pos = new THREE.Vector3(); this.vel = new THREE.Vector3(); this.yaw = 0; this.walk = 0;
     this.st = 'ground'; this.tFall = 0; this.spin = new THREE.Vector3(); this.flash = 0; this.hitId = -1; this.pop = 1;
     this.atkT = -1; this.stun = 0;
+    this.statuses = new StatusSet(this);   // stati temporanei (congelato, furia, ...)
   }
+  has(id) { return this.statuses.has(id); }
+  hasFlag(f) { return this.statuses.hasFlag(f); }
+  // colpo in arrivo (vedi resolveHit): parato? subito? ignorato da immune?
+  blockHit(hit) { return false; }
+  hurt(hit) {}
+  shrugOff(hit) {}
   // occhi a puntino ↔ occhi a X
   setDeadEyes(dead) {
     const e = this;

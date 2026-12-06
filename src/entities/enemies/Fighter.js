@@ -14,7 +14,8 @@ class Fighter extends Enemy {
     this.m.body.add(this.stars);
   }
   // in guardia: parry; con la lama attiva: scontro di lame
-  blockHit(attacker) {
+  blockHit(hit) {
+    if (hit.ranged) return false;
     if (this.ai === 'windup') { parry(this); return true; }
     if (this.ai === 'attack' && this.atkT >= 0 && this.atkT <= ACTIVE_T) { clash(this); return true; }
     return false;
@@ -82,7 +83,7 @@ class Fighter extends Enemy {
           clash(e);                                    // anche il player sta colpendo: le lame si incontrano
         } else if (P.st === 'ground' && P.inv <= 0 && inArc(e, P, ATK_RANGE - 0.2, ATK_ARC)) {
           const [kx, kz] = knockDir(e, P);
-          hurtPlayer(kx, kz);
+          resolveHit(new Hit(e, P, kx, kz));
         }
       }
       if (e.ai === 'attack' && e.atkT >= ATK_T) { e.atkT = -1; e.ai = 'recover'; e.aiT = F_RECOVER; }

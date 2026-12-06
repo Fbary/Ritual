@@ -21,7 +21,7 @@ const upgLv = Object.assign({}, SAVE.get('upgrades', {}));
 const lvOf = id => Math.max(0, Math.min(UPGRADES.find(u => u.id === id).max, upgLv[id] | 0));
 const upg = id => UPGRADES.find(u => u.id === id);
 function applyUpgrades() {
-  P.magnet = upg('magnet').value(lvOf('magnet'));
+  P.stats.setBase('magnet', upg('magnet').value(lvOf('magnet')));
   maxHp = upg('health').value(lvOf('health'));
 }
 applyUpgrades();

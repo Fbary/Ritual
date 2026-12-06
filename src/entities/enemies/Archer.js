@@ -136,7 +136,7 @@ function deflectArrows() {
   for (const a of arrows) {
     if (!a.on || a.fall || a.deflected) continue;
     const dx = a.g.position.x - P.pos.x, dz = a.g.position.z - P.pos.z, d = Math.hypot(dx, dz);
-    if (d > atkRange() + 0.6 || angDiff(P.yaw, Math.atan2(dx, dz)) > DEFLECT_ARC) continue;
+    if (d > P.stats.get('atkRange') + 0.6 || angDiff(P.yaw, Math.atan2(dx, dz)) > DEFLECT_ARC) continue;
     // rimbalzo a specchio sull'arco del fendente: la superficie è la curva attorno al player,
     // quindi la normale nel punto d'impatto è radiale (dal player verso la freccia)
     const nx = dx / (d || 1), nz = dz / (d || 1), vn = a.v.x * nx + a.v.z * nz;
@@ -177,14 +177,13 @@ function updateArrows(dt) {
     const vx = a.v.x, vz = a.v.z, sp = Math.hypot(vx, vz) || 1;
     if (!a.deflected) {
       if (P.st === 'ground' && P.inv <= 0 && Math.hypot(P.pos.x - p.x, P.pos.z - p.z) < ARROW_HIT_R) {
-        hurtPlayer(vx / sp, vz / sp);
+        resolveHit(new Hit(a.owner, P, vx / sp, vz / sp, {ranged: true}));
         a.on = false; a.g.visible = false;
       }
     } else {
       for (const n of enemies) {
         if (!n.active || n.st !== 'ground' || Math.hypot(n.pos.x - p.x, n.pos.z - p.z) > ARROW_HIT_R + 0.2) continue;
-        if (n.shieldBlocks(p.x - vx / sp * 3, p.z - vz / sp * 3)) n.shieldHit(vx / sp, vz / sp);
-        else n.hurt(vx / sp, vz / sp);               // come una spadata del player
+        resolveHit(new Hit(null, n, vx / sp, vz / sp, {ranged: true, from: [p.x - vx / sp * 3, p.z - vz / sp * 3]}));   // come una spadata del player
         hitstop = 0.07; shake = 0.22;
         a.on = false; a.g.visible = false;
         break;

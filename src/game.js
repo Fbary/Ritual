@@ -15,7 +15,7 @@ function reset() {
   for (const c of coinItems) { c.on = false; c.g.visible = false; }   // il totale dei coin resta
   game.hud.clearFlying();
   setBlade(true); tAlive = 0; kills = 0; atkCd = 0; atkBuf = 0; P.pop = 1;
-  for (const e of enemies) { e.active = false; e.m.g.visible = false; e.sweep.mat.opacity = 0; if (e.aim) e.aim.visible = false; e.frozen = 0; if (e.ice) e.ice.visible = false; }
+  for (const e of enemies) { e.active = false; e.m.g.visible = false; e.sweep.mat.opacity = 0; if (e.aim) e.aim.visible = false; e.statuses.clear(); if (e.ice) e.ice.visible = false; }
   resetFavors();
   for (const a of arrows) { a.on = false; a.g.visible = false; }
   for (const A of absorbs) { A.on = false; A.splat.visible = false; for (const q of A.quads) q.visible = false; }

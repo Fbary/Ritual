@@ -87,7 +87,7 @@ const tests = {
       const k = __T.enemies.find(e => e.active && e.type === 'knight'), P = __T.P;
       P.yaw = Math.atan2(k.pos.x - P.pos.x, k.pos.z - P.pos.z); k.yaw = P.yaw + Math.PI; k.hitId = -9;
       const hp = k.hp, sh = k.shieldHp; __T.playerHits();
-      return {dhp: hp - k.hp, dsh: sh - k.shieldHp, fr: k.frozen};
+      return {dhp: hp - k.hp, dsh: sh - k.shieldHp, fr: k.statuses.time('frozen')};
     });
     assert(b.fr > 0 && b.dhp === 1 && b.dsh === 0, 'colpo su congelato: ' + JSON.stringify(b));
   },
@@ -98,14 +98,14 @@ const tests = {
     await pg.T(() => __T.openFavor());
     assert(await pg.T(() => __T.favorOpen), 'finestra favor non aperta');
     await pg.click('.fcard[data-id="ice"]');
-    const f = await pg.T(() => __T.enemies.filter(e => e.active && e.st === 'ground').map(e => e.frozen));
+    const f = await pg.T(() => __T.enemies.filter(e => e.active && e.st === 'ground').map(e => e.statuses.time('frozen')));
     assert(f.length === 3 && f.every(v => v > 7), 'frozen: ' + f);
     assert(await pg.T(() => document.querySelectorAll('#windfx i').length) > 0, 'passata di vento assente');
   },
   async 'favor Wrath: immortale e fendente ampio'(pg) {
     await play(pg);
     await pg.T(() => __T.openFavor()); await pg.click('.fcard[data-id="wrath"]');
-    const r = await pg.T(() => { const h = __T.hp; __T.P.shieldHp = 0; __T.P.inv = 0; __T.hurtPlayer(1, 0); return {w: __T.P.wrath, dh: h - __T.hp, rng: __T.atkRange()}; });
+    const r = await pg.T(() => { const h = __T.hp; __T.P.shieldHp = 0; __T.P.inv = 0; __T.hurtPlayer(1, 0); return {w: __T.P.statuses.time('wrath'), dh: h - __T.hp, rng: __T.atkRange()}; });
     assert(r.w > 0 && r.dh === 0 && Math.abs(r.rng - 3.2 * 1.4) < 1e-6, JSON.stringify(r));
   },
   async 'morte del player: Defeated'(pg) {
@@ -133,7 +133,7 @@ const tests = {
   },
   async 'magnete: attira cuori e scudi'(pg) {
     await play(pg);
-    await pg.T(() => { __T.P.magnet = __T.UPGRADES[0].value(5); __T.hp = 1; __T.P.shieldHp = 0;
+    await pg.T(() => { __T.P.stats.setBase('magnet', __T.UPGRADES[0].value(5)); __T.hp = 1; __T.P.shieldHp = 0;
       const p = __T.P.pos; __T.dropHeart(p.x + 6, p.z, p.x + 7, p.z); __T.dropShield(p.x - 6, p.z, p.x - 7, p.z); });
     await pg.until(() => __T.hp === 2 && __T.P.shieldHp > 0, null, 30000);
   },
@@ -174,8 +174,8 @@ const tests = {
     assert(await pg.T(() => __T.P.pos.x) - x0 > 0.5, 'lo stick non muove');
     await pg.T(() => __T.openFavor()); await sleep(200);
     await pg.T(() => press(15)); await pg.T(() => press(0)); await sleep(200);
-    assert(await pg.T(() => !__T.favorOpen && __T.P.wrath > 0), 'scelta favor da gamepad fallita');
-    await pg.T(() => { __T.P.wrath = 0; __T.P.shieldHp = 0; __T.P.inv = 0; __T.hurtPlayer(1, 0); });
+    assert(await pg.T(() => !__T.favorOpen && __T.P.has('wrath')), 'scelta favor da gamepad fallita');
+    await pg.T(() => { __T.P.statuses.remove('wrath'); __T.P.shieldHp = 0; __T.P.inv = 0; __T.hurtPlayer(1, 0); });
     assert(await pg.T(() => (window.__fx || []).length) > 0, 'nessun rumble');
   },
 };

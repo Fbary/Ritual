@@ -18,13 +18,12 @@ class Knight extends Enemy {
   }
   shieldBlocks(sx, sz) {
     const d = this;
-    if (!d.shield || d.ai === 'recover' || d.frozen > 0) return false;   // congelato: lo scudo non para
+    if (!d.shield || d.ai === 'recover') return false;   // in recovery è scoperto
     return angDiff(d.yaw, Math.atan2(sx - d.pos.x, sz - d.pos.z)) < K_GUARD_ARC;
   }
-  blockHit(attacker) {
-    if (!this.shieldBlocks(attacker.pos.x, attacker.pos.z)) return false;
-    const [kx, kz] = knockDir(attacker, this);
-    this.shieldHit(kx, kz);
+  blockHit(hit) {
+    if (!this.shieldBlocks(hit.from[0], hit.from[1])) return false;
+    this.shieldHit(hit.kx, hit.kz);
     return true;
   }
   // colpo parato dallo scudo: lo scudo si consuma e alla fine si rompe
@@ -106,7 +105,7 @@ class Knight extends Enemy {
       const hitAt = K_ATK_T * HIT_AT / ATK_T, prev = e.atkT; e.atkT += dt;
       if (prev < hitAt && e.atkT >= hitAt) {
         showSweep(e);
-        if (P.st === 'ground' && P.inv <= 0 && inArc(e, P, ATK_RANGE - 0.2, ATK_ARC)) { const [kx, kz] = knockDir(e, P); hurtPlayer(kx, kz); }
+        if (P.st === 'ground' && P.inv <= 0 && inArc(e, P, ATK_RANGE - 0.2, ATK_ARC)) { const [kx, kz] = knockDir(e, P); resolveHit(new Hit(e, P, kx, kz)); }
       }
       if (e.atkT >= K_ATK_T) { e.atkT = -1; e.ai = 'recover'; e.aiT = K_RECOVER; }
     } else if (e.ai === 'recover') {
