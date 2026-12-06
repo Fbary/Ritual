@@ -417,8 +417,13 @@ function makeHumanoid(c) {
     box(0.09, 0.24, 0.46, plume, 0, 2.22, -0.02);    // pennacchio
     box(0.09, 0.18, 0.22, plume, 0, 2.12, -0.3);
   }
-  hbox(0.07, 0.09, 0.02, dark, -0.1, 1.84, 0.235);
-  hbox(0.07, 0.09, 0.02, dark, 0.1, 1.84, 0.235);
+  const eyeL = hbox(0.07, 0.09, 0.02, dark, -0.1, 1.84, 0.235);
+  const eyeR = hbox(0.07, 0.09, 0.02, dark, 0.1, 1.84, 0.235);
+  const eyesX = [-0.1, 0.1].map(x => {             // occhi da morto: due X (nascoste finché è vivo)
+    const xg = new THREE.Group(); xg.position.set(x, 1.84 - HEAD_Y, 0.236); xg.visible = false; head.add(xg);
+    for (const r of [0.785, -0.785]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.032, 0.02), dark); b.rotation.z = r; xg.add(b); }
+    return xg;
+  });
   const legL = limb(0.24, 0.84, 0.26, pants, 0.84); legL.position.x = -0.16; body.add(legL);
   const legR = limb(0.24, 0.84, 0.26, pants, 0.84); legR.position.x = 0.16; body.add(legR);
   const armL = limb(0.18, 0.66, 0.2, shirt, 1.52); armL.position.x = -0.42; body.add(armL);
@@ -453,7 +458,7 @@ function makeHumanoid(c) {
     for (const [x, z, h] of [[-0.06, 0.03, 0.2], [0.05, -0.03, 0.26], [0.0, 0.05, 0.16]]) bp(0.05, h, 0.05, feather, 0, 0.4 + h / 2, z, quiver).position.x = x;
     g.scale.setScalar(1.35);
     scene.add(g);
-    return {g, body, head, legL, legR, armL, armR, bow, nock, nockMat, mats: [shirt, pants, skin, dark, ...extraMats]};
+    return {g, body, head, legL, legR, armL, armR, bow, nock, nockMat, eyes: [eyeL, eyeR], eyesX, mats: [shirt, pants, skin, dark, ...extraMats]};
   }
   // spada nella mano: la lama prosegue l'asse del braccio, il "polso" (sword.rotation.x) la inclina avanti
   const sword = new THREE.Group(); sword.position.y = -0.6; armR.add(sword);
@@ -471,7 +476,7 @@ function makeHumanoid(c) {
   part(0.03, 0.86, 0.05, fullerMat, -0.69);  // sguscio
   g.scale.setScalar(1.35);
   scene.add(g);
-  return {g, body, head, legL, legR, armL, armR, sword, bladeMat, fullerMat, mats: [shirt, pants, skin, dark, ...extraMats]};
+  return {g, body, head, legL, legR, armL, armR, sword, bladeMat, fullerMat, eyes: [eyeL, eyeR], eyesX, mats: [shirt, pants, skin, dark, ...extraMats]};
 }
 function makeEntity(model) {
   return {m: model, pos: new THREE.Vector3(), vel: new THREE.Vector3(), yaw: 0, walk: 0,
@@ -2012,7 +2017,7 @@ function spawnEnemyAt(type, x, z) {
   Object.assign(F, {active: true, st: 'ground', hp: {fighter: F_HP, archer: A_HP, knight: K_HP, slime: S_HP}[type], ai: 'spawn', aiT: 0.55,
                     cd: archer ? A_CD[0] * 0.5 + Math.random() * A_CD[0] : 0.6 + Math.random() * 1.4,
                     atkT: -1, stun: 0, flash: 0.2, pop: 0, deadT: 0, hitId: -1, splat: false, parries: [], frozen: 0, side: Math.random() < 0.5 ? 1 : -1});
-  F.pos.set(x, 0, z); F.vel.set(0, 0, 0);
+  F.pos.set(x, 0, z); F.vel.set(0, 0, 0); deadEyes(F, false);
   F.yaw = type === 'slime' ? Math.atan2(camOff.x, camOff.z) : Math.atan2(P.pos.x - x, P.pos.z - z);
   F.m.body.rotation.set(0, 0, 0); F.m.body.position.set(0, 0, 0); F.m.armR.rotation.set(0, 0, 0); F.m.armL.rotation.set(0, 0, 0);
   if (F.m.bow) F.m.bow.rotation.set(0, 0, 0);
@@ -2124,6 +2129,10 @@ function updateYells() {
     y.el.style.transform = `translate(${bx.toFixed(1)}px,${by.toFixed(1)}px) rotate(${y.tilt.toFixed(1)}deg) scale(${s.toFixed(3)})`;
   }
 }
+function deadEyes(e, dead) {   // occhi a puntino ↔ occhi a X
+  if (!e.m.eyesX) return;
+  e.m.eyes.forEach(o => { o.visible = !dead; }); e.m.eyesX.forEach(o => { o.visible = dead; });
+}
 function startFall(e) {
   e.st = 'fall'; e.tFall = 0;
   const out = new THREE.Vector3(e.pos.x, 0, e.pos.z).normalize();
@@ -2135,6 +2144,7 @@ function startFall(e) {
   else { killFighter(e, true); yell(e); }
 }
 function killFighter(e, fell) {
+  deadEyes(e, true);
   kills++;
   e.deadT = 0; e.atkT = -1;
   if (e.stars) e.stars.visible = false;
@@ -2243,6 +2253,7 @@ function playerHits() {
 // colpo andato a segno su un nemico (spadata o freccia deviata)
 function hurtEnemy(d, kx, kz) {
   d.hp--;
+  if (d.hp <= 0) deadEyes(d, true);   // prima di staccare testa / busto: le copie hanno già le X
   if (d.frozen > 0 && d.hp <= 0) shatterIce(d, kx, kz);
   if (d.hp <= 0 && d.type === 'archer') {   // ultimo colpo: testa mozzata, il corpo resta sul posto
     d.vel.set(0, 0, 0); d.flash = 0.14; d.atkT = -1;
