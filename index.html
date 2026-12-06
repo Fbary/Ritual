@@ -2927,7 +2927,7 @@ function update(dt) {
     else if (state === 'fall' && P.deadT > 2.2) gameOver('Defeated');
   } else {
     fallStep(P, dt);
-    if (state === 'fall' && P.tFall > 1.0) gameOver('You fell');
+    if (state === 'fall' && P.tFall > 1.0) gameOver(P.deadT > 0 ? 'Defeated' : 'You fell');   // ucciso e sbalzato giù dal bordo: resta una sconfitta
   }
   // invulnerabilità: il player lampeggia
   if (P.inv > 0) P.inv -= dt;
