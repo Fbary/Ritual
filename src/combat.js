@@ -32,7 +32,7 @@ function playerHits() {
     const [kx, kz] = knockDir(P, d);
     hurtEnemy(d, kx, kz);
   }
-  if (hit) { hitstop = Math.max(hitstop, 0.07); shake = Math.max(shake, 0.22); buzz(25); }
+  if (hit) { hitstop = Math.max(hitstop, 0.07); shake = Math.max(shake, 0.22); game.haptics.buzz(25); }
 }
 // colpo andato a segno su un nemico (spadata o freccia deviata)
 function hurtEnemy(d, kx, kz) {
@@ -96,8 +96,8 @@ function hurtPlayer(kx, kz) {
     emitSparks(fx, 1.6, fz, 16);
     hitstop = 0.06; shake = 0.16;
     if (P.shieldHp <= 0) { P.shieldG.visible = false; emitBlood(fx, 1.3, fz, -kx, -kz, 14, shardMat); }
-    renderShields(P.shieldHp);
-    buzz([15, 30, 15]);
+    game.hud.renderShields(P.shieldHp);
+    game.haptics.buzz([15, 30, 15]);
     return;
   }
   P.vel.x = kx * KB_PLAYER; P.vel.z = kz * KB_PLAYER;
@@ -105,7 +105,7 @@ function hurtPlayer(kx, kz) {
   emitBlood(P.pos.x, 1.6, P.pos.z, kx, kz, 7);
   hitstop = 0.04; shake = 0.14;
   P.inv = INVULN; P.invShield = false; damagePlayer();
-  buzz(40);
+  game.haptics.buzz(40);
 }
 // --- scintille (parry / scontro di lame) ---
 const sparkMat = new THREE.MeshBasicMaterial({color: 0xfff1b0, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false});
@@ -147,7 +147,7 @@ function parry(e) {
   e.aiT = Math.max(e.aiT, PARRY_STAGGER + 0.5);   // dopo una parata non contrattacca all'istante
   P.vel.x *= 0.3; P.vel.z *= 0.3;             // il player resta piantato: è lui a spingere
   hitstop = 0.075; shake = 0.2;
-  buzz([15, 30, 15]);
+  game.haptics.buzz([15, 30, 15]);
   // parate ravvicinate: alla seconda entro la finestra va in stordimento
   e.parries = (e.parries || []).filter(t => tAlive - t < PARRY_WINDOW);
   e.parries.push(tAlive);
@@ -166,5 +166,5 @@ function clash(e) {
   e.atkT = -1; e.ai = 'retreat'; e.aiT = F_RETREAT; e.cd = Math.max(e.cd, F_CD * 0.6);
   e.hitId = atkId;
   hitstop = 0.09; shake = 0.25;
-  buzz([20, 30, 20]);
+  game.haptics.buzz([20, 30, 20]);
 }

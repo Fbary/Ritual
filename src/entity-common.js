@@ -26,10 +26,8 @@ function killFighter(e, fell) {
   if (e.type === 'knight' && e.shield) e.shieldG.visible = false;
 }
 function gameOver(title) {
-  $('otitle').textContent = title || 'You fell';
   state = 'over'; overAt = performance.now();
-  $('rLevel').textContent = pLevel; $('rWave').textContent = level; $('rKills').textContent = kills;
-  $('over').classList.add('show'); document.body.classList.add('isover');
+  game.gameOver.show(title || 'You fell', {level: pLevel, wave: level, kills});
 }
 const lerpAngle = (a, b, t) => {
   let d = ((b - a + Math.PI) % (Math.PI * 2)) - Math.PI;

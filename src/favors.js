@@ -73,22 +73,10 @@ function frozenStep(e, dt) {   // bloccato nel ghiaccio: scivola solo per le spi
 }
 function iceStorm() {   // folata istantanea: tutti i nemici a terra congelati nello stesso momento
   for (const e of enemies) if (e.active && e.st === 'ground') freeze(e);
-  screenFlash('radial-gradient(ellipse at center,rgba(160,225,255,.35) 20%,rgba(90,190,255,.75) 100%)');
-  windPass();
+  game.screenFx.flash('radial-gradient(ellipse at center,rgba(160,225,255,.35) 20%,rgba(90,190,255,.75) 100%)');
+  game.screenFx.windPass();
   shake = Math.max(shake, 0.25);
-  buzz([20, 30, 40]);
-}
-// passata di vento davanti allo schermo: strisce lineari che attraversano da sinistra a destra
-function windPass() {
-  const box = $('windfx'); box.innerHTML = '';
-  for (let i = 0; i < 34; i++) {
-    const n = document.createElement('i');
-    const w = 120 + Math.random() * 260, h = 2.5 + Math.random() * 4;
-    n.style.cssText = `top:${(Math.random() * 100).toFixed(1)}%;width:${w.toFixed(0)}px;height:${h.toFixed(1)}px;` +
-      `animation-duration:${(0.28 + Math.random() * 0.22).toFixed(2)}s;animation-delay:${(Math.random() * 0.18).toFixed(2)}s;opacity:${(0.5 + Math.random() * 0.5).toFixed(2)}`;
-    box.appendChild(n);
-  }
-  clearTimeout(windPass.t); windPass.t = setTimeout(() => { box.innerHTML = ''; }, 800);
+  game.haptics.buzz([20, 30, 40]);
 }
 // --- Wrath: furia, immortale e fendente più ampio ---
 const WRATH_T = 8, WRATH_BLINK = 2;
@@ -103,11 +91,10 @@ function wrath() {
   P.wrath = WRATH_T;
   emitEnergy(P.pos.x, P.pos.z, 40, 1, 8);
   emitSparks(P.pos.x, 1.4, P.pos.z, 16);
-  screenFlash('radial-gradient(ellipse at center,rgba(255,60,30,.15) 30%,rgba(200,10,10,.7) 100%)');
+  game.screenFx.flash('radial-gradient(ellipse at center,rgba(255,60,30,.15) 30%,rgba(200,10,10,.7) 100%)');
   shake = Math.max(shake, 0.3);
-  buzz([30, 30, 60]);
+  game.haptics.buzz([30, 30, 60]);
 }
-function screenFlash(bg) { const el = $('favfx'); el.style.background = bg; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); }
 function updateFavors(dt) {
   for (const k of iceBits) {
     if (k.life <= 0) continue;
@@ -136,7 +123,7 @@ function updateFavors(dt) {
   P.sweepW.mat.opacity = Math.max(0, P.sweepW.mat.opacity - dt * 2.2);
 }
 function resetFavors() {
-  $('windfx').innerHTML = '';
+  game.screenFx.clearWind();
   for (const k of iceBits) { k.life = 0; k.m.visible = false; }
   P.wrath = 0; wrathAura.visible = false; P.sweepW.mat.opacity = 0;
 }
@@ -145,20 +132,19 @@ const FAVOR_RESUME = 0.6;          // ritorno al gioco: il tempo riparte da ferm
 let favorOpen = false, favorT = 0, resumeT = 0;
 function openFavor() {
   favorOpen = true;
-  sid = null; input.x = input.y = 0; stickEl.classList.remove('on'); restPos(); atkBuf = 0;   // nessun input "appeso"
-  $('favcards').innerHTML = FAVORS.map(f => `<button class="fcard" type="button" data-id="${f.id}">${f.icon}<span class="fname">${f.name}</span></button>`).join('');
-  const el = $('favor'); el.hidden = false; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+  game.input.releaseStick(); atkBuf = 0;   // nessun input "appeso"
+  game.favorPanel.show(FAVORS);
 }
 function closeFavor() {
-  favorOpen = false; favorT = 0; resumeT = 0; $('favor').hidden = true;
+  favorOpen = false; favorT = 0; resumeT = 0; game.favorPanel.hide();
 }
-$('favcards').addEventListener('click', ev => {
-  const c = ev.target.closest('.fcard'); if (!c || !favorOpen) return;
+function chooseFavor(id) {
+  if (!favorOpen) return;
   closeFavor(); resumeT = FAVOR_RESUME;
-  if (c.dataset.id === 'ice') iceStorm(); else if (c.dataset.id === 'wrath') wrath();
-});
+  if (id === 'ice') iceStorm(); else if (id === 'wrath') wrath();
+}
 function levelUp() {
-  pLevel++; $('plv').textContent = 'Level ' + pLevel;
+  pLevel++; game.hud.setLevel(pLevel);
   resetCharge();
   skullGlow = 1.6;
   emitEnergy(P.pos.x, P.pos.z, 46, 0.8, 9, true);
@@ -166,7 +152,7 @@ function levelUp() {
   lvlT = 0; lvlRing.position.set(P.pos.x, 0.05, P.pos.z); lvlRing.visible = true;
   P.flash = 0.18; shake = 0.3; hitstop = 0.08;
   banner('Level ' + pLevel + '!');
-  buzz([30, 40, 60]);
+  game.haptics.buzz([30, 40, 60]);
   favorT = FAVOR_DELAY;
 }
 function updateFx(dt) { updateDrops(dt); updateHeads(dt); updateTops(dt); updateShock(dt); updateAbsorbs(dt); updateEnergy(dt); updateCharge(dt); }

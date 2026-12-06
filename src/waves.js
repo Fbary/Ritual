@@ -60,7 +60,7 @@ function startWave() {
   const w = curWave = waveDef();
   spawnQueue = w.spawns.slice(); spawnT = 0; spawnedPts = [];
   wavePhase = 'spawning';
-  banner('Wave ' + level);
+  game.hud.banner('Wave ' + level);
 }
 function updateWaves(dt) {
   if (state !== 'play') return;
@@ -79,9 +79,9 @@ function updateWaves(dt) {
     if (!spawnQueue.length) wavePhase = 'fighting';
   } else if (wavePhase === 'fighting') {
     if (!enemies.some(e => e.active && e.st === 'ground')) {
-      level++; $('downs').textContent = 'Wave ' + level;
+      level++; game.hud.setWave(level);
       wavePhase = 'pause'; waveT = WAVE_PAUSE;
-      banner('Wave cleared');
+      game.hud.banner('Wave cleared');
     }
   }
 }

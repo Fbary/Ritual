@@ -8,46 +8,9 @@ const HEART_DROP = 0.1;           // probabilità che un Fighter ucciso lasci un
 const HEART_LIFE = 10, HEART_BLINK = 3, HEART_PICK_R = 1.3;
 let maxHp = MAX_HP;                // MAX_HP + livello dell'upgrade Max Health
 let hp = MAX_HP, hpShown = MAX_HP;   // hpShown: cuori pieni disegnati (quelli in volo non contano ancora)
-const HEART_ROWS = ['.XX.XX.', 'XXXXXXX', 'XXXXXXX', '.XXXXX.', '..XXX..', '...X...'];
-const heartSvg = (() => {
-  let r = '';
-  HEART_ROWS.forEach((row, y) => [...row].forEach((c, x) => { if (c === 'X') r += `<rect x="${x}" y="${y}" width="1.02" height="1.02"/>`; }));
-  return `<svg viewBox="-0.5 -0.5 8 7"><g class="hf">${r}</g></svg>`;
-})();
-// icona leggera: contorno chiaro (R), tavola azzurra (B), un solo elemento centrale
-const SHIELD_ROWS = [
-  'RRRRRRRRR',
-  'RBBBBBBBR',
-  'RBBBRBBBR',
-  'RBBRRRBBR',
-  'RBBBRBBBR',
-  '.RBBBBBR.',
-  '..RBBBR..',
-  '...RBR...',
-  '....R....'];
-const shieldSvg = (() => {
-  let r = '', b = '';
-  SHIELD_ROWS.forEach((row, y) => [...row].forEach((c, x) => {
-    const q = `<rect x="${x}" y="${y}" width="1.02" height="1.02"/>`;
-    if (c === 'R') r += q; else if (c === 'B') b += q;
-  }));
-  return `<svg viewBox="-0.5 -0.5 10 10"><g class="sf">${b}</g><g class="sr">${r}</g></svg>`;
-})();
-const shieldsEl = $('shields');
-function renderShields(lost) {
-  // con lo scudo in mano: pieni + vuoti; perso l'ultimo, la riga sparisce del tutto
-  shieldsEl.hidden = P.shieldHp <= 0;
-  shieldsEl.innerHTML = Array.from({length: P_SHIELD_MAX}, (_, i) =>
-    `<span class="pshield${i < P.shieldHp ? ' full' : ''}${i === lost ? ' lost' : ''}">${shieldSvg}</span>`).join('');
-}
-const heartsEl = $('hearts');
-function renderHearts(lost) {
-  heartsEl.innerHTML = Array.from({length: maxHp}, (_, i) =>
-    `<span class="heart${i < hpShown ? ' full' : ''}${i === lost ? ' lost' : ''}">${heartSvg}</span>`).join('');
-}
 function damagePlayer() {
   hp--; hpShown = Math.min(hpShown, hp);
-  renderHearts(hp);
+  game.hud.renderHearts(hp);
   if (hp <= 0) killPlayer();
 }
 // morte: hitstop lungo, rallentatore dedicato, zoom sul corpo che vola via e sbatte a terra, spada che schizza lontano
@@ -64,8 +27,8 @@ function killPlayer() {
   launchPiece(P.m.sword, -kx * 0.4 + kz * 0.8, -kz * 0.4 - kx * 0.8, 0.06, false, 0.8);
   hitstop = 0.24; shake = 0.6;
   slowmo = DEATH_SLOW_T; slowScale = DEATH_SLOW_SCALE; camZoomTo = DEATH_ZOOM;
-  const fx = $('deathfx'); fx.classList.remove('on'); void fx.offsetWidth; fx.classList.add('on');
-  buzz([90, 40, 180]);
+  game.screenFx.death();
+  game.haptics.buzz([90, 40, 180]);
 }
 
 // cuori raccoglibili a terra (modello voxel fluttuante)
@@ -135,24 +98,4 @@ function dropHeart(x0, z0, x, z) {
   if (!k) { k = makePickup(); pickups.push(k); }
   Object.assign(k, {on: true, t: 0, x, z, x0, z0, fly: 0, gone: 0, mag: false});
   k.g.position.set(x0, 0.4, z0); k.g.visible = true;
-}
-function flyHeartToHud(k) {
-  // proiezione a schermo del cuore 3D, poi volo DOM fino allo slot vuoto
-  const v = new THREE.Vector3(k.x, 1.1, k.z).project(camera);
-  const sx = (v.x + 1) / 2 * innerWidth, sy = (1 - v.y) / 2 * innerHeight;
-  const slot = heartsEl.children[hp - 1];
-  const tr = slot.getBoundingClientRect();
-  const f = document.createElement('div');
-  f.className = 'flyheart'; f.innerHTML = heartSvg;
-  f.style.transform = `translate(${sx - 14}px,${sy - 12}px) scale(1.6)`;
-  document.body.appendChild(f);
-  requestAnimationFrame(() => requestAnimationFrame(() => {
-    f.style.transform = `translate(${tr.left + tr.width / 2 - 14}px,${tr.top + tr.height / 2 - 12}px) scale(${tr.width / 28})`;
-  }));
-  const done = () => {
-    if (!f.isConnected) return;
-    f.remove(); hpShown = Math.min(hp, hpShown + 1); renderHearts();
-    const s = heartsEl.children[hpShown - 1]; if (s) s.classList.add('gain');
-  };
-  f.addEventListener('transitionend', done); setTimeout(done, 700);
 }

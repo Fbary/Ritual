@@ -55,13 +55,8 @@ function m_shieldPose() {
   P.shFlash -= 1 / 60;
   P.shieldMat.emissive.setScalar(P.shFlash > 0 ? 0.85 : 0);
 }
-const atkBtn = $('atk');
 function update(dt) {
-  let ix = input.x, iz = input.y;
-  if (Math.hypot(pad.x, pad.y) > Math.hypot(ix, iz)) { ix = pad.x; iz = pad.y; }
-  const kx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
-  const kz = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0);
-  if (kx || kz) { const l = Math.hypot(kx, kz); ix = kx / l; iz = kz / l; }
+  const mv = game.input.move(), ix = mv.x, iz = mv.z;
 
   // --- player ---
   P.pop = Math.min(1, P.pop + dt * 4);
@@ -196,8 +191,7 @@ function update(dt) {
   placeCamera();
   // anello di ricarica sul pulsante + colore della lama
   const cdv = Math.max(0, Math.min(1, 1 - atkCd / ATK_CD));
-  atkBtn.style.setProperty('--cd', cdv.toFixed(3));
-  atkBtn.classList.toggle('cool', cdv < 1);
+  game.hud.setCooldown(cdv);
   if (cdv >= 1 && !bladeReady && P.atkT < 0) setBlade(true);
   bladePop = Math.max(0, bladePop - dt);
   P.m.bladeMat.emissive.setRGB(0.05, 0.25, 0.45).multiplyScalar(bladeReady ? 0.6 + bladePop * 4 : 0);

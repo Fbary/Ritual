@@ -52,14 +52,13 @@ function showMenu(skipIntro) {
   reset();
   state = 'menu'; introT = skipIntro ? INTRO_T : 0;
   P.m.g.visible = false;
-  document.body.classList.add('inmenu'); showCoins();
-  $('menu').classList.toggle('show', !!skipIntro);
+  game.menu.enter(skipIntro); showCoins();
   introCamera();
 }
 function updateMenu(dt) {
   if (introT < INTRO_T) {
     introT += dt;
-    if (introT >= INTRO_T) $('menu').classList.add('show');
+    if (introT >= INTRO_T) game.menu.reveal();
   }
   introCamera();
   updateStrikes(dt);
@@ -67,8 +66,7 @@ function updateMenu(dt) {
 }
 function startGame() {
   reset();
-  $('menu').classList.remove('show');
-  document.body.classList.remove('inmenu');
+  game.menu.leave();
   // il player arriva come i nemici: fulmine al centro esatto e comparsa
   strike(0, 0);
   P.pop = 0; P.flash = 0.2; P.m.g.visible = true;

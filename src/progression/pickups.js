@@ -19,15 +19,8 @@ function magPull(k, dt, ok) {
   const step = Math.min(d, k.v * dt);
   k.x += dx / d * step; k.z += dz / d * step; k.g.position.x = k.x; k.g.position.z = k.z;
 }
-// salvataggio locale (memoria del browser per questo sito): le chiavi hanno il prefisso "ritual."
-const SAVE = {
-  get(k, def) { try { const v = localStorage.getItem('ritual.' + k); return v === null ? def : JSON.parse(v); } catch (_) { return def; } },
-  set(k, v) { try { localStorage.setItem('ritual.' + k, JSON.stringify(v)); } catch (_) {} },
-};
-// chiede al browser di non cancellare i dati quando libera spazio (dove supportato)
-if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 let coins = Math.max(0, Math.floor(SAVE.get('coins', 0)) || 0);   // totale, salvato tra una sessione e l'altra
-function showCoins() { $('coins').textContent = coins; $('mcoinsN').textContent = coins; }
+function showCoins() { game.hud.setCoins(coins); game.menu.setCoins(coins); }
 const coinMat = new THREE.MeshLambertMaterial({color: 0xf2c230, emissive: 0x5a3c00, flatShading: true});
 const coinEdge = new THREE.MeshLambertMaterial({color: 0xc8901a, emissive: 0x2a1a00, flatShading: true});
 const coinGeo = new THREE.CylinderGeometry(0.36, 0.36, 0.1, 10);
@@ -93,7 +86,7 @@ function updateCoins(dt) {
 function collectCoin(c) {
   c.mag = false; c.gone = 0.22; c.g.visible = true; c.sh.visible = false;
   coins++; SAVE.set('coins', coins); showCoins();
-  const box = $('coinbox'); box.classList.remove('pop'); void box.offsetWidth; box.classList.add('pop');
+  game.hud.coinPop();
   emitSparks(c.x, c.g.position.y, c.z, 5);
 }
 // scudo lasciato da un Knight morto con lo scudo intatto: vola a terra, fluttua 10 s, si raccoglie toccandolo
@@ -134,8 +127,7 @@ function updateShieldDrops(dt) {
     if (P.st === 'ground' && P.shieldHp < P_SHIELD_MAX && Math.hypot(P.pos.x - k.x, P.pos.z - k.z) < HEART_PICK_R) {
       k.on = false; k.g.visible = false;
       P.shieldHp = P_SHIELD_MAX; P.shieldG.visible = true; P.shieldMat.color.setHex(SHIELD_COLOR); P.shFlash = 0.25;
-      renderShields();
-      shieldsEl.classList.remove('gain'); void shieldsEl.offsetWidth; shieldsEl.classList.add('gain');
+      game.hud.renderShields(); game.hud.shieldGain();
       emitSparks(k.x, 1.2, k.z, 12);
     }
   }
@@ -168,7 +160,7 @@ function updatePickups(dt) {
     if (P.st === 'ground' && Math.hypot(P.pos.x - k.x, P.pos.z - k.z) < HEART_PICK_R) {
       if (hp < maxHp) {
         hp++; k.on = false; k.g.visible = false;
-        flyHeartToHud(k);
+        game.hud.flyHeart(k);
       } else if (!charged) {             // teschio carico: a vita piena il cuore resta a terra
         k.gone = 0.25; k.g.visible = true;
         startAbsorb(k.x, k.z, true);       // il cuore in più viene assorbito dall'arena

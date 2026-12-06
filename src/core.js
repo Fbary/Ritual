@@ -2,6 +2,8 @@
 // (script classico: condivide lo scope globale con gli altri file di src/, caricati in ordine da index.html)
 
 const $ = id => document.getElementById(id);
+// riavvia un'animazione CSS legata a una classe (toglie la classe, forza il reflow, la rimette)
+function restartAnim(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
 $('load').remove();
 
 // ---------- costanti ----------

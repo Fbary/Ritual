@@ -127,7 +127,7 @@ function splitKnight(e, kx, kz) {
   emitBlood(cx, 1.2, cz, kx, kz, 22);
   emitFountain(cx, 1.1, cz, 14);
   slowmo = SLOWMO_T; slowScale = SLOWMO_SCALE; hitstop = Math.max(hitstop, 0.16); shake = Math.max(shake, 0.45);
-  buzz([40, 30, 80]);
+  game.haptics.buzz([40, 30, 80]);
 }
 function updateShock(dt) {
   if (shockT < 0) return;
