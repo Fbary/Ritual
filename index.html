@@ -1366,7 +1366,7 @@ function updatePendingDrops(dt) {
 function dropHeart(x0, z0, x, z) {
   let k = pickups.find(p => !p.on);
   if (!k) { k = makePickup(); pickups.push(k); }
-  Object.assign(k, {on: true, t: 0, x, z, x0, z0, fly: 0, gone: 0});
+  Object.assign(k, {on: true, t: 0, x, z, x0, z0, fly: 0, gone: 0, mag: false});
   k.g.position.set(x0, 0.4, z0); k.g.visible = true;
 }
 function flyHeartToHud(k) {
@@ -1397,6 +1397,16 @@ const COIN_LIFE = 10, COIN_BLINK = 3;
 // magnete: raggio attorno al player entro cui i coin a terra vengono attirati e assorbiti
 const MAGNET_R = 1.8;                 // valore base (ridotto): in futuro potrà crescere
 const MAGNET_ACC = 60, MAGNET_MAX = 22, COIN_GRAB_R = 0.5;
+// magnete anche su cuori e scudi a terra (solo se raccoglibili: ok)
+function magPull(k, dt, ok) {
+  if (!ok || P.st !== 'ground') { k.mag = false; return; }
+  const dx = P.pos.x - k.x, dz = P.pos.z - k.z, d = Math.hypot(dx, dz) || 0.001;
+  if (!k.mag && d < (P.magnet || MAGNET_R)) { k.mag = true; k.v = 2; }
+  if (!k.mag) return;
+  k.v = Math.min(MAGNET_MAX, k.v + MAGNET_ACC * dt);
+  const step = Math.min(d, k.v * dt);
+  k.x += dx / d * step; k.z += dz / d * step; k.g.position.x = k.x; k.g.position.z = k.z;
+}
 // salvataggio locale (memoria del browser per questo sito): le chiavi hanno il prefisso "ritual."
 const SAVE = {
   get(k, def) { try { const v = localStorage.getItem('ritual.' + k); return v === null ? def : JSON.parse(v); } catch (_) { return def; } },
@@ -1487,7 +1497,7 @@ function dropShield(x, z, tx, tz) {
     scene.add(g);
     k = {g, sway, sh}; shieldDrops.push(k);
   }
-  Object.assign(k, {on: true, t: 0, landed: false, x0: x, z0: z, x: tx, z: tz, life: 0});
+  Object.assign(k, {on: true, t: 0, landed: false, x0: x, z0: z, x: tx, z: tz, life: 0, mag: false});
   k.g.position.set(x, 1.4, z); k.g.visible = true; k.sh.visible = false;
 }
 function updateShieldDrops(dt) {
@@ -1508,6 +1518,7 @@ function updateShieldDrops(dt) {
     k.sway.rotation.y = Math.sin(k.life * 2) * 0.5;
     k.g.visible = left > HEART_BLINK || Math.floor(k.life * (left < 1 ? 14 : 8)) % 2 === 0;
     if (left <= 0) { k.on = false; k.g.visible = false; continue; }
+    magPull(k, dt, P.shieldHp < P_SHIELD_MAX);
     if (P.st === 'ground' && P.shieldHp < P_SHIELD_MAX && Math.hypot(P.pos.x - k.x, P.pos.z - k.z) < HEART_PICK_R) {
       k.on = false; k.g.visible = false;
       P.shieldHp = P_SHIELD_MAX; P.shieldG.visible = true; P.shieldMat.color.setHex(SHIELD_COLOR); P.shFlash = 0.25;
@@ -1541,6 +1552,7 @@ function updatePickups(dt) {
     const hz = left < 1 ? 14 : 8;
     k.g.visible = left > HEART_BLINK || Math.floor(k.t * hz) % 2 === 0;
     if (left <= 0) { k.on = false; k.g.visible = false; continue; }
+    magPull(k, dt, hp < maxHp || !charged);
     if (P.st === 'ground' && Math.hypot(P.pos.x - k.x, P.pos.z - k.z) < HEART_PICK_R) {
       if (hp < maxHp) {
         hp++; k.on = false; k.g.visible = false;
@@ -1705,13 +1717,15 @@ $('again').addEventListener('click', backToMenu);
 $('start').addEventListener('click', startGame);
 // finestra potenziamenti (per ora vuota): si apre dal menu, Back torna al menu
 // ---------- potenziamenti: livelli salvati, costo crescente per livello ----------
+// raggio per livello: base senza upgrade, poi valori raddoppiati (livello 5 = 8.1 m)
+const magnetR = lv => lv ? MAGNET_R * (1 + 0.25 * lv) * 2 : MAGNET_R;
 const UPGRADES = [
   {id: 'magnet', name: 'Magnet', max: 5, costs: [10, 20, 35, 55, 80],
    // magnete a U: corpo grigio, estremità rossa e blu
    icon: '<svg class="uicon" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 3H13V16A3 3 0 0 0 19 16V3H27V16A11 11 0 0 1 5 16Z" fill="#6b7680"/><path d="M5 16A11 11 0 0 0 27 16H25A9 9 0 0 1 7 16Z" fill="#525c65"/><rect x="5" y="3" width="8" height="6" fill="#e0453b"/><rect x="19" y="3" width="8" height="6" fill="#2f8fe0"/><rect x="5" y="3" width="8" height="1.6" fill="#f07a70"/><rect x="19" y="3" width="8" height="1.6" fill="#6cb8f5"/></svg>',
-   desc: 'Increases the range within which coins on the ground are pulled towards you.',
-   value: lv => MAGNET_R * (1 + 0.25 * lv),
-   stat: lv => `Range: ${(MAGNET_R * (1 + 0.25 * lv)).toFixed(1)} m`},
+   desc: 'Increases the range within which coins, hearts and shields on the ground are pulled towards you.',
+   value: lv => magnetR(lv),
+   stat: lv => `Range: ${magnetR(lv).toFixed(1)} m`},
   {id: 'health', name: 'Max Health', max: 3, costs: [30, 60, 100],
    icon: `<span class="uicon uiheart">${heartSvg}</span>`,
    desc: 'Adds one extra heart to your maximum health.',
