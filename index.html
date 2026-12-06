@@ -667,7 +667,8 @@ flat(new THREE.CircleGeometry(0.22, 3), skullDark, 0, 0.42, 0.01, -Math.PI / 2);
 for (const x of [-0.4, 0, 0.4]) flat(new THREE.PlaneGeometry(0.09, 0.55), skullDark, x, 1.2, 0.011); // denti
 let skullGlow = 0;
 // anello di carica attorno al teschio: progress bar radiale, si riempie a ogni pulse
-const CHARGE_PER_PULSE = 0.2;     // quanto riempie ogni assorbimento (0.2 = 5 assorbimenti)
+const CHARGE_PER_PULSE = 0.2;     // riempimento di default (es. cuore assorbito)
+const CHARGE_BY_TYPE = {slime: 0.10, archer: 0.15, fighter: 0.20, knight: 0.30};   // riempimento per archetipo ucciso
 const CENTER_TOUCH_R = 1.9;       // distanza dal centro a cui il player "tocca" il teschio carico
 const CH_R0 = 2.05, CH_R1 = 2.6;
 flat(new THREE.RingGeometry(CH_R0, CH_R1, 64, 1), lam(gc(0xa98055)), 0, 0, 0.0075);   // scanalatura vuota
@@ -917,7 +918,7 @@ function makeSplatGeo() {
   }
   return shape;
 }
-function startAbsorb(x, z, noSplat, noFlow) {
+function startAbsorb(x, z, noSplat, noFlow, charge = CHARGE_PER_PULSE) {
   let A = absorbs.find(a => !a.on);
   if (!A) {
     A = {splat: new THREE.Group(), quads: []};
@@ -936,7 +937,7 @@ function startAbsorb(x, z, noSplat, noFlow) {
     }
     absorbs.push(A);
   }
-  A.on = true; A.t = noSplat ? SPLAT_HOLD : 0; A.s = 0; A.v = 0; A.hit = false; A.noSplat = !!noSplat; A.noFlow = !!noFlow;
+  A.on = true; A.t = noSplat ? SPLAT_HOLD : 0; A.s = 0; A.v = 0; A.hit = false; A.noSplat = !!noSplat; A.noFlow = !!noFlow; A.charge = charge;
   A.splat.position.set(x, 0.015, z); A.splat.rotation.z = Math.random() * 6; A.splat.scale.setScalar(0.01); A.splat.visible = true;
   A.path = buildPath(x, z);
 }
@@ -972,7 +973,7 @@ function updateAbsorbs(dt) {
     }
     if (!A.hit && A.s >= A.path.len) {
       A.hit = true; skullGlow = Math.min(1.6, skullGlow + 1);
-      if (!charged) skullCharge = Math.min(1, skullCharge + CHARGE_PER_PULSE);
+      if (!charged) skullCharge = Math.min(1, skullCharge + A.charge);
     }
     if (A.s - COMET_N * COMET_STEP > A.path.len) {   // tutta la scia è entrata nel teschio
       A.on = false; A.splat.visible = false; for (const q of A.quads) q.visible = false;
@@ -2741,11 +2742,11 @@ function deadStep(e, dt) {
   }
   if (e.splatAt && !e.splat) {   // decapitato: la macchia nasce subito dove ha ricevuto il colpo
     e.splat = true;
-    startAbsorb(e.splatAt[0], e.splatAt[1], false, charged);
+    startAbsorb(e.splatAt[0], e.splatAt[1], false, charged, CHARGE_BY_TYPE[e.type]);
   }
   if (!e.splat && e.deadT >= 0.35) {
     e.splat = true;
-    startAbsorb(e.pos.x - Math.sin(e.yaw) * 1.3, e.pos.z - Math.cos(e.yaw) * 1.3, false, charged);  // teschio carico: la macchia resta e svanisce
+    startAbsorb(e.pos.x - Math.sin(e.yaw) * 1.3, e.pos.z - Math.cos(e.yaw) * 1.3, false, charged, CHARGE_BY_TYPE[e.type]);  // teschio carico: la macchia resta e svanisce
   }
   if (Math.hypot(e.pos.x, e.pos.z) > EDGE) { e.st = 'fall'; e.tFall = 0; e.vel.y = 1; e.spin.set(0, 0, 0); }
 }
