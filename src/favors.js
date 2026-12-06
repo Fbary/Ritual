@@ -66,7 +66,7 @@ function levelUp() {
   emitSparks(P.pos.x, 1.4, P.pos.z, 20);
   lvlT = 0; lvlRing.position.set(P.pos.x, 0.05, P.pos.z); lvlRing.visible = true;
   P.flash = 0.18; shake = 0.3; hitstop = 0.08;
-  banner('Level ' + pLevel + '!');
+  game.hud.banner('Level ' + pLevel + '!');
   game.haptics.buzz([30, 40, 60]);
   favorT = FAVOR_DELAY;
 }

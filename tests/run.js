@@ -131,6 +131,15 @@ const tests = {
     await pg.T(() => { __T.startAbsorb(4, 0, false, false, 0.1); __T.startAbsorb(-4, 0, false, false, 0.3); });
     await pg.until(() => Math.abs(__T.skullCharge - 0.4) < 1e-6, null, 30000);
   },
+  async 'level up: teschio carico, tocco al centro, favor'(pg) {
+    await play(pg);
+    await pg.T(() => { __T.P.pos.set(6, 0, 0); __T.startAbsorb(4, 0, false, false, 1); });
+    await pg.until(() => __T.charged, null, 30000);
+    await pg.T(() => { __T.P.pos.set(0, 0, 0); });
+    await pg.until(() => __T.favorOpen, null, 30000);
+    const r = await pg.T(() => ({lv: __T.pLevel, hud: document.getElementById('plv').textContent, b: document.getElementById('banner').textContent}));
+    assert(r.lv === 2 && r.hud === 'Level 2' && r.b === 'Level 2!', JSON.stringify(r));
+  },
   async 'magnete: attira cuori e scudi'(pg) {
     await play(pg);
     await pg.T(() => { __T.P.stats.setBase('magnet', __T.UPGRADES[0].value(5)); __T.hp = 1; __T.P.shieldHp = 0;
