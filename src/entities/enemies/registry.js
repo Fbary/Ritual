@@ -7,3 +7,4 @@ function getEnemy(type) {
   if (!e) { e = new ENEMY_CLASSES[type](); enemies.push(e); }
   return e;
 }
+function spawnEnemyAt(type, x, z) { getEnemy(type).spawn(x, z); }

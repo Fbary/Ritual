@@ -1,4 +1,6 @@
-// Ritual — reset della partita, ritorno al menu, attacco premuto
+// Ritual — stato della partita, reset, fine partita, ritorno al menu, attacco premuto
+let tAlive = 0, overAt = 0, kills = 0;
+let atkCd = 0, atkBuf = 0, atkId = 0, hitstop = 0, slowmo = 0, slowScale = 0.3;   // slowmo: secondi reali di rallentatore
 // (script classico: condivide lo scope globale con gli altri file di src/, caricati in ordine da index.html)
 
 function reset() {
@@ -26,7 +28,7 @@ function reset() {
   for (const t of tops) { t.on = false; t.w.visible = false; }
   for (const k of sparks) { k.life = 0; k.m.visible = false; }
   skullGlow = 0;
-  level = 1; wavePhase = 'pause'; waveT = FIRST_WAVE_DELAY; spawnQueue = [];
+  game.waves.reset();
   camTarget.set(0, 0.6, 0);
   game.gameOver.hide(); game.hud.setWave(1);
   pLevel = 1; game.hud.setLevel(1);
@@ -35,7 +37,7 @@ function reset() {
 }
 function gameOver(title) {
   state = 'over'; overAt = performance.now();
-  game.gameOver.show(title || 'You fell', {level: pLevel, wave: level, kills});
+  game.gameOver.show(title || 'You fell', {level: pLevel, wave: game.waves.wave, kills});
 }
 // fine partita: Back riporta al menu (senza rifare l'intro), così si possono spendere i coin prima del prossimo match
 function backToMenu() {

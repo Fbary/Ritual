@@ -5,6 +5,7 @@
 // sistemi di input e interfaccia (prima di mostrare il menu)
 game.input = new Input();
 game.favors = new FavorManager();
+game.waves = new WaveDirector();
 game.upgrades = new Upgrades(UPGRADES);
 game.nav = new GamepadNav();
 game.haptics = new Haptics();
@@ -28,7 +29,7 @@ if (/[?&]test\b/.test(location.search)) window.__T = {
   get state() { return state; }, set state(v) { state = v; },
   get hp() { return hp; }, set hp(v) { hp = v; }, get maxHp() { return maxHp; },
   get favorOpen() { return game.favors.isOpen; }, get atkBuf() { return atkBuf; }, get introT() { return introT; },
-  get kills() { return kills; }, get level() { return level; }, get pLevel() { return pLevel; },
+  get kills() { return kills; }, get level() { return game.waves.wave; }, get pLevel() { return pLevel; },
   get skullCharge() { return skullCharge; }, get charged() { return charged; }, get coins() { return coins; },
   startGame, spawnEnemyAt, hurtEnemy: (d, kx, kz) => d.hurt(new Hit(P, d, kx, kz)), hurtPlayer: (kx, kz) => resolveHit(new Hit(null, P, kx, kz)), playerHits, openFavor: () => game.favors.open(), startAbsorb, dropHeart, dropShield, atkRange: () => P.stats.get('atkRange'),
   zoom(z, x, y) { camZoomTo = camZoom = z; camTarget.set(x, 0.6, y); state = 'fall'; },

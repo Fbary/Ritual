@@ -103,7 +103,7 @@ function update(dt) {
   P.shieldG.visible = P.shieldHp > 0 && (!P.invShield || blinkOn);
 
   // --- nemici ---
-  updateWaves(dt);
+  game.waves.update(dt);
   updateStrikes(dt);
   updateFx(dt);
   updatePickups(dt);

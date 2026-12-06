@@ -1,0 +1,61 @@
+// Ritual — regia delle ondate: pausa → comparsa dei nemici (fulmine + spawn) → combattimento → ondata superata
+// Cosa compare e quando lo dicono i dati (data/waves.js); qui solo il ritmo.
+class WaveDirector {
+  constructor(waves = WAVES, random = RANDOM_WAVE) {
+    this.waves = waves; this.random = random;
+    this.wave = 1; this.phase = 'pause'; this.t = 0;
+    this.cur = null; this.queue = []; this.spawnT = 0; this.points = [];
+  }
+  reset() { this.wave = 1; this.phase = 'pause'; this.t = FIRST_WAVE_DELAY; this.queue = []; }
+  // definizione dell'ondata n (da 1): fissa finché ce ne sono, poi casuale
+  def(n) { return n <= this.waves.length ? this.waves[n - 1] : {spawns: this.randomSpawns(), delay: this.random.delay}; }
+  randomSpawns() {
+    const out = [], count = {};
+    while (out.length < this.random.size) {
+      const pool = Object.keys(ARCHETYPES).filter(t => (count[t] || 0) < (ARCHETYPES[t].waveMax ?? Infinity));   // tetto per archetipo
+      const t = pool[Math.floor(Math.random() * pool.length)];
+      count[t] = (count[t] || 0) + 1; out.push(t);
+    }
+    return out;
+  }
+  // punto a caso sull'arena, non addosso al player né agli altri spawn della stessa ondata
+  spawnPoint() {
+    let x, z, tries = 0;
+    do {
+      const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * (R - 5);
+      x = Math.sin(a) * r; z = Math.cos(a) * r; tries++;
+    } while (tries < 60 && (Math.hypot(x - P.pos.x, z - P.pos.z) < 6 ||
+             this.points.some(p => Math.hypot(x - p[0], z - p[1]) < 4)));
+    this.points.push([x, z]);
+    return [x, z];
+  }
+  start() {
+    const w = this.cur = this.def(this.wave);
+    this.queue = w.spawns.slice(); this.spawnT = 0; this.points = [];
+    this.phase = 'spawning';
+    game.hud.banner('Wave ' + this.wave);
+  }
+  update(dt) {
+    if (state !== 'play') return;
+    if (this.phase === 'pause') {
+      this.t -= dt;
+      if (this.t <= 0) this.start();
+    } else if (this.phase === 'spawning') {
+      this.spawnT -= dt;
+      if (this.spawnT <= 0 && this.queue.length) {
+        const type = this.queue.shift(), [x, z] = this.spawnPoint();
+        strike(x, z);
+        spawnEnemyAt(type, x, z);
+        const [d0, d1] = this.cur.delay;
+        this.spawnT = d0 + Math.random() * (d1 - d0);
+      }
+      if (!this.queue.length) this.phase = 'fighting';
+    } else if (this.phase === 'fighting') {
+      if (!enemies.some(e => e.active && e.st === 'ground')) {
+        this.wave++; game.hud.setWave(this.wave);
+        this.phase = 'pause'; this.t = WAVE_PAUSE;
+        game.hud.banner('Wave cleared');
+      }
+    }
+  }
+}
