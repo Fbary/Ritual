@@ -1,4 +1,5 @@
 // Ritual — Fighter (brigante): si avvicina, para i colpi in guardia, fendente con preavviso
+import {DANGER_GLOW, PAL} from '../../data/palette.js';
 import {EDGE} from '../../core.js';
 import {game} from '../../core/game.js';
 import {ease, lerpAngle} from '../../core/math.js';
@@ -143,8 +144,8 @@ export class Fighter extends Enemy {
       m.armR.rotation.x = 0.1 + Math.sin(e.walk) * 0.2 * amt; m.sword.rotation.x = -0.85;
     }
     if (e.stun > 0) { m.body.rotation.x = -0.35; m.armL.rotation.x = -1.2; }
-    m.bladeMat.emissive.setScalar(blink ? 0.9 : 0);
-    m.bladeMat.color.setHex(blink ? 0xffffff : 0xeef2f5);
+    if (blink) m.bladeMat.emissive.copy(DANGER_GLOW); else m.bladeMat.emissive.setScalar(0);   // anticipation: la lama lampeggia di rosso
+    m.bladeMat.color.setHex(blink ? PAL.danger : 0xeef2f5);
     if (Math.hypot(e.pos.x, e.pos.z) > EDGE) e.startFall();
   }
 }

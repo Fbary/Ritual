@@ -1,11 +1,12 @@
 // Ritual — macchie, assorbimento e carica del teschio
+import {PAL, PLAYER_GLOW} from '../data/palette.js';
 import {R} from '../core.js';
 import {game} from '../core/game.js';
 import {ease} from '../core/math.js';
 import {scene} from '../render/world.js';
 import {P} from '../entities/Player.js';
 import {add} from '../fx/lightning.js';
-import {CHARGE_PER_PULSE, SKULL_BASE, SKULL_DARK_BASE, SKULL_DARK_RED, SKULL_RED, fillMat, setFill, skullDark, skullG, skullMat} from '../render/skull.js';
+import {CHARGE_PER_PULSE, SKULL_BASE, SKULL_DARK_BASE, SKULL_DARK_GLOW, SKULL_GLOW, fillMat, setFill, skullDark, skullG, skullMat} from '../render/skull.js';
 import {emitSparks} from '../combat.js';
 
 // ---------- macchia a terra + energia assorbita dal pattern fino al centro ----------
@@ -75,7 +76,7 @@ export function startAbsorb(x, z, noSplat, noFlow, charge = CHARGE_PER_PULSE) {
     }
     A.splat.rotation.x = -Math.PI / 2; scene.add(A.splat);
     for (let k = 0; k < COMET_N; k++) {
-      const q = new THREE.Mesh(cometGeo, new THREE.MeshBasicMaterial({color: 0xd3202a, transparent: true, depthWrite: false}));
+      const q = new THREE.Mesh(cometGeo, new THREE.MeshBasicMaterial({color: PAL.player, transparent: true, depthWrite: false}));
       q.rotation.order = 'YXZ'; q.rotation.x = -Math.PI / 2; q.visible = false; scene.add(q); A.quads.push(q);
     }
     absorbs.push(A);
@@ -122,22 +123,24 @@ export function updateAbsorbs(dt) {
       A.on = false; A.splat.visible = false; for (const q of A.quads) q.visible = false;
     }
   }
-  // teschio: si accende di rosso a ogni assorbimento, poi torna inciso
+  // teschio: si accende di azzurro a ogni assorbimento, poi torna inciso
   game.skullGlow = Math.max(0, game.skullGlow - dt * 0.9);
   let g = Math.min(1, game.skullGlow);
   if (game.charged) g = Math.max(g, 0.55 + 0.45 * Math.sin(game.chargedT * 6));
-  skullMat.color.copy(SKULL_BASE).lerp(SKULL_RED, g);
-  skullDark.color.copy(SKULL_DARK_BASE).lerp(SKULL_DARK_RED, g);
-  skullMat.emissive.setRGB(0.35, 0.02, 0.02).multiplyScalar(g);
+  skullMat.color.copy(SKULL_BASE).lerp(SKULL_GLOW, g);
+  skullDark.color.copy(SKULL_DARK_BASE).lerp(SKULL_DARK_GLOW, g);
+  skullMat.emissive.copy(PLAYER_GLOW).multiplyScalar(g);
 }
-const enMats = [add(new THREE.MeshBasicMaterial({color: 0xff4a2e})), add(new THREE.MeshBasicMaterial({color: 0xffc23a}))];
+// particelle di energia: azzurre (del player, default), rosse (furia), dorate (level up)
+const enMat = c => add(new THREE.MeshBasicMaterial({color: c}));
+const EN_MATS = {player: [enMat(PAL.player), enMat(PAL.playerLight)], red: [enMat(0xff4a2e), enMat(PAL.gold)], gold: [enMat(PAL.gold), enMat(PAL.gold)]};
 const enGeo = new THREE.BoxGeometry(0.15, 0.15, 0.15);
 export const energy = [];
-export function emitEnergy(x, z, n, r, up, gold) {
+export function emitEnergy(x, z, n, r, up, tint = 'player') {
   for (let i = 0; i < n; i++) {
     let k = energy.find(p => p.life <= 0);
-    if (!k) { k = {m: new THREE.Mesh(enGeo, enMats[0]), v: new THREE.Vector3(), life: 0}; scene.add(k.m); energy.push(k); }
-    k.m.material = enMats[gold || Math.random() < 0.3 ? 1 : 0];
+    if (!k) { k = {m: new THREE.Mesh(enGeo, EN_MATS.player[0]), v: new THREE.Vector3(), life: 0}; scene.add(k.m); energy.push(k); }
+    k.m.material = EN_MATS[tint][Math.random() < 0.3 ? 1 : 0];
     const a = Math.random() * Math.PI * 2, rr = Math.sqrt(Math.random()) * r;
     k.m.position.set(x + Math.cos(a) * rr, 0.1 + Math.random() * 0.3, z + Math.sin(a) * rr);
     k.v.set(Math.cos(a) * up * 0.25, up * (0.6 + Math.random() * 0.8), Math.sin(a) * up * 0.25);
@@ -158,15 +161,15 @@ export function updateEnergy(dt) {
 }
 // colonna di luce sul teschio carico
 const column = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 2.2, 3.2, 20, 1, true),
-  add(new THREE.MeshBasicMaterial({color: 0xff3a24, opacity: 0.2, side: THREE.DoubleSide})));
+  add(new THREE.MeshBasicMaterial({color: PAL.player, opacity: 0.2, side: THREE.DoubleSide})));
 column.position.y = 1.6; column.visible = false; scene.add(column);
 // freccia a terra sotto il player che indica il centro
-const guide = new THREE.Group(), guideMat = new THREE.MeshBasicMaterial({color: 0xe0202c, transparent: true, opacity: 0.8, depthWrite: false});
+const guide = new THREE.Group(), guideMat = new THREE.MeshBasicMaterial({color: PAL.player, transparent: true, opacity: 0.8, depthWrite: false});
 const guideTri = new THREE.Mesh(new THREE.CircleGeometry(0.5, 3), guideMat);
 guideTri.rotation.set(-Math.PI / 2, 0, -Math.PI / 2); guideTri.scale.set(1.5, 1, 1); guideTri.position.y = 0.03;
 guide.add(guideTri); guide.visible = false; scene.add(guide);
 // onda a terra del level up
-export const lvlRing = new THREE.Mesh(new THREE.RingGeometry(0.85, 1, 40), add(new THREE.MeshBasicMaterial({color: 0xffc23a, side: THREE.DoubleSide})));
+export const lvlRing = new THREE.Mesh(new THREE.RingGeometry(0.85, 1, 40), add(new THREE.MeshBasicMaterial({color: PAL.gold, side: THREE.DoubleSide})));
 lvlRing.rotation.x = -Math.PI / 2; lvlRing.visible = false; scene.add(lvlRing);
 game.lvlT = 9;
 export function updateCharge(dt) {
@@ -185,7 +188,7 @@ export function updateCharge(dt) {
     game.chargedT += dt;
     const pu = 0.5 + 0.5 * Math.sin(game.chargedT * 6);
     skullG.scale.setScalar(1 + 0.08 * pu);
-    fillMat.emissive.setRGB(0.25 + 0.5 * pu, 0.03, 0.02);
+    fillMat.emissive.setRGB(0.02, 0.12 + 0.25 * pu, 0.25 + 0.5 * pu);
     column.visible = true; column.material.opacity = 0.12 + 0.14 * pu;
     if (Math.random() < dt * 28) emitEnergy(0, 0, 1, 1.5, 4.5);
     // freccia guida se il centro è lontano
@@ -205,7 +208,7 @@ export function updateCharge(dt) {
 }
 export function resetCharge() {
   game.skullCharge = game.chargeShown = 0; game.charged = false; setFill(0);
-  skullG.scale.setScalar(1); fillMat.emissive.setHex(0x3a0306);
+  skullG.scale.setScalar(1); fillMat.emissive.setHex(0x03203a);
   column.visible = false; guide.visible = false;
 }
 // teschio carico toccato al centro: level up, esplosione, poi la scelta del favor
@@ -213,7 +216,7 @@ export function levelUp() {
   game.pLevel++; game.hud.setLevel(game.pLevel);
   resetCharge();
   game.skullGlow = 1.6;
-  emitEnergy(P.pos.x, P.pos.z, 46, 0.8, 9, true);
+  emitEnergy(P.pos.x, P.pos.z, 46, 0.8, 9, 'gold');
   emitSparks(P.pos.x, 1.4, P.pos.z, 20);
   game.lvlT = 0; lvlRing.position.set(P.pos.x, 0.05, P.pos.z); lvlRing.visible = true;
   P.flash = 0.18; game.shake = 0.3; game.hitstop = 0.08;

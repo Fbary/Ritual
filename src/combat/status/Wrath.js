@@ -27,7 +27,7 @@ export class Wrath extends StatusEffect {
     wrathAura.position.set(p.pos.x, 0, p.pos.z);
     wrathCol.material.opacity = 0.14 + 0.14 * pu; wrathRing.material.opacity = 0.45 + 0.35 * pu;
     wrathRing.scale.setScalar(1 + 0.08 * pu); wrathAura.rotation.y += dt * 2;
-    if (!blink && Math.random() < dt * 30) emitEnergy(p.pos.x, p.pos.z, 1, 0.9, 4.5);
+    if (!blink && Math.random() < dt * 30) emitEnergy(p.pos.x, p.pos.z, 1, 0.9, 4.5, 'red');
     if (this.t <= 0) p.statuses.remove(this);
   }
   tint(mats) { for (const mt of mats) mt.emissive.setRGB(0.3 + 0.15 * Math.sin(game.tAlive * 14), 0.02, 0.01); }

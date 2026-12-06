@@ -1,4 +1,5 @@
 // Ritual — Slime: si avvicina lento, in range si ferma e carica (occhi che lampeggiano), poi salta addosso al player
+import {DANGER_GLOW, PAL} from '../../data/palette.js';
 import {EDGE} from '../../core.js';
 import {game} from '../../core/game.js';
 import {lerpAngle} from '../../core/math.js';
@@ -106,8 +107,8 @@ export class Slime extends Enemy {
     else side = sp > 0.3 ? (e.vel.x * rx + e.vel.z * rz) / sp : (e.side0 || 0);
     e.side0 = side;
     e.yaw = lerpAngle(e.yaw, camYaw + Math.max(-1, Math.min(1, side)) * S_TURN, 1 - Math.exp(-8 * dt));
-    m.eyeMat.color.setHex(blink ? 0xffffff : SLIME_EYE);
-    m.eyeMat.emissive.setScalar(blink ? 1 : 0);
+    m.eyeMat.color.setHex(blink ? PAL.danger : SLIME_EYE);   // carica: occhi che lampeggiano di rosso
+    if (blink) m.eyeMat.emissive.copy(DANGER_GLOW); else m.eyeMat.emissive.setScalar(0);
     if (e.ai !== 'jump' && Math.hypot(e.pos.x, e.pos.z) > EDGE) e.startFall();
   }
 }

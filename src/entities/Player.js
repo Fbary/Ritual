@@ -1,5 +1,6 @@
 // Ritual — il player: modello, scudo raccolto, scia del fendente, colore della lama
 // player: colori neutri. Grammatica della spada: azzurra = pronta, bianca = in ricarica
+import {PAL} from '../data/palette.js';
 import {game} from '../core/game.js';
 import {angDiff} from '../core/math.js';
 import {AIM_RANGE, ATK_ARC, ATK_RANGE, KB_PLAYER, MAGNET_R, SHIELD_COLOR, SHIELD_GUARD_ARC, SHIELD_WORN, STUN_PLAYER} from '../data/tuning.js';
@@ -15,13 +16,13 @@ export const WRATH_RANGE = 1.4, WRATH_ARC = 1.3;   // furia: fendente più ampio
 class Player extends Entity {
   constructor() {
     super(makeHumanoid({shirt: 0x8b9199, pants: 0x1b1c1f, skin: 0xf3b9a6, dark: 0x1b1c1f, hair: 0x15161a,
-                        guard: 0xd9a441, blade: 0x3db5ff, fuller: 0x1f86d1}));
+                        guard: 0xd9a441, blade: PAL.player, fuller: PAL.playerDark}));
     // scudo (raccolto da un Knight): tenuto davanti come il Knight, para i colpi frontali
     this.shieldHp = 0; this.shFlash = 0;
     this.shieldMat = new THREE.MeshLambertMaterial({color: 0x6cbcf0, flatShading: true});
     this.shieldG = makeShield(this.shieldMat); this.shieldG.position.set(-0.08, 1.3, 0.52); this.shieldG.rotation.x = -0.45;
     this.shieldG.visible = false; this.m.body.add(this.shieldG);
-    this.sweep = makeSweep(0x3db5ff);
+    this.sweep = makeSweep(PAL.player);
     this.sweepW = makeSweep(0xff3a24, WRATH_RANGE, 60 * WRATH_ARC);
     // statistiche del fendente e del magnete: il base lo danno i parametri e i power-up, i favor aggiungono modificatori
     this.stats = new Stats({atkRange: ATK_RANGE, atkArc: ATK_ARC, aimRange: AIM_RANGE, magnet: MAGNET_R});
@@ -56,8 +57,8 @@ class Player extends Entity {
   }
 }
 export const P = new Player();
-const BLADE_READY = new THREE.Color(0x3db5ff), BLADE_COOL = new THREE.Color(0xe4ebf0);
-const FULLER_READY = new THREE.Color(0x1f86d1), FULLER_COOL = new THREE.Color(0xb9c4cc);
+const BLADE_READY = new THREE.Color(PAL.player), BLADE_COOL = new THREE.Color(0xe4ebf0);
+const FULLER_READY = new THREE.Color(PAL.playerDark), FULLER_COOL = new THREE.Color(0xb9c4cc);
 export let bladeReady = true; game.bladePop = 0;
 export function setBlade(ready) {
   bladeReady = ready;

@@ -1,4 +1,5 @@
 // Ritual — Archer: tiene le distanze, mira a lungo, scocca frecce lente che si possono deviare
+import {DANGER_GLOW, PAL} from '../../data/palette.js';
 import {EDGE, GRAV, R} from '../../core.js';
 import {game} from '../../core/game.js';
 import {angDiff, ease, lerpAngle} from '../../core/math.js';
@@ -19,7 +20,7 @@ export class Archer extends Enemy {
     super('archer', makeHumanoid({shirt: 0x86c96a, pants: 0x2d5a2b, skin: 0xd6dde3, dark: 0x22302a, hair: 0xe8c45a, bow: true}));
     // linea di mira a terra durante l'anticipation
     this.aim = new THREE.Group();
-    const lm = new THREE.Mesh(new THREE.PlaneGeometry(0.18, AIM_LEN), new THREE.MeshBasicMaterial({color: 0xe0202c, transparent: true, opacity: 0, depthWrite: false}));
+    const lm = new THREE.Mesh(new THREE.PlaneGeometry(0.18, AIM_LEN), new THREE.MeshBasicMaterial({color: PAL.danger, transparent: true, opacity: 0, depthWrite: false}));
     lm.rotation.x = -Math.PI / 2; lm.position.set(0, 0.03, AIM_LEN / 2 + 0.8);
     this.aim.add(lm); this.aimMat = lm.material; this.aim.visible = false; scene.add(this.aim);
   }
@@ -93,7 +94,7 @@ export class Archer extends Enemy {
     const aiming = e.ai === 'aim' && e.stun <= 0;
     m.nock.visible = aiming && t > 0.5;
     const blink = aiming && e.aiT < 0.35 && Math.floor(e.aiT / 0.06) % 2 === 0;
-    m.nockMat.emissive.setScalar(blink ? 0.9 : 0);
+    if (blink) m.nockMat.emissive.copy(DANGER_GLOW); else m.nockMat.emissive.setScalar(0);
     e.aim.visible = aiming;
     if (aiming) {
       e.aim.position.set(e.pos.x, 0, e.pos.z); e.aim.rotation.y = e.yaw;
@@ -165,9 +166,9 @@ export function deflectArrows() {
     a.deflected = true; a.t = 0;
     a.v.set(Math.sin(dir) * ARROW_SPEED * ARROW_DEFLECT, 0, Math.cos(dir) * ARROW_SPEED * ARROW_DEFLECT);
     a.g.rotation.y = dir;
-    a.shaftMat.color.setHex(0x3db5ff); a.fletchMat.color.setHex(0x1f86d1);
+    a.shaftMat.color.setHex(PAL.player); a.fletchMat.color.setHex(PAL.playerDark);
     a.shaftMat.emissive.setRGB(0.05, 0.25, 0.45);
-    a.trailMat.color.setHex(0x3db5ff); a.trailMat.opacity = 0.75;
+    a.trailMat.color.setHex(PAL.player); a.trailMat.opacity = 0.75;
     setTrail(a, 4.2);
     emitSparks(a.g.position.x, a.g.position.y, a.g.position.z, 14);
     game.hitstop = Math.max(game.hitstop, 0.06); game.shake = Math.max(game.shake, 0.16);

@@ -111,9 +111,9 @@ export function makeHumanoid(c) {
   scene.add(g);
   return {g, body, head, legL, legR, armL, armR, sword, bladeMat, fullerMat, eyes: [eyeL, eyeR], eyesX, mats: [shirt, pants, skin, dark, ...extraMats]};
 }
-// slime: blob azzurro denso e informe. Gli arti "finti" (Object3D vuoti) tengono compatibile il codice comune
-export const SLIME_COLOR = 0x46b4e6, SLIME_EYE = 0x0d2733;
-export const gooMat = new THREE.MeshLambertMaterial({color: 0x3fa6db, flatShading: true});
+// slime: blob verdino desaturato, denso e informe. Gli arti "finti" (Object3D vuoti) tengono compatibile il codice comune
+export const SLIME_COLOR = 0x8fa77f, SLIME_EYE = 0x1c2618;   // verde desaturato, occhi scuri
+export const gooMat = new THREE.MeshLambertMaterial({color: 0x7c9670, flatShading: true});
 export function makeSlime() {
   const g = new THREE.Group(), body = new THREE.Group(), jel = new THREE.Group(); g.add(body); body.add(jel);
   const mat = new THREE.MeshLambertMaterial({color: SLIME_COLOR, flatShading: true});

@@ -1,5 +1,6 @@
 // Ritual — Knight: lento, gira piano, scudo sempre davanti
 // lo scudo para i colpi frontali; il corpo si colpisce solo in recovery o alle spalle
+import {DANGER_GLOW, PAL} from '../../data/palette.js';
 import {EDGE} from '../../core.js';
 import {game} from '../../core/game.js';
 import {angDiff, ease, lerpAngle} from '../../core/math.js';
@@ -154,8 +155,8 @@ export class Knight extends Enemy {
       e.shieldMat.emissive.setScalar(e.shFlash > 0 ? 0.85 : 0);
     }
     if (e.stun > 0) m.body.rotation.x = -0.35;
-    m.bladeMat.emissive.setScalar(blink ? 0.9 : 0);
-    m.bladeMat.color.setHex(blink ? 0xffffff : 0xeef2f5);
+    if (blink) m.bladeMat.emissive.copy(DANGER_GLOW); else m.bladeMat.emissive.setScalar(0);   // anticipation: la lama lampeggia di rosso
+    m.bladeMat.color.setHex(blink ? PAL.danger : 0xeef2f5);
     if (Math.hypot(e.pos.x, e.pos.z) > EDGE) e.startFall();
   }
 }

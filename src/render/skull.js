@@ -1,12 +1,13 @@
 // Ritual — teschio inciso al centro
+import {PAL} from '../data/palette.js';
 import {game} from '../core/game.js';
 import {gc, lam, scene} from './world.js';
 
 // ---------- teschio stilizzato al centro (inciso nel pavimento) ----------
 // lo schermo "in alto" corrisponde a -z: la calotta sta verso -z, la mandibola verso +z
 export const skullMat = lam(gc(0xc39d6b)), skullDark = lam(gc(0x8f6d45));
-export const SKULL_BASE = new THREE.Color(gc(0xc39d6b)), SKULL_RED = new THREE.Color(0xd3202a);
-export const SKULL_DARK_BASE = new THREE.Color(gc(0x8f6d45)), SKULL_DARK_RED = new THREE.Color(0x5a0a0e);
+export const SKULL_BASE = new THREE.Color(gc(0xc39d6b)), SKULL_GLOW = new THREE.Color(PAL.player);
+export const SKULL_DARK_BASE = new THREE.Color(gc(0x8f6d45)), SKULL_DARK_GLOW = new THREE.Color(PAL.playerDeep);
 export const skullG = new THREE.Group(); scene.add(skullG);
 function flat(geo, mat, x, z, y, rot) {
   const m = new THREE.Mesh(geo, mat);
@@ -26,7 +27,7 @@ export const CHARGE_PER_PULSE = 0.2;     // riempimento di default (es. cuore as
 export const CENTER_TOUCH_R = 1.9;       // distanza dal centro a cui il player "tocca" il teschio carico
 const CH_R0 = 2.05, CH_R1 = 2.6;
 flat(new THREE.RingGeometry(CH_R0, CH_R1, 64, 1), lam(gc(0xa98055)), 0, 0, 0.0075);   // scanalatura vuota
-export const fillMat = new THREE.MeshLambertMaterial({color: 0xd3202a, emissive: 0x3a0306, flatShading: true});
+export const fillMat = new THREE.MeshLambertMaterial({color: PAL.player, emissive: 0x03203a, flatShading: true});
 const chargeFill = flat(new THREE.RingGeometry(CH_R0 + 0.06, CH_R1 - 0.06, 4, 1, 0, 0.01), fillMat, 0, 0, 0.009);
 export function setFill(f) {   // riempimento in senso orario partendo dall'alto dello schermo
   chargeFill.visible = f > 0.002;
