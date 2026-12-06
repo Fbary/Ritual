@@ -72,6 +72,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .fcard.padfocus{transform:scale(1.05)}
 .stick{position:fixed;left:0;top:0;width:128px;height:128px;margin:-64px 0 0 -64px;border-radius:50%;background:rgba(255,255,255,.16);border:2px solid rgba(255,255,255,.55);pointer-events:none;opacity:.45;transition:opacity .15s}
 .stick.on{opacity:1}
+.padmode .stick,.padmode .atk,.padmode .hint{display:none}   /* gamepad attivo: niente controlli touch */
 .knob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:rgba(255,255,255,.92);box-shadow:0 3px 0 rgba(20,48,61,.25)}
 .hint{position:fixed;left:max(24px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));font-size:13px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.3);pointer-events:none;transition:opacity .4s}
 .banner{position:fixed;left:0;right:0;top:22%;text-align:center;font-weight:800;font-size:40px;line-height:1.05;color:#fff;text-shadow:0 3px 0 rgba(20,48,61,.35);pointer-events:none;opacity:0}
@@ -859,7 +860,7 @@ function splitKnight(e, kx, kz) {
   emitBlood(cx, 1.2, cz, kx, kz, 22);
   emitFountain(cx, 1.1, cz, 14);
   slowmo = SLOWMO_T; slowScale = SLOWMO_SCALE; hitstop = Math.max(hitstop, 0.16); shake = Math.max(shake, 0.45);
-  if (navigator.vibrate) try { navigator.vibrate([40, 30, 80]); } catch (_) {}
+  buzz([40, 30, 80]);
 }
 function updateShock(dt) {
   if (shockT < 0) return;
@@ -1142,7 +1143,7 @@ function iceStorm() {   // folata istantanea: tutti i nemici a terra congelati n
   screenFlash('radial-gradient(ellipse at center,rgba(160,225,255,.35) 20%,rgba(90,190,255,.75) 100%)');
   windPass();
   shake = Math.max(shake, 0.25);
-  if (navigator.vibrate) try { navigator.vibrate([20, 30, 40]); } catch (_) {}
+  buzz([20, 30, 40]);
 }
 // passata di vento davanti allo schermo: strisce lineari che attraversano da sinistra a destra
 function windPass() {
@@ -1171,7 +1172,7 @@ function wrath() {
   emitSparks(P.pos.x, 1.4, P.pos.z, 16);
   screenFlash('radial-gradient(ellipse at center,rgba(255,60,30,.15) 30%,rgba(200,10,10,.7) 100%)');
   shake = Math.max(shake, 0.3);
-  if (navigator.vibrate) try { navigator.vibrate([30, 30, 60]); } catch (_) {}
+  buzz([30, 30, 60]);
 }
 function screenFlash(bg) { const el = $('favfx'); el.style.background = bg; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); }
 function updateFavors(dt) {
@@ -1232,7 +1233,7 @@ function levelUp() {
   lvlT = 0; lvlRing.position.set(P.pos.x, 0.05, P.pos.z); lvlRing.visible = true;
   P.flash = 0.18; shake = 0.3; hitstop = 0.08;
   banner('Level ' + pLevel + '!');
-  if (navigator.vibrate) try { navigator.vibrate([30, 40, 60]); } catch (_) {}
+  buzz([30, 40, 60]);
   favorT = FAVOR_DELAY;
 }
 function updateFx(dt) { updateDrops(dt); updateHeads(dt); updateTops(dt); updateShock(dt); updateAbsorbs(dt); updateEnergy(dt); updateCharge(dt); }
@@ -1301,7 +1302,7 @@ function killPlayer() {
   hitstop = 0.24; shake = 0.6;
   slowmo = DEATH_SLOW_T; slowScale = DEATH_SLOW_SCALE; camZoomTo = DEATH_ZOOM;
   const fx = $('deathfx'); fx.classList.remove('on'); void fx.offsetWidth; fx.classList.add('on');
-  if (navigator.vibrate) try { navigator.vibrate([90, 40, 180]); } catch (_) {}
+  buzz([90, 40, 180]);
 }
 
 // cuori raccoglibili a terra (modello voxel fluttuante)
@@ -1734,7 +1735,24 @@ function navMove(list, cur, dx, dy) {   // navigazione spaziale: il pulsante piÃ
   const i = list.indexOf(cur) + (dx + dy > 0 ? 1 : -1);   // nessuno in quella direzione: segue l'ordine
   return list[Math.max(0, Math.min(list.length - 1, i))];
 }
-addEventListener('pointerdown', () => { padActive = false; setPadFocus(null); }, true);
+addEventListener('pointerdown', () => { padActive = false; setPadFocus(null); document.body.classList.remove('padmode'); }, true);
+// feedback aptico: vibrazione del telefono e, con il gamepad attivo, rumble del controller (stesso schema on/off in ms)
+function buzz(pat) {
+  if (navigator.vibrate) try { navigator.vibrate(pat); } catch (_) {}
+  if (!padActive || !navigator.getGamepads) return;
+  const gp = [...navigator.getGamepads()].find(g => g && g.connected), act = gp && gp.vibrationActuator;
+  if (!act || !act.playEffect) return;
+  const seq = Array.isArray(pat) ? pat : [pat];
+  let t = 0;
+  seq.forEach((ms, i) => {
+    if (i % 2 === 0) {
+      const k = Math.min(1, ms / 120);
+      const play = () => { try { act.playEffect('dual-rumble', {duration: ms * 1.6, strongMagnitude: 0.25 + 0.75 * k, weakMagnitude: 0.5 + 0.5 * k}).catch(() => {}); } catch (_) {} };
+      if (t) setTimeout(play, t); else play();   // un nuovo effetto interrompe il precedente: gli impulsi partono in sequenza
+    }
+    t += ms;
+  });
+}
 function pollPad(dt) {
   const gp = navigator.getGamepads ? [...navigator.getGamepads()].find(g => g && g.connected) : null;
   if (!gp) { pad.x = pad.y = 0; padPrev = []; return; }
@@ -1747,7 +1765,7 @@ function pollPad(dt) {
   if (m < PAD_DEAD) { ax = ay = 0; m = 0; }
   else { const k = Math.min(1, (m - PAD_DEAD) / (1 - PAD_DEAD)) / m; ax *= k; ay *= k; }
   const any = m > 0 || gp.buttons.some(b => b.pressed);
-  if (any && !padActive) { padActive = true; $('hint').style.opacity = 0; }
+  if (any && !padActive) { padActive = true; document.body.classList.add('padmode'); if (sid !== null) { sid = null; input.x = input.y = 0; stickEl.classList.remove('on'); } }
   const list = padList();
   if (list.length) {   // menu / schede: niente movimento, si naviga
     pad.x = pad.y = 0;
@@ -2190,7 +2208,7 @@ function playerHits() {
     const [kx, kz] = knockDir(P, d);
     hurtEnemy(d, kx, kz);
   }
-  if (hit) { hitstop = Math.max(hitstop, 0.07); shake = Math.max(shake, 0.22); if (navigator.vibrate) try { navigator.vibrate(25); } catch (_) {} }
+  if (hit) { hitstop = Math.max(hitstop, 0.07); shake = Math.max(shake, 0.22); buzz(25); }
 }
 // colpo andato a segno su un nemico (spadata o freccia deviata)
 function hurtEnemy(d, kx, kz) {
@@ -2254,7 +2272,7 @@ function hurtPlayer(kx, kz) {
     hitstop = 0.06; shake = 0.16;
     if (P.shieldHp <= 0) { P.shieldG.visible = false; emitBlood(fx, 1.3, fz, -kx, -kz, 14, shardMat); }
     renderShields(P.shieldHp);
-    if (navigator.vibrate) try { navigator.vibrate([15, 30, 15]); } catch (_) {}
+    buzz([15, 30, 15]);
     return;
   }
   P.vel.x = kx * KB_PLAYER; P.vel.z = kz * KB_PLAYER;
@@ -2262,7 +2280,7 @@ function hurtPlayer(kx, kz) {
   emitBlood(P.pos.x, 1.6, P.pos.z, kx, kz, 7);
   hitstop = 0.04; shake = 0.14;
   P.inv = INVULN; P.invShield = false; damagePlayer();
-  if (navigator.vibrate) try { navigator.vibrate(40); } catch (_) {}
+  buzz(40);
 }
 // --- scintille (parry / scontro di lame) ---
 const sparkMat = new THREE.MeshBasicMaterial({color: 0xfff1b0, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false});
@@ -2304,7 +2322,7 @@ function parry(e) {
   e.aiT = Math.max(e.aiT, PARRY_STAGGER + 0.5);   // dopo una parata non contrattacca all'istante
   P.vel.x *= 0.3; P.vel.z *= 0.3;             // il player resta piantato: Ã¨ lui a spingere
   hitstop = 0.075; shake = 0.2;
-  if (navigator.vibrate) try { navigator.vibrate([15, 30, 15]); } catch (_) {}
+  buzz([15, 30, 15]);
   // parate ravvicinate: alla seconda entro la finestra va in stordimento
   e.parries = (e.parries || []).filter(t => tAlive - t < PARRY_WINDOW);
   e.parries.push(tAlive);
@@ -2323,7 +2341,7 @@ function clash(e) {
   e.atkT = -1; e.ai = 'retreat'; e.aiT = F_RETREAT; e.cd = Math.max(e.cd, F_CD * 0.6);
   e.hitId = atkId;
   hitstop = 0.09; shake = 0.25;
-  if (navigator.vibrate) try { navigator.vibrate([20, 30, 20]); } catch (_) {}
+  buzz([20, 30, 20]);
 }
 
 // --- IA del Fighter ---
@@ -2533,7 +2551,7 @@ function shieldHit(d, kx, kz) {
   d.shieldMat.color.setHex(SHIELD_COLOR).lerp(SHIELD_WORN, 1 - d.shieldHp / K_SHIELD_HP);   // si consuma a ogni colpo
   P.vel.x *= 0.3; P.vel.z *= 0.3;
   hitstop = 0.075; shake = 0.2;
-  if (navigator.vibrate) try { navigator.vibrate([15, 30, 15]); } catch (_) {}
+  buzz([15, 30, 15]);
   if (d.shieldHp <= 0) {                                       // scudo distrutto
     d.shield = false; d.shieldG.visible = false;
     emitSparks(px, 1.4, pz, 30);
@@ -2760,7 +2778,7 @@ function deflectArrows() {
     setTrail(a, 4.2);
     emitSparks(a.g.position.x, a.g.position.y, a.g.position.z, 14);
     hitstop = Math.max(hitstop, 0.06); shake = Math.max(shake, 0.16);
-    if (navigator.vibrate) try { navigator.vibrate(20); } catch (_) {}
+    buzz(20);
   }
 }
 function updateArrows(dt) {
