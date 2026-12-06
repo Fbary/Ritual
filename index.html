@@ -68,6 +68,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .flyheart .hf{fill:#e8303a}
 button{font:500 15px Rubik,system-ui,sans-serif;color:var(--ink);background:rgba(255,255,255,.82);border:0;border-radius:12px;min-height:44px;padding:0 14px;cursor:pointer;box-shadow:0 2px 0 rgba(20,48,61,.18)}
 button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.padfocus{outline:4px solid #ffd27a !important;outline-offset:3px;box-shadow:0 0 18px rgba(255,210,122,.75)}
+.fcard.padfocus{transform:scale(1.05)}
 .stick{position:fixed;left:0;top:0;width:128px;height:128px;margin:-64px 0 0 -64px;border-radius:50%;background:rgba(255,255,255,.16);border:2px solid rgba(255,255,255,.55);pointer-events:none;opacity:.45;transition:opacity .15s}
 .stick.on{opacity:1}
 .knob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:rgba(255,255,255,.92);box-shadow:0 3px 0 rgba(20,48,61,.25)}
@@ -1665,6 +1667,7 @@ addEventListener('pointerdown', e => {
     if (introT < INTRO_T) { introT = INTRO_T; $('menu').classList.add('show'); }
     return;
   }
+  if (e.pointerType === 'mouse') { if (e.button === 0) pressAttack(); return; }   // mouse: click sinistro = attacco (movimento da tastiera)
   if (sid !== null || e.clientX > innerWidth * 0.5) return;
   sid = e.pointerId; sx = e.clientX; sy = e.clientY;
   stickEl.style.transform = `translate(${sx}px,${sy}px)`;
@@ -1698,6 +1701,84 @@ addEventListener('keydown', e => {
   if (e.code === 'Space' || e.code === 'KeyJ' || e.code === 'Enter') pressAttack();
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
+
+// ---------- gamepad: stick sinistro / croce per muoversi, A attacca; nei menu A conferma, B indietro, X (tenuto) info ----------
+const pad = {x: 0, y: 0};
+const PAD_DEAD = 0.2;
+let padPrev = [], padActive = false, padFocus = null, navT = 0, navDir = '';
+function padList() {   // pulsanti navigabili nel contesto attuale
+  if (favorOpen) return [...document.querySelectorAll('#favcards .fcard')];
+  if (!$('upg').hidden) return [...document.querySelectorAll('#upglist .ubuy, #upgback')];
+  if (state === 'menu' && $('menu').classList.contains('show')) return [$('start'), $('upgbtn'), $('exit')].filter(b => b.offsetParent);
+  if (state === 'over' && $('over').classList.contains('show')) return [$('again')];
+  return [];
+}
+function setPadFocus(el) {
+  if (padFocus === el) return;
+  if (padFocus) padFocus.classList.remove('padfocus');
+  if (heldInfo) hideUpgInfo();
+  padFocus = el;
+  if (el) { el.classList.add('padfocus'); try { el.focus({preventScroll: false}); } catch (_) {} }
+}
+function navMove(list, cur, dx, dy) {   // navigazione spaziale: il pulsante più vicino nella direzione
+  const r = cur.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  let best = null, bs = Infinity;
+  for (const el of list) {
+    if (el === cur) continue;
+    const q = el.getBoundingClientRect(), vx = q.left + q.width / 2 - cx, vy = q.top + q.height / 2 - cy;
+    const along = vx * dx + vy * dy; if (along <= 4) continue;
+    const sc = along + Math.abs(vx * dy - vy * dx) * 2;
+    if (sc < bs) { bs = sc; best = el; }
+  }
+  if (best) return best;
+  const i = list.indexOf(cur) + (dx + dy > 0 ? 1 : -1);   // nessuno in quella direzione: segue l'ordine
+  return list[Math.max(0, Math.min(list.length - 1, i))];
+}
+addEventListener('pointerdown', () => { padActive = false; setPadFocus(null); }, true);
+function pollPad(dt) {
+  const gp = navigator.getGamepads ? [...navigator.getGamepads()].find(g => g && g.connected) : null;
+  if (!gp) { pad.x = pad.y = 0; padPrev = []; return; }
+  const btn = i => !!(gp.buttons[i] && (gp.buttons[i].pressed || gp.buttons[i].value > 0.5));
+  const down = i => btn(i) && !padPrev[i];
+  let ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
+  const dpx = (btn(15) ? 1 : 0) - (btn(14) ? 1 : 0), dpy = (btn(13) ? 1 : 0) - (btn(12) ? 1 : 0);
+  if (dpx || dpy) { const l = Math.hypot(dpx, dpy); ax = dpx / l; ay = dpy / l; }
+  let m = Math.hypot(ax, ay);
+  if (m < PAD_DEAD) { ax = ay = 0; m = 0; }
+  else { const k = Math.min(1, (m - PAD_DEAD) / (1 - PAD_DEAD)) / m; ax *= k; ay *= k; }
+  const any = m > 0 || gp.buttons.some(b => b.pressed);
+  if (any && !padActive) { padActive = true; $('hint').style.opacity = 0; }
+  const list = padList();
+  if (list.length) {   // menu / schede: niente movimento, si naviga
+    pad.x = pad.y = 0;
+    if (!list.includes(padFocus)) {   // nuovo contesto: riparte dal pulsante già a fuoco (es. Power-up al ritorno), altrimenti dal primo
+      const ae = document.activeElement;
+      setPadFocus(padActive ? (list.includes(ae) && ae.id !== 'upgback' ? ae : list[0]) : null);
+    }
+    if (padActive && !padFocus) setPadFocus(list[0]);
+    const dir = m > 0.5 ? (Math.abs(ax) > Math.abs(ay) ? (ax > 0 ? 'r' : 'l') : (ay > 0 ? 'd' : 'u')) : '';
+    navT -= dt;
+    if (dir && (dir !== navDir || navT <= 0)) {
+      navT = dir !== navDir ? 0.35 : 0.15;
+      const [dx, dy] = {r: [1, 0], l: [-1, 0], d: [0, 1], u: [0, -1]}[dir];
+      setPadFocus(navMove(list, padFocus, dx, dy));
+    }
+    navDir = dir;
+    if ((down(0) || down(9)) && padFocus) padFocus.click();
+    if (down(1) && !$('upg').hidden) closeUpgrades();
+    const row = padFocus && padFocus.closest('.urow');
+    if (btn(2) && row && !heldInfo) showUpgInfo(row.querySelector('.uinfo'));
+    else if (!btn(2) && heldInfo) hideUpgInfo();
+  } else {
+    if (padFocus) setPadFocus(null);
+    navDir = '';
+    pad.x = ax; pad.y = ay;
+    if (state === 'menu' && (down(0) || down(9))) pressAttack();          // durante la salita: salta l'intro
+    else if (down(0) || down(5) || down(7)) pressAttack();               // A (o grilletto destro) attacca
+    if (state === 'menu' && introT < INTRO_T && (down(0) || down(9))) { introT = INTRO_T; $('menu').classList.add('show'); }
+  }
+  padPrev = gp.buttons.map(b => b.pressed || b.value > 0.5);
+}
 
 // ---------- pulsanti ----------
 // installata come app è già a schermo intero: il pulsante non serve
@@ -2771,6 +2852,7 @@ function m_shieldPose() {
 const atkBtn = $('atk');
 function update(dt) {
   let ix = input.x, iz = input.y;
+  if (Math.hypot(pad.x, pad.y) > Math.hypot(ix, iz)) { ix = pad.x; iz = pad.y; }
   const kx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
   const kz = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0);
   if (kx || kz) { const l = Math.hypot(kx, kz); ix = kx / l; iz = kz / l; }
@@ -2924,6 +3006,7 @@ showMenu();
 function frame(now) {
   const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;
   const portrait = innerHeight > innerWidth;
+  pollPad(dt);
   if (!portrait) {
     if (favorOpen) { /* pausa: solo render, si aspetta la scelta */ }
     else if (favorT > 0 && (favorT -= dt) <= 0 && state === 'play') openFavor();
