@@ -76,14 +76,13 @@ class Enemy extends Entity {
   kill(fell) {
     const e = this;
     e.setDeadEyes(true);
-    kills++;
     e.deadT = 0; e.atkT = -1;
     e.onKilled();
     if (!fell) e.st = 'dead';
-    scheduleDrops(e);
+    game.events.emit('enemyKilled', {enemy: e, fell});   // punteggio, drop
   }
   onKilled() {}
-  onFall() { this.kill(true); yell(this); }
+  onFall() { this.kill(true); game.events.emit('enemyFell', {enemy: this}); }
   // congelato dall'Ice Storm: si interrompe ciò che stava facendo
   onFreeze() { if (this.m.bladeMat) this.m.bladeMat.emissive.setScalar(0); }
   // morto a terra: sbalzato, cade all'indietro, poi sparisce

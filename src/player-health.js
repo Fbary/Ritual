@@ -28,7 +28,7 @@ function killPlayer() {
   hitstop = 0.24; shake = 0.6;
   slowmo = DEATH_SLOW_T; slowScale = DEATH_SLOW_SCALE; camZoomTo = DEATH_ZOOM;
   game.screenFx.death();
-  game.haptics.buzz([90, 40, 180]);
+  game.events.emit('playerKilled');
 }
 
 // cuori raccoglibili a terra (modello voxel fluttuante)
@@ -69,6 +69,7 @@ function dropPoint(x, z, ang) {
   return best;
 }
 const pendingDrops = [];
+game.events.on('enemyKilled', ({enemy}) => scheduleDrops(enemy));
 function scheduleDrops(e) {
   const items = [];
   const [a, b] = e.arch.coins;

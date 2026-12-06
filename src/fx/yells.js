@@ -26,3 +26,4 @@ function updateYells() {
     y.el.style.transform = `translate(${bx.toFixed(1)}px,${by.toFixed(1)}px) rotate(${y.tilt.toFixed(1)}deg) scale(${s.toFixed(3)})`;
   }
 }
+game.events.on('enemyFell', ({enemy}) => yell(enemy));

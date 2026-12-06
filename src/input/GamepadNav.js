@@ -3,7 +3,7 @@ class GamepadNav {
   constructor() { this.focus = null; this.t = 0; this.dir = ''; }
   // pulsanti navigabili nel contesto attuale
   list() {
-    if (favorOpen) return [...document.querySelectorAll('#favcards .fcard')];
+    if (game.favors.isOpen) return [...document.querySelectorAll('#favcards .fcard')];
     if (game.upgradesPanel.isOpen()) return [...document.querySelectorAll('#upglist .ubuy, #upgback')];
     if (state === 'menu' && game.menu.isShown()) return [$('start'), $('upgbtn'), $('exit')].filter(b => b.offsetParent);
     if (state === 'over' && game.gameOver.isShown()) return [$('again')];

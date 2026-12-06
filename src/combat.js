@@ -35,7 +35,7 @@ function playerHits() {
     const [kx, kz] = knockDir(P, d);
     if (resolveHit(new Hit(P, d, kx, kz)) === 'hit') hit = true;   // altrimenti parato (scudo, guardia, scontro di lame)
   }
-  if (hit) { hitstop = Math.max(hitstop, 0.07); shake = Math.max(shake, 0.22); game.haptics.buzz(25); }
+  if (hit) { hitstop = Math.max(hitstop, 0.07); shake = Math.max(shake, 0.22); game.events.emit('hitLanded'); }
 }
 // --- scintille (parry / scontro di lame) ---
 const sparkMat = new THREE.MeshBasicMaterial({color: 0xfff1b0, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false});
@@ -77,7 +77,7 @@ function parry(e) {
   e.aiT = Math.max(e.aiT, PARRY_STAGGER + 0.5);   // dopo una parata non contrattacca all'istante
   P.vel.x *= 0.3; P.vel.z *= 0.3;             // il player resta piantato: è lui a spingere
   hitstop = 0.075; shake = 0.2;
-  game.haptics.buzz([15, 30, 15]);
+  game.events.emit('parry');
   // parate ravvicinate: alla seconda entro la finestra va in stordimento
   e.parries = (e.parries || []).filter(t => tAlive - t < PARRY_WINDOW);
   e.parries.push(tAlive);
@@ -96,5 +96,5 @@ function clash(e) {
   e.atkT = -1; e.ai = 'retreat'; e.aiT = F_RETREAT; e.cd = Math.max(e.cd, F_CD * 0.6);
   e.hitId = atkId;
   hitstop = 0.09; shake = 0.25;
-  game.haptics.buzz([20, 30, 20]);
+  game.events.emit('clash');
 }

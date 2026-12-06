@@ -42,7 +42,7 @@ class Input {
     this.knobEl.style.transform = '';
   }
   pointerDown(e) {
-    if (e.target.closest('button') || favorOpen) return;
+    if (e.target.closest('button') || game.favors.isOpen) return;
     if (state === 'over') return;                    // dal recap si esce solo con Back
     if (state === 'menu') { game.menu.skipIntro(); return; }   // tocco durante la salita: salta l'intro
     if (e.pointerType === 'mouse') { if (e.button === 0) this.onAttack(); return; }   // mouse: click sinistro = attacco (movimento da tastiera)

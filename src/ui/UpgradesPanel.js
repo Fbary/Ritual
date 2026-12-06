@@ -22,8 +22,9 @@ class UpgradesPanel {
   }
   render(fresh) {
     $('upgcoinsN').textContent = coins;
-    this.list.innerHTML = UPGRADES.map(u => {
-      const lv = lvOf(u.id), maxed = lv >= u.max, cost = maxed ? 0 : u.costs[lv];
+    const ups = game.upgrades;
+    this.list.innerHTML = ups.list.map(u => {
+      const lv = ups.level(u.id), maxed = lv >= u.max, cost = maxed ? 0 : u.costs[lv];
       const pips = Array.from({length: u.max}, (_, i) => `<span class="pip${i < lv ? ' on' : ''}${fresh === u.id && i === lv - 1 ? ' new' : ''}"></span>`).join('');
       return `<div class="urow" data-id="${u.id}">
       <div class="uname">${u.icon || ''}<span>${u.name}</span><button class="uinfo" type="button" aria-label="Info ${u.name} (hold)">i</button></div>
@@ -34,12 +35,12 @@ class UpgradesPanel {
     }).join('');
   }
   buy(id, btn) {
-    const r = buyUpgrade(id);
+    const r = game.upgrades.buy(id);
     if (r === 'poor') restartAnim(btn, 'nope');
     else if (r === 'ok') this.render(id);
   }
   showInfo(btn) {
-    const u = upg(btn.closest('.urow').dataset.id), lv = lvOf(u.id), bb = this.bubble;
+    const u = game.upgrades.get(btn.closest('.urow').dataset.id), lv = game.upgrades.level(u.id), bb = this.bubble;
     $('ubtitle').textContent = u.name; $('ubdesc').textContent = u.desc;
     $('ubstat').textContent = u.stat(lv) + (lv < u.max ? ` → ${u.stat(lv + 1).split(': ')[1]} at next level` : ' (max)');
     bb.hidden = false; btn.classList.add('held'); this.held = btn;

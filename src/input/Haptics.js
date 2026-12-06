@@ -1,6 +1,15 @@
 // Ritual — feedback aptico: vibrazione del telefono e, con il gamepad attivo, rumble del controller
 // pat: durata in ms oppure schema on/off [on, off, on, ...] come navigator.vibrate
+// schema di vibrazione per evento (ms on/off)
+const HAPTICS = {
+  hitLanded: 25, parry: [15, 30, 15], clash: [20, 30, 20], shieldHit: [15, 30, 15], arrowDeflected: 20, knightSplit: [40, 30, 80],
+  playerBlocked: [15, 30, 15], playerHurt: 40, playerKilled: [90, 40, 180], levelUp: [30, 40, 60],
+  favorUsed: e => e.favor.rumble,
+};
 class Haptics {
+  constructor() {
+    for (const [ev, pat] of Object.entries(HAPTICS)) game.events.on(ev, d => this.buzz(typeof pat === 'function' ? pat(d) : pat));
+  }
   buzz(pat) {
     if (navigator.vibrate) try { navigator.vibrate(pat); } catch (_) {}
     if (!game.input.padActive) return;

@@ -157,7 +157,7 @@ function deflectArrows() {
     setTrail(a, 4.2);
     emitSparks(a.g.position.x, a.g.position.y, a.g.position.z, 14);
     hitstop = Math.max(hitstop, 0.06); shake = Math.max(shake, 0.16);
-    game.haptics.buzz(20);
+    game.events.emit('arrowDeflected');
   }
 }
 function updateArrows(dt) {

@@ -6,13 +6,18 @@ Prototipo mobile: arena circolare in cima a un pilastro altissimo, ondate di nem
 - `src/` — il gioco, diviso per sistema (Three.js r128 in `vendor/`). Per ora sono script classici che condividono
   lo scope globale: l'ordine dei `<script>` in `index.html` conta. Il refactoring in moduli e classi è in corso.
   - `src/core/game.js` — registro `game`: i sistemi creati in `main.js` (`game.input`, `game.hud`, `game.menu`, ...)
+  - `src/core/events.js` — bus degli eventi (`game.events`): uccisioni, colpi, level up, favor... la vibrazione, il punteggio
+    e i drop reagiscono agli eventi invece di essere chiamati a mano
   - `src/input/` — `Input` (stick virtuale, tastiera, mouse, gamepad), `GamepadNav` (menu col pad), `Haptics` (vibrazione e rumble)
   - `src/ui/` — `Hud`, `MenuScreen`, `UpgradesPanel`, `FavorPanel`, `GameOverScreen`, `ScreenFx`, icone pixel-art
   - `src/entities/` — `Entity` (base di tutti i personaggi), `Player`, modelli a cubi; `enemies/`: `Enemy` e un file per
     archetipo (`Fighter`, `Archer`, `Knight`, `Slime`) che ridefinisce IA, stile di morte e parate
-  - `src/data/` — `tuning.js` (parametri di combattimento) e `archetypes.js` (vita, carica del teschio, coin per archetipo)
+  - `src/data/` — `tuning.js` (parametri di combattimento), `archetypes.js` (vita, carica del teschio, coin per archetipo),
+    `favors.js` (schede dei favor), `upgrades.js` (power-up: costi, effetto per livello)
   - `src/combat/` — `Hit` e `resolveHit` (ogni colpo passa da qui: immune → parato → subito), `Stats` (statistiche con
     modificatori), `status/`: stati temporanei (`Frozen`, `Wrath`) con durata, flag e effetti visivi
+  - `src/favors/` — `Favor` e una classe per favor (`IceStormFavor`, `WrathFavor`); `FavorManager` propone le schede e gestisce pausa e ripresa
+  - `src/progression/` — `Upgrades` (livelli salvati, acquisto), carica del teschio e level up, coin e oggetti a terra
 - `tests/run.js` — test di regressione automatici (`node tests/run.js`, oppure `node tests/run.js favor` per filtrare)
 - `manifest.webmanifest`, `sw.js`, `icons/` — web app installabile, a schermo intero e giocabile offline
 

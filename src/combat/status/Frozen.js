@@ -73,3 +73,18 @@ class Frozen extends StatusEffect {
     if (e.ice.visible) e.ice.position.set(e.pos.x, 0, e.pos.z);
   }
 }
+// schegge e raffiche di ghiaccio
+function updateIceBits(dt) {
+  for (const k of iceBits) {
+    if (k.life <= 0) continue;
+    k.life -= dt;
+    if (k.grav) { k.v.y -= 22 * dt; k.m.rotation.x += dt * 9; }
+    k.m.position.addScaledVector(k.v, dt);
+    if (k.m.position.y < 0.05 && k.grav) { k.m.position.y = 0.05; k.v.set(k.v.x * 0.4, -k.v.y * 0.3, k.v.z * 0.4); }
+    const sc = k.s * Math.min(1, k.life / k.max * 2);
+    if (k.grav) k.m.scale.setScalar(Math.max(0.01, sc));
+    else { k.m.lookAt(k.m.position.x + k.v.x, k.m.position.y, k.m.position.z + k.v.z); k.m.scale.set(sc, sc, sc * 12); }
+    if (k.life <= 0) k.m.visible = false;
+  }
+}
+function clearIceBits() { for (const k of iceBits) { k.life = 0; k.m.visible = false; } }

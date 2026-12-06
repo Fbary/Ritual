@@ -37,7 +37,7 @@ class Knight extends Enemy {
     d.shieldMat.color.setHex(SHIELD_COLOR).lerp(SHIELD_WORN, 1 - d.shieldHp / K_SHIELD_HP);   // si consuma a ogni colpo
     P.vel.x *= 0.3; P.vel.z *= 0.3;
     hitstop = 0.075; shake = 0.2;
-    game.haptics.buzz([15, 30, 15]);
+    game.events.emit('shieldHit');
     if (d.shieldHp <= 0) {                                       // scudo distrutto
       d.shield = false; d.shieldG.visible = false;
       emitSparks(px, 1.4, pz, 30);

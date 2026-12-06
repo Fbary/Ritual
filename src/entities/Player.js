@@ -32,7 +32,7 @@ class Player extends Entity {
     hitstop = 0.06; shake = 0.16;
     if (this.shieldHp <= 0) { this.shieldG.visible = false; emitBlood(fx, 1.3, fz, -kx, -kz, 14, shardMat); }
     game.hud.renderShields(this.shieldHp);
-    game.haptics.buzz([15, 30, 15]);
+    game.events.emit('playerBlocked');
     return true;
   }
   // colpo subito: perde un cuore
@@ -42,7 +42,7 @@ class Player extends Entity {
     emitBlood(this.pos.x, 1.6, this.pos.z, kx, kz, 7);
     hitstop = 0.04; shake = 0.14;
     this.inv = INVULN; this.invShield = false; damagePlayer();
-    game.haptics.buzz(40);
+    game.events.emit('playerHurt');
   }
 }
 const P = new Player();

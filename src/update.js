@@ -19,6 +19,7 @@ function m_shieldPose() {
   P.shFlash -= 1 / 60;
   P.shieldMat.emissive.setScalar(P.shFlash > 0 ? 0.85 : 0);
 }
+function updateFx(dt) { updateDrops(dt); updateHeads(dt); updateTops(dt); updateShock(dt); updateAbsorbs(dt); updateEnergy(dt); updateCharge(dt); }
 function update(dt) {
   const mv = game.input.move(), ix = mv.x, iz = mv.z;
 
@@ -110,7 +111,10 @@ function update(dt) {
   updateCoins(dt);
   updateShieldDrops(dt);
   updateSparks(dt);
-  updateFavors(dt);
+  updateIceBits(dt);
+  if (strikeLight.intensity < 0.05) strikeLight.color.setHex(0xbfe6ff);
+  P.statuses.update(dt);   // furia
+  P.sweepW.mat.opacity = Math.max(0, P.sweepW.mat.opacity - dt * 2.2);
   updateArrows(dt);
   for (const e of enemies) {
     if (!e.active) continue;

@@ -201,3 +201,16 @@ function resetCharge() {
   skullG.scale.setScalar(1); fillMat.emissive.setHex(0x3a0306);
   column.visible = false; guide.visible = false;
 }
+// teschio carico toccato al centro: level up, esplosione, poi la scelta del favor
+function levelUp() {
+  pLevel++; game.hud.setLevel(pLevel);
+  resetCharge();
+  skullGlow = 1.6;
+  emitEnergy(P.pos.x, P.pos.z, 46, 0.8, 9, true);
+  emitSparks(P.pos.x, 1.4, P.pos.z, 20);
+  lvlT = 0; lvlRing.position.set(P.pos.x, 0.05, P.pos.z); lvlRing.visible = true;
+  P.flash = 0.18; shake = 0.3; hitstop = 0.08;
+  game.hud.banner('Level ' + pLevel + '!');
+  game.events.emit('levelUp', {level: pLevel});
+  game.favors.schedule();   // poco dopo si apre la scelta del favor
+}

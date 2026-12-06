@@ -2,7 +2,7 @@
 // (script classico: condivide lo scope globale con gli altri file di src/, caricati in ordine da index.html)
 
 function reset() {
-  closeFavor();
+  game.favors.close();
   Object.assign(P, {st: 'ground', yaw: Math.PI, walk: 0, atkT: -1, stun: 0, flash: 0});
   P.pos.set(0, 0, 0); P.vel.set(0, 0, 0);
   P.m.body.rotation.set(0, 0, 0); P.m.body.position.set(0, 0, 0); P.m.armR.rotation.y = 0; P.m.g.visible = true;
@@ -16,7 +16,8 @@ function reset() {
   game.hud.clearFlying();
   setBlade(true); tAlive = 0; kills = 0; atkCd = 0; atkBuf = 0; P.pop = 1;
   for (const e of enemies) { e.active = false; e.m.g.visible = false; e.sweep.mat.opacity = 0; if (e.aim) e.aim.visible = false; e.statuses.clear(); if (e.ice) e.ice.visible = false; }
-  resetFavors();
+  game.screenFx.clearWind(); clearIceBits();
+  P.statuses.clear(); P.sweepW.mat.opacity = 0;
   for (const a of arrows) { a.on = false; a.g.visible = false; }
   for (const A of absorbs) { A.on = false; A.splat.visible = false; for (const q of A.quads) q.visible = false; }
   for (const d of drops) { d.life = 0; d.m.visible = false; }
@@ -41,8 +42,9 @@ function backToMenu() {
   if (state === 'over' && performance.now() - overAt > 300) showMenu(true);
 }
 function pressAttack() {
-  if (favorOpen) return;
+  if (game.favors.isOpen) return;
   if (state === 'over') return;                    // dal recap si esce solo con Back
   if (state === 'menu') { if (game.menu.isShown()) startGame(); return; }
   atkBuf = 0.15;
 }
+game.events.on('enemyKilled', () => { kills++; });
