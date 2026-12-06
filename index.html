@@ -1070,7 +1070,7 @@ const FAVORS = [
   {id: 'wrath', name: 'Wrath', icon: '<svg viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="wg"><stop offset=".35" stop-color="#ff3a24" stop-opacity=".75"/><stop offset="1" stop-color="#ff3a24" stop-opacity="0"/></radialGradient></defs><circle cx="32" cy="32" r="31" fill="url(#wg)"/><g fill="#e8262c"><path d="M14 22l-6-4 3 8zM50 22l6-4-3 8zM20 10l-2-7 5 6zM44 10l2-7-5 6zM32 5l-2-5h4z"/><path d="M9 40l-6 3 7 1zM55 40l6 3-7 1z"/></g><path d="M32 11c-11 0-18 7-18 17 0 6 3 10 6 12v6h24v-6c3-2 6-6 6-12 0-10-7-17-18-17z" fill="#f3ead9"/><path d="M23 46v6h18v-6z" fill="#f3ead9"/><path d="M28 46v6M32 46v6M36 46v6" stroke="#8a2a20" stroke-width="2"/><path d="M20 28l9 1-1 7h-6zM44 28l-9 1 1 7h6z" fill="#3a0a0a"/><circle cx="25.5" cy="31.5" r="2.8" fill="#ff3a24"/><circle cx="38.5" cy="31.5" r="2.8" fill="#ff3a24"/><circle cx="25.5" cy="31.5" r="1.2" fill="#ffd27a"/><circle cx="38.5" cy="31.5" r="1.2" fill="#ffd27a"/><path d="M32 37l-2.5 4h5z" fill="#3a0a0a"/></svg>'},
 ];
 // --- Ice Storm: folata gelida dal player verso il bordo, congela chi tocca ---
-const ICE_T = 5, ICE_FRICTION = 4;
+const ICE_T = 8, ICE_BLINK = 3, ICE_FRICTION = 4;   // ultimi 3 s: il ghiaccio lampeggia
 const iceMat = add(new THREE.MeshBasicMaterial({color: 0x7fd0ff, opacity: 0.42}));
 const iceShardMat = add(new THREE.MeshBasicMaterial({color: 0x5fbcff}));
 const iceGeo = new THREE.BoxGeometry(1, 1, 1);
@@ -2893,7 +2893,7 @@ function update(dt) {
     for (const mt of e.m.mats) mt.emissive.setScalar(fl);
     if (!fl && e.frozen > 0) for (const mt of e.m.mats) mt.emissive.setRGB(0.06, 0.22, 0.34);
     if (!fl && e === P && P.wrath > 0) for (const mt of e.m.mats) mt.emissive.setRGB(0.3 + 0.15 * Math.sin(tAlive * 14), 0.02, 0.01);
-    if (e.ice) { e.ice.visible = e.frozen > 0 && e.st === 'ground'; if (e.ice.visible) e.ice.position.set(e.pos.x, 0, e.pos.z); }
+    if (e.ice) { e.ice.visible = e.frozen > 0 && e.st === 'ground' && !(e.frozen < ICE_BLINK && Math.floor(e.frozen * 8) % 2 === 0); if (e.ice.visible) e.ice.position.set(e.pos.x, 0, e.pos.z); }
     e.sweep.mat.opacity = Math.max(0, e.sweep.mat.opacity - dt * 2.2);
   }
 
