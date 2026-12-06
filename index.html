@@ -471,7 +471,7 @@ function makeSlime() {
   const eyeR = eyeL.clone(); eyeR.position.x = 0.18; jel.add(eyeR);
   const d = () => new THREE.Object3D();
   g.scale.setScalar(1.35); scene.add(g);
-  return {g, body, jel, eyeMat, head: d(), legL: d(), legR: d(), armL: d(), armR: d(), sword: d(), mats: [mat]};   // occhi fuori da mats: il flash da colpo non copre il lampeggio
+  return {g, body, jel, eyeMat, eyes: [eyeL, eyeR], head: d(), legL: d(), legR: d(), armL: d(), armR: d(), sword: d(), mats: [mat]};   // occhi fuori da mats: il flash da colpo non copre il lampeggio
 }
 // player: colori neutri. Grammatica della spada: azzurra = pronta, bianca = in ricarica
 const P = makeEntity(makeHumanoid({shirt: 0x8b9199, pants: 0x1b1c1f, skin: 0xf3b9a6, dark: 0x1b1c1f, hair: 0x15161a,
@@ -1715,7 +1715,7 @@ function spawnEnemyAt(type, x, z) {
     F.shield = true; F.shieldHp = K_SHIELD_HP; F.shFlash = 0; F.shieldT = 0; F.turnT = K_TURN_STEP * Math.random(); F.snap = 0;
     F.shieldG.visible = true; F.shieldMat.color.setHex(SHIELD_COLOR);
   }
-  if (F.m.jel) { F.m.jel.position.set(0, 0, 0); F.m.jel.scale.set(1, 1, 1); F.land = 0; }
+  if (F.m.jel) { F.m.jel.position.set(0, 0, 0); F.m.jel.scale.set(1, 1, 1); F.land = 0; F.m.eyes.forEach(o => { o.visible = true; }); }
   F.m.g.visible = true; F.m.head.visible = true; F.fount = 0; F.fountY = 0; F.splatAt = null; F.cut = false; F.shattered = false;
   if (F.cutHidden) { F.cutHidden.forEach(c => { c.visible = true; }); F.cutHidden = null; }
 }
@@ -1917,6 +1917,7 @@ function hurtEnemy(d, kx, kz) {
   if (d.hp <= 0 && d.type === 'slime') {   // si spappola: schizzi di gelatina, resta la macchia
     d.vel.set(0, 0, 0); d.flash = 0.12; d.splatAt = [d.pos.x, d.pos.z];
     emitBlood(d.pos.x, 0.7, d.pos.z, kx, kz, 20, gooMat);
+    d.m.eyes.forEach(o => { o.visible = false; });   // gli occhi sono la sua vita: spariscono subito
     emitFountain(d.pos.x, 0.6, d.pos.z, 8);
     killFighter(d, false);
     return;
