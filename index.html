@@ -3062,6 +3062,17 @@ function update(dt) {
 let last = performance.now();
 showCoins();
 showMenu();
+// accesso per i test automatici (tests/): attivo solo con ?test nell'indirizzo
+if (/[?&]test\b/.test(location.search)) window.__T = {
+  get P() { return P; }, enemies, heads, pickups, shieldDrops, UPGRADES, EDGE,
+  get state() { return state; }, set state(v) { state = v; },
+  get hp() { return hp; }, set hp(v) { hp = v; }, get maxHp() { return maxHp; },
+  get favorOpen() { return favorOpen; }, get atkBuf() { return atkBuf; }, get introT() { return introT; },
+  get kills() { return kills; }, get level() { return level; }, get pLevel() { return pLevel; },
+  get skullCharge() { return skullCharge; }, get charged() { return charged; }, get coins() { return coins; },
+  startGame, spawnEnemyAt, hurtEnemy, hurtPlayer, playerHits, openFavor, startAbsorb, dropHeart, dropShield, atkRange,
+  zoom(z, x, y) { camZoomTo = camZoom = z; camTarget.set(x, 0.6, y); state = 'fall'; },
+};
 function frame(now) {
   const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;
   const portrait = innerHeight > innerWidth;
@@ -3086,7 +3097,7 @@ function frame(now) {
 requestAnimationFrame(frame);
 }
 // web app installabile: service worker (solo quando servita da un sito, non dentro l'anteprima)
-if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost'))
+if ('serviceWorker' in navigator && !/[?&]test\b/.test(location.search) && (location.protocol === 'https:' || location.hostname === 'localhost'))
   navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>

@@ -1,0 +1,208 @@
+// Test di regressione: avvia un piccolo server locale, apre il gioco con ?test e verifica le meccaniche principali.
+// Uso:  node tests/run.js            (tutti i test)
+//       node tests/run.js favor      (solo i test il cui nome contiene "favor")
+// Serve Playwright con Chromium (già presente nell'ambiente cloud).
+const http = require('http'), fs = require('fs'), path = require('path');
+const { chromium } = require('playwright');
+
+const ROOT = path.resolve(__dirname, '..');
+const TYPES = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
+               '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml'};
+const server = http.createServer((req, res) => {
+  let f = decodeURIComponent(req.url.split('?')[0]); if (f.endsWith('/')) f += 'index.html';
+  const p = path.join(ROOT, f);
+  if (!p.startsWith(ROOT) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { res.writeHead(404); return res.end(); }
+  res.writeHead(200, {'Content-Type': TYPES[path.extname(p)] || 'application/octet-stream', 'Cache-Control': 'no-store'});
+  fs.createReadStream(p).pipe(res);
+});
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function assert(c, msg) { if (!c) throw new Error(msg); }
+
+// gamepad finto, comandato dal test con press(i) / __gp.axes
+const PAD_MOCK = () => {
+  window.__gp = {connected: true, axes: [0, 0, 0, 0], buttons: Array.from({length: 17}, () => ({pressed: false, value: 0})),
+    vibrationActuator: {playEffect: (t, o) => { (window.__fx = window.__fx || []).push(o); return Promise.resolve('complete'); }}};
+  navigator.getGamepads = () => [window.__gp];
+  window.press = async (i, ms = 120) => { __gp.buttons[i].pressed = true; await new Promise(r => setTimeout(r, ms)); __gp.buttons[i].pressed = false; await new Promise(r => setTimeout(r, ms)); };
+};
+
+let browser, base;
+async function open({pad = false, coins} = {}) {
+  const ctx = await browser.newContext({viewport: {width: 900, height: 450}});
+  if (pad) await ctx.addInitScript(PAD_MOCK);
+  if (coins !== undefined) await ctx.addInitScript(c => localStorage.setItem('ritual.coins', String(c)), coins);
+  const pg = await ctx.newPage();
+  pg.errors = [];
+  pg.on('pageerror', e => pg.errors.push(e.message));
+  pg.on('console', m => { if (m.type() === 'error') pg.errors.push(m.text()); });
+  await pg.goto(base + '/index.html?test');
+  await pg.waitForFunction(() => window.__T, null, {timeout: 15000});
+  pg.T = (fn, arg) => pg.evaluate(fn, arg);
+  pg.until = async (fn, arg, timeout = 15000) => { await pg.waitForFunction(fn, arg, {timeout, polling: 50}); };
+  return pg;
+}
+async function play(pg) { await pg.T(() => __T.startGame()); await pg.until(() => __T.state === 'play'); }
+
+const tests = {
+  async 'avvio: menu e Start'(pg) {
+    await pg.mouse.click(450, 225);                     // salta l'intro
+    await pg.until(() => document.getElementById('menu').classList.contains('show'));
+    await pg.click('#start');
+    await pg.until(() => __T.state === 'play');
+  },
+  async 'wave 1: fighter, fighter, slime'(pg) {
+    await play(pg);
+    await pg.until(() => __T.enemies.filter(e => e.active).length >= 3, null, 30000);
+    const t = await pg.T(() => __T.enemies.filter(e => e.active).map(e => e.type).sort().join(','));
+    assert(t === 'fighter,fighter,slime', 'composizione: ' + t);
+  },
+  async 'morte di ogni archetipo'(pg) {
+    await play(pg);
+    const r = await pg.T(() => ['fighter', 'archer', 'knight', 'slime'].map((t, i) => {
+      __T.spawnEnemyAt(t, -6 + i * 4, 5);
+      const e = __T.enemies.filter(x => x.active && x.type === t).pop();
+      e.hp = 1; __T.hurtEnemy(e, 0, 1);
+      return {t, st: e.st, x: e.m.eyesX ? e.m.eyesX[0].visible : null, eyes: e.m.eyes ? e.m.eyes.some(o => o.visible) : null};
+    }));
+    for (const e of r) {
+      assert(e.st === 'dead', e.t + ' non morto: ' + e.st);
+      if (e.x !== null) assert(e.x && !e.eyes, e.t + ': occhi a X non attivi');
+      else assert(!e.eyes, e.t + ': occhi ancora visibili');
+    }
+    assert(await pg.T(() => __T.kills) === 4, 'kills != 4');
+  },
+  async 'knight: scudo para, congelato no'(pg) {
+    await play(pg);
+    const a = await pg.T(() => {
+      __T.spawnEnemyAt('knight', 0, -2.5);
+      const k = __T.enemies.find(e => e.active && e.type === 'knight'), P = __T.P;
+      P.yaw = Math.atan2(k.pos.x - P.pos.x, k.pos.z - P.pos.z); k.yaw = P.yaw + Math.PI; k.ai = 'approach';
+      const hp = k.hp, sh = k.shieldHp; __T.playerHits();
+      return {dhp: hp - k.hp, dsh: sh - k.shieldHp};
+    });
+    assert(a.dhp === 0 && a.dsh === 1, 'colpo frontale: ' + JSON.stringify(a));
+    await pg.T(() => __T.openFavor()); await pg.click('.fcard[data-id="ice"]');
+    const b = await pg.T(() => {
+      const k = __T.enemies.find(e => e.active && e.type === 'knight'), P = __T.P;
+      P.yaw = Math.atan2(k.pos.x - P.pos.x, k.pos.z - P.pos.z); k.yaw = P.yaw + Math.PI; k.hitId = -9;
+      const hp = k.hp, sh = k.shieldHp; __T.playerHits();
+      return {dhp: hp - k.hp, dsh: sh - k.shieldHp, fr: k.frozen};
+    });
+    assert(b.fr > 0 && b.dhp === 1 && b.dsh === 0, 'colpo su congelato: ' + JSON.stringify(b));
+  },
+  async 'favor Ice Storm: congela tutti subito'(pg) {
+    await play(pg);
+    await pg.T(() => { __T.spawnEnemyAt('fighter', 12, 0); __T.spawnEnemyAt('archer', -12, 5); __T.spawnEnemyAt('slime', 0, 14); });
+    await sleep(300);
+    await pg.T(() => __T.openFavor());
+    assert(await pg.T(() => __T.favorOpen), 'finestra favor non aperta');
+    await pg.click('.fcard[data-id="ice"]');
+    const f = await pg.T(() => __T.enemies.filter(e => e.active && e.st === 'ground').map(e => e.frozen));
+    assert(f.length === 3 && f.every(v => v > 7), 'frozen: ' + f);
+    assert(await pg.T(() => document.querySelectorAll('#windfx i').length) > 0, 'passata di vento assente');
+  },
+  async 'favor Wrath: immortale e fendente ampio'(pg) {
+    await play(pg);
+    await pg.T(() => __T.openFavor()); await pg.click('.fcard[data-id="wrath"]');
+    const r = await pg.T(() => { const h = __T.hp; __T.P.shieldHp = 0; __T.P.inv = 0; __T.hurtPlayer(1, 0); return {w: __T.P.wrath, dh: h - __T.hp, rng: __T.atkRange()}; });
+    assert(r.w > 0 && r.dh === 0 && Math.abs(r.rng - 3.2 * 1.4) < 1e-6, JSON.stringify(r));
+  },
+  async 'morte del player: Defeated'(pg) {
+    await play(pg);
+    await pg.T(() => { __T.hp = 1; __T.P.shieldHp = 0; __T.P.inv = 0; __T.hurtPlayer(1, 0); });
+    await pg.until(() => document.getElementById('over').classList.contains('show'), null, 30000);
+    assert(await pg.T(() => document.getElementById('otitle').textContent) === 'Defeated', 'titolo errato');
+  },
+  async 'ucciso vicino al bordo: Defeated'(pg) {
+    await play(pg);
+    await pg.T(() => { __T.P.pos.set(__T.EDGE - 0.8, 0, 0); __T.hp = 1; __T.P.shieldHp = 0; __T.P.inv = 0; __T.hurtPlayer(1, 0); });
+    await pg.until(() => document.getElementById('over').classList.contains('show'), null, 30000);
+    assert(await pg.T(() => document.getElementById('otitle').textContent) === 'Defeated', 'titolo errato');
+  },
+  async 'caduta dal bordo: You fell'(pg) {
+    await play(pg);
+    await pg.T(() => { __T.P.pos.set(__T.EDGE + 0.3, 0, 0); });
+    await pg.until(() => document.getElementById('over').classList.contains('show'), null, 30000);
+    assert(await pg.T(() => document.getElementById('otitle').textContent) === 'You fell', 'titolo errato');
+  },
+  async 'teschio: carica per archetipo'(pg) {
+    await play(pg);
+    await pg.T(() => { __T.startAbsorb(4, 0, false, false, 0.1); __T.startAbsorb(-4, 0, false, false, 0.3); });
+    await pg.until(() => Math.abs(__T.skullCharge - 0.4) < 1e-6, null, 30000);
+  },
+  async 'magnete: attira cuori e scudi'(pg) {
+    await play(pg);
+    await pg.T(() => { __T.P.magnet = __T.UPGRADES[0].value(5); __T.hp = 1; __T.P.shieldHp = 0;
+      const p = __T.P.pos; __T.dropHeart(p.x + 6, p.z, p.x + 7, p.z); __T.dropShield(p.x - 6, p.z, p.x - 7, p.z); });
+    await pg.until(() => __T.hp === 2 && __T.P.shieldHp > 0, null, 30000);
+  },
+  async 'caduta nemico: fumetto'(pg) {
+    await play(pg);
+    await pg.T(() => { __T.spawnEnemyAt('fighter', -6, 0); });
+    await sleep(500);
+    await pg.T(() => { const e = __T.enemies.find(e => e.active); e.pos.x = -__T.EDGE - 0.1; e.vel.set(-4, 0, 0); });
+    await pg.until(() => [...document.querySelectorAll('.yell')].some(n => n.style.display !== 'none'));
+  },
+  async 'mouse: click sinistro attacca'(pg) {
+    await play(pg);
+    await pg.mouse.click(600, 200);
+    assert(await pg.T(() => __T.atkBuf > 0 || __T.P.atkT >= 0), 'attacco non partito');
+  },
+  async 'power-up: acquisto'(pg) {
+    await pg.mouse.click(450, 225);
+    await pg.until(() => document.getElementById('menu').classList.contains('show'));
+    await pg.click('#upgbtn');
+    await pg.click('.urow[data-id="magnet"] .ubuy');
+    const r = await pg.T(() => ({c: __T.coins, lv: JSON.parse(localStorage.getItem('ritual.upgrades')).magnet}));
+    assert(r.c === 90 && r.lv === 1, JSON.stringify(r));
+  },
+  async 'gamepad: menu, power-up, favor, movimento, rumble'(pg) {
+    await pg.T(() => press(0)); await sleep(300);             // salta l'intro
+    await pg.until(() => document.getElementById('menu').classList.contains('show'));
+    await pg.T(() => press(15));                             // destra → Power-up
+    assert(await pg.T(() => document.querySelector('.padfocus')?.id) === 'upgbtn', 'focus non su Power-up');
+    await pg.T(() => press(0)); await sleep(200);
+    assert(await pg.T(() => !document.getElementById('upg').hidden), 'pannello non aperto');
+    await pg.T(() => press(1)); await sleep(200);
+    assert(await pg.T(() => document.getElementById('upg').hidden), 'B non chiude');
+    await pg.T(() => press(14)); await pg.T(() => press(0));  // sinistra → Start, A
+    await pg.until(() => __T.state === 'play');
+    assert(await pg.T(() => document.body.classList.contains('padmode')), 'controlli touch non nascosti');
+    const x0 = await pg.T(() => __T.P.pos.x);
+    await pg.T(() => { __gp.axes[0] = 1; }); await sleep(600); await pg.T(() => { __gp.axes[0] = 0; });
+    assert(await pg.T(() => __T.P.pos.x) - x0 > 0.5, 'lo stick non muove');
+    await pg.T(() => __T.openFavor()); await sleep(200);
+    await pg.T(() => press(15)); await pg.T(() => press(0)); await sleep(200);
+    assert(await pg.T(() => !__T.favorOpen && __T.P.wrath > 0), 'scelta favor da gamepad fallita');
+    await pg.T(() => { __T.P.wrath = 0; __T.P.shieldHp = 0; __T.P.inv = 0; __T.hurtPlayer(1, 0); });
+    assert(await pg.T(() => (window.__fx || []).length) > 0, 'nessun rumble');
+  },
+};
+const OPTS = {'power-up: acquisto': {coins: 100}, 'gamepad: menu, power-up, favor, movimento, rumble': {pad: true}};
+
+(async () => {
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  base = 'http://localhost:' + server.address().port;
+  browser = await chromium.launch({args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']});
+  const filter = process.argv[2] || '';
+  let fail = 0;
+  for (const [name, fn] of Object.entries(tests)) {
+    if (!name.includes(filter)) continue;
+    const t0 = Date.now(); let pg;
+    try {
+      pg = await open(OPTS[name]);
+      await fn(pg);
+      assert(pg.errors.length === 0, 'errori in pagina: ' + pg.errors.join(' | '));
+      console.log(`  ok    ${name}  (${((Date.now() - t0) / 1000).toFixed(1)}s)`);
+    } catch (e) {
+      fail++;
+      console.log(`  FAIL  ${name}\n        ${e.message.split('\n')[0]}`);
+      if (pg && pg.errors.length) console.log('        errori: ' + pg.errors.join(' | '));
+    }
+    if (pg) await pg.context().close();
+  }
+  await browser.close(); server.close();
+  console.log(fail ? `\n${fail} test falliti` : '\ntutti i test passati');
+  process.exit(fail ? 1 : 0);
+})();
