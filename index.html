@@ -1061,7 +1061,8 @@ const FAVORS = [   // per ora schede senza effetto
 ];
 const FAVOR_ICON = '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="13" fill="#e8a33a"/><g stroke="#d9822b" stroke-width="5" stroke-linecap="round"><path d="M32 5v8M32 51v8M5 32h8M51 32h8M13 13l6 6M45 45l6 6M51 13l-6 6M19 45l-6 6"/></g><circle cx="32" cy="32" r="6" fill="#fff4d6"/></svg>';
 const FAVOR_DELAY = 0.35;          // secondi reali tra il level up e l'apertura (si vede l'esplosione)
-let favorOpen = false, favorT = 0;
+const FAVOR_RESUME = 0.6;          // ritorno al gioco: il tempo riparte da fermo e risale a 1 in modo morbido
+let favorOpen = false, favorT = 0, resumeT = 0;
 function openFavor() {
   favorOpen = true;
   sid = null; input.x = input.y = 0; stickEl.classList.remove('on'); restPos(); atkBuf = 0;   // nessun input "appeso"
@@ -1069,12 +1070,12 @@ function openFavor() {
   const el = $('favor'); el.hidden = false; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
 }
 function closeFavor() {
-  favorOpen = false; favorT = 0; $('favor').hidden = true;
+  favorOpen = false; favorT = 0; resumeT = 0; $('favor').hidden = true;
 }
 $('favcards').addEventListener('click', ev => {
   const c = ev.target.closest('.fcard'); if (!c || !favorOpen) return;
   // TODO: effetto del favore scelto (c.dataset.id)
-  closeFavor();
+  closeFavor(); resumeT = FAVOR_RESUME;
 });
 function levelUp() {
   pLevel++; $('plv').textContent = 'Level ' + pLevel;
@@ -2743,6 +2744,11 @@ function frame(now) {
     if (favorOpen) { /* pausa: solo render, si aspetta la scelta */ }
     else if (favorT > 0 && (favorT -= dt) <= 0 && state === 'play') openFavor();
     else if (state === 'menu') updateMenu(dt);
+    else if (resumeT > 0) {   // ripresa dopo la scelta: scala del tempo 0 → 1 (ease-in-out)
+      resumeT = Math.max(0, resumeT - dt);
+      const u = 1 - resumeT / FAVOR_RESUME;
+      update(dt * Math.max(0.03, u * u * (3 - 2 * u)));
+    }
     else if (hitstop > 0) { hitstop -= dt; shake = Math.max(0, shake - dt); placeCamera(); }
     else if (slowmo > 0) { slowmo -= dt; update(dt * slowScale); }
     else update(dt);
