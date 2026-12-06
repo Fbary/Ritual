@@ -155,6 +155,9 @@ body.isover .stick,body.isover .atk,body.isover .hint{display:none}
 .fcard svg{width:58px;height:58px}
 .fname{font-weight:800;font-size:21px}
 #favfx{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:5}
+#windfx{position:fixed;inset:0;pointer-events:none;z-index:5;overflow:hidden}
+#windfx i{position:absolute;left:0;border-radius:3px;background:linear-gradient(90deg,rgba(80,180,255,0),rgba(120,205,255,.9) 55%,#fff);box-shadow:0 0 8px rgba(40,150,255,.9);transform:translateX(-120%);animation:wind linear forwards}
+@keyframes wind{to{transform:translateX(calc(100vw + 20%))}}
 #favfx.on{animation:favfx .7s ease-out forwards}
 @keyframes favfx{0%{opacity:0}12%{opacity:1}100%{opacity:0}}
 .veil{position:fixed;inset:0;pointer-events:none;opacity:0;background:#8b959b;z-index:1}
@@ -204,6 +207,7 @@ body.isover .stick,body.isover .atk,body.isover .hint{display:none}
 </div>
 <div id="deathfx"></div>
 <div id="favfx"></div>
+<div id="windfx"></div>
 <div class="over" id="over">
   <div>
     <h1 id="otitle">You fell</h1>
@@ -1066,16 +1070,11 @@ const FAVORS = [
   {id: 'wrath', name: 'Wrath', icon: '<svg viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="wg"><stop offset=".35" stop-color="#ff3a24" stop-opacity=".75"/><stop offset="1" stop-color="#ff3a24" stop-opacity="0"/></radialGradient></defs><circle cx="32" cy="32" r="31" fill="url(#wg)"/><g fill="#e8262c"><path d="M14 22l-6-4 3 8zM50 22l6-4-3 8zM20 10l-2-7 5 6zM44 10l2-7-5 6zM32 5l-2-5h4z"/><path d="M9 40l-6 3 7 1zM55 40l6 3-7 1z"/></g><path d="M32 11c-11 0-18 7-18 17 0 6 3 10 6 12v6h24v-6c3-2 6-6 6-12 0-10-7-17-18-17z" fill="#f3ead9"/><path d="M23 46v6h18v-6z" fill="#f3ead9"/><path d="M28 46v6M32 46v6M36 46v6" stroke="#8a2a20" stroke-width="2"/><path d="M20 28l9 1-1 7h-6zM44 28l-9 1 1 7h6z" fill="#3a0a0a"/><circle cx="25.5" cy="31.5" r="2.8" fill="#ff3a24"/><circle cx="38.5" cy="31.5" r="2.8" fill="#ff3a24"/><circle cx="25.5" cy="31.5" r="1.2" fill="#ffd27a"/><circle cx="38.5" cy="31.5" r="1.2" fill="#ffd27a"/><path d="M32 37l-2.5 4h5z" fill="#3a0a0a"/></svg>'},
 ];
 // --- Ice Storm: folata gelida dal player verso il bordo, congela chi tocca ---
-const ICE_T = 5, GUST_T = 0.4, GUST_R = 15, ICE_FRICTION = 4;
+const ICE_T = 5, ICE_FRICTION = 4;
 const iceMat = add(new THREE.MeshBasicMaterial({color: 0x7fd0ff, opacity: 0.42}));
 const iceShardMat = add(new THREE.MeshBasicMaterial({color: 0x5fbcff}));
 const iceGeo = new THREE.BoxGeometry(1, 1, 1);
-const gustRing = new THREE.Mesh(new THREE.RingGeometry(0.8, 1, 64), add(new THREE.MeshBasicMaterial({color: 0x9fdcff, side: THREE.DoubleSide})));
-gustRing.rotation.x = -Math.PI / 2; gustRing.position.y = 0.08; gustRing.visible = false; scene.add(gustRing);
-const gustWall = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1.6, 48, 1, true), add(new THREE.MeshBasicMaterial({color: 0x7fd0ff, side: THREE.DoubleSide})));
-gustWall.visible = false; scene.add(gustWall);
 const iceBits = [];   // schegge e raffiche (cubetti additivi)
-let gustT = -1, gustX = 0, gustZ = 0;
 function iceBit(x, y, z, vx, vy, vz, life, s, grav) {
   let k = iceBits.find(b => b.life <= 0);
   if (!k) { k = {m: new THREE.Mesh(iceGeo, iceShardMat), v: new THREE.Vector3(), life: 0}; scene.add(k.m); iceBits.push(k); }
@@ -1135,12 +1134,24 @@ function frozenStep(e, dt) {   // bloccato nel ghiaccio: scivola solo per le spi
   if (Math.hypot(e.pos.x, e.pos.z) > EDGE) { shatterIce(e, e.vel.x, e.vel.z); startFall(e); return; }
   if (e.frozen <= 0) thaw(e);
 }
-function iceStorm() {
-  gustT = 0; gustX = P.pos.x; gustZ = P.pos.z;
-  for (const e of enemies) e.gustHit = false;
+function iceStorm() {   // folata istantanea: tutti i nemici a terra congelati nello stesso momento
+  for (const e of enemies) if (e.active && e.st === 'ground') freeze(e);
   screenFlash('radial-gradient(ellipse at center,rgba(160,225,255,.35) 20%,rgba(90,190,255,.75) 100%)');
+  windPass();
   shake = Math.max(shake, 0.25);
   if (navigator.vibrate) try { navigator.vibrate([20, 30, 40]); } catch (_) {}
+}
+// passata di vento davanti allo schermo: strisce lineari che attraversano da sinistra a destra
+function windPass() {
+  const box = $('windfx'); box.innerHTML = '';
+  for (let i = 0; i < 34; i++) {
+    const n = document.createElement('i');
+    const w = 120 + Math.random() * 260, h = 2.5 + Math.random() * 4;
+    n.style.cssText = `top:${(Math.random() * 100).toFixed(1)}%;width:${w.toFixed(0)}px;height:${h.toFixed(1)}px;` +
+      `animation-duration:${(0.28 + Math.random() * 0.22).toFixed(2)}s;animation-delay:${(Math.random() * 0.18).toFixed(2)}s;opacity:${(0.5 + Math.random() * 0.5).toFixed(2)}`;
+    box.appendChild(n);
+  }
+  clearTimeout(windPass.t); windPass.t = setTimeout(() => { box.innerHTML = ''; }, 800);
 }
 // --- Wrath: furia, immortale e fendente più ampio ---
 const WRATH_T = 8, WRATH_BLINK = 2;
@@ -1161,23 +1172,6 @@ function wrath() {
 }
 function screenFlash(bg) { const el = $('favfx'); el.style.background = bg; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); }
 function updateFavors(dt) {
-  // folata
-  if (gustT >= 0) {
-    gustT += dt;
-    const u = Math.min(1, gustT / GUST_T), r = 0.5 + (GUST_R - 0.5) * (1 - Math.pow(1 - u, 2));
-    gustRing.visible = gustWall.visible = u < 1;
-    gustRing.position.set(gustX, 0.08, gustZ); gustRing.scale.setScalar(r); gustRing.material.opacity = 0.9 * (1 - u);
-    gustWall.position.set(gustX, 0.8, gustZ); gustWall.scale.set(r, 1 - 0.5 * u, r); gustWall.material.opacity = 0.35 * (1 - u);
-    for (let i = 0; i < 6; i++) {   // raffiche: strisce che corrono verso l'esterno
-      const a = Math.random() * Math.PI * 2, sp = 26 + Math.random() * 14;
-      iceBit(gustX + Math.sin(a) * r * 0.9, 0.2 + Math.random() * 2.2, gustZ + Math.cos(a) * r * 0.9, Math.sin(a) * sp, 0, Math.cos(a) * sp, 0.22, 0.09, false);
-    }
-    for (const e of enemies) {
-      if (!e.active || e.st !== 'ground' || e.gustHit || Math.hypot(e.pos.x - gustX, e.pos.z - gustZ) > r) continue;
-      e.gustHit = true; freeze(e);
-    }
-    if (u >= 1) gustT = -1;
-  }
   for (const k of iceBits) {
     if (k.life <= 0) continue;
     k.life -= dt;
@@ -1205,7 +1199,7 @@ function updateFavors(dt) {
   P.sweepW.mat.opacity = Math.max(0, P.sweepW.mat.opacity - dt * 2.2);
 }
 function resetFavors() {
-  gustT = -1; gustRing.visible = gustWall.visible = false;
+  $('windfx').innerHTML = '';
   for (const k of iceBits) { k.life = 0; k.m.visible = false; }
   P.wrath = 0; wrathAura.visible = false; P.sweepW.mat.opacity = 0;
 }
@@ -1899,7 +1893,7 @@ function spawnEnemyAt(type, x, z) {
   const F = getEnemy(type), archer = type === 'archer';
   Object.assign(F, {active: true, st: 'ground', hp: {fighter: F_HP, archer: A_HP, knight: K_HP, slime: S_HP}[type], ai: 'spawn', aiT: 0.55,
                     cd: archer ? A_CD[0] * 0.5 + Math.random() * A_CD[0] : 0.6 + Math.random() * 1.4,
-                    atkT: -1, stun: 0, flash: 0.2, pop: 0, deadT: 0, hitId: -1, splat: false, parries: [], frozen: 0, gustHit: true, side: Math.random() < 0.5 ? 1 : -1});
+                    atkT: -1, stun: 0, flash: 0.2, pop: 0, deadT: 0, hitId: -1, splat: false, parries: [], frozen: 0, side: Math.random() < 0.5 ? 1 : -1});
   F.pos.set(x, 0, z); F.vel.set(0, 0, 0);
   F.yaw = type === 'slime' ? Math.atan2(camOff.x, camOff.z) : Math.atan2(P.pos.x - x, P.pos.z - z);
   F.m.body.rotation.set(0, 0, 0); F.m.body.position.set(0, 0, 0); F.m.armR.rotation.set(0, 0, 0); F.m.armL.rotation.set(0, 0, 0);
@@ -2088,9 +2082,11 @@ function playerHits() {
   for (const d of enemies) {
     if (!d.active || d.st !== 'ground' || d.hitId === atkId || !inArc(P, d, rng, arc)) continue;
     d.hitId = atkId;
-    if (d.type === 'knight') {
+    const sure = d.frozen > 0 || P.wrath > 0;   // congelato o furia: il colpo va sempre sul corpo
+    if (sure) {}
+    else if (d.type === 'knight') {
       if (knightGuard(d, P.pos.x, P.pos.z)) { const [kx, kz] = knockDir(P, d); shieldHit(d, kx, kz); continue; }
-    } else if (!(d.frozen > 0)) {   // congelato: niente parry né scontro di lame, il colpo va a segno
+    } else {
     if (d.ai === 'windup') { parry(d); continue; }                                   // in guardia: parry
     if (d.ai === 'attack' && d.atkT >= 0 && d.atkT <= ACTIVE_T) { clash(d); continue; } // lame che si incontrano
     }
