@@ -2445,15 +2445,26 @@ function archerStep(e, dt) {
   if (Math.hypot(e.pos.x, e.pos.z) > EDGE) startFall(e);
 }
 const arrows = [];
+const ARROW_SHAFT = 0x7a4a26, TRAIL_OP = 0.24, TRAIL_GAP = 0.78;   // TRAIL_GAP: la scia inizia dietro le penne
+function setTrail(a, len) { a.trail.scale.y = len; a.trail.position.z = -TRAIL_GAP - len / 2; }
 function makeArrow() {
-  const g = new THREE.Group(), shaftMat = lam(0xd8c39a), fletchMat = lam(0xe8e8e8);
+  const g = new THREE.Group(), shaftMat = lam(ARROW_SHAFT), fletchMat = lam(0xffffff);
   g.rotation.order = 'YXZ'; g.scale.setScalar(1.3);
   const pc = (w, h, d, mat, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.z = z; m.castShadow = true; g.add(m); return m; };
   pc(0.07, 0.07, 1.2, shaftMat, 0);
-  pc(0.14, 0.14, 0.24, lam(0x55606a), 0.66);
+  pc(0.14, 0.14, 0.24, lam(0xb7c2cb), 0.66);
   pc(0.03, 0.22, 0.26, fletchMat, -0.5); pc(0.22, 0.03, 0.26, fletchMat, -0.5);
-  const trailMat = add(new THREE.MeshBasicMaterial({color: 0xffffff, opacity: 0.3, side: THREE.DoubleSide}));
-  const trail = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 1), trailMat);
+  // scia: separata dalla freccia (parte dietro le penne), sfumata fino a sparire e assottigliata in coda
+  const trailMat = add(new THREE.MeshBasicMaterial({color: 0xffffff, opacity: TRAIL_OP, side: THREE.DoubleSide, vertexColors: true}));
+  const tg = new THREE.PlaneGeometry(0.16, 1, 1, 6), tp = tg.attributes.position, cols = [];
+  for (let i = 0; i < tp.count; i++) {
+    const u = tp.getY(i) + 0.5;                 // 0 = vicino alla freccia, 1 = coda (+y locale = indietro)
+    const k = Math.pow(1 - u, 1.6);
+    tp.setX(i, tp.getX(i) * (1 - 0.7 * u));
+    cols.push(k, k, k);                         // additiva: nero = trasparente
+  }
+  tg.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+  const trail = new THREE.Mesh(tg, trailMat);
   trail.rotation.x = -Math.PI / 2; g.add(trail);
   scene.add(g);
   return {g, shaftMat, fletchMat, trail, trailMat, v: new THREE.Vector3(), on: false};
@@ -2469,9 +2480,9 @@ function shootArrow(e) {
   Object.assign(a, {on: true, t: 0, fall: false, deflected: false, owner: e});
   a.v.set(dx * ARROW_SPEED, 0, dz * ARROW_SPEED);
   a.g.position.set(x, 1.9, z); a.g.rotation.set(0, Math.atan2(dx, dz), 0); a.g.visible = true;
-  a.shaftMat.color.setHex(0xd8c39a); a.fletchMat.color.setHex(0xe8e8e8);
-  a.shaftMat.emissive.setScalar(0); a.trailMat.color.setHex(0xffffff); a.trailMat.opacity = 0.3;
-  a.trail.scale.y = 1.6; a.trail.position.z = -1.4;
+  a.shaftMat.color.setHex(ARROW_SHAFT); a.fletchMat.color.setHex(0xffffff);
+  a.shaftMat.emissive.setScalar(0); a.trailMat.color.setHex(0xffffff); a.trailMat.opacity = TRAIL_OP;
+  setTrail(a, 2.8);
 }
 // il fendente del player intercetta le frecce in volo e le rilancia, molto più veloci
 function deflectArrows() {
@@ -2496,7 +2507,7 @@ function deflectArrows() {
     a.shaftMat.color.setHex(0x3db5ff); a.fletchMat.color.setHex(0x1f86d1);
     a.shaftMat.emissive.setRGB(0.05, 0.25, 0.45);
     a.trailMat.color.setHex(0x3db5ff); a.trailMat.opacity = 0.75;
-    a.trail.scale.y = 3.5; a.trail.position.z = -2.3;
+    setTrail(a, 4.2);
     emitSparks(a.g.position.x, a.g.position.y, a.g.position.z, 14);
     hitstop = Math.max(hitstop, 0.06); shake = Math.max(shake, 0.16);
     if (navigator.vibrate) try { navigator.vibrate(20); } catch (_) {}
