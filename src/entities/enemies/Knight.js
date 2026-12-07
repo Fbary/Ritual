@@ -36,7 +36,7 @@ export class Knight extends Enemy {
   }
   // colpo d'elsa sullo scudo: lo scudo non si consuma, ma il colpo lo sbilancia lo stesso
   shove(kx, kz) {
-    if (this.shieldBlocks(P.pos.x, P.pos.z)) { emitSparks(this.pos.x + Math.sin(this.yaw) * 0.9, 1.6, this.pos.z + Math.cos(this.yaw) * 0.9, 10); this.shFlash = 0.12; }
+    if (this.shieldBlocks(P.pos.x, P.pos.z)) { emitSparks(this.pos.x + Math.sin(this.yaw) * 0.9, 1.6, this.pos.z + Math.cos(this.yaw) * 0.9, 10); }
     super.shove(kx, kz);
   }
   blockHit(hit) {

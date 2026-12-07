@@ -1,7 +1,7 @@
 // Ritual — attacco del player, colpi, parry, scintille
 import {game} from './core/game.js';
 import {angDiff} from './core/math.js';
-import {AIM_ARC, ATK_CD, BASH_ARC, BASH_DASH_T, BASH_RANGE, BASH_STOP, F_CD, F_DAZE, F_RETREAT, KB_CLASH, LUNGE, PARRY_KB, PARRY_STAGGER, PARRY_TO_DAZE, PARRY_WINDOW} from './data/tuning.js';
+import {AIM_ARC, ATK_CD, BASH_ARC, BASH_DASH_T, BASH_RANGE, F_CD, F_DAZE, F_RETREAT, KB_CLASH, LUNGE, PARRY_KB, PARRY_STAGGER, PARRY_TO_DAZE, PARRY_WINDOW} from './data/tuning.js';
 import {Hit, resolveHit} from './combat/Hit.js';
 import {scene} from './render/world.js';
 import {P, setBlade} from './entities/Player.js';
@@ -37,7 +37,8 @@ export function startAttack(ix, iz, kind = 'slash') {
 // colpo d'elsa: parte lo scatto (la velocità la tiene update.js finché dura dashT)
 export function bashDash() { P.dashT = BASH_DASH_T; P.dashX = Math.sin(P.yaw); P.dashZ = Math.cos(P.yaw); P.ram.burst = 0.6; }
 // colpo d'elsa, controllato a ogni frame dello scatto: il corpo travolge chi ha davanti.
-// Nessun danno, ignora parate e scudi, spinge forte e interrompe l'attacco del nemico. Al primo impatto lo scatto si ferma.
+// Nessun danno, ignora parate e scudi, spinge forte e interrompe l'attacco del nemico.
+// Lo scatto prosegue comunque (chi viene colpito vola via più veloce): anche a contatto il colpo ha la sua dinamica.
 export function playerBash() {
   let hit = false;
   for (const d of enemies) {
@@ -47,7 +48,7 @@ export function playerBash() {
     d.shove(kx, kz); hit = true;
   }
   if (hit) {
-    P.dashT = 0; P.vel.x *= BASH_STOP; P.vel.z *= BASH_STOP; P.ram.pop = 1;
+    P.ram.pop = 1;
     game.hitstop = Math.max(game.hitstop, 0.08); game.shake = Math.max(game.shake, 0.3); game.events.emit('bashLanded');
   }
 }

@@ -77,7 +77,7 @@ export class Enemy extends Entity {
   shove(kx, kz) {
     const d = this;
     d.vel.x = kx * BASH_KB; d.vel.z = kz * BASH_KB;
-    d.flash = 0.08; d.atkT = -1;
+    d.atkT = -1;   // niente lampo bianco: quello è il segno del danno inflitto
     if (d.m.bladeMat) d.m.bladeMat.emissive.setScalar(0);
     if (d.has('frozen')) return;                 // nel ghiaccio: scivola e basta
     d.stun = Math.max(d.stun, BASH_STUN);
