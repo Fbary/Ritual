@@ -15,7 +15,7 @@ wrathAura.visible = false; scene.add(wrathAura);
 export class Wrath extends StatusEffect {
   constructor() { super('wrath', WRATH_T); this.flags = ['unblockable', 'immune']; }
   onApply(p) {
-    p.stats.add('wrath', [{stat: 'atkRange', mult: WRATH_RANGE}, {stat: 'atkArc', mult: WRATH_ARC}, {stat: 'aimRange', mult: WRATH_RANGE}]);
+    p.stats.add('wrath', [{stat: 'atkRange', mult: WRATH_RANGE}, {stat: 'atkArc', mult: WRATH_ARC}, {stat: 'atkWidth', mult: WRATH_ARC}, {stat: 'aimRange', mult: WRATH_RANGE}]);
   }
   onRemove(p) { p.stats.remove('wrath'); wrathAura.visible = false; }
   update(p, dt) {

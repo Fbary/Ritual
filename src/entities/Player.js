@@ -33,7 +33,10 @@ class Player extends Entity {
   }
 
   // ---------- arma e mosse ----------
-  equip(weapon) { this.weapon = weapon; weapon.equip(this); }
+  equip(weapon) {
+    if (this.weapon && this.weapon !== weapon) this.weapon.show(false);
+    this.weapon = weapon; weapon.equip(this); weapon.show(true);
+  }
   // slot: 'primary' / 'secondary'; p.yaw è già orientato verso il bersaglio
   startAttack(slot) {
     const a = this.weapon.attack(slot);

@@ -93,11 +93,13 @@ export function makeHumanoid(c) {
     scene.add(g);
     return {g, body, head, legL, legR, armL, armR, bow, nock, nockMat, eyes: [eyeL, eyeR], eyesX, mats: [shirt, pants, skin, dark, ...extraMats]};
   }
-  // spada nella mano: la lama prosegue l'asse del braccio, il "polso" (sword.rotation.x) la inclina avanti
+  // mano destra: "sword" è il supporto dell'arma impugnata (il "polso", sword.rotation.x, la inclina avanti);
+  // l'arma prosegue l'asse del braccio (-y). Dentro: la spada (swordMesh); le armi del player ci appendono la loro mesh
   const sword = new THREE.Group(); sword.position.y = -0.6; armR.add(sword);
+  const swordMesh = new THREE.Group(); sword.add(swordMesh);
   const part = (w, h, d, mat, y) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-    m.position.y = y; m.castShadow = true; sword.add(m); return m;
+    m.position.y = y; m.castShadow = true; swordMesh.add(m); return m;
   };
   const gold = lam(c.guard), grip = lam(0x3a2a1e);
   const bladeMat = lam(c.blade), fullerMat = lam(c.fuller);
@@ -109,7 +111,7 @@ export function makeHumanoid(c) {
   part(0.03, 0.86, 0.05, fullerMat, -0.69);  // sguscio
   g.scale.setScalar(1.35);
   scene.add(g);
-  return {g, body, head, legL, legR, armL, armR, sword, bladeMat, fullerMat, eyes: [eyeL, eyeR], eyesX, mats: [shirt, pants, skin, dark, ...extraMats]};
+  return {g, body, head, legL, legR, armL, armR, sword, swordMesh, bladeMat, fullerMat, eyes: [eyeL, eyeR], eyesX, mats: [shirt, pants, skin, dark, ...extraMats]};
 }
 // slime: blob verdino desaturato, denso e informe. Gli arti "finti" (Object3D vuoti) tengono compatibile il codice comune
 export const SLIME_COLOR = 0x8fa77f, SLIME_EYE = 0x1c2618;   // verde desaturato, occhi scuri
@@ -184,9 +186,62 @@ const BASH_KEYS = [
   [0.62, 0.50, -0.12, -0.32, -1.00, 0.12, -1.00, -0.10, 2.75, 0.70],  // tiene la posa
   [1.00, 0.12, 0.00,  0.00, 0.00, 0.00, -0.35, 0.00, -1.30, 0.00],
 ];
-export function bashPose(m, u) {
-  let i = 0; while (i < BASH_KEYS.length - 2 && u > BASH_KEYS[i + 1][0]) i++;
-  const A = BASH_KEYS[i], B = BASH_KEYS[i + 1], t = ease(Math.min(1, Math.max(0, (u - A[0]) / (B[0] - A[0]))));
+export function bashPose(m, u) { keyPose(BASH_KEYS, m, u); }
+// affondo di lancia (u: 0..1). Carica: spalla destra indietro, lancia ritirata lungo il fianco, la sinistra guida.
+// Colpo: busto avanti, gamba sinistra in affondo, braccio teso, lancia orizzontale. armR.y compensa la torsione del busto
+// così che la punta resti sulla linea di mira.
+const THRUST_KEYS = [
+  // u     lean  drop   twist  legF   legB  armR.x armR.y wrist  armL
+  [0.00, 0.00, 0.00,  0.00, 0.00, 0.00, -0.35, 0.00, -1.30, 0.00],
+  [0.14, -0.04, -0.04, 0.45, -0.25, 0.20, 0.15, -0.45, -1.70, -0.70],   // carica
+  [0.30, 0.38, -0.12, -0.35, -0.90, 0.40, -1.50, 0.35, -0.05, 0.55],    // colpo: tutto il corpo dietro la punta
+  [0.62, 0.34, -0.11, -0.30, -0.85, 0.38, -1.45, 0.30, -0.10, 0.50],    // tiene
+  [1.00, 0.00, 0.00,  0.00, 0.00, 0.00, -0.35, 0.00, -1.30, 0.00],
+];
+export function thrustPose(m, u) { keyPose(THRUST_KEYS, m, u); }
+// spazzata di lancia (u: 0..1): la lancia caricata sul fianco destro, poi un ampio arco orizzontale da destra a sinistra
+// mentre il corpo si sbilancia all'indietro (il rinculo): busto indietro, gamba davanti tesa, dietro piegata a reggere.
+const SWEEP_KEYS = [
+  // u     lean  drop   twist  legF   legB  armR.x armR.y wrist  armL
+  [0.00, 0.00, 0.00,  0.00, 0.00, 0.00, -0.35, 0.00, -1.30, 0.00],
+  [0.14, 0.08, -0.05, 0.80, -0.30, 0.20, -1.35, 1.10, -0.20, 0.35],    // carica sul fianco
+  [0.40, -0.24, -0.10, -0.75, -0.70, 0.45, -1.45, -1.00, -0.10, -0.50],  // spazzata finita, sbilanciato indietro
+  [0.68, -0.20, -0.09, -0.65, -0.65, 0.40, -1.40, -0.90, -0.15, -0.45],  // tiene
+  [1.00, 0.00, 0.00,  0.00, 0.00, 0.00, -0.35, 0.00, -1.30, 0.00],
+];
+export function spearSweepPose(m, u) { keyPose(SWEEP_KEYS, m, u); }
+// lancia nella mano (supporto m.sword): asta di legno lungo -y, puntale dietro la mano, punta azzurra (pronta) in fondo
+export function makeSpear(headMat) {
+  const g = new THREE.Group();
+  const wood = new THREE.MeshLambertMaterial({color: 0x7a5230, flatShading: true});
+  const gold = new THREE.MeshLambertMaterial({color: 0xd9a441, flatShading: true});
+  const part = (geo, mat, y) => { const m = new THREE.Mesh(geo, mat); m.position.y = y; m.castShadow = true; g.add(m); return m; };
+  part(new THREE.BoxGeometry(0.075, 2.55, 0.075), wood, -0.55);       // asta: da +0.72 a -1.82
+  part(new THREE.BoxGeometry(0.11, 0.1, 0.11), gold, 0.74);           // puntale
+  part(new THREE.BoxGeometry(0.12, 0.08, 0.12), gold, -1.82);         // ghiera
+  part(new THREE.BoxGeometry(0.1, 0.16, 0.1), gold, -0.08);           // impugnatura fasciata
+  const head = part(new THREE.ConeGeometry(0.15, 0.55, 4), headMat, -2.13);   // punta (il cono guarda +y: lo si gira)
+  head.rotation.x = Math.PI; head.scale.z = 0.4;
+  part(new THREE.BoxGeometry(0.2, 0.05, 0.05), headMat, -1.88);       // alette
+  g.visible = false;
+  return g;
+}
+// impronta a terra dell'affondo: una lama lunga e stretta che si allunga davanti (misure unitarie, scalate a len / halfW)
+export function makeStab(color) {
+  const sh = new THREE.Shape();
+  const pts = [[-0.55, 0.08], [-1, 0.28], [-1, 0.84], [0, 1.03], [1, 0.84], [1, 0.28], [0.55, 0.08]];
+  sh.moveTo(pts[0][0], pts[0][1]); for (const [x, y] of pts.slice(1)) sh.lineTo(x, y);
+  const mat = new THREE.MeshBasicMaterial({color, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide});
+  const mesh = new THREE.Mesh(new THREE.ShapeGeometry(sh), mat);
+  mesh.rotation.x = Math.PI / 2;   // y della forma → +z (davanti)
+  const g = new THREE.Group(); g.add(mesh); mesh.position.y = 0.05; scene.add(g);
+  return {g, mat};
+}
+// pose a keyframe del player (colpo d'elsa, mosse della lancia): righe [u, lean, drop, twist, legF, legB, armR.x, armR.y, wrist, armL]
+// interpolate con ease tra una riga e la successiva
+export function keyPose(keys, m, u) {
+  let i = 0; while (i < keys.length - 2 && u > keys[i + 1][0]) i++;
+  const A = keys[i], B = keys[i + 1], t = ease(Math.min(1, Math.max(0, (u - A[0]) / (B[0] - A[0]))));
   const v = k => A[k] + (B[k] - A[k]) * t;
   m.body.rotation.x = v(1); m.body.position.y = v(2); m.body.rotation.y = v(3);
   m.legL.rotation.x = v(4); m.legR.rotation.x = v(5);

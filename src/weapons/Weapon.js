@@ -11,6 +11,7 @@ export class Weapon {
   }
   attack(slot) { return this.attacks[slot] || this.attacks.primary; }
   equip(p) { for (const [k, v] of Object.entries(this.baseStats)) p.stats.setBase(k, v); }
+  show(on) {}   // mostra / nasconde la mesh dell'arma nella mano del player (P.m.sword)
   setReady(ready) { this.ready = ready; }
   idlePose(p, amt) { p.idleSwordPose(amt); }
   update(p, dt) { for (const a of Object.values(this.attacks)) a.update(p, dt); }

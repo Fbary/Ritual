@@ -6,7 +6,7 @@ import {game} from '../core/game.js';
 import {ease} from '../core/math.js';
 import {PAL} from '../data/palette.js';
 import {FIRST_WAVE_DELAY} from '../data/waves.js';
-import {getWeapon} from '../data/weapons.js';
+import {getWeapon, showWeaponUI} from '../data/weapons.js';
 import {P} from '../entities/Player.js';
 import {emitSparks} from '../combat.js';
 import {add, strikeLight} from '../fx/lightning.js';
@@ -70,7 +70,7 @@ export class Arming {
   start(def) {
     this.def = def; this.on = true; this.t = 0; this.caught = false;
     const w = getWeapon(def.id, P);
-    P.equip(w); w.reset(P);
+    P.equip(w); w.reset(P); showWeaponUI(def.id);
     P.vel.set(0, 0, 0); P.atkT = -1;
     P.m.sword.visible = true; P.m.sword.position.y = -0.6 - FALL_H;
     shaft.visible = true; shaft.material.opacity = 0; core.material.opacity = 0;

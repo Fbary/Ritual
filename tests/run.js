@@ -206,6 +206,32 @@ const tests = {
     const r = await pg.T(() => { const e = __T.enemies.find(e => e.active); return {hp: e.hp, max: e.arch.hp, z: e.pos.z}; });
     assert(r.hp === r.max && r.z > 4, JSON.stringify(r));
   },
+  async 'lancia: affondo lungo e stretto, spazzata che spinge e fa rinculare'(pg) {
+    await play(pg);
+    await pg.T(() => __T.arm('spear'));
+    const v = await pg.T(() => ({kind: __T.P.weapon.id, spear: __T.P.weapon.mesh.visible, sword: __T.P.m.swordMesh.visible}));
+    assert(v.kind === 'spear' && v.spear && !v.sword, 'lancia non impugnata: ' + JSON.stringify(v));
+    await pg.T(() => { __T.spawnEnemyAt('fighter', 0, 4.6); __T.spawnEnemyAt('fighter', 2.2, 1.6); });
+    const a = await pg.T(() => {
+      const P = __T.P; P.pos.set(0, 0, 0); P.yaw = 0;
+      const [far, side] = __T.enemies.filter(e => e.active);
+      far.pos.set(0, 0, 4.6); side.pos.set(2.2, 0, 1.6);   // lontano in linea (oltre la spada) / di lato (dentro l'arco della spada)
+      const h = [far.hp, side.hp]; __T.playerHits();
+      return {far: h[0] - far.hp, side: h[1] - side.hp};
+    });
+    assert(a.far === 1 && a.side === 0, 'affondo: ' + JSON.stringify(a));
+    const r = await pg.T(() => {
+      const P = __T.P, e = __T.enemies.find(e => e.active && Math.abs(e.pos.x) < 1);
+      for (const d of __T.enemies) if (d.active && d !== e) d.active = false, d.m.g.visible = false;
+      P.pos.set(0, 0, 0); P.yaw = 0; P.vel.set(0, 0, 0); e.pos.set(0, 0, 2.2); e.vel.set(0, 0, 0); e.cd = 9; e.stun = 0;
+      __T.game.atkCd = 0; P.startAttack('secondary');
+      return {kind: P.attack.kind, hp: e.hp};
+    });
+    assert(r.kind === 'sweep', 'secondario: ' + r.kind);
+    await pg.until(() => __T.P.atkT < 0);
+    const s = await pg.T(() => { const e = __T.enemies.find(e => e.active); return {hp: e.hp, z: e.pos.z, pz: __T.P.pos.z}; });
+    assert(s.hp === r.hp && s.z > 4.5 && s.pz < -1.4, 'spazzata: ' + JSON.stringify(s));
+  },
   async 'power-up: acquisto'(pg) {
     await pg.mouse.click(450, 225);
     await pg.until(() => document.getElementById('menu').classList.contains('show'));

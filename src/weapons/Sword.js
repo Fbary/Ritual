@@ -83,7 +83,7 @@ class PommelBash extends Attack {
     }
     if (hit) {
       this.ram.pop = 1;
-      game.hitstop = Math.max(game.hitstop, 0.08); game.shake = Math.max(game.shake, 0.3); game.events.emit('bashLanded');
+      game.hitstop = Math.max(game.hitstop, 0.08); game.shake = Math.max(game.shake, 0.3); game.events.emit('shoveLanded', {attack: this});
     }
   }
   update(p, dt) { updateRam(this.ram, dt, this.dashT > 0); }
@@ -99,6 +99,7 @@ export class Sword extends Weapon {
     this.attacks.secondary = new PommelBash(this);
     this.pop = 0;   // lampo della lama quando torna pronta
   }
+  show(on) { this.owner.m.swordMesh.visible = on; }
   setReady(ready) {
     super.setReady(ready);
     const m = this.owner.m;

@@ -15,7 +15,9 @@ Prototipo mobile: arena circolare in cima a un pilastro altissimo, ondate di nem
     archetipo (`Fighter`, `Archer`, `Knight`, `Slime`) che ridefinisce IA, stile di morte e parate
   - `src/weapons/` — armi del player: `Weapon` (due mosse — primaria al tocco, secondaria tenendo premuto —, cooldown,
     statistiche di base, aspetto pronta/in ricarica) e `Attack` (una mossa: tempi, colpo, posa, movimento proprio, effetti).
-    `Sword`: fendente (`SwordSlash`) e colpo d'elsa (`PommelBash`). Il player chiede all'arma impugnata (`P.equip`),
+    `Sword`: fendente (`SwordSlash`) e colpo d'elsa (`PommelBash`, scatto in avanti che spinge).
+    `Spear`: affondo (`SpearThrust`, rettangolo lungo e stretto davanti) e spazzata (`SpearSweep`, arco che spinge mentre il player rincula).
+    Ogni arma appende la sua mesh alla mano del modello (`m.sword`) e la mostra con `show()`. Il player chiede all'arma impugnata (`P.equip`),
     il resto del gioco non sa quale sia
   - `src/data/` — `tuning.js` (parametri di combattimento), `archetypes.js` (vita, carica del teschio, coin per archetipo),
     `favors.js` (schede dei favor), `weapons.js` (armi scelte al primo tocco del teschio), `upgrades.js` (power-up: costi, effetto per livello), `waves.js` (ondate fisse e casuali)

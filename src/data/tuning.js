@@ -70,6 +70,15 @@ export const BASH_T = 0.5;                    // durata complessiva (carica, sca
 export const BASH_DASH_AT = 0.08;             // lo scatto parte dopo la carica
 export const BASH_DASH_T = 0.16, BASH_DASH_V = 17;   // scatto: velocità tenuta per questo tempo (~2.7 m). Il player è il proiettile
 export const BASH_RANGE = 1.95, BASH_ARC = 70 * DEG;  // contatto: chi entra davanti al corpo durante lo scatto viene travolto
-export const BASH_KB = 26, BASH_STUN = 0.6;   // spinta e perdita di controllo del nemico colpito (il fendente: KB 16, 0.45 s)
-// Furia (favor Wrath): moltiplicatori di portata e ampiezza del fendente
+export const BASH_KB = 26, BASH_STUN = 0.6;   // spinta e perdita di controllo del nemico spinto (anche spazzata della lancia) (il fendente: KB 16, 0.45 s)
+// Lancia. Affondo: stessi tempi, danno e regole del fendente, ma colpisce un rettangolo lungo e stretto davanti
+// (oltre la portata della spada, ma bisogna mirare). Spazzata (tenuto): arco largo che spinge, e il player rincula.
+export const SPEAR_RANGE = 5.0;               // lunghezza dell'affondo (spada: 3.2)
+export const SPEAR_WIDTH = 0.9;               // mezza larghezza del rettangolo
+export const SPEAR_AIM = 5.8;                 // mira assistita
+export const SWEEP_T = 0.5;                   // durata della spazzata
+export const SWEEP_HIT_AT = 0.07, SWEEP_HIT_END = 0.2;   // finestra in cui la spazzata travolge
+export const SWEEP_RANGE = 3.6, SWEEP_ARC = 80 * DEG;
+export const RECOIL_AT = 0.07, RECOIL_T = 0.17, RECOIL_V = 13;   // rinculo all'indietro (~2.2 m)
+// Furia (favor Wrath): moltiplicatori di portata e ampiezza del fendente (e di larghezza dell'affondo)
 export const WRATH_RANGE = 1.4, WRATH_ARC = 1.3;
