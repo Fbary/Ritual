@@ -80,13 +80,13 @@ export const SWEEP_T = 0.5;                   // durata della spazzata
 export const SWEEP_HIT_AT = 0.07, SWEEP_HIT_END = 0.2;   // finestra in cui la spazzata travolge
 export const SWEEP_RANGE = 3.6, SWEEP_ARC = 80 * DEG;
 export const RECOIL_AT = 0.07, RECOIL_T = 0.17, RECOIL_V = 13;   // rinculo all'indietro (~2.2 m)
-// Martello (a due mani). Colpo a terra lento e pesante: area circolare davanti, stesso danno, spinta più forte.
-// Nessun secondario per ora: anche tenendo premuto parte il colpo a terra.
+// Martello (a due mani). Giro a 360°: il player ruota su sé stesso e colpisce tutto attorno. Stesso danno, spinta
+// più forte, lento: va fatto al momento giusto, a vuoto si resta scoperti. Per ora nessun secondario.
 export const HAMMER_T = 0.72;                 // durata complessiva (fendente: 0.34)
-export const HAMMER_HIT_AT = 0.3;             // impatto a terra (fendente: 0.1): la carica sopra la testa si vede
+export const HAMMER_SPIN_FROM = 0.22;         // carica sul fianco fino a qui, poi il giro
+export const HAMMER_SPIN_TO = 0.4;            // fine del giro: il martello colpisce dove passa in questa finestra
 export const HAMMER_CD = 0.95;                // cooldown (fendente: 0.6)
-export const HAMMER_REACH = 2.7;              // centro dell'impatto davanti al player (dove batte la testa del martello)
-export const HAMMER_R = 1.75;                 // raggio dell'impatto
+export const HAMMER_R = 3.0;                  // raggio del giro (fendente: 3.2, ma solo davanti)
 export const HAMMER_KB = 1.5;                 // spinta: × quella del fendente
 export const HAMMER_AIM = 4.2;
 export const SHIELD_BACK_ARC = 70 * DEG;      // armi a due mani: lo scudo sta sulla schiena e para solo i colpi da dietro

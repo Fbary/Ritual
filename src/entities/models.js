@@ -250,25 +250,11 @@ export function makeHammer(bandMat) {
   g.visible = false;
   return g;
 }
-// colpo a terra (u: 0..1): lenta carica col martello sopra e dietro la testa (busto indietro), poi giù di schianto:
-// busto avanti e basso, gambe larghe, braccia distese verso terra. Tenuto un attimo, poi si rialza.
+// pose del martello a due mani (il giro a 360° sta in weapons/Hammer.js)
 // Righe: [u, lean, drop, twist, legF, legB, armR.x, armL.x, mani al centro (rad), wrist, polso di lato]
 // Le due mani stringono il manico: le braccia ruotano verso il centro (armR.y = -v, armL.y = +v, ordine YXZ),
 // il polso di lato (sword.rotation.z) riporta la testa in asse.
 export const HAMMER_IDLE = [0, 0, 0, 0, 0, 0, -0.5, -0.65, 0.9, -1.25, 0.75];
-const SLAM_KEYS = [
-  HAMMER_IDLE.slice(),
-  [0.30, -0.22, 0.00, 0.20, -0.25, 0.20, -2.5, -2.6, 1.0, -0.9, -0.5],   // carica: martello sopra e dietro la testa
-  [0.42, 0.38, -0.15, 0.00, -0.75, 0.55, -0.85, -0.95, 0.9, -0.72, 0.85],    // impatto
-  [0.72, 0.36, -0.14, 0.00, -0.72, 0.52, -0.85, -0.95, 0.9, -0.74, 0.85],    // tiene: il peso si sente
-  [1.00, ...HAMMER_IDLE.slice(1)],
-];
-export function hammerPose(m, u) {
-  const k = SLAM_KEYS;
-  let i = 0; while (i < k.length - 2 && u > k[i + 1][0]) i++;
-  const A = k[i], B = k[i + 1], t = ease(Math.min(1, Math.max(0, (u - A[0]) / (B[0] - A[0]))));
-  setHammerPose(m, j => A[j] + (B[j] - A[j]) * t);
-}
 // v(j): valore della colonna j (vedi sopra)
 export function setHammerPose(m, v) {
   m.body.rotation.x = v(1); m.body.position.y = v(2); m.body.rotation.y = v(3);
@@ -276,7 +262,7 @@ export function setHammerPose(m, v) {
   m.armR.rotation.x = v(6); m.armL.rotation.x = v(7); m.armR.rotation.y = -v(8); m.armL.rotation.y = v(8);
   m.sword.rotation.x = v(9); m.sword.rotation.z = v(10);
 }
-// impronta dell'impatto: disco pieno che sparisce subito e anello che si allarga (raggio 1, scalato al raggio vero)
+// impronta di un impatto a terra (per un futuro colpo a terra del martello): disco pieno che sparisce subito e anello che si allarga (raggio 1, scalato al raggio vero)
 export function makeImpact(color) {
   const g = new THREE.Group(); g.visible = false; scene.add(g);
   const mk = geo => { const m = new THREE.MeshBasicMaterial({color, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide});

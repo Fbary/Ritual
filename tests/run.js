@@ -253,23 +253,28 @@ const tests = {
     });
     assert(defl === true, 'la spazzata deve respingere le frecce: ' + defl);
   },
-  async 'martello: colpo a terra circolare, spinta più forte, scudo sulla schiena'(pg) {
+  async 'martello: giro a 360°, spinta più forte, scudo sulla schiena'(pg) {
     await play(pg);
     await pg.T(() => __T.arm('hammer'));
     const v = await pg.T(() => ({id: __T.P.weapon.id, ham: __T.P.weapon.mesh.visible, sword: __T.P.m.swordMesh.visible, back: __T.P.shieldBack}));
     assert(v.id === 'hammer' && v.ham && !v.sword && v.back, 'martello non impugnato: ' + JSON.stringify(v));
-    await pg.T(() => { __T.spawnEnemyAt('fighter', 0, 2.7); __T.spawnEnemyAt('fighter', 0, 5.2); });
-    const a = await pg.T(() => {
-      const P = __T.P; P.pos.set(0, 0, 0); P.yaw = 0;
-      const [near, far] = __T.enemies.filter(e => e.active);
-      near.pos.set(0.8, 0, 2.6); far.pos.set(0, 0, 5.2); near.vel.set(0, 0, 0);
-      const h = [near.hp, far.hp]; __T.playerHits();
-      return {near: h[0] - near.hp, far: h[1] - far.hp, kb: Math.hypot(near.vel.x, near.vel.z)};
+    await pg.T(() => { __T.spawnEnemyAt('fighter', 0, 2.2); __T.spawnEnemyAt('fighter', 0, -2.2); __T.spawnEnemyAt('fighter', 0, 5); });
+    // giro vero: colpisce davanti e dietro, non oltre il raggio
+    const r0 = await pg.T(() => {
+      const P = __T.P; P.pos.set(0, 0, 0); P.yaw = 0; P.vel.set(0, 0, 0);
+      const es = __T.enemies.filter(e => e.active);
+      [[1.2, 1.9], [-0.6, -2.2], [0, 5]].forEach(([x, z], i) => { es[i].pos.set(x, 0, z); es[i].vel.set(0, 0, 0); es[i].cd = 9; es[i].stun = 9; });
+      window._hm = es; window._hp = es.map(e => e.hp);
+      __T.game.atkCd = 0; P.startAttack('secondary');   // nessun secondario: tenendo premuto parte lo stesso colpo
+      return {kind: P.attack.kind, dur: P.attack.duration, cd: __T.game.atkCd};
     });
-    assert(a.near === 1 && a.far === 0 && a.kb > 20, 'impatto: ' + JSON.stringify(a));
-    // tenuto premuto: niente secondario, parte lo stesso colpo; più lento del fendente
-    const b = await pg.T(() => { __T.game.atkCd = 0; __T.P.startAttack('secondary'); return {kind: __T.P.attack.kind, dur: __T.P.attack.duration, cd: __T.game.atkCd}; });
-    assert(b.kind === 'slam' && b.dur > 0.6 && b.cd > 0.8, 'secondario: ' + JSON.stringify(b));
+    assert(r0.kind === 'spin' && r0.dur > 0.6 && r0.cd > 0.8, 'colpo: ' + JSON.stringify(r0));
+    await pg.until(() => __T.P.atkT < 0);
+    const r = await pg.T(() => ({d: _hm.map((e, i) => _hp[i] - e.hp), kb: Math.hypot(_hm[0].vel.x, _hm[0].vel.z) + Math.hypot(_hm[1].vel.x, _hm[1].vel.z)}));
+    assert(r.d[0] === 1 && r.d[1] === 1 && r.d[2] === 0, 'giro: ' + JSON.stringify(r));
+    // spinta più forte del fendente
+    const kb = await pg.T(() => { const e = _hm[2]; e.pos.set(0, 0, 2); e.vel.set(0, 0, 0); e.stun = 0; e.hitId = -9; __T.game.atkId++; __T.playerHits(); return Math.hypot(e.vel.x, e.vel.z); });
+    assert(kb > 20, 'spinta: ' + kb);
     // scudo sulla schiena: para da dietro, non davanti
     const c = await pg.T(() => {
       const P = __T.P; P.shieldHp = 3; P.inv = 0; P.yaw = 0; P.teeterT = -1;
