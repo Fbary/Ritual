@@ -290,22 +290,32 @@ const tests = {
       const [a, b] = __T.enemies.filter(e => e.active);
       a.pos.set(0.5, 0, 3); b.pos.set(0, 0, -2.2); for (const e of [a, b]) { e.vel.set(0, 0, 0); e.cd = 9; e.stun = 0; }
       window._st = [a, b]; window._sthp = [a.hp, b.hp];
-      window._stv = null; __T.game.events.on('shoveLanded', () => { if (!_stv) _stv = _st.map(e => Math.hypot(e.vel.x, e.vel.z)); });
+      window._stv = null; __T.game.events.on('hitLanded', () => { if (!_stv) _stv = _st.map(e => Math.hypot(e.vel.x, e.vel.z)); });
       __T.game.atkCd = 0; P.startAttack('secondary');
       return {kind: P.attack.kind, cd: __T.game.atkCd};
     });
     assert(st.kind === 'stomp' && st.cd > 1, 'secondario: ' + JSON.stringify(st));
     await pg.until(() => __T.P.atkT >= 0.4);
     const sr = await pg.T(() => ({hp: _st.map((e, i) => _sthp[i] - e.hp), v: _stv}));
-    assert(sr.hp[0] === 0 && sr.hp[1] === 0 && sr.v && sr.v[0] > 30 && sr.v[1] < 1, 'colpo a terra: ' + JSON.stringify(sr));
+    assert(sr.hp[0] === 1 && sr.hp[1] === 0 && sr.v && sr.v[0] > 30 && sr.v[1] < 1, 'colpo a terra: ' + JSON.stringify(sr));
     // addosso al player (dietro il centro dell'area): spinto via dal player, non verso di lui
     const near = await pg.T(() => {
       const P = __T.P, e = _st[0]; P.pos.set(0, 0, 0); P.yaw = 0; P.vel.set(0, 0, 0);
-      e.pos.set(0.3, 0, 0.9); e.vel.set(0, 0, 0); e.hitId = -9; e.stun = 0; __T.game.atkId++;
+      e.pos.set(0.3, 0, 0.9); e.vel.set(0, 0, 0); e.hitId = -9; e.stun = 0; e.hp = 9; __T.game.atkId++;
       __T.P.weapon.attacks.secondary.hit(P);
       return {vz: e.vel.z, vx: e.vel.x};
     });
     assert(near.vz > 10, 'spinta da vicino: ' + JSON.stringify(near));
+    // sul Knight con lo scudo: colpiti sia lo scudo sia lui
+    const kn = await pg.T(() => {
+      const P = __T.P; for (const d of __T.enemies) if (d.active) d.active = false, d.m.g.visible = false;
+      __T.spawnEnemyAt('knight', 0, 3);
+      const k = __T.enemies.find(e => e.active && e.type === 'knight'); P.pos.set(0, 0, 0); P.yaw = 0;
+      k.pos.set(0, 0, 3); k.yaw = Math.PI; k.ai = 'approach'; k.hitId = -9; __T.game.atkId++;
+      const hp = k.hp, sh = k.shieldHp; __T.P.weapon.attacks.secondary.hit(P);
+      return {dhp: hp - k.hp, dsh: sh - k.shieldHp};
+    });
+    assert(kn.dhp === 1 && kn.dsh === 1, 'colpo a terra sul Knight: ' + JSON.stringify(kn));
   },
   async 'power-up: acquisto'(pg) {
     await pg.mouse.click(450, 225);

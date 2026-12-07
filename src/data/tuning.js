@@ -90,7 +90,8 @@ export const HAMMER_R = 3.6;                  // raggio del giro (fendente: 3.2,
 export const HAMMER_KB = 1.5;                 // spinta: × quella del fendente
 export const HAMMER_AIM = 4.2;
 // Secondario del martello (tenuto): colpo a terra. Carica sopra la testa e schianto davanti: area circolare
-// decentrata in avanti, nessun danno, spinta fortissima. Niente frecce respinte, niente scontro di lame.
+// decentrata in avanti, stesso danno degli altri colpi ma non si para (guardia, parry): sullo scudo del Knight
+// colpisce sia lo scudo sia lui. Spinta fortissima. Niente frecce respinte, niente scontro di lame.
 export const STOMP_T = 0.9;                   // durata (giro: 0.72)
 export const STOMP_HIT_AT = 0.38;             // impatto a terra
 export const STOMP_CD = 1.05;                 // cooldown (giro: 0.86)

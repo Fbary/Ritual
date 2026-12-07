@@ -18,7 +18,7 @@ Prototipo mobile: arena circolare in cima a un pilastro altissimo, ondate di nem
     `Sword`: fendente (`SwordSlash`) e colpo d'elsa (`PommelBash`, scatto in avanti che spinge).
     `Spear`: affondo (`SpearThrust`, rettangolo lungo e stretto davanti) e spazzata (`SpearSweep`, arco che spinge mentre il player rincula).
     `Hammer`: giro a 360° (`HammerSpin`, colpisce tutto attorno mentre il martello passa; lento, spinta più forte) e colpo a terra
-    (`HammerStomp`, area circolare davanti, nessun danno, spinta fortissima). Una mossa può avere il suo cooldown (`Attack.cooldown`).
+    (`HammerStomp`, area circolare davanti, danno che non si para, sullo scudo colpisce scudo e Knight, spinta fortissima). Una mossa può avere il suo cooldown (`Attack.cooldown`).
     A due mani (`twoHanded`): lo scudo va sulla schiena e para solo da dietro (`Player.mountShield`).
     Ogni arma appende la sua mesh alla mano del modello (`m.sword`) e la mostra con `show()`. Il player chiede all'arma impugnata (`P.equip`),
     il resto del gioco non sa quale sia

@@ -2,7 +2,8 @@
 // Primario: il giro a 360°. Carica sul fianco, poi il player ruota su sé stesso con il martello a braccia tese e colpisce
 // tutto attorno. Stesso danno e regole di spada e lancia (parry, scudi, scontro di lame, frecce), ma lento e con una
 // spinta più forte: va fatto al momento giusto.
-// Secondario (tenuto): colpo a terra. Area circolare davanti, nessun danno, spinta fortissima.
+// Secondario (tenuto): colpo a terra. Area circolare davanti, danno che non si para (scudo: colpiti scudo e Knight),
+// spinta fortissima.
 // Due mani: lo scudo va sulla schiena (vedi Player.mountShield).
 // Grammatica della testa: fasce azzurre = pronto, bianche = in ricarica.
 import {game} from '../core/game.js';
@@ -178,8 +179,9 @@ class HammerSpin extends Attack {
 }
 
 // ---------- colpo a terra (secondario) ----------
-// Nessun danno, ignora parate e scudi, spinta fortissima e interrompe l'attacco del nemico (come il colpo d'elsa).
-// Area circolare decentrata in avanti. Niente frecce respinte né scontro di lame.
+// Danno come gli altri colpi, ma non si para: guardia e parry non lo fermano, e sullo scudo del Knight colpisce sia
+// lo scudo sia lui. Spinta fortissima, interrompe l'attacco del nemico. Area circolare decentrata in avanti.
+// Niente frecce respinte né scontro di lame.
 class HammerStomp extends Attack {
   constructor(weapon) {
     super(weapon, 'stomp');
@@ -212,9 +214,12 @@ class HammerStomp extends Attack {
       let kx = pd > 0.01 ? px / pd : fwx, kz = pd > 0.01 ? pz / pd : fwz;
       if (kx * fwx + kz * fwz > 0) { kx += fwx * 0.3; kz += fwz * 0.3; }
       const l = Math.hypot(kx, kz) || 1;
-      d.shove(kx / l, kz / l, STOMP_FORCE); hit = true;
+      kx /= l; kz /= l;
+      if (d.shieldBlocks && d.shieldBlocks(p.pos.x, p.pos.z)) d.shieldHit(kx, kz);   // lo scudo prende il colpo, ma passa
+      if (resolveHit(new Hit(p, d, kx, kz, {unblockable: true})) === 'hit') hit = true;
+      if (d.active && d.st === 'ground') d.shove(kx, kz, STOMP_FORCE);              // la spinta del colpo a terra
     }
-    if (hit) { game.hitstop = Math.max(game.hitstop, 0.09); game.events.emit('shoveLanded', {attack: this}); }
+    if (hit) { game.hitstop = Math.max(game.hitstop, 0.1); game.shake = Math.max(game.shake, 0.5); game.events.emit('hitLanded'); }
   }
   update(p, dt) {
     const f = this.fx;
