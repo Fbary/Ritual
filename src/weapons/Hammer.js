@@ -205,9 +205,12 @@ class HammerStomp extends Attack {
       const dx = d.pos.x - cx, dz = d.pos.z - cz, dist = Math.hypot(dx, dz);
       if (dist > STOMP_R) continue;
       d.hitId = game.atkId;
-      // spinta: via dal punto d'impatto (chi è dietro il centro vola comunque in avanti)
+      // spinta: via dal player (non dal centro dell'area: chi è addosso al player non deve essere tirato verso di lui),
+      // con un po' di avanti per chi sta davanti
       const fwx = Math.sin(p.yaw), fwz = Math.cos(p.yaw);
-      let kx = (dist > 0.01 ? dx / dist : fwx) * 0.6 + fwx * 0.4, kz = (dist > 0.01 ? dz / dist : fwz) * 0.6 + fwz * 0.4;
+      const px = d.pos.x - p.pos.x, pz = d.pos.z - p.pos.z, pd = Math.hypot(px, pz);
+      let kx = pd > 0.01 ? px / pd : fwx, kz = pd > 0.01 ? pz / pd : fwz;
+      if (kx * fwx + kz * fwz > 0) { kx += fwx * 0.3; kz += fwz * 0.3; }
       const l = Math.hypot(kx, kz) || 1;
       d.shove(kx / l, kz / l, STOMP_FORCE); hit = true;
     }

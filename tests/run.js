@@ -298,6 +298,14 @@ const tests = {
     await pg.until(() => __T.P.atkT >= 0.4);
     const sr = await pg.T(() => ({hp: _st.map((e, i) => _sthp[i] - e.hp), v: _stv}));
     assert(sr.hp[0] === 0 && sr.hp[1] === 0 && sr.v && sr.v[0] > 30 && sr.v[1] < 1, 'colpo a terra: ' + JSON.stringify(sr));
+    // addosso al player (dietro il centro dell'area): spinto via dal player, non verso di lui
+    const near = await pg.T(() => {
+      const P = __T.P, e = _st[0]; P.pos.set(0, 0, 0); P.yaw = 0; P.vel.set(0, 0, 0);
+      e.pos.set(0.3, 0, 0.9); e.vel.set(0, 0, 0); e.hitId = -9; e.stun = 0; __T.game.atkId++;
+      __T.P.weapon.attacks.secondary.hit(P);
+      return {vz: e.vel.z, vx: e.vel.x};
+    });
+    assert(near.vz > 10, 'spinta da vicino: ' + JSON.stringify(near));
   },
   async 'power-up: acquisto'(pg) {
     await pg.mouse.click(450, 225);
