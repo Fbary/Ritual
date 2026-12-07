@@ -97,6 +97,7 @@ export const STOMP_HIT_AT = 0.38;             // impatto a terra
 export const STOMP_CD = 1.05;                 // cooldown (giro: 0.86)
 export const STOMP_REACH = 3.1;               // centro dell'area, davanti al player
 export const STOMP_R = 3.6;                   // raggio (come il giro)
+export const STOMP_TURN = 3.2;                // rad/s: durante la carica lo stick può ancora girare il player (~70° in tutto)
 export const STOMP_FORCE = 1.4;               // spinta: × quella del colpo d'elsa (26 → ~36; il giro: 24)
 export const SHIELD_BACK_ARC = 70 * DEG;      // armi a due mani: lo scudo sta sulla schiena e para solo i colpi da dietro
 // Furia (favor Wrath): moltiplicatori di portata e ampiezza del fendente (e di larghezza dell'affondo)

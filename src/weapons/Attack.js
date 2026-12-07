@@ -17,6 +17,7 @@ export class Attack {
   drive(p, dt) { return false; }     // true = la mossa comanda la velocità del player in questo frame (scatti)
   get driving() { return false; }    // sta comandando il movimento adesso
   stop(p) {}                         // interrotta (colpito, bordo, morte): ferma il proprio movimento
+  steer(p, dt, ix, iz) {}            // stick durante la mossa (di base: nessun effetto, la direzione resta quella d'inizio)
   clashes(t) { return false; }       // lama attiva: può incrociare quella di un nemico
   update(p, dt) {}                   // ogni frame, anche a mossa finita (dissolvenze degli effetti)
   reset(p) {}                        // nuova partita

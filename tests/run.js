@@ -306,6 +306,13 @@ const tests = {
       return {vz: e.vel.z, vx: e.vel.x};
     });
     assert(near.vz > 10, 'spinta da vicino: ' + JSON.stringify(near));
+    // carica del colpo a terra: lo stick gira ancora il player, poco; dopo l'impatto no
+    const tr = await pg.T(() => {
+      const P = __T.P, a = P.weapon.attacks.secondary; P.yaw = 0;
+      P.atkT = 0.1; for (let i = 0; i < 10; i++) a.steer(P, 0.02, 1, 0);
+      const during = P.yaw; P.atkT = 0.5; a.steer(P, 0.1, 1, 0);
+      return {during, after: P.yaw}; });
+    assert(tr.during > 0.5 && tr.during < 0.8 && tr.after === tr.during, 'rotazione in carica: ' + JSON.stringify(tr));
     // sul Knight con lo scudo: colpiti sia lo scudo sia lui
     const kn = await pg.T(() => {
       const P = __T.P; for (const d of __T.enemies) if (d.active) d.active = false, d.m.g.visible = false;

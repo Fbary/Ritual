@@ -69,6 +69,7 @@ export function update(dt) {
 
       const sp = Math.hypot(P.vel.x, P.vel.z);
       if (P.atkT < 0 && P.stun <= 0 && sp > 0.3) P.yaw = lerpAngle(P.yaw, Math.atan2(P.vel.x, P.vel.z), 1 - Math.exp(-12 * dt));
+      else if (P.attacking && P.stun <= 0 && (ix || iz)) P.attack.steer(P, dt, ix, iz);   // alcune mosse si lasciano orientare
       const amtW = P.animateWalk(P.stun > 0 ? 0 : sp, dt, MAX_SPEED);
       const posed = P.atkT >= 0 && P.attackStep(dt);   // (uno scontro di lame può aver interrotto la mossa)
       if (!posed) P.weapon.idlePose(P, amtW);

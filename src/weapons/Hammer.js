@@ -10,7 +10,7 @@ import {game} from '../core/game.js';
 import {ease} from '../core/math.js';
 import {PAL} from '../data/palette.js';
 import {HAMMER_AIM, HAMMER_CD, HAMMER_KB, HAMMER_R, HAMMER_SPIN_FROM, HAMMER_SPIN_TO, HAMMER_T,
-        STOMP_CD, STOMP_FORCE, STOMP_HIT_AT, STOMP_R, STOMP_REACH, STOMP_T} from '../data/tuning.js';
+        STOMP_CD, STOMP_FORCE, STOMP_HIT_AT, STOMP_R, STOMP_REACH, STOMP_T, STOMP_TURN} from '../data/tuning.js';
 import {Hit, resolveHit} from '../combat/Hit.js';
 import {showSweep} from '../combat.js';
 import {makeHammer, makeImpact, makeSweep, setHammerPose} from '../entities/models.js';
@@ -193,6 +193,12 @@ class HammerStomp extends Attack {
   get moveScale() { return 0.1; }
   begin(p) { p.vel.x *= 0.3; p.vel.z *= 0.3; }
   step(p, prev, t) { if (prev < STOMP_HIT_AT && t >= STOMP_HIT_AT) this.hit(p); }
+  // durante la carica lo stick gira ancora il player, piano (fermo sul posto): si aggiusta la mira del colpo
+  steer(p, dt, ix, iz) {
+    if (p.atkT >= STOMP_HIT_AT) return;
+    const d = Math.atan2(Math.sin(Math.atan2(ix, iz) - p.yaw), Math.cos(Math.atan2(ix, iz) - p.yaw)), m = STOMP_TURN * dt;
+    p.yaw += Math.max(-m, Math.min(m, d));
+  }
   pose(m, u) { keyedPose(STOMP_KEYS, m, u); this.weapon.slide = tableAt(STOMP_SLIDE, u); this.weapon.left = tableAt(STOMP_LEFT, u); }
   center(p) { return [p.pos.x + Math.sin(p.yaw) * STOMP_REACH, p.pos.z + Math.cos(p.yaw) * STOMP_REACH]; }
   hit(p) {
