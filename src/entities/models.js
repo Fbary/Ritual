@@ -258,7 +258,7 @@ export function makeHammer(bandMat) {
 export function setHammerPose(m, v) {
   m.body.rotation.x = v(1); m.body.position.y = v(2); m.body.rotation.y = v(3);
   m.legL.rotation.x = v(4); m.legR.rotation.x = v(5);
-  m.armR.rotation.x = v(6); m.armL.rotation.x = v(7); m.armR.rotation.y = -v(8); m.armL.rotation.y = v(8);
+  m.armR.rotation.set(v(6), -v(8), 0); m.armL.rotation.set(v(7), v(8), 0);   // z a 0: dopo uno slerp può restare un mezzo giro
   m.sword.rotation.set(v(9), 0, v(10));
 }
 // impronta di un impatto a terra (per un futuro colpo a terra del martello): disco pieno che sparisce subito e anello che si allarga (raggio 1, scalato al raggio vero)

@@ -1,17 +1,21 @@
-// Ritual — il martello: grande, a due mani. Un solo colpo per ora: il giro a 360°. Carica sul fianco, poi il player
-// ruota su sé stesso con il martello a braccia tese e colpisce tutto attorno. Stesso danno e regole di spada e lancia
-// (parry, scudi, scontro di lame, frecce), ma lento e con una spinta più forte: va fatto al momento giusto.
+// Ritual — il martello: grande, a due mani.
+// Primario: il giro a 360°. Carica sul fianco, poi il player ruota su sé stesso con il martello a braccia tese e colpisce
+// tutto attorno. Stesso danno e regole di spada e lancia (parry, scudi, scontro di lame, frecce), ma lento e con una
+// spinta più forte: va fatto al momento giusto.
+// Secondario (tenuto): colpo a terra. Area circolare davanti, nessun danno, spinta fortissima.
 // Due mani: lo scudo va sulla schiena (vedi Player.mountShield).
 // Grammatica della testa: fasce azzurre = pronto, bianche = in ricarica.
 import {game} from '../core/game.js';
 import {ease} from '../core/math.js';
 import {PAL} from '../data/palette.js';
-import {HAMMER_AIM, HAMMER_CD, HAMMER_KB, HAMMER_R, HAMMER_SPIN_FROM, HAMMER_SPIN_TO, HAMMER_T} from '../data/tuning.js';
+import {HAMMER_AIM, HAMMER_CD, HAMMER_KB, HAMMER_R, HAMMER_SPIN_FROM, HAMMER_SPIN_TO, HAMMER_T,
+        STOMP_CD, STOMP_FORCE, STOMP_HIT_AT, STOMP_R, STOMP_REACH, STOMP_T} from '../data/tuning.js';
 import {Hit, resolveHit} from '../combat/Hit.js';
 import {showSweep} from '../combat.js';
-import {makeHammer, makeSweep, setHammerPose} from '../entities/models.js';
+import {makeHammer, makeImpact, makeSweep, setHammerPose} from '../entities/models.js';
 import {deflectArrows} from '../entities/enemies/Archer.js';
 import {enemies} from '../entities/enemies/registry.js';
+import {emitPebbles} from '../fx/debris.js';
 import {Attack} from './Attack.js';
 import {Weapon} from './Weapon.js';
 
@@ -89,10 +93,13 @@ function applyKey(m, k) {
     idleArms(m);
   } else setHammerPose(m, j => k[j]);
 }
-const snap = m => ({bx: m.body.rotation.x, by: m.body.position.y, lL: m.legL.rotation.x, lR: m.legR.rotation.x,
+const snap = m => ({bx: m.body.rotation.x, ry: m.body.rotation.y, by: m.body.position.y, lL: m.legL.rotation.x, lR: m.legR.rotation.x,
   aR: m.armR.quaternion.clone(), sw: m.sword.quaternion.clone()});
 function spinPose(m, u) {
-  const k = SPIN_KEYS;
+  keyedPose(SPIN_KEYS, m, u);
+  m.body.rotation.y = spinAngle(u * HAMMER_T);
+}
+function keyedPose(k, m, u) {
   let i = 0; while (i < k.length - 2 && u > k[i + 1][0]) i++;
   const t = ease(Math.min(1, Math.max(0, (u - k[i][0]) / (k[i + 1][0] - k[i][0]))));
   applyKey(m, k[i][1]); const A = snap(m);
@@ -101,8 +108,21 @@ function spinPose(m, u) {
   m.body.rotation.x = l(A.bx, B.bx); m.body.position.y = l(A.by, B.by);
   m.legL.rotation.x = l(A.lL, B.lL); m.legR.rotation.x = l(A.lR, B.lR);
   m.armR.quaternion.slerpQuaternions(A.aR, B.aR, t); m.sword.quaternion.slerpQuaternions(A.sw, B.sw, t);
-  m.body.rotation.y = spinAngle(u * HAMMER_T);
+  m.body.rotation.y = l(A.ry, B.ry);
 }
+// colpo a terra: martello sopra e dietro la testa (carica, tenuta un attimo), poi giù di schianto davanti
+const S1 = 0.22, S2 = 0.36, SI = STOMP_HIT_AT / STOMP_T;
+const STOMP_KEYS = [
+  [0, 'idle'],
+  [S1, [S1, -0.2, 0.00, 0.20, -0.25, 0.20, -2.5, -2.6, 1.3, -0.9, -0.5]],     // carica: martello sopra la testa
+  [S2, [S2, -0.27, 0.02, 0.24, -0.3, 0.24, -2.65, -2.75, 1.3, -0.95, -0.5]],  // tiene, si inarca ancora un po'
+  [SI, [SI, 0.38, -0.15, 0.00, -0.75, 0.55, -0.85, -0.95, 0.9, -0.72, 0.85]], // impatto
+  [0.72, [0.72, 0.36, -0.14, 0.00, -0.72, 0.52, -0.85, -0.95, 0.9, -0.74, 0.85]],   // tiene: il peso si sente
+  [1, 'idle'],
+];
+const STOMP_SLIDE_HIT = -0.25;
+const STOMP_SLIDE = [[0, GRIP], [S1, 0], [S2, 0], [SI, STOMP_SLIDE_HIT], [0.72, STOMP_SLIDE_HIT], [1, GRIP]];
+const STOMP_LEFT = [[0, LEFT_IDLE], [S1, 0.4], [SI, 0.4], [0.72, 0.4], [1, LEFT_IDLE]];
 
 // ---------- giro a 360° ----------
 class HammerSpin extends Attack {
@@ -157,6 +177,55 @@ class HammerSpin extends Attack {
   reset(p) { this.ring.mat.opacity = 0; this.ringW.mat.opacity = 0; }
 }
 
+// ---------- colpo a terra (secondario) ----------
+// Nessun danno, ignora parate e scudi, spinta fortissima e interrompe l'attacco del nemico (come il colpo d'elsa).
+// Area circolare decentrata in avanti. Niente frecce respinte né scontro di lame.
+class HammerStomp extends Attack {
+  constructor(weapon) {
+    super(weapon, 'stomp');
+    this.fx = makeImpact(PAL.player);
+  }
+  get duration() { return STOMP_T; }
+  get cooldown() { return STOMP_CD; }
+  get spentAt() { return 0.45; }
+  get moveScale() { return 0.1; }
+  begin(p) { p.vel.x *= 0.3; p.vel.z *= 0.3; }
+  step(p, prev, t) { if (prev < STOMP_HIT_AT && t >= STOMP_HIT_AT) this.hit(p); }
+  pose(m, u) { keyedPose(STOMP_KEYS, m, u); this.weapon.slide = tableAt(STOMP_SLIDE, u); this.weapon.left = tableAt(STOMP_LEFT, u); }
+  center(p) { return [p.pos.x + Math.sin(p.yaw) * STOMP_REACH, p.pos.z + Math.cos(p.yaw) * STOMP_REACH]; }
+  hit(p) {
+    const [cx, cz] = this.center(p);
+    const f = this.fx; f.g.position.set(cx, 0, cz); f.g.visible = true; f.t = 0;
+    // il colpo a terra si sente anche a vuoto
+    for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; emitPebbles(cx + Math.sin(a) * 0.6, cz + Math.cos(a) * 0.6, Math.sin(a), Math.cos(a), 2); }
+    game.shake = Math.max(game.shake, 0.45);
+    let hit = false;
+    for (const d of enemies) {
+      if (!d.active || d.st !== 'ground' || d.hitId === game.atkId) continue;
+      const dx = d.pos.x - cx, dz = d.pos.z - cz, dist = Math.hypot(dx, dz);
+      if (dist > STOMP_R) continue;
+      d.hitId = game.atkId;
+      // spinta: via dal punto d'impatto (chi è dietro il centro vola comunque in avanti)
+      const fwx = Math.sin(p.yaw), fwz = Math.cos(p.yaw);
+      let kx = (dist > 0.01 ? dx / dist : fwx) * 0.6 + fwx * 0.4, kz = (dist > 0.01 ? dz / dist : fwz) * 0.6 + fwz * 0.4;
+      const l = Math.hypot(kx, kz) || 1;
+      d.shove(kx / l, kz / l, STOMP_FORCE); hit = true;
+    }
+    if (hit) { game.hitstop = Math.max(game.hitstop, 0.09); game.events.emit('shoveLanded', {attack: this}); }
+  }
+  update(p, dt) {
+    const f = this.fx;
+    if (!f.g.visible) return;
+    f.t += dt;
+    f.disc.mesh.scale.setScalar(STOMP_R);
+    f.disc.mat.opacity = 0.6 * Math.max(0, 1 - f.t / 0.3);
+    f.ring.mesh.scale.setScalar(STOMP_R * (0.5 + 0.55 * ease(Math.min(1, f.t / 0.4))));
+    f.ring.mat.opacity = 0.95 * Math.max(0, 1 - f.t / 0.55);
+    if (f.t > 0.55) f.g.visible = false;
+  }
+  reset(p) { this.fx.g.visible = false; }
+}
+
 const BAND_READY = new THREE.Color(PAL.player), BAND_COOL = new THREE.Color(0xe4ebf0);
 export class Hammer extends Weapon {
   constructor(owner) {
@@ -165,7 +234,8 @@ export class Hammer extends Weapon {
     this.bandMat = new THREE.MeshLambertMaterial({color: PAL.player});
     this.mesh = makeHammer(this.bandMat); owner.m.sword.add(this.mesh);
     this.slide = GRIP; this.mesh.position.y = GRIP; this.left = LEFT_IDLE;
-    this.attacks.primary = new HammerSpin(this);   // niente secondario: tenendo premuto parte lo stesso colpo
+    this.attacks.primary = new HammerSpin(this);
+    this.attacks.secondary = new HammerStomp(this);
     this.pop = 0;
   }
   show(on) {

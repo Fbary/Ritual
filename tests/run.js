@@ -253,7 +253,7 @@ const tests = {
     });
     assert(defl === true, 'la spazzata deve respingere le frecce: ' + defl);
   },
-  async 'martello: giro a 360°, spinta più forte, scudo sulla schiena'(pg) {
+  async 'martello: giro a 360°, colpo a terra (secondario), scudo sulla schiena'(pg) {
     await play(pg);
     await pg.T(() => __T.arm('hammer'));
     const v = await pg.T(() => ({id: __T.P.weapon.id, ham: __T.P.weapon.mesh.visible, sword: __T.P.m.swordMesh.visible, back: __T.P.shieldBack}));
@@ -265,7 +265,7 @@ const tests = {
       const es = __T.enemies.filter(e => e.active);
       [[1.5, 2.3], [-0.7, -2.7], [0, 6]].forEach(([x, z], i) => { es[i].pos.set(x, 0, z); es[i].vel.set(0, 0, 0); es[i].cd = 9; es[i].stun = 9; });
       window._hm = es; window._hp = es.map(e => e.hp);
-      __T.game.atkCd = 0; P.startAttack('secondary');   // nessun secondario: tenendo premuto parte lo stesso colpo
+      __T.game.atkCd = 0; P.startAttack('primary');
       return {kind: P.attack.kind, dur: P.attack.duration, cd: __T.game.atkCd};
     });
     assert(r0.kind === 'spin' && r0.dur > 0.6 && r0.cd > 0.8, 'colpo: ' + JSON.stringify(r0));
@@ -282,6 +282,22 @@ const tests = {
       __T.hurtPlayer(0, -1); return {back, front: P.shieldHp};
     });
     assert(c.back === 2 && c.front === 2, 'scudo: ' + JSON.stringify(c));
+    // secondario: colpo a terra davanti, niente danno, spinta più forte del giro, recupero più lungo
+    const st = await pg.T(() => {
+      const P = __T.P; P.pos.set(0, 0, 0); P.yaw = 0; P.vel.set(0, 0, 0); P.stun = 0;
+      for (const d of __T.enemies) if (d.active) d.active = false, d.m.g.visible = false;
+      __T.spawnEnemyAt('fighter', 0, 3); __T.spawnEnemyAt('fighter', 0, -2.2);
+      const [a, b] = __T.enemies.filter(e => e.active);
+      a.pos.set(0.5, 0, 3); b.pos.set(0, 0, -2.2); for (const e of [a, b]) { e.vel.set(0, 0, 0); e.cd = 9; e.stun = 0; }
+      window._st = [a, b]; window._sthp = [a.hp, b.hp];
+      window._stv = null; __T.game.events.on('shoveLanded', () => { if (!_stv) _stv = _st.map(e => Math.hypot(e.vel.x, e.vel.z)); });
+      __T.game.atkCd = 0; P.startAttack('secondary');
+      return {kind: P.attack.kind, cd: __T.game.atkCd};
+    });
+    assert(st.kind === 'stomp' && st.cd > 1, 'secondario: ' + JSON.stringify(st));
+    await pg.until(() => __T.P.atkT >= 0.4);
+    const sr = await pg.T(() => ({hp: _st.map((e, i) => _sthp[i] - e.hp), v: _stv}));
+    assert(sr.hp[0] === 0 && sr.hp[1] === 0 && sr.v && sr.v[0] > 30 && sr.v[1] < 1, 'colpo a terra: ' + JSON.stringify(sr));
   },
   async 'power-up: acquisto'(pg) {
     await pg.mouse.click(450, 225);

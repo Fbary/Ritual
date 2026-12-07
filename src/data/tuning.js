@@ -89,6 +89,14 @@ export const HAMMER_CD = 0.86;                // cooldown (fendente: 0.6)
 export const HAMMER_R = 3.6;                  // raggio del giro (fendente: 3.2, ma solo davanti)
 export const HAMMER_KB = 1.5;                 // spinta: × quella del fendente
 export const HAMMER_AIM = 4.2;
+// Secondario del martello (tenuto): colpo a terra. Carica sopra la testa e schianto davanti: area circolare
+// decentrata in avanti, nessun danno, spinta fortissima. Niente frecce respinte, niente scontro di lame.
+export const STOMP_T = 0.9;                   // durata (giro: 0.72)
+export const STOMP_HIT_AT = 0.38;             // impatto a terra
+export const STOMP_CD = 1.05;                 // cooldown (giro: 0.86)
+export const STOMP_REACH = 3.1;               // centro dell'area, davanti al player
+export const STOMP_R = 3.6;                   // raggio (come il giro)
+export const STOMP_FORCE = 1.4;               // spinta: × quella del colpo d'elsa (26 → ~36; il giro: 24)
 export const SHIELD_BACK_ARC = 70 * DEG;      // armi a due mani: lo scudo sta sulla schiena e para solo i colpi da dietro
 // Furia (favor Wrath): moltiplicatori di portata e ampiezza del fendente (e di larghezza dell'affondo)
 export const WRATH_RANGE = 1.4, WRATH_ARC = 1.3;

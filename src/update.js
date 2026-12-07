@@ -179,7 +179,7 @@ export function update(dt) {
   game.camZoom += (game.camZoomTo - game.camZoom) * (1 - Math.exp(-(game.camZoomTo < game.camZoom ? 9 : 4) * dt / Math.max(0.15, game.slowmo > 0 ? game.slowScale : 1)));
   placeCamera();
   // anello di ricarica sul pulsante; a ricarica finita l'arma torna pronta
-  const cdv = Math.max(0, Math.min(1, 1 - game.atkCd / P.weapon.cooldown));
+  const cdv = Math.max(0, Math.min(1, 1 - game.atkCd / (game.atkCdMax || P.weapon.cooldown)));
   game.hud.setCooldown(cdv);
   if (cdv >= 1 && !P.weapon.ready && P.atkT < 0) P.weapon.setReady(true);
 

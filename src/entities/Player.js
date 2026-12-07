@@ -49,7 +49,7 @@ class Player extends Entity {
   startAttack(slot) {
     const a = this.weapon.attack(slot);
     this.attack = a; this.atkT = 0;
-    game.atkCd = this.weapon.cooldown; game.atkId++;
+    game.atkCd = game.atkCdMax = a.cooldown ?? this.weapon.cooldown; game.atkId++;
     a.begin(this);
     game.events.emit('attackStarted', {attack: a});
   }

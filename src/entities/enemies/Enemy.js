@@ -74,9 +74,10 @@ export class Enemy extends Entity {
     d.onHurt();
   }
   // colpo d'elsa del player: nessun danno, sbalzato forte, perde l'attacco in corso (anche in guardia o dietro lo scudo)
-  shove(kx, kz) {
+  // force: moltiplicatore della spinta (colpo a terra del martello: più forte)
+  shove(kx, kz, force = 1) {
     const d = this;
-    d.vel.x = kx * BASH_KB; d.vel.z = kz * BASH_KB;
+    d.vel.x = kx * BASH_KB * force; d.vel.z = kz * BASH_KB * force;
     d.atkT = -1;   // niente lampo bianco: quello è il segno del danno inflitto
     if (d.m.bladeMat) d.m.bladeMat.emissive.setScalar(0);
     if (d.has('frozen')) return;                 // nel ghiaccio: scivola e basta
