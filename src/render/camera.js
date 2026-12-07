@@ -75,10 +75,10 @@ export function updateMenu(dt) {
 export function startGame() {
   reset();
   game.menu.leave();
-  // il player arriva come i nemici, col suo fulmine: a metà strada tra il teschio e il bordo, rivolto al teschio,
-  // senza arma. Il teschio è già carico: il primo tocco fa scegliere l'arma (vedi levelUp / Arming)
-  P.pos.set(0, 0, START_R); P.yaw = Math.PI; camTarget.set(0, 0.6, START_R);
-  strike(0, START_R);
+  // il player arriva come i nemici, col suo fulmine: a nord (in alto sullo schermo), a metà strada tra il teschio
+  // e il bordo, rivolto al teschio, senza arma. Il teschio è già carico: il primo tocco fa scegliere l'arma (vedi levelUp / Arming)
+  P.pos.set(0, 0, -START_R); P.yaw = 0; camTarget.set(0, 0.6, -START_R);
+  strike(0, -START_R);
   P.pop = 0; P.flash = 0.2; P.m.g.visible = true;
   fillCharge();
   game.state = 'play';

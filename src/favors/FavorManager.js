@@ -29,6 +29,7 @@ export class FavorManager {
     this.isOpen = true;
     game.input.releaseStick(); game.input.cancelPress(); game.atkBuf = 0;   // nessun input "appeso"
     if (this.mode === 'weapon') {
+      game.arming.prepare();   // coperto dalla scheda: il player si gira verso la camera per la scena di presa
       this.offer = WEAPON_CHOICES;
       game.favorPanel.show({kind: 'weapon', title: 'Choose your weapon', sub: 'The ritual is ready. Claim the weapon you will fight with.', cards: this.offer});
     } else {

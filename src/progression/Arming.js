@@ -60,6 +60,12 @@ export class Arming {
     P.m.sword.visible = false; P.m.sword.position.y = -0.6;
     P.m.head.rotation.x = 0; P.m.legL.rotation.z = P.m.legR.rotation.z = 0; P.m.armL.rotation.z = P.m.armR.rotation.z = 0;
   }
+  // si apre la scelta dell'arma: comunque sia stato toccato il teschio, il player si ferma rivolto alla camera,
+  // così la posa della scena si vede sempre allo stesso modo (la scheda lo copre mentre si gira)
+  prepare() {
+    P.yaw = 0; P.vel.set(0, 0, 0); P.atkT = -1;
+    P.m.g.rotation.y = 0;
+  }
   // scelta fatta (def: scheda di data/weapons.js): impugna l'arma e parte la scena
   start(def) {
     this.def = def; this.on = true; this.t = 0; this.caught = false;
