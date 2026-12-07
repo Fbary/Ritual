@@ -2,6 +2,7 @@
 // Rispetto alla spada: colpisce più lontano ma bisogna mirare; la sua mobilità porta fuori dalla mischia, non dentro.
 // Grammatica della punta: azzurra = pronta, bianca = in ricarica.
 import {game} from '../core/game.js';
+import {ease} from '../core/math.js';
 import {PAL} from '../data/palette.js';
 import {ACTIVE_T, ATK_CD, ATK_T, HIT_AT, LUNGE, RECOIL_AT, RECOIL_T, RECOIL_V, SPEAR_AIM, SPEAR_RANGE, SPEAR_WIDTH,
         SWEEP_ARC, SWEEP_HIT_AT, SWEEP_HIT_END, SWEEP_RANGE, SWEEP_T} from '../data/tuning.js';
@@ -20,6 +21,19 @@ export function inRect(a, b, len, halfW) {
   return f >= -0.3 && f <= len && Math.abs(l) <= halfW;
 }
 
+// presa: la mano stringe la lancia a metà (gruppo spostato in su lungo l'asse). Negli attacchi la lancia scorre
+// nella mano e si allunga: nell'affondo la punta arriva in fondo all'impronta a terra, poi torna compatta.
+const GRIP = 1.15;
+const THRUST_REACH = -0.22, SWEEP_REACH = 0.1;   // spostamento a lancia distesa (affondo / spazzata)
+// [u, spostamento]: interpolati con ease
+const THRUST_SLIDE = [[0, GRIP], [0.14, GRIP + 0.2], [0.3, THRUST_REACH], [0.62, THRUST_REACH], [1, GRIP]];
+const SWEEP_SLIDE = [[0, GRIP], [0.14, GRIP], [0.4, SWEEP_REACH], [0.68, SWEEP_REACH], [1, GRIP]];
+function slideAt(keys, u) {
+  let i = 0; while (i < keys.length - 2 && u > keys[i + 1][0]) i++;
+  const A = keys[i], B = keys[i + 1], t = ease(Math.min(1, Math.max(0, (u - A[0]) / (B[0] - A[0]))));
+  return A[1] + (B[1] - A[1]) * t;
+}
+
 // ---------- affondo: rettangolo lungo davanti, danno; stesse regole del fendente (parry, scudi, scontro di lame, frecce) ----------
 class SpearThrust extends Attack {
   constructor(weapon) {
@@ -35,7 +49,7 @@ class SpearThrust extends Attack {
     if (prev < HIT_AT && t >= HIT_AT) this.hit(p);
     if (t >= HIT_AT && t <= ACTIVE_T + 0.05) deflectArrows();
   }
-  pose(m, u) { thrustPose(m, u); }
+  pose(m, u) { thrustPose(m, u); this.weapon.slide = slideAt(THRUST_SLIDE, u); }
   clashes(t) { return t <= ACTIVE_T; }
   hit(p) {
     const len = p.stats.get('atkRange'), w = p.stats.get('atkWidth');
@@ -77,9 +91,12 @@ class SpearSweep extends Attack {
   step(p, prev, t) {
     if (prev < RECOIL_AT && t >= RECOIL_AT) { this.recoilT = RECOIL_T; this.dx = -Math.sin(p.yaw); this.dz = -Math.cos(p.yaw); }
     if (prev < SWEEP_HIT_AT && t >= SWEEP_HIT_AT) showSweep(p, this.sweep);
-    if (t >= SWEEP_HIT_AT && prev <= SWEEP_HIT_END) this.hit(p);
+    if (t >= SWEEP_HIT_AT && prev <= SWEEP_HIT_END) {
+      this.hit(p);
+      deflectArrows(SWEEP_RANGE + 0.6, SWEEP_ARC + 15 * Math.PI / 180);   // l'arco è largo: respinge le frecce meglio del fendente
+    }
   }
-  pose(m, u) { spearSweepPose(m, u); }
+  pose(m, u) { spearSweepPose(m, u); this.weapon.slide = slideAt(SWEEP_SLIDE, u); }
   get driving() { return this.recoilT > 0; }
   drive(p, dt) {
     if (this.recoilT <= 0) return false;
@@ -113,6 +130,7 @@ export class Spear extends Weapon {
     super(owner, 'spear', {cooldown: ATK_CD, stats: {atkRange: SPEAR_RANGE, atkWidth: SPEAR_WIDTH, aimRange: SPEAR_AIM}});
     this.headMat = new THREE.MeshLambertMaterial({color: PAL.player, flatShading: true});
     this.mesh = makeSpear(this.headMat); owner.m.sword.add(this.mesh);
+    this.slide = GRIP; this.mesh.position.y = GRIP;
     this.attacks.primary = new SpearThrust(this);
     this.attacks.secondary = new SpearSweep(this);
     this.pop = 0;
@@ -125,6 +143,9 @@ export class Spear extends Weapon {
   }
   update(p, dt) {
     super.update(p, dt);
+    // fuori dagli attacchi (anche se interrotti) la lancia torna alla presa a metà
+    if (!(p.attacking && p.attack.weapon === this)) this.slide = GRIP + (this.slide - GRIP) * Math.exp(-18 * dt);
+    this.mesh.position.y = this.slide;
     this.pop = Math.max(0, this.pop - dt);
     this.headMat.emissive.setRGB(0.05, 0.25, 0.45).multiplyScalar(this.ready ? 0.6 + this.pop * 4 : 0);
   }

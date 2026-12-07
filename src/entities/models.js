@@ -194,8 +194,8 @@ const THRUST_KEYS = [
   // u     lean  drop   twist  legF   legB  armR.x armR.y wrist  armL
   [0.00, 0.00, 0.00,  0.00, 0.00, 0.00, -0.35, 0.00, -1.30, 0.00],
   [0.14, -0.04, -0.04, 0.45, -0.25, 0.20, 0.15, -0.45, -1.70, -0.70],   // carica
-  [0.30, 0.38, -0.12, -0.35, -0.90, 0.40, -1.50, 0.35, -0.05, 0.55],    // colpo: tutto il corpo dietro la punta
-  [0.62, 0.34, -0.11, -0.30, -0.85, 0.38, -1.45, 0.30, -0.10, 0.50],    // tiene
+  [0.30, 0.38, -0.12, -0.35, -0.90, 0.40, -1.50, 0.22, -0.42, 0.55],    // colpo: tutto il corpo dietro la punta
+  [0.62, 0.34, -0.11, -0.30, -0.85, 0.38, -1.45, 0.20, -0.45, 0.50],    // tiene
   [1.00, 0.00, 0.00,  0.00, 0.00, 0.00, -0.35, 0.00, -1.30, 0.00],
 ];
 export function thrustPose(m, u) { keyPose(THRUST_KEYS, m, u); }
@@ -204,13 +204,14 @@ export function thrustPose(m, u) { keyPose(THRUST_KEYS, m, u); }
 const SWEEP_KEYS = [
   // u     lean  drop   twist  legF   legB  armR.x armR.y wrist  armL
   [0.00, 0.00, 0.00,  0.00, 0.00, 0.00, -0.35, 0.00, -1.30, 0.00],
-  [0.14, 0.08, -0.05, 0.80, -0.30, 0.20, -1.35, 1.10, -0.20, 0.35],    // carica sul fianco
-  [0.40, -0.24, -0.10, -0.75, -0.70, 0.45, -1.45, -1.00, -0.10, -0.50],  // spazzata finita, sbilanciato indietro
-  [0.68, -0.20, -0.09, -0.65, -0.65, 0.40, -1.40, -0.90, -0.15, -0.45],  // tiene
+  [0.14, 0.08, -0.05, 0.80, -0.30, 0.20, -1.35, 0.70, 0.05, 0.35],    // carica sul fianco
+  [0.40, -0.24, -0.10, -0.75, -0.70, 0.45, -1.45, -0.60, 0.20, -0.50],  // spazzata finita, sbilanciato indietro
+  [0.68, -0.20, -0.09, -0.65, -0.65, 0.40, -1.40, -0.55, 0.15, -0.45],  // tiene
   [1.00, 0.00, 0.00,  0.00, 0.00, 0.00, -0.35, 0.00, -1.30, 0.00],
 ];
 export function spearSweepPose(m, u) { keyPose(SWEEP_KEYS, m, u); }
-// lancia nella mano (supporto m.sword): asta di legno lungo -y, puntale dietro la mano, punta azzurra (pronta) in fondo
+// lancia nella mano (supporto m.sword): asta di legno lungo -y, puntale in cima, punta azzurra (pronta) in fondo.
+// La mano la stringe a metà: è Spear a far scorrere il gruppo lungo l'asse (position.y) per allungarla negli attacchi
 export function makeSpear(headMat) {
   const g = new THREE.Group();
   const wood = new THREE.MeshLambertMaterial({color: 0x7a5230, flatShading: true});
@@ -223,6 +224,8 @@ export function makeSpear(headMat) {
   const head = part(new THREE.ConeGeometry(0.15, 0.55, 4), headMat, -2.13);   // punta (il cono guarda +y: lo si gira)
   head.rotation.x = Math.PI; head.scale.z = 0.4;
   part(new THREE.BoxGeometry(0.2, 0.05, 0.05), headMat, -1.88);       // alette
+  const tip = new THREE.Object3D(); tip.position.y = -2.4; g.add(tip);   // punta: per misurare dove arriva
+  g.userData.tip = tip;
   g.visible = false;
   return g;
 }

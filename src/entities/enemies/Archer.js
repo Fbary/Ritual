@@ -150,11 +150,12 @@ function shootArrow(e) {
   setTrail(a, 2.8);
 }
 // il fendente del player intercetta le frecce in volo e le rilancia, molto più veloci
-export function deflectArrows() {
+// (range / arc: dove intercetta; di base la portata dell'arma)
+export function deflectArrows(range = P.stats.get('atkRange') + 0.6, arc = DEFLECT_ARC) {
   for (const a of arrows) {
     if (!a.on || a.fall || a.deflected) continue;
     const dx = a.g.position.x - P.pos.x, dz = a.g.position.z - P.pos.z, d = Math.hypot(dx, dz);
-    if (d > P.stats.get('atkRange') + 0.6 || angDiff(P.yaw, Math.atan2(dx, dz)) > DEFLECT_ARC) continue;
+    if (d > range || angDiff(P.yaw, Math.atan2(dx, dz)) > arc) continue;
     // rimbalzo a specchio sull'arco del fendente: la superficie è la curva attorno al player,
     // quindi la normale nel punto d'impatto è radiale (dal player verso la freccia)
     const nx = dx / (d || 1), nz = dz / (d || 1), vn = a.v.x * nx + a.v.z * nz;

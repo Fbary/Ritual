@@ -206,7 +206,7 @@ const tests = {
     const r = await pg.T(() => { const e = __T.enemies.find(e => e.active); return {hp: e.hp, max: e.arch.hp, z: e.pos.z}; });
     assert(r.hp === r.max && r.z > 4, JSON.stringify(r));
   },
-  async 'lancia: affondo lungo e stretto, spazzata che spinge e fa rinculare'(pg) {
+  async 'lancia: affondo lungo e stretto, spazzata che spinge, fa rinculare e respinge le frecce'(pg) {
     await play(pg);
     await pg.T(() => __T.arm('spear'));
     const v = await pg.T(() => ({kind: __T.P.weapon.id, spear: __T.P.weapon.mesh.visible, sword: __T.P.m.swordMesh.visible}));
@@ -231,6 +231,27 @@ const tests = {
     await pg.until(() => __T.P.atkT < 0);
     const s = await pg.T(() => { const e = __T.enemies.find(e => e.active); return {hp: e.hp, z: e.pos.z, pz: __T.P.pos.z}; });
     assert(s.hp === r.hp && s.z > 4.5 && s.pz < -1.4, 'spazzata: ' + JSON.stringify(s));
+    // la spazzata respinge le frecce come il fendente (arco più largo)
+    await pg.T(() => { for (const d of __T.enemies) if (d.active) d.active = false, d.m.g.visible = false;
+      __T.P.pos.set(0, 0, 0); __T.P.vel.set(0, 0, 0); __T.spawnEnemyAt('archer', 0, 11); });
+    const defl = await pg.evaluate(async () => {
+      const A = await import('/src/entities/enemies/Archer.js'), P = __T.P;
+      return await new Promise(res => {
+        const t0 = performance.now();
+        const tick = () => {
+          P.pos.set(0, 0, 0); P.inv = 5;
+          const a = A.arrows.find(a => a.on && !a.deflected && !a.fall);
+          if (a && Math.hypot(a.g.position.x, a.g.position.z) < 3.6) {
+            P.yaw = Math.atan2(a.g.position.x, a.g.position.z); __T.game.atkCd = 0; P.startAttack('secondary');
+            return setTimeout(() => res(A.arrows.some(x => x.deflected)), 500);
+          }
+          if (performance.now() - t0 > 20000) return res('timeout');
+          requestAnimationFrame(tick);
+        };
+        tick();
+      });
+    });
+    assert(defl === true, 'la spazzata deve respingere le frecce: ' + defl);
   },
   async 'power-up: acquisto'(pg) {
     await pg.mouse.click(450, 225);
