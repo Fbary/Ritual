@@ -206,6 +206,11 @@ export function updateCharge(dt) {
     lvlRing.visible = game.lvlT < 0.6; lvlRing.scale.setScalar(1 + ease(u) * 5); lvlRing.material.opacity = 1 - u;
   }
 }
+// inizio partita: teschio già pieno e attivo (pulsa, colonna di luce, freccia guida), in attesa del primo tocco
+export function fillCharge() {
+  game.skullCharge = game.chargeShown = 1; setFill(1);
+  game.charged = true; game.chargedT = 0;
+}
 export function resetCharge() {
   game.skullCharge = game.chargeShown = 0; game.charged = false; setFill(0);
   skullG.scale.setScalar(1); fillMat.emissive.setHex(0x03203a);
@@ -213,6 +218,7 @@ export function resetCharge() {
 }
 // teschio carico toccato al centro: level up, esplosione, poi la scelta del favor
 export function levelUp() {
+  if (!game.armed) return claimWeapon();
   game.pLevel++; game.hud.setLevel(game.pLevel);
   resetCharge();
   game.skullGlow = 1.6;
@@ -223,4 +229,15 @@ export function levelUp() {
   game.hud.banner('Level ' + game.pLevel + '!');
   game.events.emit('levelUp', {level: game.pLevel});
   game.favors.schedule();   // poco dopo si apre la scelta del favor
+}
+// primo tocco della partita: il teschio si scarica in un'esplosione azzurra e chiama la scelta dell'arma (niente level up)
+function claimWeapon() {
+  resetCharge();
+  game.skullGlow = 1.6;
+  emitEnergy(P.pos.x, P.pos.z, 46, 0.8, 9);
+  emitEnergy(0, 0, 30, 1.6, 7);
+  emitSparks(P.pos.x, 1.4, P.pos.z, 16);
+  game.shake = 0.3; game.hitstop = 0.08;
+  game.events.emit('weaponCall');
+  game.favors.schedule('weapon');
 }

@@ -42,7 +42,8 @@ async function open({pad = false, coins} = {}) {
   pg.until = async (fn, arg, timeout = 15000) => { await pg.waitForFunction(fn, arg, {timeout, polling: 50}); };
   return pg;
 }
-async function play(pg) { await pg.T(() => __T.startGame()); await pg.until(() => __T.state === 'play'); }
+// partita già armata (salta la scelta e la cinematica dell'arma), prima ondata col suo ritardo solito
+async function play(pg) { await pg.T(() => __T.startGame()); await pg.until(() => __T.state === 'play'); await pg.T(() => { __T.arm('sword'); __T.P.pos.set(0, 0, 0); }); }   // al centro: i test di meccanica non dipendono dal punto di comparsa
 
 const tests = {
   async 'avvio: menu e Start'(pg) {
@@ -50,6 +51,24 @@ const tests = {
     await pg.until(() => document.getElementById('menu').classList.contains('show'));
     await pg.click('#start');
     await pg.until(() => __T.state === 'play');
+  },
+  async 'inizio: teschio carico, scelta dell\'arma, cinematica, poi la prima ondata'(pg) {
+    await pg.T(() => __T.startGame());
+    await pg.until(() => __T.state === 'play');
+    const s0 = await pg.T(() => ({z: __T.P.pos.z, ch: __T.charged, sw: __T.P.m.sword.visible, armed: __T.game.armed, ph: __T.game.waves.phase,
+      atk: getComputedStyle(document.getElementById('atk')).display}));
+    assert(s0.z > 9 && s0.ch && !s0.sw && !s0.armed && s0.ph === 'idle' && s0.atk === 'none', 'start: ' + JSON.stringify(s0));
+    await pg.T(() => { __T.P.pos.set(0, 0, 0); });
+    await pg.until(() => __T.favorOpen);
+    const c = await pg.T(() => ({n: document.querySelectorAll('#favcards .fcard').length, empty: document.querySelectorAll('#favcards .fcard.empty').length,
+      t: document.getElementById('favtitle').textContent, lv: __T.pLevel}));
+    assert(c.n === 3 && c.empty === 1 && /weapon/i.test(c.t) && c.lv === 1, 'scelta: ' + JSON.stringify(c));
+    await pg.click('.fcard[data-id="sword"]');
+    await pg.until(() => !__T.favorOpen && __T.game.arming.on);
+    await pg.until(() => __T.game.armed, null, 20000);
+    const s1 = await pg.T(() => ({sw: __T.P.m.sword.visible, ph: __T.game.waves.phase, atk: getComputedStyle(document.getElementById('atk')).display}));
+    assert(s1.sw && s1.ph === 'pause' && s1.atk !== 'none', 'dopo la presa: ' + JSON.stringify(s1));
+    await pg.until(() => __T.enemies.some(e => e.active), null, 30000);
   },
   async 'wave 1: fighter, fighter, slime'(pg) {
     await play(pg);

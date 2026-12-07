@@ -18,11 +18,11 @@ Prototipo mobile: arena circolare in cima a un pilastro altissimo, ondate di nem
     `Sword`: fendente (`SwordSlash`) e colpo d'elsa (`PommelBash`). Il player chiede all'arma impugnata (`P.equip`),
     il resto del gioco non sa quale sia
   - `src/data/` — `tuning.js` (parametri di combattimento), `archetypes.js` (vita, carica del teschio, coin per archetipo),
-    `favors.js` (schede dei favor), `upgrades.js` (power-up: costi, effetto per livello), `waves.js` (ondate fisse e casuali)
+    `favors.js` (schede dei favor), `weapons.js` (armi scelte al primo tocco del teschio), `upgrades.js` (power-up: costi, effetto per livello), `waves.js` (ondate fisse e casuali)
   - `src/combat/` — `Hit` e `resolveHit` (ogni colpo passa da qui: immune → parato → subito), `Stats` (statistiche con
     modificatori), `status/`: stati temporanei (`Frozen`, `Wrath`) con durata, flag e effetti visivi
   - `src/favors/` — `Favor` e una classe per favor (`IceStormFavor`, `WrathFavor`); `FavorManager` propone le schede e gestisce pausa e ripresa
-  - `src/progression/` — `WaveDirector` (ritmo delle ondate), `Upgrades` (livelli salvati, acquisto), carica del teschio
+  - `src/progression/` — `Arming` (inizio partita: scelta dell'arma e cinematica di presa), `WaveDirector` (ritmo delle ondate), `Upgrades` (livelli salvati, acquisto), carica del teschio
     e level up, coin e oggetti a terra
 - `tests/run.js` — test di regressione automatici (`node tests/run.js`, oppure `node tests/run.js favor` per filtrare)
 - `manifest.webmanifest`, `sw.js`, `icons/` — web app installabile, a schermo intero e giocabile offline

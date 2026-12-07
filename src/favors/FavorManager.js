@@ -1,19 +1,22 @@
-// Ritual — gestione dei favor: al level up, dopo una breve pausa, il gioco si ferma e si sceglie una scheda
+// Ritual — gestione delle scelte: al tocco del teschio carico, dopo una breve pausa, il gioco si ferma e si sceglie una scheda.
+// Il primo tocco della partita sceglie l'arma (poi parte la cinematica, vedi progression/Arming.js); i successivi un favor.
 import {game} from '../core/game.js';
 import {FAVORS} from '../data/favors.js';
+import {WEAPON_CHOICES} from '../data/weapons.js';
 import {IceStormFavor} from './IceStormFavor.js';
 import {WrathFavor} from './WrathFavor.js';
 const FAVOR_DELAY = 0.35;          // secondi reali tra il level up e l'apertura (si vede l'esplosione)
 const FAVOR_RESUME = 0.6;          // ritorno al gioco: il tempo riparte da fermo e risale a 1 in modo morbido
-const FAVOR_CHOICES = 2;           // schede proposte a ogni level up
+const FAVOR_CHOICES = 2;           // favor proposti a ogni level up (le altre schede restano vuote)
 const FAVOR_CLASSES = {ice: IceStormFavor, wrath: WrathFavor};
 export class FavorManager {
   constructor() {
     this.pool = FAVORS.map(d => new FAVOR_CLASSES[d.id](d));
     this.offer = [];
     this.isOpen = false; this.delayT = 0; this.resumeT = 0;
+    this.mode = 'favor';   // 'favor' | 'weapon'
   }
-  schedule() { this.delayT = FAVOR_DELAY; }
+  schedule(mode = 'favor') { this.mode = mode; this.delayT = FAVOR_DELAY; }
   // true nel frame in cui scade l'attesa dopo il level up
   countdown(dt) { return this.delayT > 0 && (this.delayT -= dt) <= 0; }
   // FAVOR_CHOICES schede dal pool (a caso se ce ne sono di più), nell'ordine del pool
@@ -25,17 +28,24 @@ export class FavorManager {
   open() {
     this.isOpen = true;
     game.input.releaseStick(); game.input.cancelPress(); game.atkBuf = 0;   // nessun input "appeso"
-    this.offer = this.pick(FAVOR_CHOICES);
-    game.favorPanel.show(this.offer);
+    if (this.mode === 'weapon') {
+      this.offer = WEAPON_CHOICES;
+      game.favorPanel.show({kind: 'weapon', title: 'Choose your weapon', sub: 'The ritual is ready. Claim the weapon you will fight with.', cards: this.offer});
+    } else {
+      this.offer = this.pick(FAVOR_CHOICES);
+      game.favorPanel.show({kind: 'favor', title: "God's Favor", sub: 'The god rewards you for filling the ritual with the energy of the fallen. Choose one.', cards: this.offer});
+    }
   }
   close() {
     this.isOpen = false; this.delayT = 0; this.resumeT = 0; game.favorPanel.hide();
   }
   choose(id) {
     if (!this.isOpen) return;
-    const f = this.offer.find(x => x.id === id);
-    this.close(); this.resumeT = FAVOR_RESUME;
+    const f = this.offer.find(x => x.id === id), mode = this.mode;
+    this.close(); this.mode = 'favor';
     if (!f) return;
+    if (mode === 'weapon') { this.resumeT = 0.15; game.arming.start(f); return; }   // si torna subito in gioco: parte la cinematica
+    this.resumeT = FAVOR_RESUME;
     f.apply();
     game.events.emit('favorUsed', {favor: f});
   }

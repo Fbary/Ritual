@@ -28,7 +28,7 @@ export function reset() {
   for (const k of pickups) { k.on = false; k.g.visible = false; }
   for (const c of coinItems) { c.on = false; c.g.visible = false; }   // il totale dei coin resta
   game.hud.clearFlying();
-  P.weapon.reset(P); game.tAlive = 0; kills = 0; game.atkCd = 0; game.atkBuf = 0; P.pop = 1;
+  P.weapon.reset(P); game.arming.reset(); game.tAlive = 0; kills = 0; game.atkCd = 0; game.atkBuf = 0; P.pop = 1;
   for (const e of enemies) { e.active = false; e.m.g.visible = false; e.sweep.mat.opacity = 0; if (e.aim) e.aim.visible = false; e.statuses.clear(); if (e.ice) e.ice.visible = false; }
   game.screenFx.clearWind(); clearIceBits();
   P.statuses.clear();

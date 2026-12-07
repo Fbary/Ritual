@@ -1,11 +1,13 @@
 // Ritual — camera
-import {DEG, VIEW_H} from '../core.js';
+import {DEG, R, VIEW_H} from '../core.js';
 import {game} from '../core/game.js';
 import {cloudPassage, clouds, renderer, scene, sun} from './world.js';
 import {P} from '../entities/Player.js';
 import {strike, updateStrikes} from '../fx/lightning.js';
 import {showCoins} from '../progression/pickups.js';
 import {reset} from '../game.js';
+import {fillCharge} from '../progression/skull-charge.js';
+const START_R = (1.7 + R) / 2;   // punto di comparsa: a metà tra il bordo del teschio e il ciglio dell'arena
 
 // ---------- camere ----------
 export const CAM_PITCH = 62, CAM_FOV = 38;          // vista 3/4 fissa
@@ -73,9 +75,12 @@ export function updateMenu(dt) {
 export function startGame() {
   reset();
   game.menu.leave();
-  // il player arriva come i nemici: fulmine al centro esatto e comparsa
-  strike(0, 0);
+  // il player arriva come i nemici, col suo fulmine: a metà strada tra il teschio e il bordo, rivolto al teschio,
+  // senza arma. Il teschio è già carico: il primo tocco fa scegliere l'arma (vedi levelUp / Arming)
+  P.pos.set(0, 0, START_R); P.yaw = Math.PI; camTarget.set(0, 0.6, START_R);
+  strike(0, START_R);
   P.pop = 0; P.flash = 0.2; P.m.g.visible = true;
+  fillCharge();
   game.state = 'play';
 }
 function resize() {

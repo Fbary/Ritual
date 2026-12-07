@@ -1,5 +1,6 @@
 // Ritual — regia delle ondate: pausa → comparsa dei nemici (fulmine + spawn) → combattimento → ondata superata
 // Cosa compare e quando lo dicono i dati (data/waves.js); qui solo il ritmo.
+// A inizio partita resta ferma ('idle') finché il player non ha la sua arma: begin() fa partire il conto alla rovescia.
 import {R} from '../core.js';
 import {game} from '../core/game.js';
 import {ARCHETYPES} from '../data/archetypes.js';
@@ -13,7 +14,8 @@ export class WaveDirector {
     this.wave = 1; this.phase = 'pause'; this.t = 0;
     this.cur = null; this.queue = []; this.spawnT = 0; this.points = [];
   }
-  reset() { this.wave = 1; this.phase = 'pause'; this.t = FIRST_WAVE_DELAY; this.queue = []; }
+  reset() { this.wave = 1; this.phase = 'idle'; this.t = 0; this.queue = []; }
+  begin(delay = FIRST_WAVE_DELAY) { this.phase = 'pause'; this.t = delay; }
   // definizione dell'ondata n (da 1): fissa finché ce ne sono, poi casuale
   def(n) { return n <= this.waves.length ? this.waves[n - 1] : {spawns: this.randomSpawns(), delay: this.random.delay}; }
   randomSpawns() {

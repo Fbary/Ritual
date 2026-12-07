@@ -145,6 +145,11 @@ body.isover .stick,body.isover .atk,body.isover .hint{display:none}
 .fcard:active{transform:translateY(3px);box-shadow:0 3px 0 #8a5a2b,0 0 0 3px #d9a441 inset}
 .fcard svg{width:58px;height:58px}
 .fname{font-weight:800;font-size:21px}
+.fcard.empty{background:rgba(255,255,255,.06);box-shadow:none;border:3px dashed rgba(255,255,255,.28);min-height:120px;cursor:default}
+.favor[data-kind=weapon]{background:radial-gradient(ellipse at center,rgba(10,50,90,.55),rgba(10,14,18,.85))}
+.favor[data-kind=weapon] h2{color:#bfe9ff;text-shadow:0 3px 0 rgba(0,0,0,.35),0 0 24px rgba(61,181,255,.55)}
+.favor[data-kind=weapon] .fcard svg{width:84px;height:84px}
+body.unarmed .atk{display:none}
 #favfx{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:5}
 #windfx{position:fixed;inset:0;pointer-events:none;z-index:5;overflow:hidden}
 #windfx i{position:absolute;left:0;border-radius:3px;background:linear-gradient(90deg,rgba(80,180,255,0),rgba(120,205,255,.9) 55%,#fff);box-shadow:0 0 8px rgba(40,150,255,.9);transform:translateX(-120%);animation:wind linear forwards}

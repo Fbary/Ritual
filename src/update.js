@@ -48,8 +48,9 @@ export function update(dt) {
     game.tAlive += dt;
     game.atkCd -= dt; game.atkBuf -= dt;
     if (P.teetering) P.teeterStep(dt, ix, iz);   // in bilico sul bordo: niente movimento né attacchi, solo stick per salvarsi
+    else if (game.arming.on) game.arming.update(dt);   // cinematica di presa dell'arma: il player non si muove
     else {
-      if (game.atkBuf > 0 && game.atkCd <= 0 && P.stun <= 0) { game.atkBuf = 0; playerAttack(game.atkSlot, ix, iz); }
+      if (game.armed && game.atkBuf > 0 && game.atkCd <= 0 && P.stun <= 0) { game.atkBuf = 0; playerAttack(game.atkSlot, ix, iz); }
 
       if (P.driveAttack(dt)) {
         // la mossa comanda la velocità (es. scatto del colpo d'elsa): niente sterzo
@@ -130,6 +131,7 @@ export function update(dt) {
   if (strikeLight.intensity < 0.05) strikeLight.color.setHex(0xbfe6ff);
   P.statuses.update(dt);   // furia
   P.weapon.update(P, dt);   // effetti dell'arma (scie, fronte d'urto, lama che brilla)
+  game.arming.updateFx(dt);
   updateArrows(dt);
   for (const e of enemies) {
     if (!e.active) continue;
