@@ -31,9 +31,11 @@ export function startAttack(ix, iz, kind = 'slash') {
     if (Math.hypot(dx, dz) < P.stats.get('aimRange') && angDiff(face, Math.atan2(dx, dz)) < AIM_ARC) face = Math.atan2(dx, dz);
   }
   P.yaw = face;
-  const step = kind === 'bash' ? BASH_STEP : LUNGE;
-  P.vel.x += Math.sin(face) * step; P.vel.z += Math.cos(face) * step;
+  if (kind === 'slash') { P.vel.x += Math.sin(face) * LUNGE; P.vel.z += Math.cos(face) * LUNGE; }
+  else { P.vel.x *= 0.3; P.vel.z *= 0.3; }   // colpo d'elsa: si pianta, poi scatta (vedi bashStep)
 }
+// colpo d'elsa: lo scatto in avanti, insieme alla spinta del busto
+export function bashStep() { P.vel.x += Math.sin(P.yaw) * BASH_STEP; P.vel.z += Math.cos(P.yaw) * BASH_STEP; }
 // colpo d'elsa: nessun danno, ignora parate e scudi, spinge forte e interrompe l'attacco del nemico
 export function playerBash() {
   showSweep(P, P.sweepB);

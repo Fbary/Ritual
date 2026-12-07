@@ -2,7 +2,7 @@
 import {ACC_K, DEC_K, EDGE, MAX_SPEED} from './core.js';
 import {game} from './core/game.js';
 import {ease, lerpAngle} from './core/math.js';
-import {ACTIVE_T, ATK_CD, ATK_T, BASH_HIT_AT, BASH_T, BODY_R, FRICTION, F_GONE, HIT_AT} from './data/tuning.js';
+import {ACTIVE_T, ATK_CD, ATK_T, BASH_HIT_AT, BASH_STEP_AT, BASH_T, BODY_R, FRICTION, F_GONE, HIT_AT} from './data/tuning.js';
 import {clouds} from './render/world.js';
 import {bashPose, slashPose} from './entities/models.js';
 import {P, bladeReady, setBlade} from './entities/Player.js';
@@ -17,7 +17,7 @@ import {updatePendingDrops} from './player-health.js';
 import {updateCoins, updatePickups, updateShieldDrops} from './progression/pickups.js';
 import {camTarget, placeCamera} from './render/camera.js';
 import {gameOver} from './game.js';
-import {playerBash, playerHits, startAttack, updateSparks} from './combat.js';
+import {bashStep, playerBash, playerHits, startAttack, updateSparks} from './combat.js';
 import {deflectArrows, updateArrows} from './entities/enemies/Archer.js';
 import {enemies} from './entities/enemies/registry.js';
 
@@ -70,7 +70,10 @@ export function update(dt) {
       const amtW = P.animateWalk(P.stun > 0 ? 0 : sp, dt, MAX_SPEED);
       if (P.atkT >= 0) {
         const prev = P.atkT; P.atkT += dt;
-        if (P.atkKind === 'bash') { if (prev < BASH_HIT_AT && P.atkT >= BASH_HIT_AT) playerBash(); }
+        if (P.atkKind === 'bash') {
+          if (prev < BASH_STEP_AT && P.atkT >= BASH_STEP_AT) bashStep();
+          if (prev < BASH_HIT_AT && P.atkT >= BASH_HIT_AT) playerBash();
+        }
         else {
           if (prev < HIT_AT && P.atkT >= HIT_AT) playerHits();
           if (P.atkT >= HIT_AT && P.atkT <= ACTIVE_T + 0.05) deflectArrows();   // finestra per deviare le frecce

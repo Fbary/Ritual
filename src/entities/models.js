@@ -171,16 +171,26 @@ export function makeSweep(color, rs = 1, half = 60) {
   g.add(mesh); scene.add(g);
   return {g, mat};
 }
-// colpo d'elsa (u: 0..1): la spada si gira con la lama all'indietro lungo l'avambraccio,
-// il braccio carica di lato e poi spinge dritto in avanti col pomolo davanti, il busto accompagna
+// colpo d'elsa (u: 0..1): non un affondo di lama ma una spallata.
+// Carica: la spada si rovescia subito (lama indietro lungo l'avambraccio), il busto ruota indietro e si raccoglie.
+// Impatto: busto basso e inclinato in avanti, gambe in affondo (sinistra avanti, destra indietro),
+// spalla destra che spinge, pomolo davanti al petto, braccio sinistro indietro a contrappeso. Tenuto un attimo, poi rientra.
+// Il corpo ruota attorno ai piedi: le gambe compensano l'inclinazione del busto (angolo a terra = lean + gamba).
+const BASH_KEYS = [
+  // u     lean  drop   twist  legF   legB  armR.x armR.y wrist  armL
+  [0.00, 0.12, 0.00,  0.00, 0.00, 0.00, -0.35, 0.00, -1.30, 0.00],
+  [0.20, 0.22, -0.05, 0.50, -0.30, 0.15, -0.55, 0.45, 2.75, 0.15],   // carica: raccolto, spalla indietro, spada già rovesciata
+  [0.34, 0.55, -0.13, -0.40, -1.05, 0.10, -1.05, -0.15, 2.75, 0.75],  // impatto: basso, avanti, affondo
+  [0.62, 0.50, -0.12, -0.32, -1.00, 0.12, -1.00, -0.10, 2.75, 0.70],  // tiene la posa
+  [1.00, 0.12, 0.00,  0.00, 0.00, 0.00, -0.35, 0.00, -1.30, 0.00],
+];
 export function bashPose(m, u) {
-  let ax, ay, wr, by, bx, al;
-  const FLIP = 2.75;                                   // polso: lama girata verso il gomito
-  if (u < 0.3) { const t = ease(u / 0.3); ax = -0.35 - 0.45 * t; ay = 0.55 * t; wr = -1.3 + (FLIP + 1.3) * t; by = 0.45 * t; bx = 0; al = 0.3 * t; }
-  else if (u < 0.5) { const t = ease((u - 0.3) / 0.2); ax = -0.8 - 0.85 * t; ay = 0.55 - 0.75 * t; wr = FLIP; by = 0.45 - 0.8 * t; bx = 0.28 * t; al = 0.3 + 0.4 * t; }
-  else { const t = ease((u - 0.5) / 0.5); ax = -1.65 + 1.3 * t; ay = -0.2 * (1 - t); wr = FLIP - (FLIP + 1.3) * t; by = -0.35 * (1 - t); bx = 0.28 * (1 - t); al = 0.7 * (1 - t); }
-  m.armR.rotation.y = ay; m.armR.rotation.x = ax; m.sword.rotation.x = wr;
-  m.body.rotation.y = by; m.body.rotation.x = bx; m.armL.rotation.x = al;
+  let i = 0; while (i < BASH_KEYS.length - 2 && u > BASH_KEYS[i + 1][0]) i++;
+  const A = BASH_KEYS[i], B = BASH_KEYS[i + 1], t = ease(Math.min(1, Math.max(0, (u - A[0]) / (B[0] - A[0]))));
+  const v = k => A[k] + (B[k] - A[k]) * t;
+  m.body.rotation.x = v(1); m.body.position.y = v(2); m.body.rotation.y = v(3);
+  m.legL.rotation.x = v(4); m.legR.rotation.x = v(5);
+  m.armR.rotation.x = v(6); m.armR.rotation.y = v(7); m.sword.rotation.x = v(8); m.armL.rotation.x = v(9);
 }
 // posa del fendente, condivisa da player e nemici con la spada (u: 0..1)
 export function slashPose(m, u) {

@@ -66,7 +66,8 @@ export const TEETER_BACK = 6;                 // spinta verso l'interno quando s
 export const TEETER_SHOVE = 0.2;              // un corpo che lo spinge oltre il punto di bilico di tanto lo butta giù
 // Attacco secondario della spada: colpo d'elsa (tasto tenuto premuto). Passo in avanti, nessun danno, spinta forte.
 export const HOLD_T = 0.18;                   // s reali: pressione più lunga di così = attacco secondario
-export const BASH_T = 0.42, BASH_HIT_AT = 0.14;   // durata / istante dell'impatto
+export const BASH_T = 0.5, BASH_HIT_AT = 0.15;    // durata / istante dell'impatto (la posa d'impatto resta tenuta un attimo)
+export const BASH_STEP_AT = 0.09;             // lo scatto parte con la spinta del corpo, non alla pressione
 export const BASH_RANGE = 2.5, BASH_ARC = 55 * DEG;
-export const BASH_STEP = 9;                   // passo in avanti (spinta sul player, come LUNGE)
+export const BASH_STEP = 6.5;                 // scatto breve in avanti (~0.9 m)
 export const BASH_KB = 26, BASH_STUN = 0.6;   // spinta e perdita di controllo del nemico colpito (il fendente: KB 16, 0.45 s)
