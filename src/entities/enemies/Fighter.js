@@ -90,7 +90,7 @@ export class Fighter extends Enemy {
       const prev = e.atkT; e.atkT += dt;
       if (prev < HIT_AT && e.atkT >= HIT_AT) {
         showSweep(e);
-        const pActive = P.st === 'ground' && P.atkT >= 0 && P.atkT <= ACTIVE_T;
+        const pActive = P.st === 'ground' && P.atkT >= 0 && P.atkT <= ACTIVE_T && P.atkKind !== 'bash';   // l'elsa non incrocia le lame
         if (pActive && inArc(e, P, ATK_RANGE, ATK_ARC) && inArc(P, e, ATK_RANGE, ATK_ARC)) {
           clash(e);                                    // anche il player sta colpendo: le lame si incontrano
         } else if (P.st === 'ground' && P.inv <= 0 && inArc(e, P, ATK_RANGE - 0.2, ATK_ARC)) {

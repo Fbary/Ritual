@@ -21,6 +21,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .atk::before{content:'';position:absolute;inset:-7px;border-radius:50%;background:conic-gradient(rgba(255,255,255,.95) calc(var(--cd,1)*360deg),rgba(255,255,255,.18) 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px));mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px))}
 .atk.cool{filter:saturate(.12) brightness(1.12)}
 .atk.down{transform:translateY(5px);box-shadow:0 1px 0 #1a6fa8,0 4px 10px rgba(20,48,61,.25)}
+.atk.charged{transform:translateY(5px) scale(1.08);filter:brightness(1.25)}
 .btns{display:flex;gap:8px;pointer-events:auto}
 .btns button{min-height:36px;font-size:13px;padding:0 10px;opacity:.85}
 .right{display:flex;flex-direction:column;align-items:flex-end;gap:8px}

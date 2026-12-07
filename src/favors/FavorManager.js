@@ -24,7 +24,7 @@ export class FavorManager {
   }
   open() {
     this.isOpen = true;
-    game.input.releaseStick(); game.atkBuf = 0;   // nessun input "appeso"
+    game.input.releaseStick(); game.input.cancelPress(); game.atkBuf = 0;   // nessun input "appeso"
     this.offer = this.pick(FAVOR_CHOICES);
     game.favorPanel.show(this.offer);
   }

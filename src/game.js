@@ -31,7 +31,7 @@ export function reset() {
   setBlade(true); game.tAlive = 0; kills = 0; game.atkCd = 0; game.atkBuf = 0; P.pop = 1;
   for (const e of enemies) { e.active = false; e.m.g.visible = false; e.sweep.mat.opacity = 0; if (e.aim) e.aim.visible = false; e.statuses.clear(); if (e.ice) e.ice.visible = false; }
   game.screenFx.clearWind(); clearIceBits();
-  P.statuses.clear(); P.sweepW.mat.opacity = 0;
+  P.statuses.clear(); P.sweepW.mat.opacity = 0; P.sweepB.mat.opacity = 0;
   for (const a of arrows) { a.on = false; a.g.visible = false; }
   for (const A of absorbs) { A.on = false; A.splat.visible = false; for (const q of A.quads) q.visible = false; }
   for (const d of drops) { d.life = 0; d.m.visible = false; }
@@ -55,10 +55,10 @@ export function gameOver(title) {
 export function backToMenu() {
   if (game.state === 'over' && performance.now() - overAt > 300) showMenu(true);
 }
-export function pressAttack() {
+export function pressAttack(kind = 'slash') {
   if (game.favors.isOpen) return;
   if (game.state === 'over') return;                    // dal recap si esce solo con Back
   if (game.state === 'menu') { if (game.menu.isShown()) startGame(); return; }
-  game.atkBuf = 0.15;
+  game.atkBuf = 0.15; game.atkKind = kind;
 }
 game.events.on('enemyKilled', () => { kills++; });

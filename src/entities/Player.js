@@ -28,6 +28,8 @@ class Player extends Entity {
     this.shieldG.visible = false; this.m.body.add(this.shieldG);
     this.sweep = makeSweep(PAL.player);
     this.sweepW = makeSweep(0xff3a24, WRATH_RANGE, 60 * WRATH_ARC);
+    this.sweepB = makeSweep(PAL.player, 0.78, 30);   // colpo d'elsa: corto e stretto
+    this.atkKind = 'slash';
     // statistiche del fendente e del magnete: il base lo danno i parametri e i power-up, i favor aggiungono modificatori
     this.teeterT = -1; this.teeterLeft = 0;
     this.stats = new Stats({atkRange: ATK_RANGE, atkArc: ATK_ARC, aimRange: AIM_RANGE, magnet: MAGNET_R});

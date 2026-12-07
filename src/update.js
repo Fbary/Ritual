@@ -2,9 +2,9 @@
 import {ACC_K, DEC_K, EDGE, MAX_SPEED} from './core.js';
 import {game} from './core/game.js';
 import {ease, lerpAngle} from './core/math.js';
-import {ACTIVE_T, ATK_CD, ATK_T, BODY_R, FRICTION, F_GONE, HIT_AT} from './data/tuning.js';
+import {ACTIVE_T, ATK_CD, ATK_T, BASH_HIT_AT, BASH_T, BODY_R, FRICTION, F_GONE, HIT_AT} from './data/tuning.js';
 import {clouds} from './render/world.js';
-import {slashPose} from './entities/models.js';
+import {bashPose, slashPose} from './entities/models.js';
 import {P, bladeReady, setBlade} from './entities/Player.js';
 import {strikeLight, updateStrikes} from './fx/lightning.js';
 import {CENTER_TOUCH_R} from './render/skull.js';
@@ -17,7 +17,7 @@ import {updatePendingDrops} from './player-health.js';
 import {updateCoins, updatePickups, updateShieldDrops} from './progression/pickups.js';
 import {camTarget, placeCamera} from './render/camera.js';
 import {gameOver} from './game.js';
-import {playerHits, startAttack, updateSparks} from './combat.js';
+import {playerBash, playerHits, startAttack, updateSparks} from './combat.js';
 import {deflectArrows, updateArrows} from './entities/enemies/Archer.js';
 import {enemies} from './entities/enemies/registry.js';
 
@@ -50,7 +50,7 @@ export function update(dt) {
     game.atkCd -= dt; game.atkBuf -= dt;
     if (P.teetering) P.teeterStep(dt, ix, iz);   // in bilico sul bordo: niente movimento né attacchi, solo stick per salvarsi
     else {
-      if (game.atkBuf > 0 && game.atkCd <= 0 && P.stun <= 0) { game.atkBuf = 0; startAttack(ix, iz); }
+      if (game.atkBuf > 0 && game.atkCd <= 0 && P.stun <= 0) { game.atkBuf = 0; startAttack(ix, iz, game.atkKind); }
 
       if (P.stun > 0) {                     // colpito: breve perdita di controllo
         P.stun -= dt;
@@ -70,14 +70,18 @@ export function update(dt) {
       const amtW = P.animateWalk(P.stun > 0 ? 0 : sp, dt, MAX_SPEED);
       if (P.atkT >= 0) {
         const prev = P.atkT; P.atkT += dt;
-        if (prev < HIT_AT && P.atkT >= HIT_AT) playerHits();
-        if (P.atkT >= HIT_AT && P.atkT <= ACTIVE_T + 0.05) deflectArrows();   // finestra per deviare le frecce
+        if (P.atkKind === 'bash') { if (prev < BASH_HIT_AT && P.atkT >= BASH_HIT_AT) playerBash(); }
+        else {
+          if (prev < HIT_AT && P.atkT >= HIT_AT) playerHits();
+          if (P.atkT >= HIT_AT && P.atkT <= ACTIVE_T + 0.05) deflectArrows();   // finestra per deviare le frecce
+        }
       }
       if (P.atkT >= 0) {                     // (uno scontro di lame può aver interrotto il fendente)
-        const u = Math.min(1, P.atkT / ATK_T);
-        slashPose(P.m, u);
-        if (u >= 0.55 && bladeReady) setBlade(false);   // colpo eseguito: lama bianca
-        if (P.atkT >= ATK_T) P.atkT = -1;
+        const bash = P.atkKind === 'bash', dur = bash ? BASH_T : ATK_T;
+        const u = Math.min(1, P.atkT / dur);
+        if (bash) bashPose(P.m, u); else slashPose(P.m, u);
+        if (u >= (bash ? 0.4 : 0.55) && bladeReady) setBlade(false);   // colpo eseguito: lama bianca
+        if (P.atkT >= dur) { P.atkT = -1; P.m.body.rotation.x = 0; }
       } else P.idleSwordPose(amtW);
       if (P.shieldHp > 0) m_shieldPose();
       if (P.stun > 0) P.m.body.rotation.x = -0.3;
@@ -138,6 +142,7 @@ export function update(dt) {
   if (strikeLight.intensity < 0.05) strikeLight.color.setHex(0xbfe6ff);
   P.statuses.update(dt);   // furia
   P.sweepW.mat.opacity = Math.max(0, P.sweepW.mat.opacity - dt * 2.2);
+  P.sweepB.mat.opacity = Math.max(0, P.sweepB.mat.opacity - dt * 2.6);
   updateArrows(dt);
   for (const e of enemies) {
     if (!e.active) continue;

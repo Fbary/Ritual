@@ -64,3 +64,9 @@ export const TEETER_MAX_V = 11;               // oltre questa velocità verso l'
 export const TEETER_SAVE = 0.35;              // quanto lo stick deve puntare verso l'interno per salvarsi (prodotto scalare)
 export const TEETER_BACK = 6;                 // spinta verso l'interno quando si recupera
 export const TEETER_SHOVE = 0.2;              // un corpo che lo spinge oltre il punto di bilico di tanto lo butta giù
+// Attacco secondario della spada: colpo d'elsa (tasto tenuto premuto). Passo in avanti, nessun danno, spinta forte.
+export const HOLD_T = 0.18;                   // s reali: pressione più lunga di così = attacco secondario
+export const BASH_T = 0.42, BASH_HIT_AT = 0.14;   // durata / istante dell'impatto
+export const BASH_RANGE = 2.5, BASH_ARC = 55 * DEG;
+export const BASH_STEP = 9;                   // passo in avanti (spinta sul player, come LUNGE)
+export const BASH_KB = 26, BASH_STUN = 0.6;   // spinta e perdita di controllo del nemico colpito (il fendente: KB 16, 0.45 s)

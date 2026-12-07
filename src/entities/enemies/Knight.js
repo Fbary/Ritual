@@ -34,6 +34,11 @@ export class Knight extends Enemy {
     if (!d.shield || d.ai === 'recover') return false;   // in recovery è scoperto
     return angDiff(d.yaw, Math.atan2(sx - d.pos.x, sz - d.pos.z)) < K_GUARD_ARC;
   }
+  // colpo d'elsa sullo scudo: lo scudo non si consuma, ma il colpo lo sbilancia lo stesso
+  shove(kx, kz) {
+    if (this.shieldBlocks(P.pos.x, P.pos.z)) { emitSparks(this.pos.x + Math.sin(this.yaw) * 0.9, 1.6, this.pos.z + Math.cos(this.yaw) * 0.9, 10); this.shFlash = 0.12; }
+    super.shove(kx, kz);
+  }
   blockHit(hit) {
     if (!this.shieldBlocks(hit.from[0], hit.from[1])) return false;
     this.shieldHit(hit.kx, hit.kz);

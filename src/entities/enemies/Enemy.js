@@ -4,7 +4,7 @@
 import {EDGE, R} from '../../core.js';
 import {game} from '../../core/game.js';
 import {ease} from '../../core/math.js';
-import {FRICTION, F_ACC, KB} from '../../data/tuning.js';
+import {BASH_KB, BASH_STUN, FRICTION, F_ACC, KB} from '../../data/tuning.js';
 import {ARCHETYPES} from '../../data/archetypes.js';
 import {makeSweep} from '../models.js';
 import {PAL} from '../../data/palette.js';
@@ -73,6 +73,17 @@ export class Enemy extends Entity {
     if (d.m.bladeMat) d.m.bladeMat.emissive.setScalar(0);
     d.onHurt();
   }
+  // colpo d'elsa del player: nessun danno, sbalzato forte, perde l'attacco in corso (anche in guardia o dietro lo scudo)
+  shove(kx, kz) {
+    const d = this;
+    d.vel.x = kx * BASH_KB; d.vel.z = kz * BASH_KB;
+    d.flash = 0.08; d.atkT = -1;
+    if (d.m.bladeMat) d.m.bladeMat.emissive.setScalar(0);
+    if (d.has('frozen')) return;                 // nel ghiaccio: scivola e basta
+    d.stun = Math.max(d.stun, BASH_STUN);
+    this.onShoved();
+  }
+  onShoved() { if (this.ai !== 'daze') { this.ai = this.roamAi; this.cd = Math.max(this.cd, 0.9); } }
   // reazione a un colpo non letale
   onHurt() { if (this.ai !== 'daze') { this.ai = 'approach'; this.cd = Math.max(this.cd, 1.2); } }
   // colpo letale: stile di morte dell'archetipo (di base: sbalzato all'indietro)

@@ -1,7 +1,7 @@
 // Ritual — attacco del player, colpi, parry, scintille
 import {game} from './core/game.js';
 import {angDiff} from './core/math.js';
-import {AIM_ARC, ATK_CD, F_CD, F_DAZE, F_RETREAT, KB_CLASH, LUNGE, PARRY_KB, PARRY_STAGGER, PARRY_TO_DAZE, PARRY_WINDOW} from './data/tuning.js';
+import {AIM_ARC, ATK_CD, BASH_ARC, BASH_RANGE, BASH_STEP, F_CD, F_DAZE, F_RETREAT, KB_CLASH, LUNGE, PARRY_KB, PARRY_STAGGER, PARRY_TO_DAZE, PARRY_WINDOW} from './data/tuning.js';
 import {Hit, resolveHit} from './combat/Hit.js';
 import {scene} from './render/world.js';
 import {P, setBlade} from './entities/Player.js';
@@ -21,8 +21,9 @@ export function knockDir(a, b) {
 }
 export function showSweep(e, s = e.sweep) { s.g.position.set(e.pos.x, 0, e.pos.z); s.g.rotation.y = e.yaw; s.mat.opacity = 0.7; }
 // --- player attacca ---
-export function startAttack(ix, iz) {
-  P.atkT = 0; game.atkCd = ATK_CD; game.atkId++;
+// kind: 'slash' (fendente, danno) o 'bash' (colpo d'elsa: passo avanti, solo spinta). Stesso cooldown.
+export function startAttack(ix, iz, kind = 'slash') {
+  P.atkT = 0; P.atkKind = kind; game.atkCd = ATK_CD; game.atkId++;
   let face = (ix || iz) ? Math.atan2(ix, iz) : P.yaw;
   for (const d of enemies) {   // aim assist morbido
     if (!d.active || d.st !== 'ground') continue;
@@ -30,7 +31,20 @@ export function startAttack(ix, iz) {
     if (Math.hypot(dx, dz) < P.stats.get('aimRange') && angDiff(face, Math.atan2(dx, dz)) < AIM_ARC) face = Math.atan2(dx, dz);
   }
   P.yaw = face;
-  P.vel.x += Math.sin(face) * LUNGE; P.vel.z += Math.cos(face) * LUNGE;
+  const step = kind === 'bash' ? BASH_STEP : LUNGE;
+  P.vel.x += Math.sin(face) * step; P.vel.z += Math.cos(face) * step;
+}
+// colpo d'elsa: nessun danno, ignora parate e scudi, spinge forte e interrompe l'attacco del nemico
+export function playerBash() {
+  showSweep(P, P.sweepB);
+  let hit = false;
+  for (const d of enemies) {
+    if (!d.active || d.st !== 'ground' || d.hitId === game.atkId || !inArc(P, d, BASH_RANGE, BASH_ARC)) continue;
+    d.hitId = game.atkId;
+    const [kx, kz] = knockDir(P, d);
+    d.shove(kx, kz); hit = true;
+  }
+  if (hit) { game.hitstop = Math.max(game.hitstop, 0.06); game.shake = Math.max(game.shake, 0.24); game.events.emit('bashLanded'); }
 }
 export function playerHits() {
   showSweep(P, P.has('wrath') ? P.sweepW : P.sweep);

@@ -171,6 +171,17 @@ export function makeSweep(color, rs = 1, half = 60) {
   g.add(mesh); scene.add(g);
   return {g, mat};
 }
+// colpo d'elsa (u: 0..1): la spada si gira con la lama all'indietro lungo l'avambraccio,
+// il braccio carica di lato e poi spinge dritto in avanti col pomolo davanti, il busto accompagna
+export function bashPose(m, u) {
+  let ax, ay, wr, by, bx, al;
+  const FLIP = 2.75;                                   // polso: lama girata verso il gomito
+  if (u < 0.3) { const t = ease(u / 0.3); ax = -0.35 - 0.45 * t; ay = 0.55 * t; wr = -1.3 + (FLIP + 1.3) * t; by = 0.45 * t; bx = 0; al = 0.3 * t; }
+  else if (u < 0.5) { const t = ease((u - 0.3) / 0.2); ax = -0.8 - 0.85 * t; ay = 0.55 - 0.75 * t; wr = FLIP; by = 0.45 - 0.8 * t; bx = 0.28 * t; al = 0.3 + 0.4 * t; }
+  else { const t = ease((u - 0.5) / 0.5); ax = -1.65 + 1.3 * t; ay = -0.2 * (1 - t); wr = FLIP - (FLIP + 1.3) * t; by = -0.35 * (1 - t); bx = 0.28 * (1 - t); al = 0.7 * (1 - t); }
+  m.armR.rotation.y = ay; m.armR.rotation.x = ax; m.sword.rotation.x = wr;
+  m.body.rotation.y = by; m.body.rotation.x = bx; m.armL.rotation.x = al;
+}
 // posa del fendente, condivisa da player e nemici con la spada (u: 0..1)
 export function slashPose(m, u) {
   let ay, ax, wr, by;
