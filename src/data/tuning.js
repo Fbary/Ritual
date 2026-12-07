@@ -71,3 +71,5 @@ export const BASH_DASH_AT = 0.08;             // lo scatto parte dopo la carica
 export const BASH_DASH_T = 0.16, BASH_DASH_V = 17;   // scatto: velocità tenuta per questo tempo (~2.7 m). Il player è il proiettile
 export const BASH_RANGE = 1.95, BASH_ARC = 70 * DEG;  // contatto: chi entra davanti al corpo durante lo scatto viene travolto
 export const BASH_KB = 26, BASH_STUN = 0.6;   // spinta e perdita di controllo del nemico colpito (il fendente: KB 16, 0.45 s)
+// Furia (favor Wrath): moltiplicatori di portata e ampiezza del fendente
+export const WRATH_RANGE = 1.4, WRATH_ARC = 1.3;

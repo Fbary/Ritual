@@ -24,7 +24,7 @@ export function damagePlayer() {
 const DEATH_SLOW_T = 1.1, DEATH_SLOW_SCALE = 0.18, DEATH_ZOOM = 0.42, DEATH_KB = 8;
 function killPlayer() {
   P.st = 'dead'; P.deadT = 0; game.state = 'fall';
-  P.atkT = -1; P.inv = 0; P.landed = 0; P.flash = 0.05;
+  P.stopAttackMotion(); P.atkT = -1; P.inv = 0; P.landed = 0; P.flash = 0.05;
   const vl = Math.hypot(P.vel.x, P.vel.z);
   const kx = vl > 0.01 ? P.vel.x / vl : -Math.sin(P.yaw), kz = vl > 0.01 ? P.vel.z / vl : -Math.cos(P.yaw);
   P.yaw = Math.atan2(-kx, -kz);                     // guarda da dove è arrivato il colpo: cade all'indietro

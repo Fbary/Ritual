@@ -37,6 +37,9 @@ import './entities/enemies/Slime.js';
 import './entities/enemies/Knight.js';
 import './entities/enemies/Archer.js';
 import './entities/enemies/registry.js';
+import './weapons/Attack.js';
+import './weapons/Weapon.js';
+import './weapons/Sword.js';
 import './favors/Favor.js';
 import './favors/IceStormFavor.js';
 import './favors/WrathFavor.js';
@@ -69,7 +72,7 @@ import {dropShield, shieldDrops, showCoins} from './progression/pickups.js';
 import {camTarget, camera, placeCamera, showMenu, startGame, updateMenu} from './render/camera.js';
 import {backToMenu, kills, pressAttack} from './game.js';
 import {updateYells} from './fx/yells.js';
-import {playerHits} from './combat.js';
+import {Sword} from './weapons/Sword.js';
 import {enemies, spawnEnemyAt} from './entities/enemies/registry.js';
 import {FavorManager} from './favors/FavorManager.js';
 import {Upgrades} from './progression/Upgrades.js';
@@ -86,6 +89,8 @@ import {FavorPanel} from './ui/FavorPanel.js';
 import {GameOverScreen} from './ui/GameOverScreen.js';
 
 // ---------- loop ----------
+// arma impugnata dal player
+P.equip(new Sword(P));
 // sistemi di input e interfaccia (prima di mostrare il menu)
 game.input = new Input();
 game.favors = new FavorManager();
@@ -115,7 +120,7 @@ if (/[?&]test\b/.test(location.search)) window.__T = {
   get favorOpen() { return game.favors.isOpen; }, get atkBuf() { return game.atkBuf; }, get introT() { return game.introT; },
   get kills() { return kills; }, get level() { return game.waves.wave; }, get pLevel() { return game.pLevel; },
   get skullCharge() { return game.skullCharge; }, get charged() { return game.charged; }, get coins() { return game.coins; },
-  startGame, spawnEnemyAt, hurtEnemy: (d, kx, kz) => d.hurt(new Hit(P, d, kx, kz)), hurtPlayer: (kx, kz) => resolveHit(new Hit(null, P, kx, kz)), playerHits, openFavor: () => game.favors.open(), startAbsorb, dropHeart, dropShield, atkRange: () => P.stats.get('atkRange'),
+  startGame, spawnEnemyAt, hurtEnemy: (d, kx, kz) => d.hurt(new Hit(P, d, kx, kz)), hurtPlayer: (kx, kz) => resolveHit(new Hit(null, P, kx, kz)), playerHits: () => P.weapon.attacks.primary.hit(P), openFavor: () => game.favors.open(), startAbsorb, dropHeart, dropShield, atkRange: () => P.stats.get('atkRange'),
   game, Hit, resolveHit, Frozen, Wrath,   // per prove più mirate
   zoom(z, x, y) { game.camZoomTo = game.camZoom = z; camTarget.set(x, 0.6, y); game.state = 'fall'; },
 };

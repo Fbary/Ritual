@@ -1,10 +1,10 @@
-// Ritual — attacco del player, colpi, parry, scintille
+// Ritual — attacco del player (mira assistita), geometria dei colpi, parry, scontro di lame, scintille
+// Le mosse vere e proprie stanno nelle armi (src/weapons/).
 import {game} from './core/game.js';
 import {angDiff} from './core/math.js';
-import {AIM_ARC, ATK_CD, BASH_ARC, BASH_DASH_T, BASH_RANGE, F_CD, F_DAZE, F_RETREAT, KB_CLASH, LUNGE, PARRY_KB, PARRY_STAGGER, PARRY_TO_DAZE, PARRY_WINDOW} from './data/tuning.js';
-import {Hit, resolveHit} from './combat/Hit.js';
+import {AIM_ARC, F_CD, F_DAZE, F_RETREAT, KB_CLASH, PARRY_KB, PARRY_STAGGER, PARRY_TO_DAZE, PARRY_WINDOW} from './data/tuning.js';
 import {scene} from './render/world.js';
-import {P, setBlade} from './entities/Player.js';
+import {P} from './entities/Player.js';
 import {strikeLight} from './fx/lightning.js';
 import {enemies} from './entities/enemies/registry.js';
 
@@ -21,48 +21,16 @@ export function knockDir(a, b) {
 }
 export function showSweep(e, s = e.sweep) { s.g.position.set(e.pos.x, 0, e.pos.z); s.g.rotation.y = e.yaw; s.mat.opacity = 0.7; }
 // --- player attacca ---
-// kind: 'slash' (fendente, danno) o 'bash' (colpo d'elsa: passo avanti, solo spinta). Stesso cooldown.
-export function startAttack(ix, iz, kind = 'slash') {
-  P.atkT = 0; P.atkKind = kind; game.atkCd = ATK_CD; game.atkId++;
+// slot: 'primary' (tocco) o 'secondary' (tenuto). Orienta il player (mira assistita morbida), poi la mossa la sceglie l'arma.
+export function playerAttack(slot, ix, iz) {
   let face = (ix || iz) ? Math.atan2(ix, iz) : P.yaw;
-  for (const d of enemies) {   // aim assist morbido
+  for (const d of enemies) {
     if (!d.active || d.st !== 'ground') continue;
     const dx = d.pos.x - P.pos.x, dz = d.pos.z - P.pos.z;
     if (Math.hypot(dx, dz) < P.stats.get('aimRange') && angDiff(face, Math.atan2(dx, dz)) < AIM_ARC) face = Math.atan2(dx, dz);
   }
   P.yaw = face;
-  if (kind === 'slash') { P.vel.x += Math.sin(face) * LUNGE; P.vel.z += Math.cos(face) * LUNGE; }
-  else { P.vel.x *= 0.3; P.vel.z *= 0.3; }   // colpo d'elsa: si pianta, poi scatta (vedi bashStep)
-}
-// colpo d'elsa: parte lo scatto (la velocità la tiene update.js finché dura dashT)
-export function bashDash() { P.dashT = BASH_DASH_T; P.dashX = Math.sin(P.yaw); P.dashZ = Math.cos(P.yaw); P.ram.burst = 0.6; }
-// colpo d'elsa, controllato a ogni frame dello scatto: il corpo travolge chi ha davanti.
-// Nessun danno, ignora parate e scudi, spinge forte e interrompe l'attacco del nemico.
-// Lo scatto prosegue comunque (chi viene colpito vola via più veloce): anche a contatto il colpo ha la sua dinamica.
-export function playerBash() {
-  let hit = false;
-  for (const d of enemies) {
-    if (!d.active || d.st !== 'ground' || d.hitId === game.atkId || !inArc(P, d, BASH_RANGE, BASH_ARC)) continue;
-    d.hitId = game.atkId;
-    const [kx, kz] = knockDir(P, d);
-    d.shove(kx, kz); hit = true;
-  }
-  if (hit) {
-    P.ram.pop = 1;
-    game.hitstop = Math.max(game.hitstop, 0.08); game.shake = Math.max(game.shake, 0.3); game.events.emit('bashLanded');
-  }
-}
-export function playerHits() {
-  showSweep(P, P.has('wrath') ? P.sweepW : P.sweep);
-  let hit = false;
-  const rng = P.stats.get('atkRange'), arc = P.stats.get('atkArc');
-  for (const d of enemies) {
-    if (!d.active || d.st !== 'ground' || d.hitId === game.atkId || !inArc(P, d, rng, arc)) continue;
-    d.hitId = game.atkId;
-    const [kx, kz] = knockDir(P, d);
-    if (resolveHit(new Hit(P, d, kx, kz)) === 'hit') hit = true;   // altrimenti parato (scudo, guardia, scontro di lame)
-  }
-  if (hit) { game.hitstop = Math.max(game.hitstop, 0.07); game.shake = Math.max(game.shake, 0.22); game.events.emit('hitLanded'); }
+  P.startAttack(slot);
 }
 // --- scintille (parry / scontro di lame) ---
 const sparkMat = new THREE.MeshBasicMaterial({color: 0xfff1b0, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false});
@@ -119,7 +87,7 @@ export function clash(e) {
   emitSparks(x, y, z, 26);
   push(P, e, KB_CLASH, 0.25);
   push(e, P, KB_CLASH, 0.35);
-  P.atkT = -1; setBlade(false);
+  P.interruptAttack();
   e.atkT = -1; e.ai = 'retreat'; e.aiT = F_RETREAT; e.cd = Math.max(e.cd, F_CD * 0.6);
   e.hitId = game.atkId;
   game.hitstop = 0.09; game.shake = 0.25;

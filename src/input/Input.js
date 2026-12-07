@@ -8,7 +8,7 @@ const PAD_DEAD = 0.2;      // zona morta della levetta del gamepad
 
 export class Input {
   constructor() {
-    this.onAttack = kind => {};        // attacco: 'slash' (tocco breve) o 'bash' (tenuto premuto, o tasto dedicato)
+    this.onAttack = slot => {};        // attacco: 'primary' (tocco breve) o 'secondary' (tenuto premuto, o tasto dedicato)
     this.held = null;                  // pressione in corso del tasto di attacco: {src, t, fired}
     this.stickEl = $('stick'); this.knobEl = $('knob');
     this.touch = {x: 0, y: 0};         // stick virtuale
@@ -29,7 +29,7 @@ export class Input {
       this.keys[e.code] = true;
       if (e.repeat) return;
       if (e.code === 'Space' || e.code === 'KeyJ' || e.code === 'Enter') this.pressStart('key');
-      if (e.code === 'KeyK') this.onAttack('bash');
+      if (e.code === 'KeyK') this.onAttack('secondary');
     });
     addEventListener('keyup', e => {
       this.keys[e.code] = false;
@@ -57,7 +57,7 @@ export class Input {
     if (game.state === 'over') return;                    // dal recap si esce solo con Back
     if (game.state === 'menu') { game.menu.skipIntro(); return; }   // tocco durante la salita: salta l'intro
     if (e.pointerType === 'mouse') {   // mouse: click sinistro = attacco (tap/hold), destro = secondario (movimento da tastiera)
-      if (e.button === 0) this.pressStart('mouse'); else if (e.button === 2) this.onAttack('bash');
+      if (e.button === 0) this.pressStart('mouse'); else if (e.button === 2) this.onAttack('secondary');
       return;
     }
     if (this.sid !== null || e.clientX > innerWidth * 0.5) return;
@@ -99,7 +99,7 @@ export class Input {
   // Il fendente parte al rilascio; il secondario parte appena si supera HOLD_T, senza aspettare il rilascio.
   // Fuori dal gioco (menu, intro) la pressione agisce subito.
   pressStart(src) {
-    if (game.state !== 'play') { this.onAttack('slash'); return; }
+    if (game.state !== 'play') { this.onAttack('primary'); return; }
     if (this.held) return;
     this.held = {src, t: 0, fired: false};
   }
@@ -107,7 +107,7 @@ export class Input {
     const h = this.held;
     if (!h || h.src !== src) return;
     this.held = null;
-    if (!h.fired) this.onAttack('slash');
+    if (!h.fired) this.onAttack('primary');
   }
   cancelPress() { this.held = null; this.atkEl.classList.remove('down', 'charged'); }
   updateHold(dt) {
@@ -115,7 +115,7 @@ export class Input {
     if (!h || h.fired) return;
     if (game.state !== 'play') { this.held = null; return; }
     h.t += dt;
-    if (h.t >= HOLD_T) { h.fired = true; this.onAttack('bash'); this.atkEl.classList.add('charged'); setTimeout(() => this.atkEl.classList.remove('charged'), 160); }
+    if (h.t >= HOLD_T) { h.fired = true; this.onAttack('secondary'); this.atkEl.classList.add('charged'); setTimeout(() => this.atkEl.classList.remove('charged'), 160); }
   }
 
   // ---------- gamepad: stick sinistro / croce per muoversi, A attacca (tenuto: secondario), X / LB secondario; nei menu A conferma, B indietro, X (tenuto) info ----------
@@ -149,13 +149,13 @@ export class Input {
     } else {
       game.nav.idle();
       this.pad.x = ax; this.pad.y = ay;
-      if (game.state === 'menu' && (down(0) || down(9))) this.onAttack('slash');   // durante la salita: salta l'intro
+      if (game.state === 'menu' && (down(0) || down(9))) this.onAttack('primary');   // durante la salita: salta l'intro
       else {
         for (const i of [0, 5, 7]) {                                          // A, RB, RT: tap = fendente, tenuto = secondario
           if (down(i)) this.pressStart('pad' + i);
           else if (!btn(i) && this.padPrev[i]) this.pressEnd('pad' + i);
         }
-        if (down(2) || down(4)) this.onAttack('bash');                        // X, LB: secondario diretto
+        if (down(2) || down(4)) this.onAttack('secondary');                        // X, LB: secondario diretto
       }
       if (game.state === 'menu' && (down(0) || down(9))) game.menu.skipIntro();
     }

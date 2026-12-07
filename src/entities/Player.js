@@ -1,23 +1,21 @@
-// Ritual — il player: modello, scudo raccolto, scia del fendente, colore della lama
-// player: colori neutri. Grammatica della spada: azzurra = pronta, bianca = in ricarica
+// Ritual — il player: modello, scudo raccolto, arma impugnata (vedi src/weapons/), barcollamento sul bordo
+// player: colori neutri; l'azzurro è dell'arma pronta e di ciò che è suo
 import {PAL} from '../data/palette.js';
 import {game} from '../core/game.js';
 import {angDiff, lerpAngle} from '../core/math.js';
-import {AIM_RANGE, ATK_ARC, ATK_RANGE, KB_PLAYER, MAGNET_R, SHIELD_COLOR, SHIELD_GUARD_ARC, SHIELD_WORN, STUN_PLAYER,
+import {KB_PLAYER, MAGNET_R, SHIELD_COLOR, SHIELD_GUARD_ARC, SHIELD_WORN, STUN_PLAYER,
         TEETER_BACK, TEETER_MAX_V, TEETER_OUT_RATE, TEETER_SAVE, TEETER_SHOVE, TEETER_T} from '../data/tuning.js';
 import {EDGE, R} from '../core.js';
 const TEETER_R = R - 0.3;   // dove si resta in bilico: piedi sulla pietra, busto sporto sul vuoto
 import {emitPebbles} from '../fx/debris.js';
-import {makeRam, updateRam} from '../fx/ram.js';
 import {Stats} from '../combat/Stats.js';
-import {makeHumanoid, makeShield, makeSweep} from './models.js';
+import {makeHumanoid, makeShield} from './models.js';
 import {Entity} from './Entity.js';
 import {emitBlood} from '../fx/blood.js';
 import {INVULN, damagePlayer} from '../player-health.js';
 import {emitSparks} from '../combat.js';
 import {shardMat} from './enemies/Knight.js';
 export const P_SHIELD_MAX = 3;
-export const WRATH_RANGE = 1.4, WRATH_ARC = 1.3;   // furia: fendente più ampio
 class Player extends Entity {
   constructor() {
     super(makeHumanoid({shirt: 0x8b9199, pants: 0x1b1c1f, skin: 0xf3b9a6, dark: 0x1b1c1f, hair: 0x15161a,
@@ -27,21 +25,50 @@ class Player extends Entity {
     this.shieldMat = new THREE.MeshLambertMaterial({color: 0x6cbcf0, flatShading: true});
     this.shieldG = makeShield(this.shieldMat); this.shieldG.position.set(-0.08, 1.3, 0.52); this.shieldG.rotation.x = -0.45;
     this.shieldG.visible = false; this.m.body.add(this.shieldG);
-    this.sweep = makeSweep(PAL.player);
-    this.sweepW = makeSweep(0xff3a24, WRATH_RANGE, 60 * WRATH_ARC);
-    this.ram = makeRam(this.m.g);   // colpo d'elsa: fronte d'urto davanti al corpo
-    this.atkKind = 'slash'; this.dashT = 0; this.dashX = 0; this.dashZ = 1;
-    // statistiche del fendente e del magnete: il base lo danno i parametri e i power-up, i favor aggiungono modificatori
     this.teeterT = -1; this.teeterLeft = 0;
-    this.stats = new Stats({atkRange: ATK_RANGE, atkArc: ATK_ARC, aimRange: AIM_RANGE, magnet: MAGNET_R});
+    // statistiche: il base lo danno l'arma (portata, ampiezza, mira) e i power-up (magnete), i favor aggiungono modificatori
+    this.stats = new Stats({magnet: MAGNET_R});
+    this.weapon = null;   // impugnata con equip() (main.js)
+    this.attack = null;   // mossa in corso (valida se atkT >= 0)
   }
+
+  // ---------- arma e mosse ----------
+  equip(weapon) { this.weapon = weapon; weapon.equip(this); }
+  // slot: 'primary' / 'secondary'; p.yaw è già orientato verso il bersaglio
+  startAttack(slot) {
+    const a = this.weapon.attack(slot);
+    this.attack = a; this.atkT = 0;
+    game.atkCd = this.weapon.cooldown; game.atkId++;
+    a.begin(this);
+    game.events.emit('attackStarted', {attack: a});
+  }
+  // avanza la mossa in corso; false se è stata interrotta prima di mettersi in posa (es. scontro di lame)
+  attackStep(dt) {
+    const a = this.attack, prev = this.atkT;
+    this.atkT += dt;
+    a.step(this, prev, this.atkT);
+    if (this.atkT < 0) return false;
+    const u = Math.min(1, this.atkT / a.duration);
+    a.pose(this.m, u);
+    if (u >= a.spentAt && this.weapon.ready) this.weapon.setReady(false);   // colpo eseguito: arma in ricarica
+    if (this.atkT >= a.duration) { this.atkT = -1; this.m.body.rotation.x = 0; }
+    return true;
+  }
+  get attacking() { return this.atkT >= 0 && !!this.attack; }
+  get moveScale() { return this.attacking ? this.attack.moveScale : 1; }
+  get bladeActive() { return this.attacking && this.attack.clashes(this.atkT); }   // può incrociare le lame nemiche
+  get attackDriving() { return this.attacking && this.attack.driving; }
+  driveAttack(dt) { return this.attacking && this.attack.drive(this, dt); }
+  stopAttackMotion() { if (this.attack) this.attack.stop(this); }
+  // mossa spezzata (scontro di lame): niente posa, arma in ricarica
+  interruptAttack() { this.stopAttackMotion(); this.atkT = -1; this.weapon.setReady(false); }
   onFall() { this.teeterT = -1; this.m.body.position.y = 0; game.state = 'fall'; if (this.deadT <= 0) game.events.emit('playerFell', {player: this}); }
 
   // ---------- barcollamento sul bordo ----------
   // superato il ciglio: se non ci si arriva troppo veloci, si resta in bilico per TEETER_T invece di cadere
   reachEdge() {
     const r = Math.hypot(this.pos.x, this.pos.z), ox = this.pos.x / r, oz = this.pos.z / r;
-    const dashing = this.dashT > 0; this.dashT = 0;
+    const dashing = this.attackDriving; this.stopAttackMotion();   // il proprio scatto non fa cadere dritti
     if (!dashing && this.vel.x * ox + this.vel.z * oz > TEETER_MAX_V) return this.startFall();
     this.teeterT = 0; this.teeterLeft = TEETER_T; this.teeterR = Math.hypot(this.pos.x, this.pos.z); this.stun = 0; this.atkT = -1;
     this.vel.set(0, 0, 0);
@@ -51,7 +78,6 @@ class Player extends Entity {
     game.events.emit('playerTeeter', {player: this});
   }
   get teetering() { return this.teeterT >= 0; }
-  ramStep(dt) { updateRam(this.ram, dt, this.dashT > 0); }
   // (ix, iz) = stick. Verso l'interno: salvo. Verso il vuoto: la finestra scade prima. Fermo: la finestra scade e cade.
   teeterStep(dt, ix, iz) {
     const r = Math.hypot(this.pos.x, this.pos.z), ox = this.pos.x / r, oz = this.pos.z / r;
@@ -112,7 +138,7 @@ class Player extends Entity {
   // colpo frontale con lo scudo in mano: lo assorbe lo scudo (k = direzione della spinta, l'attacco arriva da -k)
   blockHit({kx, kz}) {
     if (!(this.shieldHp > 0 && angDiff(this.yaw, Math.atan2(-kx, -kz)) < SHIELD_GUARD_ARC)) return false;
-    this.dashT = 0;
+    this.stopAttackMotion();
     this.shieldHp--; this.shFlash = 0.16; this.inv = INVULN; this.invShield = true;
     this.vel.x = kx * KB_PLAYER * 0.6; this.vel.z = kz * KB_PLAYER * 0.6;
     this.shieldMat.color.setHex(SHIELD_COLOR).lerp(SHIELD_WORN, 1 - this.shieldHp / P_SHIELD_MAX);
@@ -127,7 +153,7 @@ class Player extends Entity {
   }
   // colpo subito: perde un cuore
   hurt({kx, kz}) {
-    this.dashT = 0;
+    this.stopAttackMotion();
     this.vel.x = kx * KB_PLAYER; this.vel.z = kz * KB_PLAYER;
     this.stun = STUN_PLAYER; this.flash = 0.12;
     emitBlood(this.pos.x, 1.6, this.pos.z, kx, kz, 7);
@@ -138,12 +164,3 @@ class Player extends Entity {
   }
 }
 export const P = new Player();
-const BLADE_READY = new THREE.Color(PAL.player), BLADE_COOL = new THREE.Color(0xe4ebf0);
-const FULLER_READY = new THREE.Color(PAL.playerDark), FULLER_COOL = new THREE.Color(0xb9c4cc);
-export let bladeReady = true; game.bladePop = 0;
-export function setBlade(ready) {
-  bladeReady = ready;
-  P.m.bladeMat.color.copy(ready ? BLADE_READY : BLADE_COOL);
-  P.m.fullerMat.color.copy(ready ? FULLER_READY : FULLER_COOL);
-  if (ready) game.bladePop = 0.25;
-}

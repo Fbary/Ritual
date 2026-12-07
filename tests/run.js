@@ -173,14 +173,14 @@ const tests = {
     const b = await pg.locator('#atk').boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
     await pg.mouse.move(x, y); await pg.mouse.down(); await sleep(30); await pg.mouse.up();
     await pg.until(() => __T.P.atkT >= 0);
-    assert(await pg.T(() => __T.P.atkKind) === 'slash', 'il tap deve dare il fendente');
+    assert(await pg.T(() => __T.P.attack.kind) === 'slash', 'il tap deve dare il fendente');
     await pg.until(() => __T.P.atkT < 0 && __T.game.atkCd <= 0);
     await pg.T(() => { __T.spawnEnemyAt('fighter', 0, 0); });
     await sleep(700);
     await pg.T(() => { const e = __T.enemies.find(e => e.active); e.pos.set(0, 0, 2.1); e.vel.set(0, 0, 0); e.cd = 9; __T.P.pos.set(0, 0, 0); __T.P.yaw = 0; });
     await pg.mouse.down();
     await pg.until(() => __T.P.atkT >= 0);
-    assert(await pg.T(() => __T.P.atkKind) === 'bash', 'tenendo premuto deve partire il colpo d\'elsa');
+    assert(await pg.T(() => __T.P.attack.kind) === 'bash', 'tenendo premuto deve partire il colpo d\'elsa');
     await pg.until(() => __T.P.atkT < 0);
     await pg.mouse.up();
     const r = await pg.T(() => { const e = __T.enemies.find(e => e.active); return {hp: e.hp, max: e.arch.hp, z: e.pos.z}; });

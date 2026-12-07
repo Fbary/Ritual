@@ -2,7 +2,7 @@
 import {game} from '../../core/game.js';
 import {StatusEffect} from './StatusEffect.js';
 import {scene} from '../../render/world.js';
-import {WRATH_ARC, WRATH_RANGE} from '../../entities/Player.js';
+import {WRATH_ARC, WRATH_RANGE} from '../../data/tuning.js';
 import {add} from '../../fx/lightning.js';
 import {emitEnergy} from '../../progression/skull-charge.js';
 const WRATH_T = 8, WRATH_BLINK = 2;

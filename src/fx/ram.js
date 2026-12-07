@@ -18,8 +18,8 @@ function shellAlpha() {
   return new THREE.CanvasTexture(c);
 }
 // trasparenza normale: in additivo l'azzurro sparirebbe sulla sabbia chiara
-const fx = (color, alphaMap) => new THREE.MeshBasicMaterial({color, transparent: true, opacity: 0, depthWrite: false,
-  side: THREE.DoubleSide, alphaMap, fog: false});
+const fx = (color, alphaMap) => new THREE.MeshBasicMaterial(Object.assign({color, transparent: true, opacity: 0, depthWrite: false,
+  side: THREE.DoubleSide, fog: false}, alphaMap ? {alphaMap} : {}));
 
 export function makeRam(parent) {
   const g = new THREE.Group(); g.position.set(0, 0, 0.2); g.visible = false; parent.add(g);
