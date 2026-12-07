@@ -237,8 +237,8 @@ export function makeHammer(bandMat) {
   const gold = new THREE.MeshLambertMaterial({color: 0xd9a441});
   const steel = new THREE.MeshLambertMaterial({color: 0x8d969e});
   const box = (w, h, d, mat, y, z = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(0, y, z); m.castShadow = true; g.add(m); return m; };
-  box(0.1, 1.75, 0.1, wood, -0.5);              // manico: da +0.37 a -1.37
-  box(0.14, 0.1, 0.14, gold, 0.38);             // pomo
+  box(0.1, 2.45, 0.1, wood, -0.15);             // manico: da +1.07 a -1.37 (la mano ci scorre: vedi Hammer)
+  box(0.14, 0.1, 0.14, gold, 1.08);             // pomo
   box(0.13, 0.12, 0.13, gold, -1.3);            // collare sotto la testa
   box(0.46, 0.44, 0.8, steel, -1.55);           // testa
   box(0.5, 0.48, 0.08, bandMat, -1.55, 0.3);    // fasce

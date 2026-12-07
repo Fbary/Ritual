@@ -85,8 +85,8 @@ export const RECOIL_AT = 0.07, RECOIL_T = 0.17, RECOIL_V = 13;   // rinculo all'
 export const HAMMER_T = 0.72;                 // durata complessiva (fendente: 0.34)
 export const HAMMER_SPIN_FROM = 0.22;         // carica sul fianco fino a qui, poi il giro
 export const HAMMER_SPIN_TO = 0.4;            // fine del giro: il martello colpisce dove passa in questa finestra
-export const HAMMER_CD = 0.95;                // cooldown (fendente: 0.6)
-export const HAMMER_R = 3.0;                  // raggio del giro (fendente: 3.2, ma solo davanti)
+export const HAMMER_CD = 0.86;                // cooldown (fendente: 0.6)
+export const HAMMER_R = 3.6;                  // raggio del giro (fendente: 3.2, ma solo davanti)
 export const HAMMER_KB = 1.5;                 // spinta: × quella del fendente
 export const HAMMER_AIM = 4.2;
 export const SHIELD_BACK_ARC = 70 * DEG;      // armi a due mani: lo scudo sta sulla schiena e para solo i colpi da dietro

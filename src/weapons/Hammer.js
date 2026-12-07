@@ -16,6 +16,15 @@ import {Attack} from './Attack.js';
 import {Weapon} from './Weapon.js';
 
 const TAU = Math.PI * 2;
+// presa: a riposo la mano stringe il manico a metà (martello raccolto); nel giro il manico scorre nella mano
+// e la testa arriva al raggio massimo, poi torna raccolto. Valore = spostamento del martello lungo il braccio
+const GRIP = 0.4, SPIN_REACH = -0.78;
+const SLIDE = [[0, GRIP], [HAMMER_SPIN_FROM / HAMMER_T, SPIN_REACH], [HAMMER_SPIN_TO / HAMMER_T, SPIN_REACH], [0.78, GRIP * 0.7], [1, GRIP]];
+function slideAt(u) {
+  let i = 0; while (i < SLIDE.length - 2 && u > SLIDE[i + 1][0]) i++;
+  const A = SLIDE[i], B = SLIDE[i + 1], t = ease(Math.min(1, Math.max(0, (u - A[0]) / (B[0] - A[0]))));
+  return A[1] + (B[1] - A[1]) * t;
+}
 // angolo del corpo (body.rotation.y) nel tempo: carica verso un fianco, giro completo più un po' di slancio, rientro.
 // Il martello punta dove guarda il busto: è anche la direzione in cui colpisce in quel momento.
 const WIND = 0.9, OVER = 0.5;
@@ -64,7 +73,7 @@ class HammerSpin extends Attack {
       deflectArrows(p.stats.get('atkRange') + 0.6, Math.PI);   // tutto attorno
     }
   }
-  pose(m, u) { spinPose(m, u); }
+  pose(m, u) { spinPose(m, u); this.weapon.slide = slideAt(u); }
   clashes(t) { return t >= HAMMER_SPIN_FROM && t <= HAMMER_SPIN_TO; }
   // colpisce chi è entro il raggio e già raggiunto dal martello nel giro (sw = angolo spazzato finora)
   hit(p, sw = TAU + OVER) {
@@ -102,6 +111,7 @@ export class Hammer extends Weapon {
     this.twoHanded = true;
     this.bandMat = new THREE.MeshLambertMaterial({color: PAL.player});
     this.mesh = makeHammer(this.bandMat); owner.m.sword.add(this.mesh);
+    this.slide = GRIP; this.mesh.position.y = GRIP;
     this.attacks.primary = new HammerSpin(this);   // niente secondario: tenendo premuto parte lo stesso colpo
     this.pop = 0;
   }
@@ -124,6 +134,9 @@ export class Hammer extends Weapon {
   }
   update(p, dt) {
     super.update(p, dt);
+    // fuori dal giro (anche se interrotto) il martello torna raccolto
+    if (!(p.attacking && p.attack.weapon === this)) this.slide = GRIP + (this.slide - GRIP) * Math.exp(-18 * dt);
+    this.mesh.position.y = this.slide;
     this.pop = Math.max(0, this.pop - dt);
     this.bandMat.emissive.setRGB(0.05, 0.25, 0.45).multiplyScalar(this.ready ? 0.6 + this.pop * 4 : 0);
   }

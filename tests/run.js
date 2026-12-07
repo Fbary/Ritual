@@ -258,12 +258,12 @@ const tests = {
     await pg.T(() => __T.arm('hammer'));
     const v = await pg.T(() => ({id: __T.P.weapon.id, ham: __T.P.weapon.mesh.visible, sword: __T.P.m.swordMesh.visible, back: __T.P.shieldBack}));
     assert(v.id === 'hammer' && v.ham && !v.sword && v.back, 'martello non impugnato: ' + JSON.stringify(v));
-    await pg.T(() => { __T.spawnEnemyAt('fighter', 0, 2.2); __T.spawnEnemyAt('fighter', 0, -2.2); __T.spawnEnemyAt('fighter', 0, 5); });
+    await pg.T(() => { __T.spawnEnemyAt('fighter', 0, 2.2); __T.spawnEnemyAt('fighter', 0, -2.2); __T.spawnEnemyAt('fighter', 0, 6); });
     // giro vero: colpisce davanti e dietro, non oltre il raggio
     const r0 = await pg.T(() => {
       const P = __T.P; P.pos.set(0, 0, 0); P.yaw = 0; P.vel.set(0, 0, 0);
       const es = __T.enemies.filter(e => e.active);
-      [[1.2, 1.9], [-0.6, -2.2], [0, 5]].forEach(([x, z], i) => { es[i].pos.set(x, 0, z); es[i].vel.set(0, 0, 0); es[i].cd = 9; es[i].stun = 9; });
+      [[1.5, 2.3], [-0.7, -2.7], [0, 6]].forEach(([x, z], i) => { es[i].pos.set(x, 0, z); es[i].vel.set(0, 0, 0); es[i].cd = 9; es[i].stun = 9; });
       window._hm = es; window._hp = es.map(e => e.hp);
       __T.game.atkCd = 0; P.startAttack('secondary');   // nessun secondario: tenendo premuto parte lo stesso colpo
       return {kind: P.attack.kind, dur: P.attack.duration, cd: __T.game.atkCd};
