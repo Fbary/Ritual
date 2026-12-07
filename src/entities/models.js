@@ -237,8 +237,8 @@ export function makeHammer(bandMat) {
   const gold = new THREE.MeshLambertMaterial({color: 0xd9a441});
   const steel = new THREE.MeshLambertMaterial({color: 0x8d969e});
   const box = (w, h, d, mat, y, z = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(0, y, z); m.castShadow = true; g.add(m); return m; };
-  box(0.1, 2.45, 0.1, wood, -0.15);             // manico: da +1.07 a -1.37 (la mano ci scorre: vedi Hammer)
-  box(0.14, 0.1, 0.14, gold, 1.08);             // pomo
+  box(0.1, 2.22, 0.1, wood, -0.26);             // manico: da +0.85 a -1.37 (le mani ci scorrono: vedi Hammer)
+  box(0.14, 0.1, 0.14, gold, 0.86);             // pomo
   box(0.13, 0.12, 0.13, gold, -1.3);            // collare sotto la testa
   box(0.46, 0.44, 0.8, steel, -1.55);           // testa
   box(0.5, 0.48, 0.08, bandMat, -1.55, 0.3);    // fasce
@@ -252,15 +252,14 @@ export function makeHammer(bandMat) {
 }
 // pose del martello a due mani (il giro a 360° sta in weapons/Hammer.js)
 // Righe: [u, lean, drop, twist, legF, legB, armR.x, armL.x, mani al centro (rad), wrist, polso di lato]
-// Le due mani stringono il manico: le braccia ruotano verso il centro (armR.y = -v, armL.y = +v, ordine YXZ),
-// il polso di lato (sword.rotation.z) riporta la testa in asse.
-export const HAMMER_IDLE = [0, 0, 0, 0, 0, 0, -0.5, -0.65, 0.9, -1.25, 0.75];
+// Le braccia ruotano verso il centro (armR.y = -v, armL.y = +v, ordine YXZ), il polso di lato (sword.rotation.z)
+// riporta la testa in asse. Il braccio sinistro poi lo rimette sul manico Hammer (gripLeft).
 // v(j): valore della colonna j (vedi sopra)
 export function setHammerPose(m, v) {
   m.body.rotation.x = v(1); m.body.position.y = v(2); m.body.rotation.y = v(3);
   m.legL.rotation.x = v(4); m.legR.rotation.x = v(5);
   m.armR.rotation.x = v(6); m.armL.rotation.x = v(7); m.armR.rotation.y = -v(8); m.armL.rotation.y = v(8);
-  m.sword.rotation.x = v(9); m.sword.rotation.z = v(10);
+  m.sword.rotation.set(v(9), 0, v(10));
 }
 // impronta di un impatto a terra (per un futuro colpo a terra del martello): disco pieno che sparisce subito e anello che si allarga (raggio 1, scalato al raggio vero)
 export function makeImpact(color) {

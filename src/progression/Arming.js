@@ -31,7 +31,7 @@ const RAISE = [
   ['armR', 'rotation', 'x', -2.95, null], ['armR', 'rotation', 'y', 0, null], ['armR', 'rotation', 'z', 0.1, 0],   // braccio teso in alto
   ['armL', 'rotation', 'x', 0.15, null], ['armL', 'rotation', 'z', -0.45, 0],     // l'altro braccio aperto, in basso
   ['head', 'rotation', 'x', -0.4, 0],                                             // sguardo al cielo
-  ['sword', 'rotation', 'x', 0, null],                                            // lama dritta verso l'alto
+  ['sword', 'rotation', 'x', 0, null], ['sword', 'rotation', 'y', 0, null], ['sword', 'rotation', 'z', 0, null],   // arma dritta verso l'alto
 ];
 function applyRaise(m, w) {
   for (const [part, kind, axis, v, base] of RAISE) {

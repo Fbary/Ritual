@@ -9,22 +9,39 @@ import {PAL} from '../data/palette.js';
 import {HAMMER_AIM, HAMMER_CD, HAMMER_KB, HAMMER_R, HAMMER_SPIN_FROM, HAMMER_SPIN_TO, HAMMER_T} from '../data/tuning.js';
 import {Hit, resolveHit} from '../combat/Hit.js';
 import {showSweep} from '../combat.js';
-import {HAMMER_IDLE, makeHammer, makeSweep, setHammerPose} from '../entities/models.js';
+import {makeHammer, makeSweep, setHammerPose} from '../entities/models.js';
 import {deflectArrows} from '../entities/enemies/Archer.js';
 import {enemies} from '../entities/enemies/registry.js';
 import {Attack} from './Attack.js';
 import {Weapon} from './Weapon.js';
 
 const TAU = Math.PI * 2;
-// presa: a riposo la mano stringe il manico a metà (martello raccolto); nel giro il manico scorre nella mano
-// e la testa arriva al raggio massimo, poi torna raccolto. Valore = spostamento del martello lungo il braccio
-const GRIP = 0.4, SPIN_REACH = -0.78;
-const SLIDE = [[0, GRIP], [HAMMER_SPIN_FROM / HAMMER_T, SPIN_REACH], [HAMMER_SPIN_TO / HAMMER_T, SPIN_REACH], [0.78, GRIP * 0.7], [1, GRIP]];
-function slideAt(u) {
-  let i = 0; while (i < SLIDE.length - 2 && u > SLIDE[i + 1][0]) i++;
-  const A = SLIDE[i], B = SLIDE[i + 1], t = ease(Math.min(1, Math.max(0, (u - A[0]) / (B[0] - A[0]))));
-  return A[1] + (B[1] - A[1]) * t;
+// Presa (spostamento del martello lungo il braccio): a riposo la destra sta in alto sul manico, vicino al pomo,
+// la sinistra più in basso, martello di traverso davanti al corpo con la testa bassa a sinistra.
+// Nel giro le mani scorrono fino al pomo e la testa arriva al raggio massimo; poi torna raccolto.
+const GRIP = -0.3, SPIN_REACH = -0.8;
+const LEFT_GRIP = 0.55;   // la sinistra stringe il manico così più in basso della destra (unità del modello)
+// riposo: braccio destro un po' avanti, martello puntato verso il basso, avanti e a sinistra (spazio del busto)
+const IDLE_ARM_X = -0.35, IDLE_ARM_Y = 0.15;
+const IDLE_DIR = new THREE.Vector3(-0.7, -0.62, 0.85).normalize();
+const DOWN = new THREE.Vector3(0, -1, 0), _d = new THREE.Vector3(), _q = new THREE.Quaternion(), _v = new THREE.Vector3();
+// orienta l'arma nella mano: dir nello spazio del busto (il braccio destro è figlio diretto del busto)
+function aimInBody(m, dir) {
+  _d.copy(dir).applyQuaternion(_q.copy(m.armR.quaternion).invert());
+  m.sword.quaternion.setFromUnitVectors(DOWN, _d);
 }
+function idleArms(m, bob = 0) {
+  m.armR.rotation.set(IDLE_ARM_X + bob, IDLE_ARM_Y, 0);
+  aimInBody(m, IDLE_DIR);
+}
+// il braccio sinistro punta al manico, LEFT_GRIP sotto la mano destra (il braccio è un solo segmento: basta mirare)
+function gripLeft(m) {
+  m.g.updateMatrixWorld(true);
+  _v.set(0, -LEFT_GRIP, 0); m.sword.localToWorld(_v); m.body.worldToLocal(_v);
+  const s = m.armL.position, dx = _v.x - s.x, dy = _v.y - s.y, dz = _v.z - s.z, l = Math.hypot(dx, dy, dz) || 1;
+  m.armL.rotation.set(-Math.acos(Math.max(-1, Math.min(1, -dy / l))), Math.atan2(dx, dz), 0);   // ordine YXZ
+}
+
 // angolo del corpo (body.rotation.y) nel tempo: carica verso un fianco, giro completo più un po' di slancio, rientro.
 // Il martello punta dove guarda il busto: è anche la direzione in cui colpisce in quel momento.
 const WIND = 0.9, OVER = 0.5;
@@ -35,19 +52,40 @@ function spinAngle(t) {
   return (WIND - OVER) * (1 - k);   // a giro finito: WIND - OVER (= WIND - TAU - OVER, stesso orientamento), poi torna a 0
 }
 const swept = t => t < HAMMER_SPIN_TO ? WIND - spinAngle(t) : TAU + OVER;   // quanto ha già spazzato (0 → TAU + OVER)
-// posa a braccia tese (colonne come HAMMER_IDLE in models.js; la torsione la dà spinAngle)
+// pose chiave: 'idle' (riposo) o una riga per setHammerPose (models.js); la torsione la dà spinAngle.
+// Tra una e l'altra si interpolano le rotazioni dei giunti (quaternioni), così riposo e giro si fondono.
+const U1 = HAMMER_SPIN_FROM / HAMMER_T, U2 = HAMMER_SPIN_TO / HAMMER_T;
 const SPIN_KEYS = [
-  HAMMER_IDLE.slice(),
-  [HAMMER_SPIN_FROM / HAMMER_T, -0.08, -0.12, 0, -0.35, 0.35, -1.35, -1.45, 0.9, 0.05, 0.75],    // carica sul fianco
-  [HAMMER_SPIN_TO / HAMMER_T, -0.18, -0.14, 0, -0.4, 0.4, -1.4, -1.5, 0.9, 0.1, 0.75],           // fine del giro: il peso tira
-  [0.75, -0.08, -0.1, 0, -0.3, 0.3, -1.0, -1.1, 0.9, -0.6, 0.75],                                // il martello ricade
-  [1.00, ...HAMMER_IDLE.slice(1)],
+  [0, 'idle'],
+  [U1, [U1, -0.08, -0.12, 0, -0.35, 0.35, -1.35, -1.45, 0.9, 0.05, 0.75]],   // carica sul fianco, braccia tese
+  [U2, [U2, -0.18, -0.14, 0, -0.4, 0.4, -1.4, -1.5, 0.9, 0.1, 0.75]],        // fine del giro: il peso tira
+  [0.75, [0.75, -0.08, -0.1, 0, -0.3, 0.3, -1.0, -1.1, 0.9, -0.6, 0.75]],    // il martello ricade
+  [1, 'idle'],
 ];
+const SLIDE = [[0, GRIP], [U1, SPIN_REACH], [U2, SPIN_REACH], [0.75, GRIP * 0.5 + SPIN_REACH * 0.5], [1, GRIP]];
+function slideAt(u) {
+  let i = 0; while (i < SLIDE.length - 2 && u > SLIDE[i + 1][0]) i++;
+  const A = SLIDE[i], B = SLIDE[i + 1], t = ease(Math.min(1, Math.max(0, (u - A[0]) / (B[0] - A[0]))));
+  return A[1] + (B[1] - A[1]) * t;
+}
+function applyKey(m, k) {
+  if (k === 'idle') {
+    m.body.rotation.x = 0; m.body.position.y = 0; m.legL.rotation.x = 0; m.legR.rotation.x = 0;
+    idleArms(m);
+  } else setHammerPose(m, j => k[j]);
+}
+const snap = m => ({bx: m.body.rotation.x, by: m.body.position.y, lL: m.legL.rotation.x, lR: m.legR.rotation.x,
+  aR: m.armR.quaternion.clone(), sw: m.sword.quaternion.clone()});
 function spinPose(m, u) {
   const k = SPIN_KEYS;
   let i = 0; while (i < k.length - 2 && u > k[i + 1][0]) i++;
-  const A = k[i], B = k[i + 1], t = ease(Math.min(1, Math.max(0, (u - A[0]) / (B[0] - A[0]))));
-  setHammerPose(m, j => A[j] + (B[j] - A[j]) * t);
+  const t = ease(Math.min(1, Math.max(0, (u - k[i][0]) / (k[i + 1][0] - k[i][0]))));
+  applyKey(m, k[i][1]); const A = snap(m);
+  applyKey(m, k[i + 1][1]); const B = snap(m);
+  const l = (a, b) => a + (b - a) * t;
+  m.body.rotation.x = l(A.bx, B.bx); m.body.position.y = l(A.by, B.by);
+  m.legL.rotation.x = l(A.lL, B.lL); m.legR.rotation.x = l(A.lR, B.lR);
+  m.armR.quaternion.slerpQuaternions(A.aR, B.aR, t); m.sword.quaternion.slerpQuaternions(A.sw, B.sw, t);
   m.body.rotation.y = spinAngle(u * HAMMER_T);
 }
 
@@ -121,12 +159,8 @@ export class Hammer extends Weapon {
     m.armL.rotation.order = on ? 'YXZ' : 'XYZ';   // il braccio sinistro si chiude sul manico come il destro
     if (!on) { m.armL.rotation.y = 0; m.armR.rotation.y = 0; m.sword.rotation.z = 0; }
   }
-  // impugnato a due mani, di traverso davanti al corpo
-  idlePose(p, amt) {
-    const b = Math.sin(p.walk) * 0.12 * amt;
-    const body = [p.m.body.rotation.x, p.m.body.position.y, 0, p.m.legL.rotation.x, p.m.legR.rotation.x];   // dalla camminata
-    setHammerPose(p.m, j => j >= 1 && j <= 5 ? body[j - 1] : j === 6 || j === 7 ? HAMMER_IDLE[j] + b : HAMMER_IDLE[j]);
-  }
+  // impugnato a due mani, di traverso davanti al corpo (busto e gambe: dalla camminata)
+  idlePose(p, amt) { p.m.body.rotation.y = 0; idleArms(p.m, Math.sin(p.walk) * 0.1 * amt); }
   setReady(ready) {
     super.setReady(ready);
     this.bandMat.color.copy(ready ? BAND_READY : BAND_COOL);
@@ -137,6 +171,7 @@ export class Hammer extends Weapon {
     // fuori dal giro (anche se interrotto) il martello torna raccolto
     if (!(p.attacking && p.attack.weapon === this)) this.slide = GRIP + (this.slide - GRIP) * Math.exp(-18 * dt);
     this.mesh.position.y = this.slide;
+    if (p.st === 'ground' && !p.teetering) gripLeft(p.m);   // la sinistra sempre sul manico (non mentre barcolla o muore)
     this.pop = Math.max(0, this.pop - dt);
     this.bandMat.emissive.setRGB(0.05, 0.25, 0.45).multiplyScalar(this.ready ? 0.6 + this.pop * 4 : 0);
   }
