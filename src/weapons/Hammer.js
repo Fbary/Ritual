@@ -16,15 +16,16 @@ import {Attack} from './Attack.js';
 import {Weapon} from './Weapon.js';
 
 const TAU = Math.PI * 2;
-// Presa (spostamento del martello lungo il braccio): a riposo la destra sta in alto sul manico, vicino al pomo,
-// la sinistra più in basso, martello di traverso davanti al corpo con la testa bassa a sinistra.
+// Presa (spostamento del martello lungo il braccio): a riposo le mani stanno vicine a metà manico davanti al petto,
+// martello di traverso con la testa in alto sopra la spalla destra e il pomo in basso verso il ginocchio sinistro.
 // Nel giro le mani scorrono fino al pomo e la testa arriva al raggio massimo; poi torna raccolto.
-const GRIP = -0.3, SPIN_REACH = -0.8;
-const LEFT_GRIP = 0.55;   // la sinistra stringe il manico così più in basso della destra (unità del modello)
-// riposo: braccio destro un po' avanti, martello puntato verso il basso, avanti e a sinistra (spazio del busto)
-const IDLE_ARM_X = -0.35, IDLE_ARM_Y = 0.15;
-const IDLE_DIR = new THREE.Vector3(-0.7, -0.62, 0.85).normalize();
+const GRIP = 0.35, SPIN_REACH = -0.8;
+// riposo: mano destra davanti al petto, martello puntato in alto, verso destra e un po' avanti (spazio del busto)
+const IDLE_ARM_X = -1.1, IDLE_ARM_Y = -1.0;
+const IDLE_DIR = new THREE.Vector3(0.55, 0.8, 0.3).normalize();
+const ARM_LEN = 0.6;      // dalla spalla alla mano (unità del modello)
 const DOWN = new THREE.Vector3(0, -1, 0), _d = new THREE.Vector3(), _q = new THREE.Quaternion(), _v = new THREE.Vector3();
+const _p0 = new THREE.Vector3(), _ax = new THREE.Vector3();
 // orienta l'arma nella mano: dir nello spazio del busto (il braccio destro è figlio diretto del busto)
 function aimInBody(m, dir) {
   _d.copy(dir).applyQuaternion(_q.copy(m.armR.quaternion).invert());
@@ -34,11 +35,21 @@ function idleArms(m, bob = 0) {
   m.armR.rotation.set(IDLE_ARM_X + bob, IDLE_ARM_Y, 0);
   aimInBody(m, IDLE_DIR);
 }
-// il braccio sinistro punta al manico, LEFT_GRIP sotto la mano destra (il braccio è un solo segmento: basta mirare)
-function gripLeft(m) {
+// la mano sinistra sul manico: cerca sul manico il punto a distanza ARM_LEN dalla spalla sinistra (così la mano lo tocca),
+// il più vicino possibile a "pref" (distanza dalla mano destra verso la testa; negativa = verso il pomo), poi ci punta il braccio.
+// slide: spostamento del martello, per restare dentro il manico
+function gripLeft(m, pref, slide) {
   m.g.updateMatrixWorld(true);
-  _v.set(0, -LEFT_GRIP, 0); m.sword.localToWorld(_v); m.body.worldToLocal(_v);
-  const s = m.armL.position, dx = _v.x - s.x, dy = _v.y - s.y, dz = _v.z - s.z, l = Math.hypot(dx, dy, dz) || 1;
+  _p0.set(0, 0, 0); m.sword.localToWorld(_p0); m.body.worldToLocal(_p0);                       // mano destra
+  _ax.set(0, -1, 0); m.sword.localToWorld(_ax); m.body.worldToLocal(_ax); _ax.sub(_p0).normalize();   // verso la testa
+  const S = m.armL.position;
+  const ox = _p0.x - S.x, oy = _p0.y - S.y, oz = _p0.z - S.z;
+  const b = _ax.x * ox + _ax.y * oy + _ax.z * oz, c = ox * ox + oy * oy + oz * oz - ARM_LEN * ARM_LEN, disc = b * b - c;
+  let t;
+  if (disc >= 0) { const r = Math.sqrt(disc), t1 = -b - r, t2 = -b + r; t = Math.abs(t1 - pref) < Math.abs(t2 - pref) ? t1 : t2; }
+  else t = -b;                                                                                // troppo lontano: il punto più vicino
+  t = Math.max(-(0.85 + slide) + 0.08, Math.min(1.37 - slide - 0.08, t));                     // dentro il manico
+  const dx = ox + _ax.x * t, dy = oy + _ax.y * t, dz = oz + _ax.z * t, l = Math.hypot(dx, dy, dz) || 1;
   m.armL.rotation.set(-Math.acos(Math.max(-1, Math.min(1, -dy / l))), Math.atan2(dx, dz), 0);   // ordine YXZ
 }
 
@@ -63,11 +74,15 @@ const SPIN_KEYS = [
   [1, 'idle'],
 ];
 const SLIDE = [[0, GRIP], [U1, SPIN_REACH], [U2, SPIN_REACH], [0.75, GRIP * 0.5 + SPIN_REACH * 0.5], [1, GRIP]];
-function slideAt(u) {
-  let i = 0; while (i < SLIDE.length - 2 && u > SLIDE[i + 1][0]) i++;
-  const A = SLIDE[i], B = SLIDE[i + 1], t = ease(Math.min(1, Math.max(0, (u - A[0]) / (B[0] - A[0]))));
+// presa della sinistra (vedi gripLeft): a riposo sotto la destra, verso il pomo; nel giro davanti, verso la testa
+const LEFT_IDLE = -0.3;
+const LEFT = [[0, LEFT_IDLE], [U1, 0.5], [U2, 0.5], [0.75, 0.1], [1, LEFT_IDLE]];
+function tableAt(T, u) {
+  let i = 0; while (i < T.length - 2 && u > T[i + 1][0]) i++;
+  const A = T[i], B = T[i + 1], t = ease(Math.min(1, Math.max(0, (u - A[0]) / (B[0] - A[0]))));
   return A[1] + (B[1] - A[1]) * t;
 }
+const slideAt = u => tableAt(SLIDE, u);
 function applyKey(m, k) {
   if (k === 'idle') {
     m.body.rotation.x = 0; m.body.position.y = 0; m.legL.rotation.x = 0; m.legR.rotation.x = 0;
@@ -111,7 +126,7 @@ class HammerSpin extends Attack {
       deflectArrows(p.stats.get('atkRange') + 0.6, Math.PI);   // tutto attorno
     }
   }
-  pose(m, u) { spinPose(m, u); this.weapon.slide = slideAt(u); }
+  pose(m, u) { spinPose(m, u); this.weapon.slide = slideAt(u); this.weapon.left = tableAt(LEFT, u); }
   clashes(t) { return t >= HAMMER_SPIN_FROM && t <= HAMMER_SPIN_TO; }
   // colpisce chi è entro il raggio e già raggiunto dal martello nel giro (sw = angolo spazzato finora)
   hit(p, sw = TAU + OVER) {
@@ -149,7 +164,7 @@ export class Hammer extends Weapon {
     this.twoHanded = true;
     this.bandMat = new THREE.MeshLambertMaterial({color: PAL.player});
     this.mesh = makeHammer(this.bandMat); owner.m.sword.add(this.mesh);
-    this.slide = GRIP; this.mesh.position.y = GRIP;
+    this.slide = GRIP; this.mesh.position.y = GRIP; this.left = LEFT_IDLE;
     this.attacks.primary = new HammerSpin(this);   // niente secondario: tenendo premuto parte lo stesso colpo
     this.pop = 0;
   }
@@ -169,9 +184,12 @@ export class Hammer extends Weapon {
   update(p, dt) {
     super.update(p, dt);
     // fuori dal giro (anche se interrotto) il martello torna raccolto
-    if (!(p.attacking && p.attack.weapon === this)) this.slide = GRIP + (this.slide - GRIP) * Math.exp(-18 * dt);
+    if (!(p.attacking && p.attack.weapon === this)) {
+      const k = Math.exp(-18 * dt);
+      this.slide = GRIP + (this.slide - GRIP) * k; this.left = LEFT_IDLE + (this.left - LEFT_IDLE) * k;
+    }
     this.mesh.position.y = this.slide;
-    if (p.st === 'ground' && !p.teetering) gripLeft(p.m);   // la sinistra sempre sul manico (non mentre barcolla o muore)
+    if (p.st === 'ground' && !p.teetering) gripLeft(p.m, this.left, this.slide);   // la sinistra sempre sul manico (non mentre barcolla o muore)
     this.pop = Math.max(0, this.pop - dt);
     this.bandMat.emissive.setRGB(0.05, 0.25, 0.45).multiplyScalar(this.ready ? 0.6 + this.pop * 4 : 0);
   }
