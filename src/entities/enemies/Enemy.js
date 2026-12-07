@@ -58,7 +58,7 @@ export class Enemy extends Entity {
   // il nemico con lo scudo verso (sx, sz) para i colpi da quella direzione
   shieldBlocks(sx, sz) { return false; }
   // colpo andato a segno (spadata o freccia deviata)
-  hurt({kx, kz}) {
+  hurt({kx, kz, kb = 1}) {
     const d = this;
     d.hp--;
     if (d.hp <= 0) {
@@ -67,7 +67,7 @@ export class Enemy extends Entity {
       d.die(kx, kz);
       return;
     }
-    d.vel.x = kx * KB; d.vel.z = kz * KB;
+    d.vel.x = kx * KB * kb; d.vel.z = kz * KB * kb;
     d.flash = 0.14; d.atkT = -1; d.stun = 0.45;
     emitBlood(d.pos.x, 1.6, d.pos.z, kx, kz, 10);
     if (d.m.bladeMat) d.m.bladeMat.emissive.setScalar(0);

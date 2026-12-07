@@ -3,7 +3,7 @@
 import {PAL} from '../data/palette.js';
 import {game} from '../core/game.js';
 import {angDiff, lerpAngle} from '../core/math.js';
-import {KB_PLAYER, MAGNET_R, SHIELD_COLOR, SHIELD_GUARD_ARC, SHIELD_WORN, STUN_PLAYER,
+import {KB_PLAYER, MAGNET_R, SHIELD_BACK_ARC, SHIELD_COLOR, SHIELD_GUARD_ARC, SHIELD_WORN, STUN_PLAYER,
         TEETER_BACK, TEETER_MAX_V, TEETER_OUT_RATE, TEETER_SAVE, TEETER_SHOVE, TEETER_T} from '../data/tuning.js';
 import {EDGE, R} from '../core.js';
 const TEETER_R = R - 0.3;   // dove si resta in bilico: piedi sulla pietra, busto sporto sul vuoto
@@ -25,6 +25,7 @@ class Player extends Entity {
     this.shieldMat = new THREE.MeshLambertMaterial({color: 0x6cbcf0, flatShading: true});
     this.shieldG = makeShield(this.shieldMat); this.shieldG.position.set(-0.08, 1.3, 0.52); this.shieldG.rotation.x = -0.45;
     this.shieldG.visible = false; this.m.body.add(this.shieldG);
+    this.shieldBack = false;   // con un'arma a due mani lo scudo va sulla schiena
     this.teeterT = -1; this.teeterLeft = 0;
     // statistiche: il base lo danno l'arma (portata, ampiezza, mira) e i power-up (magnete), i favor aggiungono modificatori
     this.stats = new Stats({magnet: MAGNET_R});
@@ -36,6 +37,13 @@ class Player extends Entity {
   equip(weapon) {
     if (this.weapon && this.weapon !== weapon) this.weapon.show(false);
     this.weapon = weapon; weapon.equip(this); weapon.show(true);
+    this.mountShield(weapon.twoHanded);
+  }
+  // scudo davanti (para quasi tutto tranne le spalle) o sulla schiena (para solo da dietro)
+  mountShield(back) {
+    this.shieldBack = back;
+    if (back) { this.shieldG.position.set(0, 1.35, -0.42); this.shieldG.rotation.set(0.12, Math.PI, 0); }
+    else { this.shieldG.position.set(-0.08, 1.3, 0.52); this.shieldG.rotation.set(-0.45, 0, 0); }
   }
   // slot: 'primary' / 'secondary'; p.yaw è già orientato verso il bersaglio
   startAttack(slot) {
@@ -140,12 +148,14 @@ class Player extends Entity {
   }
   // colpo frontale con lo scudo in mano: lo assorbe lo scudo (k = direzione della spinta, l'attacco arriva da -k)
   blockHit({kx, kz}) {
-    if (!(this.shieldHp > 0 && angDiff(this.yaw, Math.atan2(-kx, -kz)) < SHIELD_GUARD_ARC)) return false;
+    const from = Math.atan2(-kx, -kz);   // direzione da cui arriva il colpo
+    const guarded = this.shieldBack ? angDiff(this.yaw + Math.PI, from) < SHIELD_BACK_ARC : angDiff(this.yaw, from) < SHIELD_GUARD_ARC;
+    if (!(this.shieldHp > 0 && guarded)) return false;
     this.stopAttackMotion();
     this.shieldHp--; this.shFlash = 0.16; this.inv = INVULN; this.invShield = true;
     this.vel.x = kx * KB_PLAYER * 0.6; this.vel.z = kz * KB_PLAYER * 0.6;
     this.shieldMat.color.setHex(SHIELD_COLOR).lerp(SHIELD_WORN, 1 - this.shieldHp / P_SHIELD_MAX);
-    const fx = this.pos.x + Math.sin(this.yaw) * 0.9, fz = this.pos.z + Math.cos(this.yaw) * 0.9;
+    const fx = this.pos.x + Math.sin(from) * 0.9, fz = this.pos.z + Math.cos(from) * 0.9;
     emitSparks(fx, 1.6, fz, 16);
     game.hitstop = 0.06; game.shake = 0.16;
     if (this.shieldHp <= 0) { this.shieldG.visible = false; emitBlood(fx, 1.3, fz, -kx, -kz, 14, shardMat); }

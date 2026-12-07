@@ -17,6 +17,8 @@ Prototipo mobile: arena circolare in cima a un pilastro altissimo, ondate di nem
     statistiche di base, aspetto pronta/in ricarica) e `Attack` (una mossa: tempi, colpo, posa, movimento proprio, effetti).
     `Sword`: fendente (`SwordSlash`) e colpo d'elsa (`PommelBash`, scatto in avanti che spinge).
     `Spear`: affondo (`SpearThrust`, rettangolo lungo e stretto davanti) e spazzata (`SpearSweep`, arco che spinge mentre il player rincula).
+    `Hammer`: colpo a terra (`HammerSlam`, area circolare davanti, lento, spinta più forte); per ora nessun secondario.
+    A due mani (`twoHanded`): lo scudo va sulla schiena e para solo da dietro (`Player.mountShield`).
     Ogni arma appende la sua mesh alla mano del modello (`m.sword`) e la mostra con `show()`. Il player chiede all'arma impugnata (`P.equip`),
     il resto del gioco non sa quale sia
   - `src/data/` — `tuning.js` (parametri di combattimento), `archetypes.js` (vita, carica del teschio, coin per archetipo),

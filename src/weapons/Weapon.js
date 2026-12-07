@@ -8,6 +8,7 @@ export class Weapon {
     this.baseStats = stats;       // {atkRange, atkArc, aimRange, ...}
     this.attacks = {};            // {primary: Attack, secondary: Attack}
     this.ready = true;
+    this.twoHanded = false;       // a due mani: lo scudo va sulla schiena
   }
   attack(slot) { return this.attacks[slot] || this.attacks.primary; }
   equip(p) { for (const [k, v] of Object.entries(this.baseStats)) p.stats.setBase(k, v); }

@@ -62,7 +62,7 @@ const tests = {
     await pg.until(() => __T.favorOpen);
     const c = await pg.T(() => ({n: document.querySelectorAll('#favcards .fcard').length, empty: document.querySelectorAll('#favcards .fcard.empty').length,
       t: document.getElementById('favtitle').textContent, lv: __T.pLevel}));
-    assert(c.n === 3 && c.empty === 1 && /weapon/i.test(c.t) && c.lv === 1, 'scelta: ' + JSON.stringify(c));
+    assert(c.n === 3 && c.empty === 0 && /weapon/i.test(c.t) && c.lv === 1, 'scelta: ' + JSON.stringify(c));
     assert(await pg.T(() => __T.P.yaw === 0), 'il player deve essere rivolto alla camera');
     await pg.click('.fcard[data-id="sword"]');
     await pg.until(() => !__T.favorOpen && __T.game.arming.on);
@@ -252,6 +252,31 @@ const tests = {
       });
     });
     assert(defl === true, 'la spazzata deve respingere le frecce: ' + defl);
+  },
+  async 'martello: colpo a terra circolare, spinta più forte, scudo sulla schiena'(pg) {
+    await play(pg);
+    await pg.T(() => __T.arm('hammer'));
+    const v = await pg.T(() => ({id: __T.P.weapon.id, ham: __T.P.weapon.mesh.visible, sword: __T.P.m.swordMesh.visible, back: __T.P.shieldBack}));
+    assert(v.id === 'hammer' && v.ham && !v.sword && v.back, 'martello non impugnato: ' + JSON.stringify(v));
+    await pg.T(() => { __T.spawnEnemyAt('fighter', 0, 2.7); __T.spawnEnemyAt('fighter', 0, 5.2); });
+    const a = await pg.T(() => {
+      const P = __T.P; P.pos.set(0, 0, 0); P.yaw = 0;
+      const [near, far] = __T.enemies.filter(e => e.active);
+      near.pos.set(0.8, 0, 2.6); far.pos.set(0, 0, 5.2); near.vel.set(0, 0, 0);
+      const h = [near.hp, far.hp]; __T.playerHits();
+      return {near: h[0] - near.hp, far: h[1] - far.hp, kb: Math.hypot(near.vel.x, near.vel.z)};
+    });
+    assert(a.near === 1 && a.far === 0 && a.kb > 20, 'impatto: ' + JSON.stringify(a));
+    // tenuto premuto: niente secondario, parte lo stesso colpo; più lento del fendente
+    const b = await pg.T(() => { __T.game.atkCd = 0; __T.P.startAttack('secondary'); return {kind: __T.P.attack.kind, dur: __T.P.attack.duration, cd: __T.game.atkCd}; });
+    assert(b.kind === 'slam' && b.dur > 0.6 && b.cd > 0.8, 'secondario: ' + JSON.stringify(b));
+    // scudo sulla schiena: para da dietro, non davanti
+    const c = await pg.T(() => {
+      const P = __T.P; P.shieldHp = 3; P.inv = 0; P.yaw = 0; P.teeterT = -1;
+      __T.hurtPlayer(0, 1); const back = P.shieldHp; P.inv = 0;
+      __T.hurtPlayer(0, -1); return {back, front: P.shieldHp};
+    });
+    assert(c.back === 2 && c.front === 2, 'scudo: ' + JSON.stringify(c));
   },
   async 'power-up: acquisto'(pg) {
     await pg.mouse.click(450, 225);
