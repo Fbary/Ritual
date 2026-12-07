@@ -1,7 +1,7 @@
 // Ritual — attacco del player, colpi, parry, scintille
 import {game} from './core/game.js';
 import {angDiff} from './core/math.js';
-import {AIM_ARC, ATK_CD, BASH_ARC, BASH_RANGE, BASH_STEP, F_CD, F_DAZE, F_RETREAT, KB_CLASH, LUNGE, PARRY_KB, PARRY_STAGGER, PARRY_TO_DAZE, PARRY_WINDOW} from './data/tuning.js';
+import {AIM_ARC, ATK_CD, BASH_ARC, BASH_DASH_T, BASH_RANGE, BASH_STOP, F_CD, F_DAZE, F_RETREAT, KB_CLASH, LUNGE, PARRY_KB, PARRY_STAGGER, PARRY_TO_DAZE, PARRY_WINDOW} from './data/tuning.js';
 import {Hit, resolveHit} from './combat/Hit.js';
 import {scene} from './render/world.js';
 import {P, setBlade} from './entities/Player.js';
@@ -34,11 +34,11 @@ export function startAttack(ix, iz, kind = 'slash') {
   if (kind === 'slash') { P.vel.x += Math.sin(face) * LUNGE; P.vel.z += Math.cos(face) * LUNGE; }
   else { P.vel.x *= 0.3; P.vel.z *= 0.3; }   // colpo d'elsa: si pianta, poi scatta (vedi bashStep)
 }
-// colpo d'elsa: lo scatto in avanti, insieme alla spinta del busto
-export function bashStep() { P.vel.x += Math.sin(P.yaw) * BASH_STEP; P.vel.z += Math.cos(P.yaw) * BASH_STEP; }
-// colpo d'elsa: nessun danno, ignora parate e scudi, spinge forte e interrompe l'attacco del nemico
+// colpo d'elsa: parte lo scatto (la velocità la tiene update.js finché dura dashT)
+export function bashDash() { P.dashT = BASH_DASH_T; P.dashX = Math.sin(P.yaw); P.dashZ = Math.cos(P.yaw); P.ram.burst = 0.6; }
+// colpo d'elsa, controllato a ogni frame dello scatto: il corpo travolge chi ha davanti.
+// Nessun danno, ignora parate e scudi, spinge forte e interrompe l'attacco del nemico. Al primo impatto lo scatto si ferma.
 export function playerBash() {
-  showSweep(P, P.sweepB);
   let hit = false;
   for (const d of enemies) {
     if (!d.active || d.st !== 'ground' || d.hitId === game.atkId || !inArc(P, d, BASH_RANGE, BASH_ARC)) continue;
@@ -46,7 +46,10 @@ export function playerBash() {
     const [kx, kz] = knockDir(P, d);
     d.shove(kx, kz); hit = true;
   }
-  if (hit) { game.hitstop = Math.max(game.hitstop, 0.06); game.shake = Math.max(game.shake, 0.24); game.events.emit('bashLanded'); }
+  if (hit) {
+    P.dashT = 0; P.vel.x *= BASH_STOP; P.vel.z *= BASH_STOP; P.ram.pop = 1;
+    game.hitstop = Math.max(game.hitstop, 0.08); game.shake = Math.max(game.shake, 0.3); game.events.emit('bashLanded');
+  }
 }
 export function playerHits() {
   showSweep(P, P.has('wrath') ? P.sweepW : P.sweep);

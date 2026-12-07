@@ -2,7 +2,7 @@
 import {ACC_K, DEC_K, EDGE, MAX_SPEED} from './core.js';
 import {game} from './core/game.js';
 import {ease, lerpAngle} from './core/math.js';
-import {ACTIVE_T, ATK_CD, ATK_T, BASH_HIT_AT, BASH_STEP_AT, BASH_T, BODY_R, FRICTION, F_GONE, HIT_AT} from './data/tuning.js';
+import {ACTIVE_T, ATK_CD, ATK_T, BASH_DASH_AT, BASH_DASH_V, BASH_T, BODY_R, FRICTION, F_GONE, HIT_AT} from './data/tuning.js';
 import {clouds} from './render/world.js';
 import {bashPose, slashPose} from './entities/models.js';
 import {P, bladeReady, setBlade} from './entities/Player.js';
@@ -17,7 +17,7 @@ import {updatePendingDrops} from './player-health.js';
 import {updateCoins, updatePickups, updateShieldDrops} from './progression/pickups.js';
 import {camTarget, placeCamera} from './render/camera.js';
 import {gameOver} from './game.js';
-import {bashStep, playerBash, playerHits, startAttack, updateSparks} from './combat.js';
+import {bashDash, playerBash, playerHits, startAttack, updateSparks} from './combat.js';
 import {deflectArrows, updateArrows} from './entities/enemies/Archer.js';
 import {enemies} from './entities/enemies/registry.js';
 
@@ -52,7 +52,10 @@ export function update(dt) {
     else {
       if (game.atkBuf > 0 && game.atkCd <= 0 && P.stun <= 0) { game.atkBuf = 0; startAttack(ix, iz, game.atkKind); }
 
-      if (P.stun > 0) {                     // colpito: breve perdita di controllo
+      if (P.dashT > 0) {                    // scatto del colpo d'elsa: velocità piena, niente sterzo
+      P.dashT -= dt;
+      P.vel.x = P.dashX * BASH_DASH_V; P.vel.z = P.dashZ * BASH_DASH_V;
+    } else if (P.stun > 0) {                     // colpito: breve perdita di controllo
         P.stun -= dt;
         const f = Math.exp(-FRICTION * dt); P.vel.x *= f; P.vel.z *= f;
       } else {
@@ -71,8 +74,8 @@ export function update(dt) {
       if (P.atkT >= 0) {
         const prev = P.atkT; P.atkT += dt;
         if (P.atkKind === 'bash') {
-          if (prev < BASH_STEP_AT && P.atkT >= BASH_STEP_AT) bashStep();
-          if (prev < BASH_HIT_AT && P.atkT >= BASH_HIT_AT) playerBash();
+          if (prev < BASH_DASH_AT && P.atkT >= BASH_DASH_AT) bashDash();
+          if (P.dashT > 0) playerBash();
         }
         else {
           if (prev < HIT_AT && P.atkT >= HIT_AT) playerHits();
@@ -145,7 +148,7 @@ export function update(dt) {
   if (strikeLight.intensity < 0.05) strikeLight.color.setHex(0xbfe6ff);
   P.statuses.update(dt);   // furia
   P.sweepW.mat.opacity = Math.max(0, P.sweepW.mat.opacity - dt * 2.2);
-  P.sweepB.mat.opacity = Math.max(0, P.sweepB.mat.opacity - dt * 2.6);
+  P.ramStep(dt);
   updateArrows(dt);
   for (const e of enemies) {
     if (!e.active) continue;

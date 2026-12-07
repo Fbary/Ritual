@@ -8,6 +8,7 @@ import {AIM_RANGE, ATK_ARC, ATK_RANGE, KB_PLAYER, MAGNET_R, SHIELD_COLOR, SHIELD
 import {EDGE, R} from '../core.js';
 const TEETER_R = R - 0.3;   // dove si resta in bilico: piedi sulla pietra, busto sporto sul vuoto
 import {emitPebbles} from '../fx/debris.js';
+import {makeRam, updateRam} from '../fx/ram.js';
 import {Stats} from '../combat/Stats.js';
 import {makeHumanoid, makeShield, makeSweep} from './models.js';
 import {Entity} from './Entity.js';
@@ -28,8 +29,8 @@ class Player extends Entity {
     this.shieldG.visible = false; this.m.body.add(this.shieldG);
     this.sweep = makeSweep(PAL.player);
     this.sweepW = makeSweep(0xff3a24, WRATH_RANGE, 60 * WRATH_ARC);
-    this.sweepB = makeSweep(PAL.player, 0.78, 30);   // colpo d'elsa: corto e stretto
-    this.atkKind = 'slash';
+    this.ram = makeRam(this.m.g);   // colpo d'elsa: fronte d'urto davanti al corpo
+    this.atkKind = 'slash'; this.dashT = 0; this.dashX = 0; this.dashZ = 1;
     // statistiche del fendente e del magnete: il base lo danno i parametri e i power-up, i favor aggiungono modificatori
     this.teeterT = -1; this.teeterLeft = 0;
     this.stats = new Stats({atkRange: ATK_RANGE, atkArc: ATK_ARC, aimRange: AIM_RANGE, magnet: MAGNET_R});
@@ -40,7 +41,8 @@ class Player extends Entity {
   // superato il ciglio: se non ci si arriva troppo veloci, si resta in bilico per TEETER_T invece di cadere
   reachEdge() {
     const r = Math.hypot(this.pos.x, this.pos.z), ox = this.pos.x / r, oz = this.pos.z / r;
-    if (this.vel.x * ox + this.vel.z * oz > TEETER_MAX_V) return this.startFall();
+    const dashing = this.dashT > 0; this.dashT = 0;
+    if (!dashing && this.vel.x * ox + this.vel.z * oz > TEETER_MAX_V) return this.startFall();
     this.teeterT = 0; this.teeterLeft = TEETER_T; this.teeterR = Math.hypot(this.pos.x, this.pos.z); this.stun = 0; this.atkT = -1;
     this.vel.set(0, 0, 0);
     emitPebbles(this.pos.x, this.pos.z, ox, oz, 7);
@@ -49,6 +51,7 @@ class Player extends Entity {
     game.events.emit('playerTeeter', {player: this});
   }
   get teetering() { return this.teeterT >= 0; }
+  ramStep(dt) { updateRam(this.ram, dt, this.dashT > 0); }
   // (ix, iz) = stick. Verso l'interno: salvo. Verso il vuoto: la finestra scade prima. Fermo: la finestra scade e cade.
   teeterStep(dt, ix, iz) {
     const r = Math.hypot(this.pos.x, this.pos.z), ox = this.pos.x / r, oz = this.pos.z / r;
@@ -109,6 +112,7 @@ class Player extends Entity {
   // colpo frontale con lo scudo in mano: lo assorbe lo scudo (k = direzione della spinta, l'attacco arriva da -k)
   blockHit({kx, kz}) {
     if (!(this.shieldHp > 0 && angDiff(this.yaw, Math.atan2(-kx, -kz)) < SHIELD_GUARD_ARC)) return false;
+    this.dashT = 0;
     this.shieldHp--; this.shFlash = 0.16; this.inv = INVULN; this.invShield = true;
     this.vel.x = kx * KB_PLAYER * 0.6; this.vel.z = kz * KB_PLAYER * 0.6;
     this.shieldMat.color.setHex(SHIELD_COLOR).lerp(SHIELD_WORN, 1 - this.shieldHp / P_SHIELD_MAX);
@@ -123,6 +127,7 @@ class Player extends Entity {
   }
   // colpo subito: perde un cuore
   hurt({kx, kz}) {
+    this.dashT = 0;
     this.vel.x = kx * KB_PLAYER; this.vel.z = kz * KB_PLAYER;
     this.stun = STUN_PLAYER; this.flash = 0.12;
     emitBlood(this.pos.x, 1.6, this.pos.z, kx, kz, 7);
