@@ -5,6 +5,7 @@ import {game} from '../core/game.js';
 const HAPTICS = {
   hitLanded: 25, parry: [15, 30, 15], clash: [20, 30, 20], shieldHit: [15, 30, 15], arrowDeflected: 20, knightSplit: [40, 30, 80],
   playerBlocked: [15, 30, 15], playerHurt: 40, playerKilled: [90, 40, 180], levelUp: [30, 40, 60],
+  playerTeeter: [12, 45, 12, 45, 12], playerSteadied: 18,
   favorUsed: e => e.favor.rumble,
 };
 export class Haptics {

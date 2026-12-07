@@ -55,3 +55,12 @@ export const DEFLECT_SWING = 0.4;             // quanto il verso dello swing pie
 export const S_TURN = 0.5;   // rotazione massima (rad) verso destra/sinistra rispetto alla camera
 export const S_HP = 1, S_SPEED = 2.6, S_RANGE = 4.2, S_WINDUP = 1.5, S_JUMP_T = 0.32, S_JUMP_H = 1.6, S_JUMP_OVER = 1.2,
       S_JUMP_MAX = 6.5, S_HIT_R = 1.25, S_RECOVER = 0.7, S_CD = 1.2;
+// Barcollamento sul bordo (player): invece di cadere subito, ondeggia sul ciglio per un attimo.
+// Basta spingere lo stick verso l'interno per salvarsi; spingere verso il vuoto accelera la caduta;
+// un colpo (anche parato) o una spinta mentre barcolla lo butta giù.
+export const TEETER_T = 0.6;                  // finestra per salvarsi (s di gioco)
+export const TEETER_OUT_RATE = 2.2;           // con lo stick verso il vuoto la finestra si consuma più in fretta
+export const TEETER_MAX_V = 11;               // oltre questa velocità verso l'esterno si cade dritti (spinte forti)
+export const TEETER_SAVE = 0.35;              // quanto lo stick deve puntare verso l'interno per salvarsi (prodotto scalare)
+export const TEETER_BACK = 6;                 // spinta verso l'interno quando si recupera
+export const TEETER_SHOVE = 0.2;              // un corpo che lo spinge oltre il punto di bilico di tanto lo butta giù

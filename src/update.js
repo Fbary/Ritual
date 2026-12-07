@@ -9,6 +9,7 @@ import {P, bladeReady, setBlade} from './entities/Player.js';
 import {strikeLight, updateStrikes} from './fx/lightning.js';
 import {CENTER_TOUCH_R} from './render/skull.js';
 import {emitBlood, updateDrops} from './fx/blood.js';
+import {updateDebris} from './fx/debris.js';
 import {CUT_GONE, updateHeads, updateShock, updateTops} from './fx/gore.js';
 import {levelUp, startAbsorb, updateAbsorbs, updateCharge, updateEnergy} from './progression/skull-charge.js';
 import {updateIceBits} from './combat/status/Frozen.js';
@@ -38,7 +39,7 @@ function m_shieldPose() {
   P.shFlash -= 1 / 60;
   P.shieldMat.emissive.setScalar(P.shFlash > 0 ? 0.85 : 0);
 }
-function updateFx(dt) { updateDrops(dt); updateHeads(dt); updateTops(dt); updateShock(dt); updateAbsorbs(dt); updateEnergy(dt); updateCharge(dt); }
+function updateFx(dt) { updateDebris(dt); updateDrops(dt); updateHeads(dt); updateTops(dt); updateShock(dt); updateAbsorbs(dt); updateEnergy(dt); updateCharge(dt); }
 export function update(dt) {
   const mv = game.input.move(), ix = mv.x, iz = mv.z;
 
@@ -47,39 +48,42 @@ export function update(dt) {
   if (P.st === 'ground') {
     game.tAlive += dt;
     game.atkCd -= dt; game.atkBuf -= dt;
-    if (game.atkBuf > 0 && game.atkCd <= 0 && P.stun <= 0) { game.atkBuf = 0; startAttack(ix, iz); }
+    if (P.teetering) P.teeterStep(dt, ix, iz);   // in bilico sul bordo: niente movimento né attacchi, solo stick per salvarsi
+    else {
+      if (game.atkBuf > 0 && game.atkCd <= 0 && P.stun <= 0) { game.atkBuf = 0; startAttack(ix, iz); }
 
-    if (P.stun > 0) {                     // colpito: breve perdita di controllo
-      P.stun -= dt;
-      const f = Math.exp(-FRICTION * dt); P.vel.x *= f; P.vel.z *= f;
-    } else {
-      const moving = ix || iz;
-      const slow = P.atkT >= 0 ? 0.35 : 1;
-      const tx = ix * MAX_SPEED * slow, tz = iz * MAX_SPEED * slow;
-      const k = 1 - Math.exp(-(moving ? ACC_K : DEC_K) * dt);
-      P.vel.x += (tx - P.vel.x) * k; P.vel.z += (tz - P.vel.z) * k;
-      if (!moving && Math.hypot(P.vel.x, P.vel.z) < 0.05) P.vel.x = P.vel.z = 0;
-    }
-    P.pos.x += P.vel.x * dt; P.pos.z += P.vel.z * dt;
+      if (P.stun > 0) {                     // colpito: breve perdita di controllo
+        P.stun -= dt;
+        const f = Math.exp(-FRICTION * dt); P.vel.x *= f; P.vel.z *= f;
+      } else {
+        const moving = ix || iz;
+        const slow = P.atkT >= 0 ? 0.35 : 1;
+        const tx = ix * MAX_SPEED * slow, tz = iz * MAX_SPEED * slow;
+        const k = 1 - Math.exp(-(moving ? ACC_K : DEC_K) * dt);
+        P.vel.x += (tx - P.vel.x) * k; P.vel.z += (tz - P.vel.z) * k;
+        if (!moving && Math.hypot(P.vel.x, P.vel.z) < 0.05) P.vel.x = P.vel.z = 0;
+      }
+      P.pos.x += P.vel.x * dt; P.pos.z += P.vel.z * dt;
 
-    const sp = Math.hypot(P.vel.x, P.vel.z);
-    if (P.atkT < 0 && P.stun <= 0 && sp > 0.3) P.yaw = lerpAngle(P.yaw, Math.atan2(P.vel.x, P.vel.z), 1 - Math.exp(-12 * dt));
-    const amtW = P.animateWalk(P.stun > 0 ? 0 : sp, dt, MAX_SPEED);
-    if (P.atkT >= 0) {
-      const prev = P.atkT; P.atkT += dt;
-      if (prev < HIT_AT && P.atkT >= HIT_AT) playerHits();
-      if (P.atkT >= HIT_AT && P.atkT <= ACTIVE_T + 0.05) deflectArrows();   // finestra per deviare le frecce
+      const sp = Math.hypot(P.vel.x, P.vel.z);
+      if (P.atkT < 0 && P.stun <= 0 && sp > 0.3) P.yaw = lerpAngle(P.yaw, Math.atan2(P.vel.x, P.vel.z), 1 - Math.exp(-12 * dt));
+      const amtW = P.animateWalk(P.stun > 0 ? 0 : sp, dt, MAX_SPEED);
+      if (P.atkT >= 0) {
+        const prev = P.atkT; P.atkT += dt;
+        if (prev < HIT_AT && P.atkT >= HIT_AT) playerHits();
+        if (P.atkT >= HIT_AT && P.atkT <= ACTIVE_T + 0.05) deflectArrows();   // finestra per deviare le frecce
+      }
+      if (P.atkT >= 0) {                     // (uno scontro di lame può aver interrotto il fendente)
+        const u = Math.min(1, P.atkT / ATK_T);
+        slashPose(P.m, u);
+        if (u >= 0.55 && bladeReady) setBlade(false);   // colpo eseguito: lama bianca
+        if (P.atkT >= ATK_T) P.atkT = -1;
+      } else P.idleSwordPose(amtW);
+      if (P.shieldHp > 0) m_shieldPose();
+      if (P.stun > 0) P.m.body.rotation.x = -0.3;
+      if (game.charged && game.state === 'play' && Math.hypot(P.pos.x, P.pos.z) < CENTER_TOUCH_R) levelUp();
+      if (Math.hypot(P.pos.x, P.pos.z) > EDGE) P.reachEdge();
     }
-    if (P.atkT >= 0) {                     // (uno scontro di lame può aver interrotto il fendente)
-      const u = Math.min(1, P.atkT / ATK_T);
-      slashPose(P.m, u);
-      if (u >= 0.55 && bladeReady) setBlade(false);   // colpo eseguito: lama bianca
-      if (P.atkT >= ATK_T) P.atkT = -1;
-    } else P.idleSwordPose(amtW);
-    if (P.shieldHp > 0) m_shieldPose();
-    if (P.stun > 0) P.m.body.rotation.x = -0.3;
-    if (game.charged && game.state === 'play' && Math.hypot(P.pos.x, P.pos.z) < CENTER_TOUCH_R) levelUp();
-    if (Math.hypot(P.pos.x, P.pos.z) > EDGE) P.startFall();
   } else if (P.st === 'dead') {
     // senza cuori: sbalzato all'indietro, vola, sbatte a terra e rimbalza
     P.deadT += dt;
@@ -155,6 +159,7 @@ export function update(dt) {
   // --- collisioni tra corpi a terra ---
   const all = [P, ...enemies].filter(e => e.st === 'ground' && e.active !== false);
   for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) collide(all[i], all[j]);
+  P.holdEdge();   // in bilico: una spinta di un corpo oltre il ciglio lo butta giù
 
   // --- applica ai modelli ---
   for (const e of [P, ...enemies]) {

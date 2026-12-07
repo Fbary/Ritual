@@ -126,6 +126,16 @@ const tests = {
     await pg.until(() => document.getElementById('over').classList.contains('show'), null, 30000);
     assert(await pg.T(() => document.getElementById('otitle').textContent) === 'You fell', 'titolo errato');
   },
+  async 'bordo: barcolla, si salva tirando verso l\'interno'(pg) {
+    await play(pg);
+    await pg.T(() => { __T.P.pos.set(__T.EDGE + 0.05, 0, 0); });
+    await pg.until(() => __T.P.teeterT >= 0.1, null, 10000);
+    assert(await pg.T(() => __T.P.st === 'ground' && __T.state === 'play'), 'in bilico deve restare a terra');
+    await pg.T(() => { __T.game.input.move = () => ({x: -1, z: 0}); });
+    await pg.until(() => __T.P.teeterT < 0, null, 10000);
+    await pg.T(() => { delete __T.game.input.move; });
+    assert(await pg.T(() => __T.P.st === 'ground' && __T.P.vel.x < 0), 'recupero fallito');
+  },
   async 'teschio: carica per archetipo'(pg) {
     await play(pg);
     await pg.T(() => { __T.startAbsorb(4, 0, false, false, 0.1); __T.startAbsorb(-4, 0, false, false, 0.3); });
