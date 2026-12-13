@@ -521,7 +521,10 @@ const tests = {
           if (P.atkT < 0) { P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); } P.inv = 5;
           const a = A.arrows.find(a => a.on && !a.deflected && !a.fall);
           if (a && P.atkT < 0 && Math.hypot(a.g.position.x, a.g.position.z) < 4.2) {
-            P.yaw = Math.atan2(a.g.position.x, a.g.position.z); __T.game.atkCd = 0; P.startAttack('secondary');
+            P.yaw = Math.atan2(a.g.position.x, a.g.position.z);
+            // distanza fissa al via (sotto carico i frame saltano e la freccia potrebbe essere già passata)
+            a.g.position.x = Math.sin(P.yaw) * 3.6; a.g.position.z = Math.cos(P.yaw) * 3.6;
+            __T.game.atkCd = 0; P.startAttack('secondary');
             return setTimeout(() => res({d: A.arrows.some(x => x.deflected), arc: P.weapon.attacks.secondary.arc.mat.opacity > 0}), 300);
           }
           if (performance.now() - t0 > 20000) return res('timeout');
@@ -642,13 +645,12 @@ const tests = {
       const P = __T.P; P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = 0; __T.game.atkCd = 0;
       e.pos.set(0, 0, z); e.vel.set(0, 0, 0); e.hp = 20; e.cd = 9;
       P.startAttack('secondary');
-      let t0 = 0, dt = -1;
+      // tempo di gioco (atkT, impatto a 0.38; la terza scossa arriva prima della fine della mossa): non risente del carico
+      let dt = -1;
       await new Promise(r => { const t = () => {
         e.pos.set(0, 0, z);   // fermo: si misura solo l'area
-        const now = performance.now();
-        if (!t0 && P.atkT >= 0.38) t0 = now;
-        if (e.hp < 20) { dt = (now - t0) / 1000; r(); }
-        else if (t0 && now - t0 > 1500) r();
+        if (e.hp < 20) { dt = P.atkT - 0.38; r(); }
+        else if (P.atkT < 0) r();
         else requestAnimationFrame(t);
       }; t(); });
       e.active = false; e.m.g.visible = false;

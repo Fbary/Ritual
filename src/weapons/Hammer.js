@@ -314,6 +314,8 @@ const RAM_KEYS = [
 ];
 const RAM_SLIDE = [[0, GRIP], [R1, GRIP], [RI, SPIN_REACH], [0.72, SPIN_REACH], [1, GRIP]];
 const RAM_LEFT = [[0, LEFT_IDLE], [R1, 0.4], [RI, 0.5], [0.72, 0.5], [1, LEFT_IDLE]];
+// il martello gira di 90° attorno al manico durante la carica: dall'alto si vede il lato lungo della testa
+const RAM_TWIST = [[0, 0], [R1, Math.PI / 2], [0.72, Math.PI / 2], [1, 0]];
 class HammerRam extends Attack {
   constructor(weapon) {
     super(weapon, 'hram');
@@ -331,7 +333,7 @@ class HammerRam extends Attack {
     if (prev < HRAM_HIT_AT && t >= HRAM_HIT_AT) this.hit(p);
     if (t >= HRAM_HIT_AT && t <= HRAM_HIT_AT + 0.1) deflectArrows(HRAM_LEN + 0.6, 40 * Math.PI / 180);
   }
-  pose(m, u) { keyedPose(RAM_KEYS, m, u); this.weapon.slide = tableAt(RAM_SLIDE, u); this.weapon.left = tableAt(RAM_LEFT, u); }
+  pose(m, u) { keyedPose(RAM_KEYS, m, u); this.weapon.slide = tableAt(RAM_SLIDE, u); this.weapon.left = tableAt(RAM_LEFT, u); this.weapon.twist = tableAt(RAM_TWIST, u); }
   clashes(t) { return t >= HRAM_HIT_AT - 0.04 && t <= HRAM_HIT_AT + 0.1; }
   stop(p) { this.weapon.chainBroken = true; }
   hit(p) {
@@ -366,7 +368,7 @@ export class Hammer extends Weapon {
     this.twoHanded = true;
     this.bandMat = new THREE.MeshLambertMaterial({color: PAL.player});
     this.mesh = makeHammer(this.bandMat); owner.m.sword.add(this.mesh);
-    this.slide = GRIP; this.mesh.position.y = GRIP; this.left = LEFT_IDLE;
+    this.slide = GRIP; this.mesh.position.y = GRIP; this.left = LEFT_IDLE; this.twist = 0;
     this.attacks.primary = new HammerSpin(this);
     this.attacks.secondary = new HammerStomp(this);
     this.attacks.spin2 = new HammerSpin(this, 1);
@@ -397,7 +399,8 @@ export class Hammer extends Weapon {
       const k = Math.exp(-18 * dt);
       this.slide = GRIP + (this.slide - GRIP) * k; this.left = LEFT_IDLE + (this.left - LEFT_IDLE) * k;
     }
-    this.mesh.position.y = this.slide;
+    if (!(p.attacking && p.attack === this.attacks.ram)) this.twist *= Math.exp(-18 * dt);   // fuori dall'ariete torna dritto
+    this.mesh.position.y = this.slide; this.mesh.rotation.y = this.twist;
     if (p.st === 'ground' && !p.teetering) gripLeft(p.m, this.left, this.slide);   // la sinistra sempre sul manico (non mentre barcolla o muore)
     this.pop = Math.max(0, this.pop - dt);
     this.bandMat.emissive.setRGB(0.05, 0.25, 0.45).multiplyScalar(this.ready ? 0.6 + this.pop * 4 : 0);
