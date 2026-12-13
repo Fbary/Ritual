@@ -24,7 +24,7 @@ export class FavorPanel {
     const slots = cards.slice(0, CHOICE_SLOTS);
     while (slots.length < CHOICE_SLOTS) slots.push(null);
     this.cards.innerHTML = slots.map(c => c
-      ? `<button class="fcard" type="button" data-id="${c.id}">${c.icon}<span class="fname">${c.name}</span>${pips(c)}</button>`
+      ? `<button class="fcard" type="button" data-id="${c.id}">${c.icon}<span class="fname">${c.name}</span>${c.desc ? `<span class="fdesc">${c.desc}</span>` : ''}${pips(c)}</button>`
       : '<button class="fcard empty" type="button" disabled aria-hidden="true"></button>').join('');
     this.el.dataset.kind = kind;
     this.el.hidden = false; restartAnim(this.el, 'show');

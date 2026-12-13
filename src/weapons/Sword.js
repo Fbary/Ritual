@@ -6,7 +6,7 @@ import {DEG} from '../core.js';
 import {angDiff} from '../core/math.js';
 import {ACTIVE_T, AIM_RANGE, ATK_ARC, ATK_CD, ATK_RANGE, ATK_T, BACK_HIT_AT, BACK_T, BASH_ARC, BASH_DASH_AT, BASH_DASH_T, BASH_DASH_V, BASH_RANGE, BASH_T,
         COMBO_AT, COMBO_GRACE, COMBO_KB, FIN_ARC, FIN_BIG_KB, FIN_BIG_RANGE, FIN_CD, FIN_HIT_AT, FIN_KB, FIN_LUNGE, FIN_RANGE, FIN_T,
-        GALE_ARC, GALE_FORCE, GALE_LEN, GALE_T, HIT_AT, LUNGE, WIDE_ARC, WIDE_RANGE} from '../data/tuning.js';
+        GALE_ARC, GALE_FORCE, GALE_LEN, GALE_T, GUARD_ARC, GUARD_RANGE, HEAVY_IMPACT, HIT_AT, LONG_DASH, LUNGE, WIDE_ARC, WIDE_RANGE} from '../data/tuning.js';
 import {Hit, resolveHit} from '../combat/Hit.js';
 import {inArc, knockDir, showSweep} from '../combat.js';
 import {backslashPose, bashPose, finisherPose, makeSweep, slashPose} from '../entities/models.js';
@@ -113,18 +113,25 @@ function makeGale() {
 // ---------- colpo d'elsa: spada rovesciata, scatto in avanti, il corpo travolge chi ha davanti ----------
 // Nessun danno, ignora parate e scudi, spinge forte e interrompe l'attacco del nemico.
 // Lo scatto prosegue anche dopo l'impatto (chi viene colpito vola via più veloce).
+// Favor Pommel (weapon.bashLv, 0..3): 1 scatto più lungo · 2 spinta più forte · 3 arco ampio davanti che travolge e respinge le frecce.
 class PommelBash extends Attack {
   constructor(weapon) {
     super(weapon, 'bash');
     this.ram = makeRam(weapon.owner.m.g);   // fronte d'urto davanti al corpo
+    this.arc = makeSweep(PAL.player, GUARD_RANGE / ATK_RANGE, GUARD_ARC / DEG);   // arco del livello 3
     this.dashT = 0; this.dx = 0; this.dz = 1;
   }
-  get duration() { return BASH_T; }
+  get lv() { return this.weapon.bashLv; }
+  get dashT0() { return BASH_DASH_T * (this.lv >= 1 ? LONG_DASH : 1); }
+  get duration() { return BASH_T + this.dashT0 - BASH_DASH_T; }
   get spentAt() { return 0.4; }
   begin(p) { p.vel.x *= 0.3; p.vel.z *= 0.3; }   // si pianta, poi scatta
   step(p, prev, t) {
-    if (prev < BASH_DASH_AT && t >= BASH_DASH_AT) { this.dashT = BASH_DASH_T; this.dx = Math.sin(p.yaw); this.dz = Math.cos(p.yaw); this.ram.burst = 0.6; }
-    if (this.dashT > 0) this.hit(p);
+    if (prev < BASH_DASH_AT && t >= BASH_DASH_AT) { this.dashT = this.dashT0; this.dx = Math.sin(p.yaw); this.dz = Math.cos(p.yaw); this.ram.burst = 0.6; }
+    if (this.dashT > 0) {
+      this.hit(p);
+      if (this.lv >= 3) { showSweep(p, this.arc); this.arc.mat.opacity = 0.6; deflectArrows(GUARD_RANGE + 0.6, GUARD_ARC + 15 * DEG); }
+    }
   }
   pose(m, u) { bashPose(m, u); }
   get driving() { return this.dashT > 0; }
@@ -138,18 +145,19 @@ class PommelBash extends Attack {
   hit(p) {
     let hit = false;
     for (const d of enemies) {
-      if (!d.active || d.st !== 'ground' || d.hitId === game.atkId || !inArc(p, d, BASH_RANGE, BASH_ARC)) continue;
+      const big = this.lv >= 3;
+      if (!d.active || d.st !== 'ground' || d.hitId === game.atkId || !inArc(p, d, big ? GUARD_RANGE : BASH_RANGE, big ? GUARD_ARC : BASH_ARC)) continue;
       d.hitId = game.atkId;
       const [kx, kz] = knockDir(p, d);
-      d.shove(kx, kz); hit = true;
+      d.shove(kx, kz, this.lv >= 2 ? HEAVY_IMPACT : 1); hit = true;
     }
     if (hit) {
       this.ram.pop = 1;
       game.hitstop = Math.max(game.hitstop, 0.08); game.shake = Math.max(game.shake, 0.3); game.events.emit('shoveLanded', {attack: this});
     }
   }
-  update(p, dt) { updateRam(this.ram, dt, this.dashT > 0); }
-  reset(p) { this.dashT = 0; }
+  update(p, dt) { updateRam(this.ram, dt, this.dashT > 0); if (this.dashT <= 0) this.arc.mat.opacity = Math.max(0, this.arc.mat.opacity - dt * 2.2); }
+  reset(p) { this.dashT = 0; this.arc.mat.opacity = 0; }
 }
 
 const BLADE_READY = new THREE.Color(PAL.player), BLADE_COOL = new THREE.Color(0xe4ebf0);
@@ -164,6 +172,7 @@ export class Sword extends Weapon {
     this.gale = makeGale();
     this.pop = 0;   // lampo della lama quando torna pronta
     this.lv = 0;    // livello del favor Sword (0..5)
+    this.bashLv = 0; // livello del favor Pommel (0..3)
     this.chainIdx = -1; this.chainT = 0; this.chainBroken = false; this.wasSlash = false;
   }
   // colpi della combo sbloccati: 1, 2 (livello 2) o 3 (livello 4)

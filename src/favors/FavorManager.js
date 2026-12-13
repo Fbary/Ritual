@@ -6,12 +6,12 @@ import {WEAPON_CHOICES} from '../data/weapons.js';
 import {IceStormFavor} from './IceStormFavor.js';
 import {WrathFavor} from './WrathFavor.js';
 import {HeartFavor} from './HeartFavor.js';
-import {SwordFavor} from './SwordFavor.js';
+import {PommelFavor, SwordFavor} from './SwordFavor.js';
 import {P} from '../entities/Player.js';
 const FAVOR_DELAY = 0.35;          // secondi reali tra il level up e l'apertura (si vede l'esplosione)
 const FAVOR_RESUME = 0.6;          // ritorno al gioco: il tempo riparte da fermo e risale a 1 in modo morbido
 const FAVOR_CHOICES = 2;           // favor a caso proposti a ogni level up; poi le schede fisse (Heart)
-const FAVOR_CLASSES = {ice: IceStormFavor, wrath: WrathFavor, heart: HeartFavor, sword: SwordFavor};
+const FAVOR_CLASSES = {ice: IceStormFavor, wrath: WrathFavor, heart: HeartFavor, sword: SwordFavor, pommel: PommelFavor};
 export class FavorManager {
   constructor() {
     this.all = FAVORS.map(d => new FAVOR_CLASSES[d.id](d));
@@ -27,6 +27,7 @@ export class FavorManager {
   countdown(dt) { return this.delayT > 0 && (this.delayT -= dt) <= 0; }
   // FAVOR_CHOICES schede dal pool (a caso se ce ne sono di più), nell'ordine del pool
   pick(n) {
+    if (n <= 0) return [];
     if (this.pool.length <= n) return this.pool.slice();
     const idx = this.pool.map((_, i) => i).sort(() => Math.random() - 0.5).slice(0, n).sort((a, b) => a - b);
     return idx.map(i => this.pool[i]);
@@ -39,9 +40,9 @@ export class FavorManager {
       this.offer = WEAPON_CHOICES;
       game.favorPanel.show({kind: 'weapon', title: 'Choose your weapon', sub: 'The ritual is ready. Claim the weapon you will fight with.', cards: this.offer});
     } else {
-      // tripletta: potenziamento dell'arma impugnata (se c'è e non è al massimo), favor a caso, Heart
-      const wf = game.armed ? this.all.find(f => f.weapon === P.weapon.id && !f.maxed) : null;
-      this.offer = [...(wf ? [wf] : []), ...this.pick(FAVOR_CHOICES - (wf ? 1 : 0)), ...this.fixed];
+      // potenziamenti dell'arma impugnata finché non sono al massimo, poi favor a caso fino a riempire, Heart sempre per ultimo
+      const wf = game.armed ? this.all.filter(f => f.weapon === P.weapon.id && !f.maxed).slice(0, FAVOR_CHOICES) : [];
+      this.offer = [...wf, ...this.pick(FAVOR_CHOICES - wf.length), ...this.fixed];
       game.favorPanel.show({kind: 'favor', title: "God's Favor", sub: 'The god rewards you for filling the ritual with the energy of the fallen. Choose one.', cards: this.offer.map(f => f.card())});
     }
   }

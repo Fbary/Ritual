@@ -19,6 +19,7 @@ Prototipo mobile: arena circolare in cima a un pilastro altissimo, ondate di nem
     fendente ampio, rovescio, rovescio ampio, chiusura dall'alto, chiusura con onda d'urto. Combo: un tocco dopo `COMBO_AT` del colpo
     (o entro `COMBO_GRACE` dalla fine) concatena il colpo successivo senza aspettare il cooldown (`Sword.chainOpen`); il tenuto a metà
     combo la chiude con il colpo d'elsa. I colpi con un seguito spingono poco, la chiusura molto.
+    Il favor Pommel (3 livelli, `Sword.bashLv`) potenzia il colpo d'elsa: scatto più lungo, impatto più forte, arco ampio davanti che respinge le frecce.
     `Spear`: affondo (`SpearThrust`, rettangolo lungo e stretto davanti) e spazzata (`SpearSweep`, arco che spinge mentre il player rincula).
     `Hammer`: giro a 360° (`HammerSpin`, colpisce tutto attorno mentre il martello passa; lento, spinta più forte) e colpo a terra
     (`HammerStomp`, area circolare davanti, danno che non si para, sullo scudo colpisce scudo e Knight, spinta fortissima). Una mossa può avere il suo cooldown (`Attack.cooldown`).
@@ -30,8 +31,8 @@ Prototipo mobile: arena circolare in cima a un pilastro altissimo, ondate di nem
   - `src/combat/` — `Hit` e `resolveHit` (ogni colpo passa da qui: immune → parato → subito), `Stats` (statistiche con
     modificatori), `status/`: stati temporanei (`Frozen`, `Wrath`) con durata, flag e effetti visivi
   - `src/favors/` — `Favor` (livelli: `max`, `level`, `card()`; senza `max` è un evento singolo) e una classe per favor (`IceStormFavor`, `WrathFavor`,
-    `HeartFavor`: +1 cuore massimo per livello, al massimo diventa Full Heal; `SwordFavor`); `FavorManager` propone la tripletta: potenziamento
-    dell'arma impugnata (se c'è e non è al massimo), favor a caso, Heart fisso;
+    `HeartFavor`: +1 cuore massimo per livello, al massimo diventa Full Heal; `SwordFavor`, `PommelFavor`; ogni scheda ha una riga di descrizione `desc`); `FavorManager` propone i potenziamenti
+    dell'arma impugnata finché non sono al massimo, poi favor a caso fino a riempire, Heart fisso per ultimo;
     azzera i livelli a ogni partita e gestisce pausa e ripresa. Coin e cuori massimi valgono solo dentro la partita (si parte sempre con 3 cuori)
   - `src/render/retro.js` — effetto retrò in post dosato da 0 a 1 (fisso a `RETRO` = 0.4; lo slider "Retro" nell'HUD è nascosto con `hidden`):
     scena disegnata a risoluzione ridotta e ingrandita senza sfumare, meno colori per canale, retinatura Bayer 4×4

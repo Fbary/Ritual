@@ -102,7 +102,7 @@ const tests = {
       return {dhp: hp - k.hp, dsh: sh - k.shieldHp};
     });
     assert(a.dhp === 0 && a.dsh === 1, 'colpo frontale: ' + JSON.stringify(a));
-    await pg.T(() => { __T.game.favors.get('sword').level = 5; __T.openFavor(); }); await pg.click('.fcard[data-id="ice"]');
+    await pg.T(() => { __T.game.favors.get('sword').level = 5; __T.game.favors.get('pommel').level = 3; __T.openFavor(); }); await pg.click('.fcard[data-id="ice"]');
     const b = await pg.T(() => {
       const k = __T.enemies.find(e => e.active && e.type === 'knight'), P = __T.P;
       P.yaw = Math.atan2(k.pos.x - P.pos.x, k.pos.z - P.pos.z); k.yaw = P.yaw + Math.PI; k.hitId = -9;
@@ -115,7 +115,7 @@ const tests = {
     await play(pg);
     await pg.T(() => { __T.spawnEnemyAt('fighter', 12, 0); __T.spawnEnemyAt('archer', -12, 5); __T.spawnEnemyAt('slime', 0, 14); });
     await sleep(300);
-    await pg.T(() => { __T.game.favors.get('sword').level = 5; __T.openFavor(); });
+    await pg.T(() => { __T.game.favors.get('sword').level = 5; __T.game.favors.get('pommel').level = 3; __T.openFavor(); });
     assert(await pg.T(() => __T.favorOpen), 'finestra favor non aperta');
     await pg.click('.fcard[data-id="ice"]');
     const f = await pg.T(() => __T.enemies.filter(e => e.active && e.st === 'ground').map(e => e.statuses.time('frozen')));
@@ -124,7 +124,7 @@ const tests = {
   },
   async 'favor Wrath: immortale e fendente ampio'(pg) {
     await play(pg);
-    await pg.T(() => { __T.game.favors.get('sword').level = 5; __T.openFavor(); }); await pg.click('.fcard[data-id="wrath"]');
+    await pg.T(() => { __T.game.favors.get('sword').level = 5; __T.game.favors.get('pommel').level = 3; __T.openFavor(); }); await pg.click('.fcard[data-id="wrath"]');
     const r = await pg.T(() => { const h = __T.hp; __T.P.shieldHp = 0; __T.P.inv = 0; __T.hurtPlayer(1, 0); return {w: __T.P.statuses.time('wrath'), dh: h - __T.hp, rng: __T.atkRange()}; });
     assert(r.w > 0 && r.dh === 0 && Math.abs(r.rng - 3.2 * 1.4) < 1e-6, JSON.stringify(r));
   },
@@ -476,6 +476,61 @@ const tests = {
     const g = await pg.T(() => { const e = __T.enemies.find(e => e.active) || __T.enemies.find(e => e.arch); return {hp: e.hp, max: e.arch.hp, v: window.__gv}; });
     assert(g.hp === g.max && g.v > 15, 'onda d\'urto: ' + JSON.stringify(g));
     assert(cdB < 0.6, 'il colpo d\'elsa ha aspettato il cooldown');
+  },
+  async 'colpo d\'elsa potenziato: scatto più lungo, impatto più forte, arco che respinge le frecce'(pg) {
+    await play(pg);
+    const dash = () => pg.evaluate(async () => {
+      const P = __T.P; P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = 0; __T.game.atkCd = 0; P.startAttack('secondary');
+      await new Promise(r => { const t = () => P.atkT < 0 ? r() : requestAnimationFrame(t); t(); });
+      return P.pos.z;
+    });
+    const d0 = await dash();
+    const choose = async (name, desc) => {
+      await pg.T(() => __T.openFavor());
+      const c = await pg.T(() => ({ids: [...document.querySelectorAll('#favcards .fcard')].map(c => c.dataset.id),
+        name: document.querySelector('.fcard[data-id="pommel"] .fname').textContent, desc: document.querySelector('.fcard[data-id="pommel"] .fdesc')?.textContent}));
+      assert(c.ids.join() === 'sword,pommel,heart' && c.name === name && c.desc.includes(desc), 'scheda Pommel: ' + JSON.stringify(c));
+      await pg.click('.fcard[data-id="pommel"]');
+    };
+    await choose('Long Dash', 'farther');
+    await pg.until(() => __T.P.atkT < 0);
+    const d1 = await dash();
+    assert(d1 > d0 * 1.3, 'scatto non più lungo: ' + d0.toFixed(2) + ' → ' + d1.toFixed(2));
+    await choose('Heavy Impact', 'fly');
+    const v = await pg.evaluate(async () => {
+      const P = __T.P; __T.spawnEnemyAt('slime', 0, 2.2);
+      await new Promise(r => setTimeout(r, 300));
+      const e = __T.enemies.find(e => e.active); e.pos.set(0, 0, 2.2); e.vel.set(0, 0, 0); e.hp = 9;
+      let v = 0; __T.game.events.on('shoveLanded', () => { v = Math.max(v, Math.hypot(e.vel.x, e.vel.z)); });
+      P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = 0; __T.game.atkCd = 0; P.startAttack('secondary');
+      await new Promise(r => { const t = () => P.atkT < 0 ? r() : requestAnimationFrame(t); t(); });
+      e.active = false; e.m.g.visible = false;
+      return v;
+    });
+    assert(v > 26 * 1.4, 'impatto non più forte: ' + v);
+    await choose('Guard Arc', 'reflects arrows');
+    await pg.T(() => __T.openFavor());
+    assert(await pg.T(() => !document.querySelector('.fcard[data-id="pommel"]')), 'scheda Pommel ancora presente al massimo');
+    await pg.click('.fcard[data-id="heart"]');
+    await pg.T(() => { __T.P.pos.set(0, 0, 0); __T.P.vel.set(0, 0, 0); __T.spawnEnemyAt('archer', 0, 11); });
+    const defl = await pg.evaluate(async () => {
+      const A = await import('/src/entities/enemies/Archer.js'), P = __T.P;
+      return await new Promise(res => {
+        const t0 = performance.now();
+        const tick = () => {
+          if (P.atkT < 0) { P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); } P.inv = 5;
+          const a = A.arrows.find(a => a.on && !a.deflected && !a.fall);
+          if (a && P.atkT < 0 && Math.hypot(a.g.position.x, a.g.position.z) < 4.2) {
+            P.yaw = Math.atan2(a.g.position.x, a.g.position.z); __T.game.atkCd = 0; P.startAttack('secondary');
+            return setTimeout(() => res({d: A.arrows.some(x => x.deflected), arc: P.weapon.attacks.secondary.arc.mat.opacity > 0}), 300);
+          }
+          if (performance.now() - t0 > 20000) return res('timeout');
+          requestAnimationFrame(tick);
+        };
+        tick();
+      });
+    });
+    assert(defl.d === true && defl.arc, 'arco del colpo d\'elsa: ' + JSON.stringify(defl));
   },
 };
 const OPTS = {'power-up: acquisto': {coins: 100}, 'gamepad: menu, liste, favor, movimento, rumble': {pad: true}};

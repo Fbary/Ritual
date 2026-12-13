@@ -4,7 +4,7 @@
 export class Favor {
   constructor(def) { Object.assign(this, def); this.level = 0; }
   get maxed() { return !!this.max && this.level >= this.max; }
-  card() { return {id: this.id, name: this.name, icon: this.icon, level: this.level, max: this.max}; }
+  card() { return {id: this.id, name: this.name, desc: this.desc, icon: this.icon, level: this.level, max: this.max}; }
   choose() { if (this.max && !this.maxed) this.level++; this.apply(); }
   apply() {}
   reset() { this.level = 0; }

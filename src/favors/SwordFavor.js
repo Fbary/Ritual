@@ -1,11 +1,32 @@
-// Ritual — Sword: potenziamento della spada in 5 livelli, ognuno visibile in partita (vedi weapons/Sword.js).
-// La scheda esce nello slot dell'arma solo se si impugna la spada; mostra il nome del prossimo livello.
+// Ritual — potenziamenti della spada, ognuno visibile in partita (vedi weapons/Sword.js).
+// Sword: fendente e combo (5 livelli) · Pommel: colpo d'elsa (3 livelli).
+// Le schede escono finché sono potenziabili, se si impugna la spada; mostrano nome e descrizione del prossimo livello.
 import {getWeapon, weaponDef} from '../data/weapons.js';
 import {P} from '../entities/Player.js';
 import {Favor} from './Favor.js';
-const NAMES = ['Wide Slash', 'Backhand', 'Wide Backhand', 'Finisher', 'Gale Finisher'];
-export class SwordFavor extends Favor {
-  card() { return {...super.card(), name: NAMES[Math.min(this.level, NAMES.length - 1)], icon: weaponDef('sword').icon}; }
-  apply() { getWeapon('sword', P).lv = this.level; }
-  reset() { super.reset(); getWeapon('sword', P).lv = 0; }
+class WeaponLevelFavor extends Favor {
+  card() { const s = this.steps[Math.min(this.level, this.steps.length - 1)]; return {...super.card(), name: s[0], desc: s[1], icon: weaponDef('sword').icon}; }
+  apply() { getWeapon('sword', P)[this.field] = this.level; }
+  reset() { super.reset(); getWeapon('sword', P)[this.field] = 0; }
 }
+export class SwordFavor extends WeaponLevelFavor {
+  get field() { return 'lv'; }
+  get steps() {
+    return [['Wide Slash', 'Your slash reaches farther and wider.'], ['Backhand', 'Tap again: a return slash.'],
+            ['Wide Backhand', 'The return slash grows wider.'], ['Finisher', 'Third tap: an overhead blow that sends foes flying.'],
+            ['Gale Finisher', 'The finisher unleashes a forward shockwave.']];
+  }
+}
+export class PommelFavor extends WeaponLevelFavor {
+  get field() { return 'bashLv'; }
+  get steps() {
+    return [['Long Dash', 'Hold: the pommel dash travels farther.'], ['Heavy Impact', 'Hold: foes hit by the dash fly farther.'],
+            ['Guard Arc', 'Hold: a wide front arc that reflects arrows.']];
+  }
+  card() { const c = super.card(); c.icon = POMMEL_ICON; return c; }
+}
+// icona del colpo d'elsa: spada rovesciata con il pomolo in avanti e linee di spinta
+const POMMEL_ICON = '<svg viewBox="0 0 64 64" aria-hidden="true"><g transform="rotate(-140 32 32) translate(32 32) scale(.8) translate(-32 -32)">' +
+  '<path d="M27 46V9l5-7 5 7v37z" fill="#3db5ff"/><path d="M31 9h2v35h-2z" fill="#1f86d1"/>' +
+  '<rect x="18" y="45" width="28" height="6" rx="2" fill="#d9a441"/><rect x="29" y="51" width="6" height="10" fill="#3a2a1e"/>' +
+  '<circle cx="32" cy="62" r="5" fill="#d9a441"/></g><g stroke="#bfe9ff" stroke-width="3.5" stroke-linecap="round"><path d="M6 14l9 4M4 26h9M8 37l8-3"/></g></svg>';

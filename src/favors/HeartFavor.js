@@ -3,7 +3,7 @@ import {restartAnim} from '../core.js';
 import {game} from '../core/game.js';
 import {Favor} from './Favor.js';
 export class HeartFavor extends Favor {
-  card() { return this.maxed ? {...super.card(), name: 'Full Heal'} : super.card(); }
+  card() { return this.maxed ? {...super.card(), name: 'Full Heal', desc: 'Restore all your hearts.'} : super.card(); }
   choose() {
     if (this.maxed) { game.hp = game.hpShown = game.maxHp; }                 // Full Heal
     else { this.level++; game.maxHp++; game.hp = Math.min(game.maxHp, game.hp + 1); game.hpShown = Math.min(game.hpShown + 1, game.hp); }

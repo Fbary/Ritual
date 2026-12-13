@@ -112,3 +112,7 @@ export const FIN_T = 0.46, FIN_HIT_AT = 0.2, FIN_CD = 0.85;   // chiusura (terzo
 export const FIN_RANGE = 1.3, FIN_ARC = 0.75, FIN_KB = 1.7, FIN_LUNGE = 8;
 export const FIN_BIG_RANGE = 1.15, FIN_BIG_KB = 2.1; // chiusura potenziata
 export const GALE_LEN = 9, GALE_T = 0.35, GALE_ARC = 40 * DEG, GALE_FORCE = 1.5;   // onda d'urto della chiusura al massimo
+// colpo d'elsa potenziato (favor Pommel, 3 livelli)
+export const LONG_DASH = 1.5;                 // livello 1: scatto più lungo (durata × questo)
+export const HEAVY_IMPACT = 1.6;              // livello 2: spinta all'impatto
+export const GUARD_RANGE = 3.0, GUARD_ARC = 75 * DEG;   // livello 3: arco davanti durante lo scatto (travolge e respinge le frecce)
