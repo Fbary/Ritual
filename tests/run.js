@@ -353,6 +353,19 @@ const tests = {
     await pg.T(() => { __T.P.statuses.remove('wrath'); __T.P.shieldHp = 0; __T.P.inv = 0; __T.hurtPlayer(1, 0); });
     assert(await pg.T(() => (window.__fx || []).length) > 0, 'nessun rumble');
   },
+  async 'retro: lo slider dosa l\'effetto in tempo reale e resta salvato'(pg) {
+    await play(pg);
+    const set = v => pg.T(v => { const i = document.getElementById('retro'); i.value = v; i.dispatchEvent(new Event('input')); }, v);
+    await set(0); await sleep(150);
+    assert(await pg.T(() => __T.retro.amount) === 0, 'non parte da 0');
+    await set(0.5); await sleep(150);
+    const a = await pg.T(() => ({w: __T.retro.size.w, cw: document.querySelector('canvas').width}));
+    await set(1); await sleep(150);
+    const b = await pg.T(() => __T.retro.size.w);
+    assert(a.w < a.cw && b < a.w, 'risoluzione non scende: ' + JSON.stringify({a, b}));
+    assert(await pg.T(() => JSON.parse(localStorage.getItem('ritual.retro'))) === 1, 'valore non salvato');
+    await set(0);
+  },
 };
 const OPTS = {'power-up: acquisto': {coins: 100}, 'gamepad: menu, power-up, favor, movimento, rumble': {pad: true}};
 

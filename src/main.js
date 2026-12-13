@@ -65,12 +65,12 @@ import {UPGRADES} from './data/upgrades.js';
 import {Hit, resolveHit} from './combat/Hit.js';
 import {Frozen} from './combat/status/Frozen.js';
 import {Wrath} from './combat/status/Wrath.js';
-import {renderer, scene} from './render/world.js';
 import {P} from './entities/Player.js';
 import {heads} from './fx/gore.js';
 import {startAbsorb} from './progression/skull-charge.js';
 import {dropHeart, pickups} from './player-health.js';
 import {dropShield, shieldDrops, showCoins} from './progression/pickups.js';
+import {renderFrame, retro} from './render/retro.js';
 import {camTarget, camera, placeCamera, showMenu, startGame, updateMenu} from './render/camera.js';
 import {backToMenu, kills, pressAttack} from './game.js';
 import {updateYells} from './fx/yells.js';
@@ -125,7 +125,7 @@ if (/[?&]test\b/.test(location.search)) window.__T = {
   get kills() { return kills; }, get level() { return game.waves.wave; }, get pLevel() { return game.pLevel; },
   get skullCharge() { return game.skullCharge; }, get charged() { return game.charged; }, get coins() { return game.coins; },
   startGame, spawnEnemyAt, hurtEnemy: (d, kx, kz) => d.hurt(new Hit(P, d, kx, kz)), hurtPlayer: (kx, kz) => resolveHit(new Hit(null, P, kx, kz)), playerHits: () => P.weapon.attacks.primary.hit(P), arm: id => game.arming.skip(id), openFavor: () => game.favors.open(), startAbsorb, dropHeart, dropShield, atkRange: () => P.stats.get('atkRange'),
-  game, Hit, resolveHit, Frozen, Wrath,   // per prove più mirate
+  game, Hit, resolveHit, Frozen, Wrath, retro,   // per prove più mirate
   zoom(z, x, y) { game.camZoomTo = game.camZoom = z; camTarget.set(x, 0.6, y); game.state = 'fall'; },
 };
 function frame(now) {
@@ -142,7 +142,7 @@ function frame(now) {
     else update(dt);
   }
   updateYells();
-  renderer.render(scene, camera);
+  renderFrame();
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

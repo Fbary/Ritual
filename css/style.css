@@ -24,6 +24,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .atk.charged{transform:translateY(5px) scale(1.08);filter:brightness(1.25)}
 .btns{display:flex;gap:8px;pointer-events:auto}
 .btns button{min-height:36px;font-size:13px;padding:0 10px;opacity:.85}
+.retro{pointer-events:auto;display:flex;align-items:center;gap:8px;font-weight:800;font-size:13px;color:#fff;text-shadow:0 2px 0 rgba(20,48,61,.35);opacity:.85}
+.retro input{width:min(28vw,220px);accent-color:#3db5ff;margin:0;height:28px}
 .right{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 .hearts{display:flex;gap:6px}
 .heart{width:28px;height:25px;display:block}
