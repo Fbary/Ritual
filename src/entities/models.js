@@ -291,6 +291,25 @@ export function keyPose(keys, m, u) {
   m.legL.rotation.x = v(4); m.legR.rotation.x = v(5);
   m.armR.rotation.x = v(6); m.armR.rotation.y = v(7); m.sword.rotation.x = v(8); m.armL.rotation.x = v(9);
 }
+// rovescio (secondo colpo della combo, u: 0..1): lo specchio del fendente, la lama torna da sinistra a destra
+export function backslashPose(m, u) {
+  let ay, ax, wr, by;
+  if (u < 0.2) { const t = ease(u / 0.2); ay = -1.4 * t; ax = -0.35 - 1.15 * t; wr = -1.3 * (1 - t); by = -0.5 * t; }
+  else if (u < 0.55) { const t = ease((u - 0.2) / 0.35); ay = -1.4 + 3.0 * t; ax = -1.5; wr = 0; by = -0.5 + 1.0 * t; }
+  else { const t = ease((u - 0.55) / 0.45); ay = 1.6 * (1 - t); ax = -1.5 + 1.15 * t; wr = -1.3 * t; by = 0.5 * (1 - t); }
+  m.armR.rotation.y = ay; m.armR.rotation.x = ax; m.sword.rotation.x = wr;
+  m.body.rotation.y = by; m.armL.rotation.x = 0.5; m.body.rotation.x = 0.18;
+}
+// chiusura della combo (u: 0..1): fendente dall'alto. Spada alzata sopra la testa, poi giù in avanti con tutto il corpo in affondo
+const FINISHER_KEYS = [
+  // u     lean  drop   twist legF  legB  armR.x armR.y wrist  armL
+  [0.00, 0.18, 0.00,  0.00, 0.00, 0.00, -0.35, 0.00, -1.30, 0.50],
+  [0.36, -0.14, -0.03, 0.10, 0.15, -0.10, -2.85, 0.10, -0.55, -0.70],   // carica: spada sopra la testa
+  [0.48, 0.42, -0.15, -0.05, -0.90, 0.42, -1.10, 0.00, 0.05, 0.55],      // colpo
+  [0.72, 0.38, -0.13, -0.05, -0.85, 0.40, -1.15, 0.00, 0.00, 0.50],      // tiene
+  [1.00, 0.18, 0.00,  0.00, 0.00, 0.00, -0.35, 0.00, -1.30, 0.50],
+];
+export function finisherPose(m, u) { keyPose(FINISHER_KEYS, m, u); }
 // posa del fendente, condivisa da player e nemici con la spada (u: 0..1)
 export function slashPose(m, u) {
   let ay, ax, wr, by;

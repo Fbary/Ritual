@@ -43,6 +43,8 @@ import './weapons/Sword.js';
 import './favors/Favor.js';
 import './favors/IceStormFavor.js';
 import './favors/WrathFavor.js';
+import './favors/HeartFavor.js';
+import './favors/SwordFavor.js';
 import './favors/FavorManager.js';
 import './progression/Upgrades.js';
 import './progression/WaveDirector.js';

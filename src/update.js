@@ -50,7 +50,8 @@ export function update(dt) {
     if (P.teetering) P.teeterStep(dt, ix, iz);   // in bilico sul bordo: niente movimento né attacchi, solo stick per salvarsi
     else if (game.arming.on) game.arming.update(dt);   // cinematica di presa dell'arma: il player non si muove
     else {
-      if (game.armed && game.atkBuf > 0 && game.atkCd <= 0 && P.stun <= 0) { game.atkBuf = 0; playerAttack(game.atkSlot, ix, iz); }
+      // combo (spada potenziata): un colpo concatenato non aspetta il cooldown
+      if (game.armed && game.atkBuf > 0 && (game.atkCd <= 0 || P.weapon.chainOpen?.(P)) && P.stun <= 0) { game.atkBuf = 0; playerAttack(game.atkSlot, ix, iz); }
 
       if (P.driveAttack(dt)) {
         // la mossa comanda la velocità (es. scatto del colpo d'elsa): niente sterzo

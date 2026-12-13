@@ -102,7 +102,7 @@ const tests = {
       return {dhp: hp - k.hp, dsh: sh - k.shieldHp};
     });
     assert(a.dhp === 0 && a.dsh === 1, 'colpo frontale: ' + JSON.stringify(a));
-    await pg.T(() => __T.openFavor()); await pg.click('.fcard[data-id="ice"]');
+    await pg.T(() => { __T.game.favors.get('sword').level = 5; __T.openFavor(); }); await pg.click('.fcard[data-id="ice"]');
     const b = await pg.T(() => {
       const k = __T.enemies.find(e => e.active && e.type === 'knight'), P = __T.P;
       P.yaw = Math.atan2(k.pos.x - P.pos.x, k.pos.z - P.pos.z); k.yaw = P.yaw + Math.PI; k.hitId = -9;
@@ -115,7 +115,7 @@ const tests = {
     await play(pg);
     await pg.T(() => { __T.spawnEnemyAt('fighter', 12, 0); __T.spawnEnemyAt('archer', -12, 5); __T.spawnEnemyAt('slime', 0, 14); });
     await sleep(300);
-    await pg.T(() => __T.openFavor());
+    await pg.T(() => { __T.game.favors.get('sword').level = 5; __T.openFavor(); });
     assert(await pg.T(() => __T.favorOpen), 'finestra favor non aperta');
     await pg.click('.fcard[data-id="ice"]');
     const f = await pg.T(() => __T.enemies.filter(e => e.active && e.st === 'ground').map(e => e.statuses.time('frozen')));
@@ -124,7 +124,7 @@ const tests = {
   },
   async 'favor Wrath: immortale e fendente ampio'(pg) {
     await play(pg);
-    await pg.T(() => __T.openFavor()); await pg.click('.fcard[data-id="wrath"]');
+    await pg.T(() => { __T.game.favors.get('sword').level = 5; __T.openFavor(); }); await pg.click('.fcard[data-id="wrath"]');
     const r = await pg.T(() => { const h = __T.hp; __T.P.shieldHp = 0; __T.P.inv = 0; __T.hurtPlayer(1, 0); return {w: __T.P.statuses.time('wrath'), dh: h - __T.hp, rng: __T.atkRange()}; });
     assert(r.w > 0 && r.dh === 0 && Math.abs(r.rng - 3.2 * 1.4) < 1e-6, JSON.stringify(r));
   },
@@ -408,6 +408,74 @@ const tests = {
     await pg.until(() => __T.state === 'play');
     const r = await pg.T(() => ({max: __T.maxHp, coins: __T.coins, lv: __T.game.favors.get('heart').level, hud: document.getElementById('coins').textContent}));
     assert(r.max === 3 && r.coins === 0 && r.lv === 0 && r.hud === '0', 'nuova partita: ' + JSON.stringify(r));
+  },
+  async 'spada potenziata: 5 livelli dal favor, combo a tre colpi, tenuto a metà combo, onda d\'urto'(pg) {
+    await play(pg);
+    const b = await pg.locator('#atk').boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
+    await pg.mouse.move(x, y);
+    const tap = async () => { await pg.mouse.down(); await sleep(30); await pg.mouse.up(); };
+    const reset = () => pg.T(() => { __T.P.pos.set(0, 0, 0); __T.P.vel.set(0, 0, 0); __T.P.yaw = 0; for (const e of __T.enemies) { e.active = false; e.m.g.visible = false; } });
+    // livello 0: niente combo, il secondo tocco aspetta il cooldown
+    await tap(); await pg.until(() => __T.P.attack?.kind === 'slash' && __T.P.atkT > 0.22);
+    await tap(); await sleep(250);
+    assert(await pg.T(() => __T.P.attack.kind === 'slash' && __T.P.weapon.chainOpen(__T.P) === false), 'combo senza favor');
+    await pg.until(() => __T.P.atkT < 0 && __T.game.atkCd <= 0);
+    // il favor esce nel primo slot con il nome del prossimo livello
+    const names = [];
+    for (let lv = 1; lv <= 5; lv++) {
+      await pg.T(() => __T.openFavor());
+      const c = await pg.T(() => ({first: document.querySelector('#favcards .fcard').dataset.id, name: document.querySelector('.fcard[data-id="sword"] .fname').textContent,
+        on: document.querySelectorAll('.fcard[data-id="sword"] .pip.on').length}));
+      assert(c.first === 'sword' && c.on === lv - 1, 'scheda Sword lv' + lv + ': ' + JSON.stringify(c));
+      names.push(c.name);
+      await pg.click('.fcard[data-id="sword"]');
+      assert(await pg.T(() => __T.P.weapon.lv) === lv, 'livello spada non applicato');
+      if (lv === 1) {   // fendente ampio: colpisce più lontano della portata base (3.2)
+        await reset(); await pg.T(() => { __T.spawnEnemyAt('fighter', 0, 3.6); const e = __T.enemies.find(e => e.active); e.cd = 9; });
+        await sleep(250); await pg.T(() => { const e = __T.enemies.find(e => e.active); e.pos.set(0, 0, 3.6); e.vel.set(0, 0, 0); __T.P.yaw = 0; });
+        await tap(); await pg.until(() => __T.P.atkT < 0 && __T.game.atkCd <= 0);
+        const e = await pg.T(() => { const e = __T.enemies.find(e => e.arch === __T.enemies.find(x => x.active)?.arch && e.active); return e ? e.hp : -1; });
+        assert(e !== -1 && e < (await pg.T(() => __T.enemies.find(e => e.active).arch.hp)), 'fendente ampio non arriva a 3.6 m');
+        await reset();
+      }
+    }
+    assert(names.join(',') === 'Wide Slash,Backhand,Wide Backhand,Finisher,Gale Finisher', 'nomi: ' + names);
+    await pg.T(() => __T.openFavor());
+    assert(await pg.T(() => !document.querySelector('.fcard[data-id="sword"]')), 'scheda Sword ancora presente al massimo');
+    await pg.click('.fcard[data-id="heart"]');
+    await pg.until(() => __T.P.atkT < 0 && __T.game.atkCd <= 0);
+    // combo completa: i colpi concatenati partono prima che finisca il cooldown
+    await reset();
+    const kinds = [];
+    await tap(); await pg.until(() => __T.P.attack?.kind === 'slash' && __T.P.atkT > 0.12); kinds.push('slash');
+    await tap(); await pg.until(() => __T.P.attack?.kind === 'backslash');
+    kinds.push('backslash'); const cd1 = await pg.T(() => __T.game.atkCd);
+    await pg.until(() => __T.P.atkT > 0.1);
+    await tap(); await pg.until(() => __T.P.attack?.kind === 'finisher');
+    assert(cd1 > 0.2, 'il rovescio ha aspettato il cooldown: ' + cd1);
+    await pg.until(() => __T.P.atkT > 0.3);
+    await tap(); await sleep(200);
+    assert(await pg.T(() => __T.P.attack.kind === 'finisher' && __T.game.atkCd > 0), 'dopo la chiusura la combo deve fermarsi');
+    await pg.until(() => __T.P.atkT < 0 && __T.game.atkCd <= 0);
+    // tenuto a metà combo: il colpo d'elsa chiude la combo senza aspettare il cooldown
+    await tap(); await pg.until(() => __T.P.attack?.kind === 'slash' && __T.P.atkT > 0.05);
+    await pg.mouse.down(); await pg.until(() => __T.P.attack?.kind === 'bash');
+    const cdB = await pg.T(() => __T.game.atkCdMax - __T.game.atkCd);
+    await pg.mouse.up();
+    await pg.until(() => __T.P.atkT < 0 && __T.game.atkCd <= 0);
+    // onda d'urto: un nemico oltre la portata della chiusura viene spinto via, senza danno
+    await reset();
+    await pg.T(() => { __T.spawnEnemyAt('fighter', 0, 7); }); await sleep(250);
+    await pg.T(() => { const e = __T.enemies.find(e => e.active); e.pos.set(0, 0, 7); e.vel.set(0, 0, 0); e.cd = 9; __T.P.pos.set(0, 0, -2); __T.P.yaw = 0;
+      window.__gv = 0; __T.game.events.on('shoveLanded', () => { const e = __T.enemies.find(e => e.active); window.__gv = Math.max(window.__gv, Math.hypot(e.vel.x, e.vel.z)); }); });
+    await tap(); await pg.until(() => __T.P.attack?.kind === 'slash' && __T.P.atkT > 0.12);
+    await tap(); await pg.until(() => __T.P.attack?.kind === 'backslash' && __T.P.atkT > 0.1);
+    await pg.T(() => { const e = __T.enemies.find(e => e.active); e.pos.set(0, 0, __T.P.pos.z + 6.5); e.vel.set(0, 0, 0); });
+    await tap(); await pg.until(() => __T.P.attack?.kind === 'finisher');
+    await pg.until(() => window.__gv > 0, null, 5000);
+    const g = await pg.T(() => { const e = __T.enemies.find(e => e.active) || __T.enemies.find(e => e.arch); return {hp: e.hp, max: e.arch.hp, v: window.__gv}; });
+    assert(g.hp === g.max && g.v > 15, 'onda d\'urto: ' + JSON.stringify(g));
+    assert(cdB < 0.6, 'il colpo d\'elsa ha aspettato il cooldown');
   },
 };
 const OPTS = {'power-up: acquisto': {coins: 100}, 'gamepad: menu, liste, favor, movimento, rumble': {pad: true}};

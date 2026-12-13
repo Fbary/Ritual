@@ -102,3 +102,13 @@ export const STOMP_FORCE = 1.4;               // spinta: × quella del colpo d'e
 export const SHIELD_BACK_ARC = 70 * DEG;      // armi a due mani: lo scudo sta sulla schiena e para solo i colpi da dietro
 // Furia (favor Wrath): moltiplicatori di portata e ampiezza del fendente (e di larghezza dell'affondo)
 export const WRATH_RANGE = 1.4, WRATH_ARC = 1.3;
+// spada potenziata (favor Sword): combo fino a tre colpi. I colpi concatenati saltano il cooldown, che vale solo alla fine della catena
+export const COMBO_AT = 0.55;                 // frazione del colpo da cui si può concatenare il successivo (dopo l'impatto)
+export const COMBO_GRACE = 0.16;              // s dopo la fine del colpo in cui un tocco concatena ancora
+export const COMBO_KB = 0.55;                 // spinta dei colpi che hanno ancora un seguito (il nemico resta a portata)
+export const WIDE_RANGE = 1.2, WIDE_ARC = 1.3; // colpo potenziato: portata e apertura dell'arco
+export const BACK_T = 0.32, BACK_HIT_AT = 0.1; // rovescio (secondo colpo)
+export const FIN_T = 0.46, FIN_HIT_AT = 0.2, FIN_CD = 0.85;   // chiusura (terzo colpo): fendente dall'alto, cooldown più lungo
+export const FIN_RANGE = 1.3, FIN_ARC = 0.75, FIN_KB = 1.7, FIN_LUNGE = 8;
+export const FIN_BIG_RANGE = 1.15, FIN_BIG_KB = 2.1; // chiusura potenziata
+export const GALE_LEN = 9, GALE_T = 0.35, GALE_ARC = 40 * DEG, GALE_FORCE = 1.5;   // onda d'urto della chiusura al massimo
