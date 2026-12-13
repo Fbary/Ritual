@@ -1,5 +1,11 @@
-// Ritual — base dei favor: ogni favor ha i dati della sua scheda (data/favors.js) e un effetto (apply)
+// Ritual — base dei favor: ogni favor ha i dati della sua scheda (data/favors.js) e un effetto (apply).
+// max: livelli del favor (assente = evento singolo, senza livelli). level: livelli presi in questa partita.
+// card(): come appare la scheda adesso (nome, icona, livello); un favor al massimo può diventare un'altra scheda.
 export class Favor {
-  constructor(def) { Object.assign(this, def); }
+  constructor(def) { Object.assign(this, def); this.level = 0; }
+  get maxed() { return !!this.max && this.level >= this.max; }
+  card() { return {id: this.id, name: this.name, icon: this.icon, level: this.level, max: this.max}; }
+  choose() { if (this.max && !this.maxed) this.level++; this.apply(); }
   apply() {}
+  reset() { this.level = 0; }
 }

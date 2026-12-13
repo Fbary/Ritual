@@ -6,8 +6,8 @@ import {drops} from './fx/blood.js';
 import {heads, shockRing, tops} from './fx/gore.js';
 import {absorbs, energy, lvlRing, resetCharge} from './progression/skull-charge.js';
 import {clearIceBits} from './combat/status/Frozen.js';
-import {pendingDrops, pickups} from './player-health.js';
-import {coinItems, shieldDrops} from './progression/pickups.js';
+import {MAX_HP, pendingDrops, pickups} from './player-health.js';
+import {coinItems, shieldDrops, showCoins} from './progression/pickups.js';
 import {camTarget, showMenu, startGame} from './render/camera.js';
 import {sparks} from './combat.js';
 import {arrows} from './entities/enemies/Archer.js';
@@ -22,11 +22,13 @@ export function reset() {
   P.m.body.rotation.set(0, 0, 0); P.m.body.position.set(0, 0, 0); P.m.armR.rotation.y = 0; P.m.g.visible = true;
   for (const l of [P.m.armL, P.m.armR, P.m.legL, P.m.legR]) l.rotation.set(0, 0, 0);
   P.m.sword.visible = true; P.landed = 0; game.camZoom = game.camZoomTo = 1; game.slowmo = 0; game.screenFx.clearDeath();
+  game.maxHp = MAX_HP; game.favors.resetLevels();   // si parte sempre con 3 cuori e nessun favor
+  game.coins = 0; showCoins();
   P.inv = 0; P.deadT = 0; game.hp = game.hpShown = game.maxHp; game.hud.renderHearts();
   P.shieldHp = 0; P.shieldG.visible = false; game.hud.renderShields();
   for (const k of shieldDrops) { k.on = false; k.g.visible = false; }
   for (const k of pickups) { k.on = false; k.g.visible = false; }
-  for (const c of coinItems) { c.on = false; c.g.visible = false; }   // il totale dei coin resta
+  for (const c of coinItems) { c.on = false; c.g.visible = false; }
   game.hud.clearFlying();
   P.weapon.reset(P); game.arming.reset(); game.tAlive = 0; kills = 0; game.atkCd = 0; game.atkBuf = 0; P.pop = 1;
   for (const e of enemies) { e.active = false; e.m.g.visible = false; e.sweep.mat.opacity = 0; if (e.aim) e.aim.visible = false; e.statuses.clear(); if (e.ice) e.ice.visible = false; }

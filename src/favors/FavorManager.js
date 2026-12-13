@@ -5,17 +5,21 @@ import {FAVORS} from '../data/favors.js';
 import {WEAPON_CHOICES} from '../data/weapons.js';
 import {IceStormFavor} from './IceStormFavor.js';
 import {WrathFavor} from './WrathFavor.js';
+import {HeartFavor} from './HeartFavor.js';
 const FAVOR_DELAY = 0.35;          // secondi reali tra il level up e l'apertura (si vede l'esplosione)
 const FAVOR_RESUME = 0.6;          // ritorno al gioco: il tempo riparte da fermo e risale a 1 in modo morbido
-const FAVOR_CHOICES = 2;           // favor proposti a ogni level up (le altre schede restano vuote)
-const FAVOR_CLASSES = {ice: IceStormFavor, wrath: WrathFavor};
+const FAVOR_CHOICES = 2;           // favor a caso proposti a ogni level up; poi le schede fisse (Heart)
+const FAVOR_CLASSES = {ice: IceStormFavor, wrath: WrathFavor, heart: HeartFavor};
 export class FavorManager {
   constructor() {
-    this.pool = FAVORS.map(d => new FAVOR_CLASSES[d.id](d));
+    this.all = FAVORS.map(d => new FAVOR_CLASSES[d.id](d));
+    this.pool = this.all.filter(f => !f.fixed); this.fixed = this.all.filter(f => f.fixed);
     this.offer = [];
     this.isOpen = false; this.delayT = 0; this.resumeT = 0;
     this.mode = 'favor';   // 'favor' | 'weapon'
   }
+  resetLevels() { for (const f of this.all) f.reset(); }
+  get(id) { return this.all.find(f => f.id === id); }
   schedule(mode = 'favor') { this.mode = mode; this.delayT = FAVOR_DELAY; }
   // true nel frame in cui scade l'attesa dopo il level up
   countdown(dt) { return this.delayT > 0 && (this.delayT -= dt) <= 0; }
@@ -33,8 +37,8 @@ export class FavorManager {
       this.offer = WEAPON_CHOICES;
       game.favorPanel.show({kind: 'weapon', title: 'Choose your weapon', sub: 'The ritual is ready. Claim the weapon you will fight with.', cards: this.offer});
     } else {
-      this.offer = this.pick(FAVOR_CHOICES);
-      game.favorPanel.show({kind: 'favor', title: "God's Favor", sub: 'The god rewards you for filling the ritual with the energy of the fallen. Choose one.', cards: this.offer});
+      this.offer = [...this.pick(FAVOR_CHOICES), ...this.fixed];
+      game.favorPanel.show({kind: 'favor', title: "God's Favor", sub: 'The god rewards you for filling the ritual with the energy of the fallen. Choose one.', cards: this.offer.map(f => f.card())});
     }
   }
   close() {
@@ -47,7 +51,7 @@ export class FavorManager {
     if (!f) return;
     if (mode === 'weapon') { this.resumeT = 0.15; game.arming.start(f); return; }   // si torna subito in gioco: parte la cinematica
     this.resumeT = FAVOR_RESUME;
-    f.apply();
+    f.choose();
     game.events.emit('favorUsed', {favor: f});
   }
   // ripresa dopo la scelta: scala del tempo 0 → 1 (ease-in-out)

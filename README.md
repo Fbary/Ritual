@@ -26,7 +26,9 @@ Prototipo mobile: arena circolare in cima a un pilastro altissimo, ondate di nem
     `favors.js` (schede dei favor), `codex.js` (Campioni e Requests, per ora segnaposto), `weapons.js` (armi scelte al primo tocco del teschio), `upgrades.js` (power-up: costi, effetto per livello), `waves.js` (ondate fisse e casuali)
   - `src/combat/` — `Hit` e `resolveHit` (ogni colpo passa da qui: immune → parato → subito), `Stats` (statistiche con
     modificatori), `status/`: stati temporanei (`Frozen`, `Wrath`) con durata, flag e effetti visivi
-  - `src/favors/` — `Favor` e una classe per favor (`IceStormFavor`, `WrathFavor`); `FavorManager` propone le schede e gestisce pausa e ripresa
+  - `src/favors/` — `Favor` (livelli: `max`, `level`, `card()`; senza `max` è un evento singolo) e una classe per favor (`IceStormFavor`, `WrathFavor`,
+    `HeartFavor`: +1 cuore massimo per livello, al massimo diventa Full Heal); `FavorManager` propone 2 schede a caso più quella fissa (Heart),
+    azzera i livelli a ogni partita e gestisce pausa e ripresa. Coin e cuori massimi valgono solo dentro la partita (si parte sempre con 3 cuori)
   - `src/render/retro.js` — effetto retrò in post dosato da 0 a 1 (fisso a `RETRO` = 0.4; lo slider "Retro" nell'HUD è nascosto con `hidden`):
     scena disegnata a risoluzione ridotta e ingrandita senza sfumare, meno colori per canale, retinatura Bayer 4×4
   - `src/progression/` — `Arming` (inizio partita: scelta dell'arma e cinematica di presa), `WaveDirector` (ritmo delle ondate), `Upgrades` (livelli salvati, acquisto), carica del teschio

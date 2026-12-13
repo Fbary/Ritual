@@ -1,7 +1,6 @@
 // Ritual — coin, scudi, cuori a terra, magnete
 import {DEG} from '../core.js';
 import {game} from '../core/game.js';
-import {SAVE} from '../core/save.js';
 import {SHIELD_COLOR} from '../data/tuning.js';
 import {scene} from '../render/world.js';
 import {makeShield} from '../entities/models.js';
@@ -27,7 +26,8 @@ function magPull(k, dt, ok) {
   const step = Math.min(d, k.v * dt);
   k.x += dx / d * step; k.z += dz / d * step; k.g.position.x = k.x; k.g.position.z = k.z;
 }
-game.coins = Math.max(0, Math.floor(SAVE.get('coins', 0)) || 0);   // totale, salvato tra una sessione e l'altra
+game.coins = 0;   // coin della partita: si azzerano a ogni partita (si spenderanno dal negoziante)
+try { localStorage.removeItem('ritual.coins'); localStorage.removeItem('ritual.upgrades'); } catch (_) {}   // vecchi salvataggi dei power-up
 export function showCoins() { game.hud.setCoins(game.coins); game.menu.setCoins(game.coins); }
 const coinMat = new THREE.MeshLambertMaterial({color: 0xf2c230, emissive: 0x5a3c00, flatShading: true});
 const coinEdge = new THREE.MeshLambertMaterial({color: 0xc8901a, emissive: 0x2a1a00, flatShading: true});
@@ -93,7 +93,7 @@ export function updateCoins(dt) {
 }
 function collectCoin(c) {
   c.mag = false; c.gone = 0.22; c.g.visible = true; c.sh.visible = false;
-  game.coins++; SAVE.set('coins', game.coins); showCoins();
+  game.coins++; showCoins();
   game.hud.coinPop();
   emitSparks(c.x, c.g.position.y, c.z, 5);
 }

@@ -327,9 +327,10 @@ const tests = {
   async 'power-up: acquisto'(pg) {
     await pg.mouse.click(450, 225);
     await pg.until(() => document.getElementById('menu').classList.contains('show'));
-    await pg.T(() => __T.game.upgradesPanel.open());          // pulsante nascosto: i power-up passeranno nei favor
+    assert(await pg.T(() => __T.coins) === 0 && await pg.T(() => localStorage.getItem('ritual.coins')) === null, 'coin salvati non azzerati');
+    await pg.T(() => { __T.game.coins = 100; __T.game.upgradesPanel.open(); });   // pannello nascosto: i power-up passano nei favor
     await pg.click('.urow[data-id="magnet"] .ubuy');
-    const r = await pg.T(() => ({c: __T.coins, lv: JSON.parse(localStorage.getItem('ritual.upgrades')).magnet}));
+    const r = await pg.T(() => ({c: __T.coins, lv: __T.game.upgrades.level('magnet')}));
     assert(r.c === 90 && r.lv === 1, JSON.stringify(r));
   },
   async 'gamepad: menu, liste, favor, movimento, rumble'(pg) {
@@ -384,6 +385,29 @@ const tests = {
     }
     await pg.click('#start');
     await pg.until(() => __T.state === 'play');
+  },
+  async 'favor Heart: cuore in più a livelli, poi Full Heal; coin e cuori azzerati a ogni partita'(pg) {
+    await play(pg);
+    assert(await pg.T(() => __T.maxHp) === 3, 'non parte da 3 cuori');
+    for (let lv = 1; lv <= 3; lv++) {
+      await pg.T(() => __T.openFavor());
+      const c = await pg.T(() => ({n: document.querySelectorAll('#favcards .fcard:not(.empty)').length,
+        third: document.querySelectorAll('#favcards .fcard')[2].dataset.id, name: document.querySelector('.fcard[data-id="heart"] .fname').textContent,
+        on: document.querySelectorAll('.fcard[data-id="heart"] .pip.on').length, next: !!document.querySelector('.fcard[data-id="heart"] .pip.next')}));
+      assert(c.n === 3 && c.third === 'heart' && c.name === 'Heart' && c.on === lv - 1 && c.next, 'scheda Heart lv' + lv + ': ' + JSON.stringify(c));
+      await pg.click('.fcard[data-id="heart"]');
+      const h = await pg.T(() => ({max: __T.maxHp, hp: __T.hp, shown: document.querySelectorAll('#hearts .heart').length}));
+      assert(h.max === 3 + lv && h.hp === 3 + lv && h.shown === 3 + lv, 'cuori lv' + lv + ': ' + JSON.stringify(h));
+    }
+    await pg.T(() => { __T.hp = 1; __T.game.hpShown = 1; __T.openFavor(); });
+    const m = await pg.T(() => ({name: document.querySelector('.fcard[data-id="heart"] .fname').textContent, lv: document.querySelector('.fcard[data-id="heart"] .flv').textContent}));
+    assert(m.name === 'Full Heal' && m.lv === 'MAX', 'scheda al massimo: ' + JSON.stringify(m));
+    await pg.click('.fcard[data-id="heart"]');
+    assert(await pg.T(() => __T.hp === 6 && __T.maxHp === 6), 'Full Heal non cura tutto');
+    await pg.T(() => { __T.game.coins = 7; __T.startGame(); });
+    await pg.until(() => __T.state === 'play');
+    const r = await pg.T(() => ({max: __T.maxHp, coins: __T.coins, lv: __T.game.favors.get('heart').level, hud: document.getElementById('coins').textContent}));
+    assert(r.max === 3 && r.coins === 0 && r.lv === 0 && r.hud === '0', 'nuova partita: ' + JSON.stringify(r));
   },
 };
 const OPTS = {'power-up: acquisto': {coins: 100}, 'gamepad: menu, liste, favor, movimento, rumble': {pad: true}};

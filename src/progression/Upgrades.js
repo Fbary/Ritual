@@ -1,11 +1,10 @@
-// Ritual — power-up permanenti comprati con i coin: livelli salvati, acquisto, applicazione al gioco
+// Ritual — power-up comprati con i coin (pannello nascosto, non più salvati: cuore e magnete passano nei favor)
 import {game} from '../core/game.js';
-import {SAVE} from '../core/save.js';
 import {showCoins} from './pickups.js';
 export class Upgrades {
   constructor(list) {
     this.list = list;
-    this.levels = Object.assign({}, SAVE.get('upgrades', {}));
+    this.levels = {};
     this.applyAll();
   }
   get(id) { return this.list.find(u => u.id === id); }
@@ -17,7 +16,6 @@ export class Upgrades {
     if (lv >= u.max) return 'max';
     if (game.coins < u.costs[lv]) return 'poor';
     game.coins -= u.costs[lv]; this.levels[id] = lv + 1;
-    SAVE.set('coins', game.coins); SAVE.set('upgrades', this.levels);
     this.applyAll(); showCoins();
     return 'ok';
   }
