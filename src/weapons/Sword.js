@@ -5,7 +5,7 @@ import {PAL} from '../data/palette.js';
 import {DEG} from '../core.js';
 import {angDiff} from '../core/math.js';
 import {ACTIVE_T, AIM_RANGE, ATK_ARC, ATK_CD, ATK_RANGE, ATK_T, BACK_HIT_AT, BACK_T, BASH_ARC, BASH_DASH_AT, BASH_DASH_T, BASH_DASH_V, BASH_RANGE, BASH_T,
-        COMBO_AT, COMBO_GRACE, COMBO_KB, FIN_ARC, FIN_BIG_KB, FIN_BIG_RANGE, FIN_CD, FIN_HIT_AT, FIN_KB, FIN_LUNGE, FIN_RANGE, FIN_T,
+        COMBO_KB, FIN_ARC, FIN_BIG_KB, FIN_BIG_RANGE, FIN_CD, FIN_HIT_AT, FIN_KB, FIN_LUNGE, FIN_RANGE, FIN_T,
         GALE_ARC, GALE_FORCE, GALE_LEN, GALE_T, GUARD_ARC, GUARD_RANGE, HEAVY_IMPACT, HIT_AT, LONG_DASH, LUNGE, WIDE_ARC, WIDE_RANGE} from '../data/tuning.js';
 import {Hit, resolveHit} from '../combat/Hit.js';
 import {inArc, knockDir, showSweep} from '../combat.js';
@@ -173,25 +173,12 @@ export class Sword extends Weapon {
     this.pop = 0;   // lampo della lama quando torna pronta
     this.lv = 0;    // livello del favor Sword (0..5)
     this.bashLv = 0; // livello del favor Pommel (0..3)
-    this.chainIdx = -1; this.chainT = 0; this.chainBroken = false; this.wasSlash = false;
+    this.combo = this.slashes;
   }
   // colpi della combo sbloccati: 1, 2 (livello 2) o 3 (livello 4)
   get steps() { return this.lv >= 4 ? 3 : this.lv >= 2 ? 2 : 1; }
-  chainStart(a) { this.chainIdx = a.idx; this.chainT = 0; this.chainBroken = false; }
-  // si può concatenare adesso? durante un colpo dopo COMBO_AT, oppure entro COMBO_GRACE dalla sua fine
-  // (vale anche per il tenuto: il colpo d'elsa chiude la combo al posto del colpo successivo)
-  chainOpen(p) {
-    if (this.chainIdx < 0 || this.chainIdx >= this.steps - 1 || this.chainBroken || p.stun > 0) return false;
-    const a = p.attacking ? p.attack : null;
-    if (a) return a instanceof SwordSlash && a.weapon === this && p.atkT >= a.duration * COMBO_AT;
-    return this.chainT > 0;
-  }
-  attack(slot) {
-    if (slot !== 'primary') return super.attack(slot);
-    return this.chainOpen(this.owner) ? this.slashes[this.chainIdx + 1] : this.slashes[0];
-  }
   show(on) { this.owner.m.swordMesh.visible = on; }
-  reset(p) { super.reset(p); this.gale.reset(); this.chainIdx = -1; this.chainT = 0; this.wasSlash = false; }
+  reset(p) { super.reset(p); this.gale.reset(); }
   setReady(ready) {
     super.setReady(ready);
     const m = this.owner.m;
@@ -202,12 +189,6 @@ export class Sword extends Weapon {
   update(p, dt) {
     super.update(p, dt);
     this.gale.update(dt);
-    // fine naturale di un colpo della combo: si apre la finestra breve per il colpo successivo
-    const slash = p.attacking && p.attack instanceof SwordSlash;
-    if (this.wasSlash && !slash && !(p.attacking && p.attack)) this.chainT = this.chainBroken ? 0 : COMBO_GRACE;
-    else if (!slash) this.chainT = Math.max(0, this.chainT - dt);
-    if (p.attacking && !slash) this.chainIdx = -1;   // un'altra mossa (colpo d'elsa) chiude la combo
-    this.wasSlash = slash;
     this.pop = Math.max(0, this.pop - dt);
     p.m.bladeMat.emissive.setRGB(0.05, 0.25, 0.45).multiplyScalar(this.ready ? 0.6 + this.pop * 4 : 0);   // lama pronta: brilla
   }

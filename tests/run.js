@@ -532,6 +532,87 @@ const tests = {
     });
     assert(defl.d === true && defl.arc, 'arco del colpo d\'elsa: ' + JSON.stringify(defl));
   },
+  async 'lancia potenziata: affondo lungo, raffica, giavellotto che respinge le frecce e trapassa'(pg) {
+    await play(pg);
+    await pg.T(() => __T.arm('spear'));
+    const choose = async (name) => {
+      await pg.T(() => __T.openFavor());
+      const c = await pg.T(() => ({first: document.querySelector('#favcards .fcard').dataset.id, name: document.querySelector('.fcard[data-id="spear"] .fname')?.textContent}));
+      assert(c.first === 'spear' && c.name === name, 'scheda Spear: ' + JSON.stringify(c));
+      await pg.click('.fcard[data-id="spear"]');
+    };
+    const clear = () => pg.T(() => { for (const e of __T.enemies) { e.active = false; e.m.g.visible = false; } __T.P.pos.set(0, 0, 0); __T.P.vel.set(0, 0, 0); __T.P.yaw = 0; });
+    const place = (pts) => pg.evaluate(async pts => {
+      for (const [x, z] of pts) __T.spawnEnemyAt('slime', x, z);
+      await new Promise(r => setTimeout(r, 250));
+      __T.enemies.filter(e => e.active).forEach((e, i) => { e.pos.set(pts[i][0], 0, pts[i][1]); e.vel.set(0, 0, 0); e.hp = 20; });
+      __T.P.pos.set(0, 0, 0); __T.P.vel.set(0, 0, 0); __T.P.yaw = 0;
+    }, pts);
+    const hps = () => pg.T(() => __T.enemies.filter(e => e.active).map(e => e.hp));
+    // livello 1: l'affondo arriva a 6 m (base 5)
+    await choose('Long Thrust');
+    await clear(); await place([[0, 6]]);
+    await pg.T(() => { __T.game.atkCd = 0; __T.P.startAttack('primary'); });
+    await pg.until(() => __T.P.atkT < 0);
+    assert((await hps())[0] < 20, 'affondo lungo non arriva a 6 m');
+    // livello 2: raffica concatenata, più colpi sullo stesso nemico
+    await choose('Flurry');
+    await clear(); await place([[0, 3.5]]);
+    const fl = await pg.evaluate(async () => {
+      const P = __T.P, g = __T.game; g.atkCd = 0; P.startAttack('primary');
+      await new Promise(r => { const t = () => P.atkT > 0.2 ? r() : requestAnimationFrame(t); t(); });
+      g.input.onAttack('primary');
+      await new Promise(r => { const t = () => P.attack.kind === 'flurry' ? r() : requestAnimationFrame(t); t(); });
+      const cd = g.atkCd, jabs = P.attack.jabs;
+      await new Promise(r => { const t = () => P.atkT < 0 ? r() : requestAnimationFrame(t); t(); });
+      return {cd, jabs};
+    });
+    const h2 = (await hps())[0];
+    assert(fl.cd > 0.1 && fl.jabs === 4 && h2 <= 20 - 1 - 3, 'raffica: ' + JSON.stringify(fl) + ' hp ' + h2);
+    await choose('Long Flurry');
+    assert(await pg.T(() => __T.P.weapon.attacks.flurry.jabs) === 6, 'raffica lunga');
+    // livello 4: giavellotto, si ferma al primo nemico e respinge le frecce
+    await choose('Javelin');
+    const combo = async () => pg.evaluate(async () => {
+      const P = __T.P, g = __T.game; g.atkCd = 0; P.startAttack('primary');
+      const wait = f => new Promise(r => { const t = () => f() ? r() : requestAnimationFrame(t); t(); });
+      await wait(() => P.atkT > 0.2); g.input.onAttack('primary');
+      await wait(() => P.attack.kind === 'flurry' && P.atkT > 0.45); g.input.onAttack('primary');
+      await wait(() => P.attack.kind === 'javelin');
+      await wait(() => !P.weapon.attacks.javelin.jav.on && P.atkT < 0);
+    });
+    await clear(); await place([[0, 9], [0, 13]]);
+    await combo();
+    let h = await hps();
+    assert(h[0] < 20 && h[1] === 20, 'giavellotto senza trapasso: ' + h);
+    await choose('Piercing Javelin');
+    await clear(); await place([[0, 9], [0, 13]]);
+    await combo();
+    h = await hps();
+    assert(h[0] < 20 && h[1] < 20, 'giavellotto che trapassa: ' + h);
+    // le frecce colpite dal giavellotto vengono respinte
+    const r = await pg.evaluate(async () => {
+      const A = await import('/src/entities/enemies/Archer.js'), {Spear} = await import('/src/weapons/Spear.js');
+      for (const e of __T.enemies) { e.active = false; e.m.g.visible = false; }
+      __T.P.pos.set(0, 0, 0); __T.spawnEnemyAt('archer', 0, 14);
+      return await new Promise(res => {
+        const t0 = performance.now();
+        const tick = () => {
+          __T.P.inv = 5;
+          const a = A.arrows.find(a => a.on && !a.deflected && !a.fall);
+          if (a && Math.hypot(a.g.position.x, a.g.position.z) < 9) {
+            const P = __T.P; P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = Math.atan2(a.g.position.x, a.g.position.z);
+            __T.game.atkCd = 0; P.weapon.chainIdx = 1; P.weapon.chainT = 0.2; P.startAttack('primary');
+            return setTimeout(() => res({kind: P.attack.kind, d: A.arrows.some(x => x.deflected)}), 500);
+          }
+          if (performance.now() - t0 > 20000) return res('timeout');
+          requestAnimationFrame(tick);
+        };
+        tick();
+      });
+    });
+    assert(r.kind === 'javelin' && r.d === true, 'giavellotto e frecce: ' + JSON.stringify(r));
+  },
 };
 const OPTS = {'power-up: acquisto': {coins: 100}, 'gamepad: menu, liste, favor, movimento, rumble': {pad: true}};
 

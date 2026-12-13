@@ -4,12 +4,15 @@
 import {game} from '../core/game.js';
 import {ease} from '../core/math.js';
 import {PAL} from '../data/palette.js';
-import {ACTIVE_T, ATK_CD, ATK_T, HIT_AT, LUNGE, RECOIL_AT, RECOIL_T, RECOIL_V, SPEAR_AIM, SPEAR_RANGE, SPEAR_WIDTH,
-        SWEEP_ARC, SWEEP_HIT_AT, SWEEP_HIT_END, SWEEP_RANGE, SWEEP_T} from '../data/tuning.js';
+import {DEG, R} from '../core.js';
+import {ACTIVE_T, ATK_CD, ATK_RANGE, ATK_T, FLURRY_ARC, FLURRY_JABS, FLURRY_KB, FLURRY_LONG_JABS, FLURRY_LONG_T, FLURRY_RANGE, FLURRY_STEP, FLURRY_T,
+        HIT_AT, JAV_KB, JAV_LIFE, JAV_R, JAV_SPEED, LUNGE, RECOIL_AT, RECOIL_T, RECOIL_V, SPEAR_AIM, SPEAR_COMBO_KB, SPEAR_LONG, SPEAR_RANGE, SPEAR_WIDTH,
+        SWEEP_ARC, SWEEP_HIT_AT, SWEEP_HIT_END, SWEEP_RANGE, SWEEP_T, THROW_AT, THROW_CD, THROW_T} from '../data/tuning.js';
 import {Hit, resolveHit} from '../combat/Hit.js';
-import {inArc, knockDir, showSweep} from '../combat.js';
+import {emitSparks, inArc, knockDir, showSweep} from '../combat.js';
 import {makeSpear, makeStab, makeSweep, spearSweepPose, thrustPose} from '../entities/models.js';
-import {deflectArrows} from '../entities/enemies/Archer.js';
+import {arrows, deflectArrows, turnArrow} from '../entities/enemies/Archer.js';
+import {scene} from '../render/world.js';
 import {enemies} from '../entities/enemies/registry.js';
 import {Attack} from './Attack.js';
 import {Weapon} from './Weapon.js';
@@ -24,15 +27,20 @@ export function inRect(a, b, len, halfW) {
 // presa: la mano stringe la lancia a metà (gruppo spostato in su lungo l'asse). Negli attacchi la lancia scorre
 // nella mano e si allunga: nell'affondo la punta arriva in fondo all'impronta a terra, poi torna compatta.
 const GRIP = 1.15;
-const THRUST_REACH = -0.22, SWEEP_REACH = 0.1;   // spostamento a lancia distesa (affondo / spazzata)
+const THRUST_REACH = -0.22, SWEEP_REACH = 0.1;
+const LONG_REACH = -0.7;   // affondo lungo (favor): la mano scorre verso il fondo dell'asta   // spostamento a lancia distesa (affondo / spazzata)
 // [u, spostamento]: interpolati con ease
 const THRUST_SLIDE = [[0, GRIP], [0.14, GRIP + 0.2], [0.3, THRUST_REACH], [0.62, THRUST_REACH], [1, GRIP]];
+const LONG_SLIDE = [[0, GRIP], [0.14, GRIP + 0.2], [0.3, LONG_REACH], [0.62, LONG_REACH], [1, GRIP]];
 const SWEEP_SLIDE = [[0, GRIP], [0.14, GRIP], [0.4, SWEEP_REACH], [0.68, SWEEP_REACH], [1, GRIP]];
 function slideAt(keys, u) {
   let i = 0; while (i < keys.length - 2 && u > keys[i + 1][0]) i++;
   const A = keys[i], B = keys[i + 1], t = ease(Math.min(1, Math.max(0, (u - A[0]) / (B[0] - A[0]))));
   return A[1] + (B[1] - A[1]) * t;
 }
+
+// Favor Spear (weapon.lv, 0..5): 1 affondo più lungo · 2 + raffica · 3 raffica più lunga · 4 + giavellotto d'energia · 5 il giavellotto trapassa.
+// Combo come la spada (vedi Weapon): affondo → raffica → giavellotto; i colpi con un seguito spingono poco.
 
 // ---------- affondo: rettangolo lungo davanti, danno; stesse regole del fendente (parry, scudi, scontro di lame, frecce) ----------
 class SpearThrust extends Attack {
@@ -44,15 +52,18 @@ class SpearThrust extends Attack {
   }
   get duration() { return ATK_T; }
   get spentAt() { return 0.55; }
-  begin(p) { p.vel.x += Math.sin(p.yaw) * LUNGE; p.vel.z += Math.cos(p.yaw) * LUNGE; }
+  get reach() { return this.owner.stats.get('atkRange') * (this.weapon.lv >= 1 ? SPEAR_LONG : 1); }
+  get owner() { return this.weapon.owner; }
+  begin(p) { p.vel.x += Math.sin(p.yaw) * LUNGE; p.vel.z += Math.cos(p.yaw) * LUNGE; this.weapon.chainStart(this); }
   step(p, prev, t) {
     if (prev < HIT_AT && t >= HIT_AT) this.hit(p);
-    if (t >= HIT_AT && t <= ACTIVE_T + 0.05) deflectArrows();
+    if (t >= HIT_AT && t <= ACTIVE_T + 0.05) deflectArrows(this.reach + 0.6);
   }
-  pose(m, u) { thrustPose(m, u); this.weapon.slide = slideAt(THRUST_SLIDE, u); }
+  pose(m, u) { thrustPose(m, u); this.weapon.slide = slideAt(this.weapon.lv >= 1 ? LONG_SLIDE : THRUST_SLIDE, u); }
   clashes(t) { return t <= ACTIVE_T; }
+  stop(p) { this.weapon.chainBroken = true; }
   hit(p) {
-    const len = p.stats.get('atkRange'), w = p.stats.get('atkWidth');
+    const len = this.reach, w = p.stats.get('atkWidth'), kb = this.weapon.steps > 1 ? SPEAR_COMBO_KB : 1;
     const s = this.cur = p.has('wrath') ? this.stabW : this.stab;
     showSweep(p, s); s.mat.opacity = 0.85; s.g.scale.set(w, 1, len * 0.4); this.grow = 0; this.len = len;
     let hit = false;
@@ -60,7 +71,7 @@ class SpearThrust extends Attack {
       if (!d.active || d.st !== 'ground' || d.hitId === game.atkId || !inRect(p, d, len, w)) continue;
       d.hitId = game.atkId;
       const [kx, kz] = knockDir(p, d);
-      if (resolveHit(new Hit(p, d, kx, kz)) === 'hit') hit = true;
+      if (resolveHit(new Hit(p, d, kx, kz, {kb})) === 'hit') hit = true;
     }
     if (hit) { game.hitstop = Math.max(game.hitstop, 0.07); game.shake = Math.max(game.shake, 0.22); game.events.emit('hitLanded'); }
   }
@@ -124,6 +135,123 @@ class SpearSweep extends Attack {
   reset(p) { this.recoilT = 0; this.sweep.mat.opacity = 0; }
 }
 
+// ---------- raffica (secondo colpo): affondi rapidissimi in un arco molto stretto davanti; ogni affondo può colpire ----------
+class SpearFlurry extends Attack {
+  constructor(weapon) {
+    super(weapon, 'flurry');
+    this.sweep = makeSweep(PAL.player, FLURRY_RANGE / ATK_RANGE, FLURRY_ARC / DEG);
+    this.n = 0;
+  }
+  get long() { return this.weapon.lv >= 3; }
+  get duration() { return this.long ? FLURRY_LONG_T : FLURRY_T; }
+  get jabs() { return this.long ? FLURRY_LONG_JABS : FLURRY_JABS; }
+  get spentAt() { return 0.8; }
+  get moveScale() { return 0.2; }
+  // istante del colpo i-esimo: distribuiti tra l'ingresso e l'uscita della posa
+  jabAt(i) { const a = 0.07, b = this.duration - 0.12; return a + (b - a) * i / Math.max(1, this.jabs - 1); }
+  begin(p) { p.vel.x = Math.sin(p.yaw) * FLURRY_STEP; p.vel.z = Math.cos(p.yaw) * FLURRY_STEP; this.weapon.chainStart(this); this.n = 0; }
+  step(p, prev, t) {
+    while (this.n < this.jabs && t >= this.jabAt(this.n)) { this.jab(p, this.n === this.jabs - 1); this.n++; }
+    if (t >= 0.07 && t <= this.duration - 0.08) deflectArrows(FLURRY_RANGE + 0.6, FLURRY_ARC + 10 * DEG);
+  }
+  pose(m, u) {
+    const t = u * this.duration, d = this.duration;
+    if (t < 0.07) thrustPose(m, 0.3 * t / 0.07);
+    else if (t > d - 0.12) thrustPose(m, 0.62 + 0.38 * (t - (d - 0.12)) / 0.12);
+    else thrustPose(m, 0.45);
+    // la lancia scatta avanti e indietro nella mano a ogni affondo
+    let s = GRIP;
+    if (t >= 0.04 && t <= d - 0.06) {
+      const per = (this.jabAt(1) - this.jabAt(0)) || 0.1, ph = ((t - this.jabAt(0) + per * 0.5) / per) % 1;
+      s = THRUST_REACH + (0.75 - THRUST_REACH) * Math.abs(Math.cos(Math.PI * Math.max(0, ph)));
+    } else if (t > d - 0.06) s = GRIP;
+    this.weapon.slide = s;
+  }
+  clashes(t) { return t >= 0.05 && t <= this.duration - 0.1; }
+  stop(p) { this.weapon.chainBroken = true; }
+  jab(p, last) {
+    game.atkId++;   // ogni affondo è un colpo a sé: lo stesso nemico può essere colpito più volte
+    showSweep(p, this.sweep); this.sweep.mat.opacity = 0.8;
+    const kb = last && this.weapon.steps < 3 ? 1 : FLURRY_KB;
+    let hit = false;
+    for (const d of enemies) {
+      if (!d.active || d.st !== 'ground' || d.hitId === game.atkId || !inArc(p, d, FLURRY_RANGE, FLURRY_ARC)) continue;
+      d.hitId = game.atkId;
+      const [kx, kz] = knockDir(p, d);
+      if (resolveHit(new Hit(p, d, kx, kz, {kb})) === 'hit') hit = true;
+    }
+    if (hit) { game.hitstop = Math.max(game.hitstop, 0.035); game.shake = Math.max(game.shake, 0.14); game.events.emit('hitLanded'); }
+  }
+  update(p, dt) { this.sweep.mat.opacity = Math.max(0, this.sweep.mat.opacity - dt * 5); }
+  reset(p) { this.sweep.mat.opacity = 0; }
+}
+
+// ---------- giavellotto (terzo colpo): una lancia d'energia azzurra parte in avanti velocissima; quella vera resta in mano ----------
+// Colpisce il primo nemico (livello 5: trapassa e colpisce tutti quelli che incontra), respinge le frecce che tocca.
+function makeJavelin() {
+  const mat = new THREE.MeshBasicMaterial({color: PAL.player, transparent: true, opacity: 0.95, depthWrite: false});
+  const core = new THREE.MeshBasicMaterial({color: PAL.playerLight, transparent: true, opacity: 0.95, depthWrite: false});
+  const tmat = new THREE.MeshBasicMaterial({color: PAL.player, transparent: true, opacity: 0.45, depthWrite: false, side: THREE.DoubleSide});
+  const g = new THREE.Group();
+  const shaft = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 2.6), mat); shaft.position.z = -0.4; g.add(shaft);
+  const inner = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 2.5), core); inner.position.z = -0.4; g.add(inner);
+  const head = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.7, 4), mat); head.rotation.x = Math.PI / 2; head.position.z = 1.2; g.add(head);
+  const tgeo = new THREE.PlaneGeometry(0.22, 1); tgeo.translate(0, 0.5, 0);   // scia: parte dalla coda e si allunga all'indietro
+  const trail = new THREE.Mesh(tgeo, tmat); trail.rotation.x = Math.PI / 2; trail.position.z = -1.7; g.add(trail);
+  g.scale.set(1.6, 1.6, 1.2); g.visible = false; scene.add(g);
+  return {g, mat, trail, on: false, t: 0, dx: 0, dz: 1, hits: new Set()};
+}
+class SpearThrow extends Attack {
+  constructor(weapon) {
+    super(weapon, 'javelin');
+    this.jav = makeJavelin();
+  }
+  get duration() { return THROW_T; }
+  get spentAt() { return 0.45; }
+  get cooldown() { return THROW_CD; }
+  get moveScale() { return 0.2; }
+  begin(p) { p.vel.x *= 0.3; p.vel.z *= 0.3; this.weapon.chainStart(this); }
+  step(p, prev, t) { if (prev < THROW_AT && t >= THROW_AT) this.fire(p); }
+  // un affondo più ampio e deciso: la lancia d'energia parte dalla punta nel momento del colpo
+  pose(m, u) { thrustPose(m, Math.min(1, u * 0.95)); this.weapon.slide = slideAt(THRUST_SLIDE, u); }
+  stop(p) { this.weapon.chainBroken = true; }
+  fire(p) {
+    const j = this.jav;
+    j.dx = Math.sin(p.yaw); j.dz = Math.cos(p.yaw); j.t = 0; j.on = true; j.hits.clear();
+    j.g.position.set(p.pos.x + j.dx * 1.2, 1.35, p.pos.z + j.dz * 1.2); j.g.rotation.set(0, p.yaw, 0); j.g.visible = true; j.trail.scale.y = 0.01;
+    game.shake = Math.max(game.shake, 0.2);
+  }
+  update(p, dt) {
+    const j = this.jav;
+    if (!j.on) return;
+    j.t += dt;
+    const pos = j.g.position, x0 = pos.x, z0 = pos.z, step = JAV_SPEED * dt;
+    pos.x += j.dx * step; pos.z += j.dz * step;
+    j.trail.scale.y = Math.min(4, j.t * JAV_SPEED);
+    // segmento percorso in questo frame (è veloce: si controlla tutto il tratto, non solo il punto d'arrivo)
+    const near = (px, pz, r) => {
+      const t = Math.max(0, Math.min(step, (px - x0) * j.dx + (pz - z0) * j.dz));
+      return Math.hypot(px - (x0 + j.dx * t), pz - (z0 + j.dz * t)) < r;
+    };
+    let hit = false, stop = false;
+    for (const d of enemies) {
+      if (!d.active || d.st !== 'ground' || j.hits.has(d) || !near(d.pos.x, d.pos.z, JAV_R)) continue;
+      j.hits.add(d); game.atkId++; d.hitId = game.atkId;
+      const r = resolveHit(new Hit(p, d, j.dx, j.dz, {kb: JAV_KB}));
+      if (r === 'hit') hit = true;
+      if (this.weapon.lv < 5 || r !== 'hit') { stop = true; break; }   // senza trapasso (o se parato) si ferma al primo
+    }
+    for (const a of arrows) {
+      if (!a.on || a.fall || a.deflected || !near(a.g.position.x, a.g.position.z, 1.0)) continue;
+      turnArrow(a, Math.atan2(j.dx, j.dz));
+    }
+    if (hit) { game.hitstop = Math.max(game.hitstop, 0.07); game.shake = Math.max(game.shake, 0.3); game.events.emit('hitLanded'); }
+    if (stop) emitSparks(pos.x, pos.y, pos.z, 12);
+    if (stop || j.t > JAV_LIFE || Math.hypot(pos.x, pos.z) > R + 2) { j.on = false; j.g.visible = false; }
+  }
+  reset(p) { this.jav.on = false; this.jav.g.visible = false; }
+}
+
 const HEAD_READY = new THREE.Color(PAL.player), HEAD_COOL = new THREE.Color(0xe4ebf0);
 export class Spear extends Weapon {
   constructor(owner) {
@@ -132,9 +260,13 @@ export class Spear extends Weapon {
     this.mesh = makeSpear(this.headMat); owner.m.sword.add(this.mesh);
     this.slide = GRIP; this.mesh.position.y = GRIP;
     this.attacks.primary = new SpearThrust(this);
+    this.attacks.flurry = new SpearFlurry(this); this.attacks.javelin = new SpearThrow(this);
     this.attacks.secondary = new SpearSweep(this);
+    this.combo = [this.attacks.primary, this.attacks.flurry, this.attacks.javelin];
+    this.lv = 0;   // livello del favor Spear (0..5)
     this.pop = 0;
   }
+  get steps() { return this.lv >= 4 ? 3 : this.lv >= 2 ? 2 : 1; }
   show(on) { this.mesh.visible = on; }
   setReady(ready) {
     super.setReady(ready);

@@ -166,18 +166,21 @@ export function deflectArrows(range = P.stats.get('atkRange') + 0.6, arc = DEFLE
     // (tangente all'arco nel punto d'impatto)
     const rl = Math.hypot(rx, rz) || 1;
     rx = rx / rl - nz * DEFLECT_SWING; rz = rz / rl + nx * DEFLECT_SWING;
-    const dir = Math.atan2(rx, rz);
-    a.deflected = true; a.t = 0;
-    a.v.set(Math.sin(dir) * ARROW_SPEED * ARROW_DEFLECT, 0, Math.cos(dir) * ARROW_SPEED * ARROW_DEFLECT);
-    a.g.rotation.y = dir;
-    a.shaftMat.color.setHex(PAL.player); a.fletchMat.color.setHex(PAL.playerDark);
-    a.shaftMat.emissive.setRGB(0.05, 0.25, 0.45);
-    a.trailMat.color.setHex(PAL.player); a.trailMat.opacity = 0.75;
-    setTrail(a, 4.2);
-    emitSparks(a.g.position.x, a.g.position.y, a.g.position.z, 14);
-    game.hitstop = Math.max(game.hitstop, 0.06); game.shake = Math.max(game.shake, 0.16);
-    game.events.emit('arrowDeflected');
+    turnArrow(a, Math.atan2(rx, rz));
   }
+}
+// freccia respinta: diventa del player (azzurra), riparte molto più veloce nella direzione dir
+export function turnArrow(a, dir) {
+  a.deflected = true; a.t = 0;
+  a.v.set(Math.sin(dir) * ARROW_SPEED * ARROW_DEFLECT, 0, Math.cos(dir) * ARROW_SPEED * ARROW_DEFLECT);
+  a.g.rotation.y = dir;
+  a.shaftMat.color.setHex(PAL.player); a.fletchMat.color.setHex(PAL.playerDark);
+  a.shaftMat.emissive.setRGB(0.05, 0.25, 0.45);
+  a.trailMat.color.setHex(PAL.player); a.trailMat.opacity = 0.75;
+  setTrail(a, 4.2);
+  emitSparks(a.g.position.x, a.g.position.y, a.g.position.z, 14);
+  game.hitstop = Math.max(game.hitstop, 0.06); game.shake = Math.max(game.shake, 0.16);
+  game.events.emit('arrowDeflected');
 }
 export function updateArrows(dt) {
   for (const a of arrows) {

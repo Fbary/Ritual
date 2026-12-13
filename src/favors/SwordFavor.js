@@ -1,13 +1,13 @@
-// Ritual — potenziamenti della spada, ognuno visibile in partita (vedi weapons/Sword.js).
-// Sword: fendente e combo (5 livelli) · Pommel: colpo d'elsa (3 livelli).
-// Le schede escono finché sono potenziabili, se si impugna la spada; mostrano nome e descrizione del prossimo livello.
+// Ritual — potenziamenti delle armi, ognuno visibile in partita (vedi weapons/).
+// Sword: fendente e combo (5 livelli) · Pommel: colpo d'elsa (3 livelli) · Spear: affondo e combo della lancia (5 livelli).
+// Le schede escono finché sono potenziabili, se si impugna l'arma (def.weapon); mostrano nome e descrizione del prossimo livello.
 import {getWeapon, weaponDef} from '../data/weapons.js';
 import {P} from '../entities/Player.js';
 import {Favor} from './Favor.js';
 class WeaponLevelFavor extends Favor {
-  card() { const s = this.steps[Math.min(this.level, this.steps.length - 1)]; return {...super.card(), name: s[0], desc: s[1], icon: weaponDef('sword').icon}; }
-  apply() { getWeapon('sword', P)[this.field] = this.level; }
-  reset() { super.reset(); getWeapon('sword', P)[this.field] = 0; }
+  card() { const s = this.steps[Math.min(this.level, this.steps.length - 1)]; return {...super.card(), name: s[0], desc: s[1], icon: weaponDef(this.weapon).icon}; }
+  apply() { getWeapon(this.weapon, P)[this.field] = this.level; }
+  reset() { super.reset(); getWeapon(this.weapon, P)[this.field] = 0; }
 }
 export class SwordFavor extends WeaponLevelFavor {
   get field() { return 'lv'; }
@@ -24,6 +24,14 @@ export class PommelFavor extends WeaponLevelFavor {
             ['Guard Arc', 'Hold: a wide front arc that reflects arrows.']];
   }
   card() { const c = super.card(); c.icon = POMMEL_ICON; return c; }
+}
+export class SpearFavor extends WeaponLevelFavor {
+  get field() { return 'lv'; }
+  get steps() {
+    return [['Long Thrust', 'Your thrust reaches farther.'], ['Flurry', 'Tap again: a burst of rapid jabs.'],
+            ['Long Flurry', 'The flurry lasts longer.'], ['Javelin', 'Third tap: hurl a spear of energy.'],
+            ['Piercing Javelin', 'The javelin pierces through enemies.']];
+  }
 }
 // icona del colpo d'elsa: spada rovesciata con il pomolo in avanti e linee di spinta
 const POMMEL_ICON = '<svg viewBox="0 0 64 64" aria-hidden="true"><g transform="rotate(-140 32 32) translate(32 32) scale(.8) translate(-32 -32)">' +
