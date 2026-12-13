@@ -1,11 +1,11 @@
 // Ritual — effetto retrò in post (look da prima console 3D), dosato da un float 0..1.
 // 0 = scena normale. Verso 1: la scena viene disegnata in un'immagine più piccola e ingrandita senza sfumare
 // (pixel grossi), con meno colori per canale e la retinatura a griglia (Bayer 4×4) che nasconde le bande.
-// Lo slider in alto nell'HUD cambia il valore in tempo reale; il valore resta salvato.
-import {SAVE} from '../core/save.js';
+// Valore fisso per ora (RETRO); lo slider in alto nell'HUD è nascosto ma resta pronto per tararlo in tempo reale.
 import {camera} from './camera.js';
 import {renderer, scene} from './world.js';
 
+export const RETRO = 0.4;    // dose dell'effetto
 const MAX_PX = 8;          // a 1: un pixel della scena = 8 pixel dello schermo
 const MIN_BITS = 4;        // a 1: 16 livelli per canale (a 0: 256)
 
@@ -49,7 +49,6 @@ export const retro = {
     px = 1 + (MAX_PX - 1) * amount;
     mat.uniforms.levels.value = Math.pow(2, 8 - (8 - MIN_BITS) * amount) - 1;
     mat.uniforms.dither.value = Math.min(1, amount * 3);   // la retinatura entra presto, poi resta piena
-    SAVE.set('retro', amount);
   },
   get size() { return {w: rt.width, h: rt.height}; },
 };
@@ -63,9 +62,9 @@ export function renderFrame() {
   renderer.render(postScene, postCam);
 }
 
-// ---------- slider nell'HUD ----------
+// ---------- slider nell'HUD (nascosto: togliere hidden da index.html per mostrarlo) ----------
 const input = document.getElementById('retro');
-retro.set(SAVE.get('retro', 0));
+retro.set(RETRO);
 if (input) {
   input.value = String(amount);
   input.addEventListener('input', () => retro.set(input.value));

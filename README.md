@@ -27,7 +27,7 @@ Prototipo mobile: arena circolare in cima a un pilastro altissimo, ondate di nem
   - `src/combat/` — `Hit` e `resolveHit` (ogni colpo passa da qui: immune → parato → subito), `Stats` (statistiche con
     modificatori), `status/`: stati temporanei (`Frozen`, `Wrath`) con durata, flag e effetti visivi
   - `src/favors/` — `Favor` e una classe per favor (`IceStormFavor`, `WrathFavor`); `FavorManager` propone le schede e gestisce pausa e ripresa
-  - `src/render/retro.js` — effetto retrò in post dosato da 0 a 1 (slider "Retro" in alto nell'HUD, valore salvato):
+  - `src/render/retro.js` — effetto retrò in post dosato da 0 a 1 (fisso a `RETRO` = 0.4; lo slider "Retro" nell'HUD è nascosto con `hidden`):
     scena disegnata a risoluzione ridotta e ingrandita senza sfumare, meno colori per canale, retinatura Bayer 4×4
   - `src/progression/` — `Arming` (inizio partita: scelta dell'arma e cinematica di presa), `WaveDirector` (ritmo delle ondate), `Upgrades` (livelli salvati, acquisto), carica del teschio
     e level up, coin e oggetti a terra
