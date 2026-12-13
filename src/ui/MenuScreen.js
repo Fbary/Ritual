@@ -1,4 +1,4 @@
-// Ritual — menu principale (Start, Power-up, Exit), pulsante schermo intero
+// Ritual — menu principale (Start Ritual, God's Champions, God's Requests, Exit; Power-up nascosto), pulsante schermo intero
 import {$} from '../core.js';
 import {game} from '../core/game.js';
 import {INTRO_T} from '../render/camera.js';

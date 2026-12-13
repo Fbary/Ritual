@@ -327,21 +327,23 @@ const tests = {
   async 'power-up: acquisto'(pg) {
     await pg.mouse.click(450, 225);
     await pg.until(() => document.getElementById('menu').classList.contains('show'));
-    await pg.click('#upgbtn');
+    await pg.T(() => __T.game.upgradesPanel.open());          // pulsante nascosto: i power-up passeranno nei favor
     await pg.click('.urow[data-id="magnet"] .ubuy');
     const r = await pg.T(() => ({c: __T.coins, lv: JSON.parse(localStorage.getItem('ritual.upgrades')).magnet}));
     assert(r.c === 90 && r.lv === 1, JSON.stringify(r));
   },
-  async 'gamepad: menu, power-up, favor, movimento, rumble'(pg) {
+  async 'gamepad: menu, liste, favor, movimento, rumble'(pg) {
     await pg.T(() => press(0)); await sleep(300);             // salta l'intro
     await pg.until(() => document.getElementById('menu').classList.contains('show'));
-    await pg.T(() => press(15));                             // destra → Power-up
-    assert(await pg.T(() => document.querySelector('.padfocus')?.id) === 'upgbtn', 'focus non su Power-up');
+    await pg.T(() => press(13));                             // giù → riga sotto Start (Champions / Requests)
+    const fid = await pg.T(() => document.querySelector('.padfocus')?.id);
+    assert(fid === 'champbtn' || fid === 'reqbtn', 'focus non sulla riga sotto: ' + fid);
+    const pid = fid === 'champbtn' ? 'champ' : 'req';
     await pg.T(() => press(0)); await sleep(200);
-    assert(await pg.T(() => !document.getElementById('upg').hidden), 'pannello non aperto');
+    assert(await pg.T(id => !document.getElementById(id).hidden, pid), 'lista non aperta');
     await pg.T(() => press(1)); await sleep(200);
-    assert(await pg.T(() => document.getElementById('upg').hidden), 'B non chiude');
-    await pg.T(() => press(14)); await pg.T(() => press(0));  // sinistra → Start, A
+    assert(await pg.T(id => document.getElementById(id).hidden, pid), 'B non chiude');
+    await pg.T(() => press(12)); await pg.T(() => press(0));  // su → Start Ritual, A
     await pg.until(() => __T.state === 'play');
     assert(await pg.T(() => document.body.classList.contains('padmode')), 'controlli touch non nascosti');
     const x0 = await pg.T(() => __T.P.pos.x);
@@ -365,8 +367,26 @@ const tests = {
     assert(a.w < a.cw && b < a.w, 'risoluzione non scende: ' + JSON.stringify({a, b}));
     await set(0);
   },
+  async 'menu: Start Ritual, God\'s Champions e God\'s Requests'(pg) {
+    await pg.mouse.click(450, 225);
+    await pg.until(() => document.getElementById('menu').classList.contains('show'));
+    const m = await pg.T(() => ({start: document.getElementById('start').textContent, upg: document.getElementById('upgbtn').offsetParent === null,
+      coins: document.querySelector('.menu .mcoins').offsetParent === null}));
+    assert(m.start === 'Start Ritual' && m.upg && m.coins, 'menu: ' + JSON.stringify(m));
+    for (const [btn, id, n, name] of [['#champbtn', 'champ', 8, 'Boss 1'], ['#reqbtn', 'req', 20, 'Achievement 1']]) {
+      await pg.click(btn);
+      const r = await pg.T(id => ({open: !document.getElementById(id).hidden, rows: document.querySelectorAll('#' + id + 'list .lrow').length,
+        first: document.querySelector('#' + id + 'list .lrow b').textContent, count: document.getElementById(id + 'count').textContent,
+        scroll: document.getElementById(id + 'list').scrollHeight > document.getElementById(id + 'list').clientHeight}), id);
+      assert(r.open && r.rows === n && r.first === name && r.count === '0/' + n && r.scroll, btn + ': ' + JSON.stringify(r));
+      await pg.click('#' + id + 'back');
+      assert(await pg.T(id => document.getElementById(id).hidden, id), btn + ': Back non chiude');
+    }
+    await pg.click('#start');
+    await pg.until(() => __T.state === 'play');
+  },
 };
-const OPTS = {'power-up: acquisto': {coins: 100}, 'gamepad: menu, power-up, favor, movimento, rumble': {pad: true}};
+const OPTS = {'power-up: acquisto': {coins: 100}, 'gamepad: menu, liste, favor, movimento, rumble': {pad: true}};
 
 (async () => {
   await new Promise(r => server.listen(0, '127.0.0.1', r));

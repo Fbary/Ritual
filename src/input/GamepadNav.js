@@ -7,7 +7,8 @@ export class GamepadNav {
   list() {
     if (game.favors.isOpen) return [...document.querySelectorAll('#favcards .fcard:not([disabled])')];
     if (game.upgradesPanel.isOpen()) return [...document.querySelectorAll('#upglist .ubuy, #upgback')];
-    if (game.state === 'menu' && game.menu.isShown()) return [$('start'), $('upgbtn'), $('exit')].filter(b => b.offsetParent);
+    for (const lp of [game.champions, game.requests]) if (lp.isOpen()) return lp.items();
+    if (game.state === 'menu' && game.menu.isShown()) return [$('start'), $('champbtn'), $('reqbtn'), $('upgbtn'), $('exit')].filter(b => b.offsetParent);
     if (game.state === 'over' && game.gameOver.isShown()) return [$('again')];
     return [];
   }
@@ -37,7 +38,7 @@ export class GamepadNav {
   update(list, c, dt) {
     if (!list.includes(this.focus)) {   // nuovo contesto: riparte dal pulsante già a fuoco (es. Power-up al ritorno), altrimenti dal primo
       const ae = document.activeElement;
-      this.setFocus(c.active ? (list.includes(ae) && ae.id !== 'upgback' ? ae : list[0]) : null);
+      this.setFocus(c.active ? (list.includes(ae) && ae.id !== 'upgback' && !ae.classList.contains('lback') ? ae : list[0]) : null);
     }
     if (c.active && !this.focus) this.setFocus(list[0]);
     const {ax, ay} = c;
@@ -52,6 +53,7 @@ export class GamepadNav {
     if ((c.down(0) || c.down(9)) && this.focus) this.focus.click();
     const up = game.upgradesPanel;
     if (c.down(1) && up.isOpen()) up.close();
+    for (const lp of [game.champions, game.requests]) if (c.down(1) && lp.isOpen()) lp.close();
     const row = this.focus && this.focus.closest('.urow');
     if (c.btn(2) && row && !up.held) up.showInfo(row.querySelector('.uinfo'));
     else if (!c.btn(2) && up.held) up.hideInfo();

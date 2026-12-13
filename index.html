@@ -34,12 +34,16 @@
 <button class="atk" id="atk" type="button" aria-label="Sword attack"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M38 6l4 0 0 4-20 20-4-4z"/><path d="M14 26l8 8"/><path d="M17 31l-7 7"/><path d="M8 36l4 4"/></svg></button>
 <div class="banner" id="banner"></div>
 <div class="menu" id="menu">
-  <div class="mcoins"><span class="ci"></span><span id="mcoinsN">0</span></div>
+  <div class="mcoins" hidden><span class="ci"></span><span id="mcoinsN">0</span></div>
   <h1>Ritual</h1>
   <div class="mbtns">
-    <button id="start" type="button">Start</button>
-    <button id="upgbtn" type="button">Power-up</button>
-    <button id="exit" type="button">Exit</button>
+    <button id="start" type="button">Start Ritual</button>
+    <div class="mrow">
+      <button id="champbtn" type="button">God's Champions</button>
+      <button id="reqbtn" type="button">God's Requests</button>
+      <button id="upgbtn" type="button" hidden>Power-up</button>
+      <button id="exit" type="button">Exit</button>
+    </div>
   </div>
 </div>
 <div class="mnote" id="mnote">Close the app from your phone</div>
@@ -48,6 +52,20 @@
     <div class="upghead"><h2 id="upgtitle">Power-up</h2><div class="mcoins upgcoins"><span class="ci"></span><span id="upgcoinsN">0</span></div></div>
     <div class="upglist" id="upglist"></div>
     <button id="upgback" type="button">Back</button>
+  </div>
+</div>
+<div class="upg lpanel" id="champ" role="dialog" aria-labelledby="champtitle" hidden>
+  <div class="upgbox">
+    <div class="upghead"><h2 id="champtitle">God's Champions</h2><span class="lcount" id="champcount">0/0</span></div>
+    <div class="upglist" id="champlist"></div>
+    <button class="lback" id="champback" type="button">Back</button>
+  </div>
+</div>
+<div class="upg lpanel" id="req" role="dialog" aria-labelledby="reqtitle" hidden>
+  <div class="upgbox">
+    <div class="upghead"><h2 id="reqtitle">God's Requests</h2><span class="lcount" id="reqcount">0/0</span></div>
+    <div class="upglist" id="reqlist"></div>
+    <button class="lback" id="reqback" type="button">Back</button>
   </div>
 </div>
 <div class="ububble" id="ububble" role="tooltip" hidden><b id="ubtitle"></b><span id="ubdesc"></span><span class="ubstat" id="ubstat"></span></div>

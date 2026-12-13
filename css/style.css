@@ -86,7 +86,9 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .menu.show{opacity:1}
 .menu.show .mbtns{pointer-events:auto}
 .menu h1{margin:0;font-weight:800;font-size:64px;line-height:1;letter-spacing:.06em;color:#fff;text-shadow:0 4px 0 rgba(20,48,61,.35)}
-.mbtns{display:flex;gap:14px}
+.mbtns{display:flex;flex-direction:column;align-items:center;gap:14px}
+.mrow{display:flex;gap:12px}
+.mbtns [hidden],.mcoins[hidden]{display:none}
 .mcoins{position:fixed;top:max(14px,env(safe-area-inset-top));left:max(18px,env(safe-area-inset-left));display:flex;align-items:center;gap:8px;padding:6px 14px 6px 8px;border-radius:999px;background:rgba(20,48,61,.35);color:#fff;font-weight:800;font-size:22px;text-shadow:0 2px 0 rgba(20,48,61,.35)}
 .mcoins .ci{width:22px;height:22px}
 .upg{position:fixed;inset:0;z-index:7;display:grid;place-items:center;background:rgba(20,48,61,.45);padding:max(16px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left))}
@@ -132,7 +134,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 #upgback{align-self:center;min-width:150px;min-height:50px;font-weight:800;font-size:18px;background:#2fa6f2;color:#fff;box-shadow:0 5px 0 #1a6fa8}
 body.upgopen .menu{visibility:hidden}
 .mbtns button{min-width:150px;min-height:54px;font-weight:800;font-size:19px}
-#start{background:#2fa6f2;color:#fff;box-shadow:0 5px 0 #1a6fa8}
+#start{min-width:240px;background:#2fa6f2;color:#fff;box-shadow:0 5px 0 #1a6fa8}
 .mnote{position:fixed;left:0;right:0;bottom:6px;text-align:center;font-size:13px;color:#fff;opacity:0;transition:opacity .3s;pointer-events:none}
 body.inmenu .hud,body.inmenu .stick,body.inmenu .atk,body.inmenu .hint{display:none}
 body.isover .stick,body.isover .atk,body.isover .hint{display:none}
@@ -161,3 +163,14 @@ body.unarmed .atk{display:none}
 @keyframes favfx{0%{opacity:0}12%{opacity:1}100%{opacity:0}}
 .veil{position:fixed;inset:0;pointer-events:none;opacity:0;background:#8b959b;z-index:1}
 .load{position:fixed;inset:0;display:grid;place-items:center;color:#fff;font-weight:800;font-size:20px}
+/* liste del menu: God's Champions, God's Requests */
+.lcount{font-weight:800;font-size:20px;color:var(--ink);opacity:.6}
+.lrow{display:flex;align-items:center;gap:14px;width:100%;min-height:0;padding:10px 16px;border-radius:14px;background:#fff;box-shadow:0 3px 0 rgba(20,48,61,.12);text-align:left;color:var(--ink);font:inherit;flex:none}
+.licon{flex:none;width:44px;height:44px;border-radius:12px;background:rgba(20,48,61,.1);display:grid;place-items:center}
+.licon svg{width:32px;height:32px;display:block}
+.ltext{display:flex;flex-direction:column;min-width:0}
+.ltext b{font-weight:800;font-size:18px}
+.ltext span{font-size:14px;opacity:.55}
+.lback{align-self:center;min-width:150px;min-height:50px;font-weight:800;font-size:18px;background:#2fa6f2;color:#fff;box-shadow:0 5px 0 #1a6fa8}
+.lpanel{grid-template-rows:minmax(0,100%)}
+.lpanel .upgbox{max-height:100%;min-height:0}

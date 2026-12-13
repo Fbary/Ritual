@@ -10,7 +10,7 @@ Prototipo mobile: arena circolare in cima a un pilastro altissimo, ondate di nem
   - `src/core/events.js` — bus degli eventi (`game.events`): uccisioni, colpi, level up, favor... la vibrazione, il punteggio
     e i drop reagiscono agli eventi invece di essere chiamati a mano
   - `src/input/` — `Input` (stick virtuale, tastiera, mouse, gamepad), `GamepadNav` (menu col pad), `Haptics` (vibrazione e rumble)
-  - `src/ui/` — `Hud`, `MenuScreen`, `UpgradesPanel`, `FavorPanel`, `GameOverScreen`, `ScreenFx`, icone pixel-art
+  - `src/ui/` — `Hud`, `MenuScreen` (Start Ritual, God's Champions, God's Requests, Exit), `ListPanel` (liste scorrevoli del menu), `UpgradesPanel` (nascosto), `FavorPanel`, `GameOverScreen`, `ScreenFx`, icone pixel-art
   - `src/entities/` — `Entity` (base di tutti i personaggi), `Player`, modelli a cubi; `enemies/`: `Enemy` e un file per
     archetipo (`Fighter`, `Archer`, `Knight`, `Slime`) che ridefinisce IA, stile di morte e parate
   - `src/weapons/` — armi del player: `Weapon` (due mosse — primaria al tocco, secondaria tenendo premuto —, cooldown,
@@ -23,7 +23,7 @@ Prototipo mobile: arena circolare in cima a un pilastro altissimo, ondate di nem
     Ogni arma appende la sua mesh alla mano del modello (`m.sword`) e la mostra con `show()`. Il player chiede all'arma impugnata (`P.equip`),
     il resto del gioco non sa quale sia
   - `src/data/` — `tuning.js` (parametri di combattimento), `archetypes.js` (vita, carica del teschio, coin per archetipo),
-    `favors.js` (schede dei favor), `weapons.js` (armi scelte al primo tocco del teschio), `upgrades.js` (power-up: costi, effetto per livello), `waves.js` (ondate fisse e casuali)
+    `favors.js` (schede dei favor), `codex.js` (Campioni e Requests, per ora segnaposto), `weapons.js` (armi scelte al primo tocco del teschio), `upgrades.js` (power-up: costi, effetto per livello), `waves.js` (ondate fisse e casuali)
   - `src/combat/` — `Hit` e `resolveHit` (ogni colpo passa da qui: immune → parato → subito), `Stats` (statistiche con
     modificatori), `status/`: stati temporanei (`Frozen`, `Wrath`) con durata, flag e effetti visivi
   - `src/favors/` — `Favor` e una classe per favor (`IceStormFavor`, `WrathFavor`); `FavorManager` propone le schede e gestisce pausa e ripresa

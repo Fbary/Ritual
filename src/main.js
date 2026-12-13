@@ -56,6 +56,8 @@ import './ui/Hud.js';
 import './ui/ScreenFx.js';
 import './ui/MenuScreen.js';
 import './ui/UpgradesPanel.js';
+import './ui/ListPanel.js';
+import './data/codex.js';
 import './ui/FavorPanel.js';
 import './ui/GameOverScreen.js';
 
@@ -88,6 +90,8 @@ import {Hud} from './ui/Hud.js';
 import {ScreenFx} from './ui/ScreenFx.js';
 import {MenuScreen} from './ui/MenuScreen.js';
 import {UpgradesPanel} from './ui/UpgradesPanel.js';
+import {ListPanel} from './ui/ListPanel.js';
+import {BUST_SVG, CHAMPIONS, LOCK_SVG, REQUESTS} from './data/codex.js';
 import {FavorPanel} from './ui/FavorPanel.js';
 import {GameOverScreen} from './ui/GameOverScreen.js';
 
@@ -106,6 +110,8 @@ game.hud = new Hud();
 game.screenFx = new ScreenFx();
 game.menu = new MenuScreen();
 game.upgradesPanel = new UpgradesPanel();
+game.champions = new ListPanel('champ', 'champbtn', () => CHAMPIONS.map(c => ({icon: BUST_SVG, name: c.name, sub: c.defeated ? 'Defeated' : 'Hint: ' + c.hint, on: c.defeated})));
+game.requests = new ListPanel('req', 'reqbtn', () => REQUESTS.map(r => ({icon: LOCK_SVG, name: r.name, sub: r.desc, on: r.done})));
 game.favorPanel = new FavorPanel();
 game.gameOver = new GameOverScreen();
 game.input.onAttack = pressAttack;
