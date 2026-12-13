@@ -594,6 +594,8 @@ const tests = {
     await clear(); await place([[Math.sin(12 * Math.PI / 180) * 13, Math.cos(12 * Math.PI / 180) * 13]]);
     await combo();
     assert((await hps())[0] < 20, 'giavellotto senza mira assistita');
+    const straight = await pg.T(() => { const j = __T.P.weapon.attacks.javelin.jav; return Math.abs(j.g.rotation.y - __T.P.yaw) < 1e-6; });
+    assert(straight, 'il giavellotto deve partire nella direzione del player e volare dritto');
     // le frecce colpite dal giavellotto vengono respinte
     const r = await pg.evaluate(async () => {
       const A = await import('/src/entities/enemies/Archer.js'), {Spear} = await import('/src/weapons/Spear.js');

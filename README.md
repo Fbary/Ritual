@@ -23,7 +23,7 @@ Prototipo mobile: arena circolare in cima a un pilastro altissimo, ondate di nem
     `Spear`: affondo (`SpearThrust`, rettangolo lungo e stretto davanti) e spazzata (`SpearSweep`, arco che spinge mentre il player rincula).
     Il favor Spear (5 livelli, `Spear.lv`) la potenzia: affondo lungo, raffica (`SpearFlurry`, affondi rapidissimi in un arco stretto:
     area di danno che colpisce ogni `FLURRY_TICK_EVERY` affondi, 4 affondi = 2 colpi), raffica lunga (6 = 3), giavellotto d'energia (`SpearThrow`,
-    colpisce il primo nemico, respinge le frecce, leggera mira assistita verso chi è entro `JAV_HOME_ARC`), giavellotto che trapassa.
+    colpisce il primo nemico, respinge le frecce, al lancio il player si gira verso il nemico entro `JAV_HOME_ARC`, poi il volo è dritto), giavellotto che trapassa.
     La combo (tocco dopo `COMBO_AT`, finestra `COMBO_GRACE`, tenuto che la chiude con la secondaria) sta in `Weapon`: ogni arma dichiara
     `combo` (i colpi del primario) e `steps` (quanti sono sbloccati).
     `Hammer`: giro a 360° (`HammerSpin`, colpisce tutto attorno mentre il martello passa; lento, spinta più forte) e colpo a terra

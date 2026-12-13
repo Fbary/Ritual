@@ -6,7 +6,7 @@ import {ease} from '../core/math.js';
 import {PAL} from '../data/palette.js';
 import {DEG, R} from '../core.js';
 import {ACTIVE_T, ATK_CD, ATK_RANGE, ATK_T, FLURRY_ARC, FLURRY_JABS, FLURRY_KB, FLURRY_LONG_JABS, FLURRY_LONG_T, FLURRY_RANGE, FLURRY_STEP, FLURRY_T,
-        FLURRY_TICK_EVERY, HIT_AT, JAV_ARROW_R, JAV_HOME_ARC, JAV_HOME_TURN, JAV_KB, JAV_LIFE, JAV_R, JAV_SPEED, LUNGE, RECOIL_AT, RECOIL_T, RECOIL_V, SPEAR_AIM, SPEAR_COMBO_KB, SPEAR_LONG, SPEAR_RANGE, SPEAR_WIDTH,
+        FLURRY_TICK_EVERY, HIT_AT, JAV_ARROW_R, JAV_HOME_ARC, JAV_KB, JAV_LIFE, JAV_R, JAV_SPEED, LUNGE, RECOIL_AT, RECOIL_T, RECOIL_V, SPEAR_AIM, SPEAR_COMBO_KB, SPEAR_LONG, SPEAR_RANGE, SPEAR_WIDTH,
         SWEEP_ARC, SWEEP_HIT_AT, SWEEP_HIT_END, SWEEP_RANGE, SWEEP_T, THROW_AT, THROW_CD, THROW_T} from '../data/tuning.js';
 import {Hit, resolveHit} from '../combat/Hit.js';
 import {emitSparks, inArc, knockDir, showSweep} from '../combat.js';
@@ -191,7 +191,7 @@ class SpearFlurry extends Attack {
 }
 
 // ---------- giavellotto (terzo colpo): una lancia d'energia azzurra parte in avanti velocissima; quella vera resta in mano ----------
-// Colpisce il primo nemico (livello 5: trapassa e colpisce tutti quelli che incontra), respinge le frecce che tocca.
+// Colpisce il primo nemico (livello 5: trapassa e colpisce tutti quelli che incontra), respinge le frecce che tocca. Vola sempre dritto.
 function makeJavelin() {
   const mat = new THREE.MeshBasicMaterial({color: PAL.player, transparent: true, opacity: 0.95, depthWrite: false});
   const core = new THREE.MeshBasicMaterial({color: PAL.playerLight, transparent: true, opacity: 0.95, depthWrite: false});
@@ -203,7 +203,7 @@ function makeJavelin() {
   const tgeo = new THREE.PlaneGeometry(0.22, 1); tgeo.translate(0, 0.5, 0);   // scia: parte dalla coda e si allunga all'indietro
   const trail = new THREE.Mesh(tgeo, tmat); trail.rotation.x = Math.PI / 2; trail.position.z = -1.7; g.add(trail);
   g.scale.set(2.4, 2.4, 1.4); g.visible = false; scene.add(g);
-  return {g, mat, trail, on: false, t: 0, dx: 0, dz: 1, target: null, hits: new Set()};
+  return {g, mat, trail, on: false, t: 0, dx: 0, dz: 1, hits: new Set()};
 }
 class SpearThrow extends Attack {
   constructor(weapon) {
@@ -214,21 +214,25 @@ class SpearThrow extends Attack {
   get spentAt() { return 0.45; }
   get cooldown() { return THROW_CD; }
   get moveScale() { return 0.2; }
-  begin(p) { p.vel.x *= 0.3; p.vel.z *= 0.3; this.weapon.chainStart(this); }
-  step(p, prev, t) { if (prev < THROW_AT && t >= THROW_AT) this.fire(p); }
+  begin(p) { p.vel.x *= 0.3; p.vel.z *= 0.3; this.weapon.chainStart(this); this.aim(p); }
+  step(p, prev, t) { if (prev < THROW_AT && t >= THROW_AT) { this.aim(p); this.fire(p); } }
+  // mira assistita leggera: il player si gira verso il nemico più allineato entro JAV_HOME_ARC (anche lontano);
+  // il giavellotto poi vola sempre dritto
+  aim(p) {
+    let best = JAV_HOME_ARC, yaw = null;
+    for (const d of enemies) {
+      if (!d.active || d.st !== 'ground') continue;
+      const a = Math.atan2(d.pos.x - p.pos.x, d.pos.z - p.pos.z), diff = angDiff(p.yaw, a);
+      if (diff < best) { best = diff; yaw = a; }
+    }
+    if (yaw !== null) p.yaw = yaw;
+  }
   // un affondo più ampio e deciso: la lancia d'energia parte dalla punta nel momento del colpo
   pose(m, u) { thrustPose(m, Math.min(1, u * 0.95)); this.weapon.slide = slideAt(THRUST_SLIDE, u); }
   stop(p) { this.weapon.chainBroken = true; }
   fire(p) {
     const j = this.jav;
     j.dx = Math.sin(p.yaw); j.dz = Math.cos(p.yaw); j.t = 0; j.on = true; j.hits.clear();
-    // mira assistita leggera: il nemico più allineato entro JAV_HOME_ARC, se c'è, attira un poco il giavellotto
-    j.target = null; let best = JAV_HOME_ARC;
-    for (const d of enemies) {
-      if (!d.active || d.st !== 'ground') continue;
-      const a = angDiff(p.yaw, Math.atan2(d.pos.x - p.pos.x, d.pos.z - p.pos.z));
-      if (a < best) { best = a; j.target = d; }
-    }
     j.g.position.set(p.pos.x + j.dx * 1.2, 1.35, p.pos.z + j.dz * 1.2); j.g.rotation.set(0, p.yaw, 0); j.g.visible = true; j.trail.scale.y = 0.01;
     game.shake = Math.max(game.shake, 0.2);
   }
@@ -237,13 +241,6 @@ class SpearThrow extends Attack {
     if (!j.on) return;
     j.t += dt;
     const pos = j.g.position;
-    const tg = j.target;
-    if (tg && (!tg.active || tg.st !== 'ground' || j.hits.has(tg))) j.target = null;
-    else if (tg) {   // vira verso il bersaglio, al massimo JAV_HOME_TURN rad/s
-      const cur = Math.atan2(j.dx, j.dz), want = Math.atan2(tg.pos.x - pos.x, tg.pos.z - pos.z);
-      const diff = Math.atan2(Math.sin(want - cur), Math.cos(want - cur)), turn = Math.max(-JAV_HOME_TURN * dt, Math.min(JAV_HOME_TURN * dt, diff));
-      if (Math.abs(diff) < Math.PI / 2) { const a = cur + turn; j.dx = Math.sin(a); j.dz = Math.cos(a); j.g.rotation.y = a; }
-    }
     const x0 = pos.x, z0 = pos.z, step = JAV_SPEED * dt;
     pos.x += j.dx * step; pos.z += j.dz * step;
     j.trail.scale.y = Math.min(4, j.t * JAV_SPEED);

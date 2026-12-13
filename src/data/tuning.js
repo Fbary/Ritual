@@ -125,5 +125,5 @@ export const SPEAR_COMBO_KB = 0.3, FLURRY_STEP = 4;   // affondo con un seguito:
 export const THROW_T = 0.5, THROW_AT = 0.16, THROW_CD = 0.9;   // giavellotto: lancio e cooldown a fine combo
 export const JAV_SPEED = 46, JAV_R = 1.4, JAV_LIFE = 1.2, JAV_KB = 1.3;   // giavellotto d'energia (frecce: 11.7); JAV_R: raggio di contatto
 export const JAV_ARROW_R = 1.6;               // raggio entro cui respinge le frecce
-export const JAV_HOME_ARC = 15 * DEG, JAV_HOME_TURN = 1.6;   // mira assistita leggera: bersaglio entro questo angolo, virata massima (rad/s)
+export const JAV_HOME_ARC = 15 * DEG;         // mira assistita leggera: al lancio il player si gira verso il nemico entro questo angolo
 export const FLURRY_TICK_EVERY = 2;           // la raffica fa danno un affondo sì e uno no: 4 affondi = 2 colpi, 6 = 3
