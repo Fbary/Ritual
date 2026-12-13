@@ -542,13 +542,17 @@ const tests = {
       await pg.click('.fcard[data-id="spear"]');
     };
     const clear = () => pg.T(() => { for (const e of __T.enemies) { e.active = false; e.m.g.visible = false; } __T.P.pos.set(0, 0, 0); __T.P.vel.set(0, 0, 0); __T.P.yaw = 0; });
+    // solo i nemici creati dal test (nel frattempo le ondate possono farne comparire altri)
     const place = (pts) => pg.evaluate(async pts => {
+      const before = new Set(__T.enemies.filter(e => e.active));
       for (const [x, z] of pts) __T.spawnEnemyAt('slime', x, z);
+      window.__mine = __T.enemies.filter(e => e.active && !before.has(e));
       await new Promise(r => setTimeout(r, 250));
-      __T.enemies.filter(e => e.active).forEach((e, i) => { e.pos.set(pts[i][0], 0, pts[i][1]); e.vel.set(0, 0, 0); e.hp = 20; });
+      for (const e of __T.enemies) if (e.active && !window.__mine.includes(e)) { e.active = false; e.m.g.visible = false; }
+      window.__mine.forEach((e, i) => { e.pos.set(pts[i][0], 0, pts[i][1]); e.vel.set(0, 0, 0); e.hp = 20; });
       __T.P.pos.set(0, 0, 0); __T.P.vel.set(0, 0, 0); __T.P.yaw = 0;
     }, pts);
-    const hps = () => pg.T(() => __T.enemies.filter(e => e.active).map(e => e.hp));
+    const hps = () => pg.T(() => window.__mine.map(e => e.hp));
     // livello 1: l'affondo arriva a 6 m (base 5)
     await choose('Long Thrust');
     await clear(); await place([[0, 6]]);
