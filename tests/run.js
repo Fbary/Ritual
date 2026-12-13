@@ -658,14 +658,14 @@ const tests = {
     await choose('Wide Slam');
     const a = await slam(7.2);
     assert(a >= 0 && a < 0.1, 'area più grande: ' + a);
-    assert(await slam(9.5) < 0, 'scossa già al livello 1');
+    assert(await slam(8.8) < 0, 'scossa già al livello 1');
     await choose('Aftershock');
-    const b = await slam(9.5);
-    assert(b > 0.2 && b < 0.45, 'seconda scossa dopo circa 0.3 s: ' + b);
-    assert(await slam(14) < 0, 'terza scossa già al livello 2');
+    const b = await slam(8.8);
+    assert(b > 0.12 && b < 0.32, 'seconda scossa dopo circa 0.2 s: ' + b);
+    assert(await slam(12.5) < 0, 'terza scossa già al livello 2');
     await choose('Triple Quake');
-    const c = await slam(14);
-    assert(c > 0.5 && c < 0.8, 'terza scossa dopo circa 0.6 s: ' + c);
+    const c = await slam(12.5);
+    assert(c > 0.3 && c < 0.55, 'terza scossa dopo circa 0.4 s: ' + c);
     // le scosse sono più piccole della prima area
     assert(await pg.T(() => __T.P.weapon.attacks.secondary.radius) > 2.4 * 1.5, 'raggio della prima area');
   },

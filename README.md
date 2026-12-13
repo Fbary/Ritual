@@ -32,8 +32,8 @@ Prototipo mobile: arena circolare in cima a un pilastro altissimo, ondate di nem
     (`HammerStomp`, area circolare davanti, danno che non si para, sullo scudo colpisce scudo e Knight, spinta fortissima). Una mossa può avere il suo cooldown (`Attack.cooldown`).
     Il favor Hammer (5 livelli, `Hammer.lv`) lo potenzia: giro più ampio, secondo giro in combo (`HammerSpin` idx 1: senza carica, ci si muove mentre gira),
     secondo giro più ampio, ariete (`HammerRam`, affondo largo davanti con danno e spinta fortissima), ariete più largo che se colpisce ridà uno scudo (`Player.gainShield`).
-    Il favor Stomp (3 livelli, `Hammer.stompLv`) potenzia il colpo a terra: area più grande, una scossa che colpisce più avanti 0.3 s dopo
-    (area più piccola, chi era già stato colpito prende un'altra botta), una terza scossa ancora più avanti.
+    Il favor Stomp (3 livelli, `Hammer.stompLv`) potenzia il colpo a terra: area più grande, una scossa che colpisce più avanti 0.2 s dopo
+    (area più piccola, chi era già stato colpito prende un'altra botta), una terza scossa ancora più avanti. Ogni area lascia a terra una crepa (`fx/crack.js`) che sfuma.
     A due mani (`twoHanded`): lo scudo va sulla schiena e para solo da dietro (`Player.mountShield`).
     Ogni arma appende la sua mesh alla mano del modello (`m.sword`) e la mostra con `show()`. Il player chiede all'arma impugnata (`P.equip`),
     il resto del gioco non sa quale sia

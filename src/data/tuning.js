@@ -140,4 +140,5 @@ export const HRAM_T = 0.56, HRAM_HIT_AT = 0.22, HRAM_CD = 1.0, HRAM_LEN = 5.2, H
 export const HRAM_BIG_W = 1.8;                // livello 5: ariete più largo (e uno scudo se colpisce)
 // favor Stomp (Hammer.stompLv, 0..3): area più grande · + scossa più avanti · + terza scossa
 export const STOMP_WIDE = 1.25;               // livello 1: raggio della prima area (solo quella)
-export const STOMP_WAVE_DELAY = 0.3, STOMP_WAVE_STEP = 5.5, STOMP_WAVE_R = 2.4;   // livelli 2-3: ogni scossa arriva dopo 0.3 s, 5.5 m più avanti, raggio più piccolo
+export const STOMP_WAVE_DELAY = 0.2, STOMP_WAVE_STEP = 3.8, STOMP_WAVE_R = 2.4;   // livelli 2-3: ogni scossa arriva dopo 0.2 s, 3.8 m più avanti, raggio più piccolo
+export const STOMP_CRACK = 0.8;               // crepa a terra: raggio rispetto all'area (resta un attimo, poi sfuma)

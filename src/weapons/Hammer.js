@@ -7,7 +7,7 @@
 // Due mani: lo scudo va sulla schiena (vedi Player.mountShield).
 // Favor Hammer (weapon.lv, 0..5): 1 giro più ampio · 2 + secondo giro (ci si muove mentre gira) · 3 secondo giro più ampio
 // · 4 + ariete frontale (affondo largo che spinge fortissimo) · 5 ariete più largo; se colpisce ridà uno scudo.
-// Favor Stomp (weapon.stompLv, 0..3): 1 area del colpo a terra più grande · 2 una scossa colpisce più avanti (0.3 s dopo) · 3 una terza ancora più avanti.
+// Favor Stomp (weapon.stompLv, 0..3): 1 area del colpo a terra più grande · 2 una scossa colpisce più avanti (0.2 s dopo) · 3 una terza ancora più avanti.
 // Grammatica della testa: fasce azzurre = pronto, bianche = in ricarica.
 import {game} from '../core/game.js';
 import {ease} from '../core/math.js';
@@ -16,7 +16,7 @@ import {HAMMER_AIM, HAMMER_CD, HAMMER_COMBO_KB, HAMMER_KB, HAMMER_R, HAMMER_SPIN
         HRAM_BIG_W, HRAM_CD, HRAM_FORCE, HRAM_HIT_AT, HRAM_LEN, HRAM_LUNGE, HRAM_T, HRAM_W,
         HSPIN2_MOVE, HSPIN2_T, HSPIN2_TO, HSPIN2_WIDE,
         STOMP_CD, STOMP_FORCE, STOMP_HIT_AT, STOMP_R, STOMP_REACH, STOMP_T, STOMP_TURN,
-        STOMP_WAVE_DELAY, STOMP_WAVE_R, STOMP_WAVE_STEP, STOMP_WIDE} from '../data/tuning.js';
+        STOMP_CRACK, STOMP_WAVE_DELAY, STOMP_WAVE_R, STOMP_WAVE_STEP, STOMP_WIDE} from '../data/tuning.js';
 import {Hit, resolveHit} from '../combat/Hit.js';
 import {emitSparks, knockDir, showSweep} from '../combat.js';
 import {makeHammer, makeImpact, makeStab, setHammerPose} from '../entities/models.js';
@@ -25,6 +25,7 @@ import {deflectArrows} from '../entities/enemies/Archer.js';
 import {enemies} from '../entities/enemies/registry.js';
 import {emitPebbles} from '../fx/debris.js';
 import {makeSpinTrail} from '../fx/spinTrail.js';
+import {makeCrack} from '../fx/crack.js';
 import {Attack} from './Attack.js';
 import {Weapon} from './Weapon.js';
 
@@ -222,6 +223,7 @@ class HammerStomp extends Attack {
   constructor(weapon) {
     super(weapon, 'stomp');
     this.fxs = [makeImpact(PAL.player), makeImpact(PAL.player), makeImpact(PAL.player)];   // un'impronta per area
+    this.cracks = [makeCrack(), makeCrack(), makeCrack()];   // e una crepa che resta a terra
     this.waves = [];   // scosse in arrivo (favor Stomp): {t, cx, cz, r, ox, oz, fx, fz, i}
   }
   get lv() { return this.weapon.stompLv; }
@@ -253,6 +255,7 @@ class HammerStomp extends Attack {
   // un'area di danno circolare: danno che non si para, spinta fortissima via da (ox, oz) con un po' di avanti
   burst(cx, cz, r, ox, oz, fwx, fwz, i, id, p) {
     const f = this.fxs[i]; f.g.position.set(cx, 0, cz); f.g.visible = true; f.t = 0; f.r = r;
+    this.cracks[i].show(cx, cz, r * STOMP_CRACK);
     // il colpo a terra si sente anche a vuoto
     for (let k = 0; k < 10; k++) { const a = k / 10 * TAU; emitPebbles(cx + Math.sin(a) * 0.6, cz + Math.cos(a) * 0.6, Math.sin(a), Math.cos(a), 2); }
     game.shake = Math.max(game.shake, i ? 0.35 : 0.45);
@@ -283,6 +286,7 @@ class HammerStomp extends Attack {
       this.waves.splice(k, 1);
       this.burst(w.cx, w.cz, STOMP_WAVE_R, w.ox, w.oz, w.fx, w.fz, w.i, {}, p);   // id nuovo: chi era già stato colpito prende un'altra botta
     }
+    for (const c of this.cracks) c.update(dt);
     for (const f of this.fxs) {
       if (!f.g.visible) continue;
       f.t += dt;
@@ -293,7 +297,7 @@ class HammerStomp extends Attack {
       if (f.t > 0.55) f.g.visible = false;
     }
   }
-  reset(p) { for (const f of this.fxs) f.g.visible = false; this.waves.length = 0; }
+  reset(p) { for (const f of this.fxs) f.g.visible = false; for (const c of this.cracks) c.reset(); this.waves.length = 0; }
 }
 
 // ---------- ariete frontale (terzo colpo della combo, favor livello 4) ----------
