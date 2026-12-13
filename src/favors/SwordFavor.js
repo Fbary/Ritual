@@ -1,5 +1,5 @@
 // Ritual — potenziamenti delle armi, ognuno visibile in partita (vedi weapons/).
-// Sword: fendente e combo (5 livelli) · Pommel: colpo d'elsa (3 livelli) · Spear: affondo e combo della lancia (5 livelli) · Sweep: spazzata (3 livelli).
+// Sword: fendente e combo (5 livelli) · Pommel: colpo d'elsa (3 livelli) · Spear: affondo e combo della lancia (5 livelli) · Sweep: spazzata (3 livelli) · Hammer: giro e combo del martello (5 livelli).
 // Le schede escono finché sono potenziabili, se si impugna l'arma (def.weapon); mostrano nome e descrizione del prossimo livello.
 import {getWeapon, weaponDef} from '../data/weapons.js';
 import {P} from '../entities/Player.js';
@@ -40,6 +40,14 @@ export class SweepFavor extends WeaponLevelFavor {
             ['Sweeping Gale', 'Hold: the sweep surges forward as a wave.']];
   }
   card() { const c = super.card(); c.icon = SWEEP_ICON; return c; }
+}
+export class HammerFavor extends WeaponLevelFavor {
+  get field() { return 'lv'; }
+  get steps() {
+    return [['Wide Spin', 'Your spin reaches farther.'], ['Hammer Swing', 'Tap again: a front swing that knocks foes back hard.'],
+            ['Wide Swing', 'The front swing grows wider.'], ['Hammer Ram', 'Third tap: a wide forward ram that sends foes flying.'],
+            ['Bulwark Ram', 'The ram grows wider and restores a shield on hit.']];
+  }
 }
 // icona della spazzata: lancia di traverso con un arco e la freccia del rinculo
 const SWEEP_ICON = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 40A26 26 0 0 1 54 40" fill="none" stroke="#bfe9ff" stroke-width="5" stroke-linecap="round"/>' +

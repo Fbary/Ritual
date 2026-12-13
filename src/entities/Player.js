@@ -146,6 +146,14 @@ class Player extends Entity {
   shrugOff({kx, kz}) {
     emitSparks(this.pos.x - kx * 0.6, 1.5, this.pos.z - kz * 0.6, 8); game.shake = Math.max(game.shake, 0.08);
   }
+  // uno scudo in più (fino a P_SHIELD_MAX): ricompare se era rotto
+  gainShield(n = 1) {
+    if (this.shieldHp >= P_SHIELD_MAX) return false;
+    this.shieldHp = Math.min(P_SHIELD_MAX, this.shieldHp + n); this.shieldG.visible = true; this.shFlash = 0.25;
+    this.shieldMat.color.setHex(SHIELD_COLOR).lerp(SHIELD_WORN, 1 - this.shieldHp / P_SHIELD_MAX);
+    game.hud.renderShields(); game.hud.shieldGain();
+    return true;
+  }
   // colpo frontale con lo scudo in mano: lo assorbe lo scudo (k = direzione della spinta, l'attacco arriva da -k)
   blockHit({kx, kz}) {
     const from = Math.atan2(-kx, -kz);   // direzione da cui arriva il colpo

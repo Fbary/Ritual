@@ -30,6 +30,8 @@ Prototipo mobile: arena circolare in cima a un pilastro altissimo, ondate di nem
     `combo` (i colpi del primario) e `steps` (quanti sono sbloccati).
     `Hammer`: giro a 360° (`HammerSpin`, colpisce tutto attorno mentre il martello passa; lento, spinta più forte) e colpo a terra
     (`HammerStomp`, area circolare davanti, danno che non si para, sullo scudo colpisce scudo e Knight, spinta fortissima). Una mossa può avere il suo cooldown (`Attack.cooldown`).
+    Il favor Hammer (5 livelli, `Hammer.lv`) lo potenzia: giro più ampio, swing frontale in combo (`HammerSwing`, arco davanti, spinta più forte del giro),
+    swing più ampio, ariete (`HammerRam`, affondo largo davanti con danno e spinta fortissima), ariete più largo che se colpisce ridà uno scudo (`Player.gainShield`).
     A due mani (`twoHanded`): lo scudo va sulla schiena e para solo da dietro (`Player.mountShield`).
     Ogni arma appende la sua mesh alla mano del modello (`m.sword`) e la mostra con `show()`. Il player chiede all'arma impugnata (`P.equip`),
     il resto del gioco non sa quale sia
@@ -38,7 +40,7 @@ Prototipo mobile: arena circolare in cima a un pilastro altissimo, ondate di nem
   - `src/combat/` — `Hit` e `resolveHit` (ogni colpo passa da qui: immune → parato → subito), `Stats` (statistiche con
     modificatori), `status/`: stati temporanei (`Frozen`, `Wrath`) con durata, flag e effetti visivi
   - `src/favors/` — `Favor` (livelli: `max`, `level`, `card()`; senza `max` è un evento singolo) e una classe per favor (`IceStormFavor`, `WrathFavor`,
-    `HeartFavor`: +1 cuore massimo per livello, al massimo diventa Full Heal; `SwordFavor`, `PommelFavor`, `SpearFavor`, `SweepFavor`; ogni scheda ha una riga di descrizione `desc`); `FavorManager` propone i potenziamenti
+    `HeartFavor`: +1 cuore massimo per livello, al massimo diventa Full Heal; `SwordFavor`, `PommelFavor`, `SpearFavor`, `SweepFavor`, `HammerFavor`; ogni scheda ha una riga di descrizione `desc`); `FavorManager` propone i potenziamenti
     dell'arma impugnata finché non sono al massimo, poi favor a caso fino a riempire, Heart fisso per ultimo;
     azzera i livelli a ogni partita e gestisce pausa e ripresa. Coin e cuori massimi valgono solo dentro la partita (si parte sempre con 3 cuori)
   - `src/render/retro.js` — effetto retrò in post dosato da 0 a 1 (fisso a `RETRO` = 0.4; lo slider "Retro" nell'HUD è nascosto con `hidden`):

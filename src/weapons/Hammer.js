@@ -5,15 +5,20 @@
 // Secondario (tenuto): colpo a terra. Area circolare davanti, danno che non si para (scudo: colpiti scudo e Knight),
 // spinta fortissima.
 // Due mani: lo scudo va sulla schiena (vedi Player.mountShield).
+// Favor Hammer (weapon.lv, 0..5): 1 giro più ampio · 2 + swing frontale (spinta più forte) · 3 swing più ampio
+// · 4 + ariete frontale (affondo largo che spinge fortissimo) · 5 ariete più largo; se colpisce ridà uno scudo.
 // Grammatica della testa: fasce azzurre = pronto, bianche = in ricarica.
 import {game} from '../core/game.js';
 import {ease} from '../core/math.js';
 import {PAL} from '../data/palette.js';
-import {HAMMER_AIM, HAMMER_CD, HAMMER_KB, HAMMER_R, HAMMER_SPIN_FROM, HAMMER_SPIN_TO, HAMMER_T,
+import {HAMMER_AIM, HAMMER_CD, HAMMER_COMBO_KB, HAMMER_KB, HAMMER_R, HAMMER_SPIN_FROM, HAMMER_SPIN_TO, HAMMER_T, HAMMER_WIDE,
+        HRAM_BIG_W, HRAM_CD, HRAM_FORCE, HRAM_HIT_AT, HRAM_LEN, HRAM_LUNGE, HRAM_T, HRAM_W,
+        HSWING_ARC, HSWING_KB, HSWING_LUNGE, HSWING_T, HSWING_WIDE_ARC, HSWING_WIDE_RANGE,
         STOMP_CD, STOMP_FORCE, STOMP_HIT_AT, STOMP_R, STOMP_REACH, STOMP_T, STOMP_TURN} from '../data/tuning.js';
 import {Hit, resolveHit} from '../combat/Hit.js';
-import {showSweep} from '../combat.js';
-import {makeHammer, makeImpact, makeSweep, setHammerPose} from '../entities/models.js';
+import {emitSparks, inArc, knockDir, showSweep} from '../combat.js';
+import {makeHammer, makeImpact, makeStab, makeSweep, setHammerPose} from '../entities/models.js';
+import {inRect} from './Spear.js';
 import {deflectArrows} from '../entities/enemies/Archer.js';
 import {enemies} from '../entities/enemies/registry.js';
 import {emitPebbles} from '../fx/debris.js';
@@ -136,22 +141,24 @@ class HammerSpin extends Attack {
   get duration() { return HAMMER_T; }
   get spentAt() { return 0.45; }
   get moveScale() { return 0.15; }   // il peso del martello: quasi fermi
-  begin(p) { p.vel.x *= 0.4; p.vel.z *= 0.4; this.yaw0 = p.yaw; this.hitAny = false; }
+  range(p) { return p.stats.get('atkRange') * (this.weapon.lv >= 1 ? HAMMER_WIDE : 1); }
+  begin(p) { p.vel.x *= 0.4; p.vel.z *= 0.4; this.yaw0 = p.yaw; this.hitAny = false; this.weapon.chainStart(this); }
   step(p, prev, t) {
     if (prev < HAMMER_SPIN_FROM && t >= HAMMER_SPIN_FROM) {
-      const r = p.stats.get('atkRange'), s = p.has('wrath') ? this.ringW : this.ring;
-      showSweep(p, s); s.g.scale.setScalar(r / 3.2);
+      const s = p.has('wrath') ? this.ringW : this.ring;
+      showSweep(p, s); s.g.scale.setScalar(this.range(p) / 3.2);
     }
     if (t >= HAMMER_SPIN_FROM && prev <= HAMMER_SPIN_TO) {
       this.hit(p, swept(Math.min(t, HAMMER_SPIN_TO)));
-      deflectArrows(p.stats.get('atkRange') + 0.6, Math.PI);   // tutto attorno
+      deflectArrows(this.range(p) + 0.6, Math.PI);   // tutto attorno
     }
   }
+  stop(p) { this.weapon.chainBroken = true; }
   pose(m, u) { spinPose(m, u); this.weapon.slide = slideAt(u); this.weapon.left = tableAt(LEFT, u); }
   clashes(t) { return t >= HAMMER_SPIN_FROM && t <= HAMMER_SPIN_TO; }
   // colpisce chi è entro il raggio e già raggiunto dal martello nel giro (sw = angolo spazzato finora)
   hit(p, sw = TAU + OVER) {
-    const r = p.stats.get('atkRange');
+    const r = this.range(p), kb = this.weapon.steps > 1 ? HAMMER_COMBO_KB : HAMMER_KB;
     for (const d of enemies) {
       if (!d.active || d.st !== 'ground' || d.hitId === game.atkId) continue;
       const dx = d.pos.x - p.pos.x, dz = d.pos.z - p.pos.z, dist = Math.hypot(dx, dz);
@@ -164,7 +171,7 @@ class HammerSpin extends Attack {
       const ox = dist > 0.01 ? dx / dist : Math.sin(p.yaw), oz = dist > 0.01 ? dz / dist : Math.cos(p.yaw);
       let kx = ox * 0.85 - oz * 0.35, kz = oz * 0.85 + ox * 0.35;
       const l = Math.hypot(kx, kz); kx /= l; kz /= l;
-      if (resolveHit(new Hit(p, d, kx, kz, {kb: HAMMER_KB})) === 'hit') {
+      if (resolveHit(new Hit(p, d, kx, kz, {kb})) === 'hit') {
         if (!this.hitAny) game.events.emit('hitLanded');
         this.hitAny = true;
         game.hitstop = Math.max(game.hitstop, 0.06); game.shake = Math.max(game.shake, 0.3);
@@ -240,6 +247,117 @@ class HammerStomp extends Attack {
   reset(p) { this.fx.g.visible = false; }
 }
 
+// ---------- swing frontale (secondo colpo della combo, favor livello 2) ----------
+// Il martello a braccia tese spazza un arco davanti, da destra a sinistra: danno e spinta più forte del giro.
+const SW1 = 0.3, SW2 = 0.55, SWING_WIND = -1.3, SWING_TO = 1.3;
+const SWING_KEYS = [
+  [0, 'idle'],
+  [SW1, [SW1, -0.06, -0.12, 0, -0.35, 0.35, -1.35, -1.45, 0.9, 0.05, 0.75]],
+  [SW2, [SW2, -0.16, -0.14, 0, -0.45, 0.4, -1.4, -1.5, 0.9, 0.1, 0.75]],
+  [0.8, [0.8, -0.08, -0.1, 0, -0.3, 0.3, -1.0, -1.1, 0.9, -0.6, 0.75]],
+  [1, 'idle'],
+];
+const SWING_SLIDE = [[0, GRIP], [SW1, SPIN_REACH], [SW2, SPIN_REACH], [0.8, GRIP * 0.5 + SPIN_REACH * 0.5], [1, GRIP]];
+const SWING_LEFT = [[0, LEFT_IDLE], [SW1, 0.5], [SW2, 0.5], [0.8, 0.1], [1, LEFT_IDLE]];
+function swingAngle(u) {
+  if (u < SW1) return SWING_WIND * ease(u / SW1);
+  if (u < SW2) { const s = (u - SW1) / (SW2 - SW1); return SWING_WIND + (SWING_TO - SWING_WIND) * s * s * (3 - 2 * s); }
+  return SWING_TO * (1 - ease((u - SW2) / (1 - SW2)));
+}
+const SWING_HIT_U = (SW1 + SW2) / 2;   // il martello passa davanti
+class HammerSwing extends Attack {
+  constructor(weapon) { super(weapon, 'hswing'); this.sweeps = {}; }
+  get duration() { return HSWING_T; }
+  get spentAt() { return 0.55; }
+  get moveScale() { return 0.15; }
+  get hasNext() { return this.weapon.steps > 2; }
+  get hitAt() { return SWING_HIT_U * HSWING_T; }
+  range(p) { return p.stats.get('atkRange') * (this.weapon.lv >= 3 ? HSWING_WIDE_RANGE : 1); }
+  get arc() { return this.weapon.lv >= 3 ? HSWING_WIDE_ARC : HSWING_ARC; }
+  begin(p) { p.vel.x = Math.sin(p.yaw) * HSWING_LUNGE; p.vel.z = Math.cos(p.yaw) * HSWING_LUNGE; this.weapon.chainStart(this); }
+  step(p, prev, t) {
+    if (prev < this.hitAt && t >= this.hitAt) this.hit(p);
+    if (t >= this.hitAt - 0.06 && t <= this.hitAt + 0.08) deflectArrows(this.range(p) + 0.6, this.arc + 15 * Math.PI / 180);
+  }
+  pose(m, u) { keyedPose(SWING_KEYS, m, u); m.body.rotation.y = swingAngle(u); this.weapon.slide = tableAt(SWING_SLIDE, u); this.weapon.left = tableAt(SWING_LEFT, u); }
+  clashes(t) { return Math.abs(t - this.hitAt) < 0.08; }
+  stop(p) { this.weapon.chainBroken = true; }
+  hit(p) {
+    const r = this.range(p), arc = this.arc, color = p.has('wrath') ? 0xff3a24 : PAL.player, k = color + ':' + arc;
+    const s = this.sweeps[k] || (this.sweeps[k] = makeSweep(color, 1, Math.round(arc * 180 / Math.PI)));
+    showSweep(p, s); s.g.scale.setScalar(r / 3.2);
+    const kb = this.hasNext ? HAMMER_COMBO_KB : HSWING_KB;
+    let hit = false;
+    for (const d of enemies) {
+      if (!d.active || d.st !== 'ground' || d.hitId === game.atkId || !inArc(p, d, r, arc)) continue;
+      d.hitId = game.atkId;
+      const [kx, kz] = knockDir(p, d);
+      if (resolveHit(new Hit(p, d, kx, kz, {kb})) === 'hit') hit = true;
+    }
+    if (hit) { game.hitstop = Math.max(game.hitstop, 0.08); game.shake = Math.max(game.shake, 0.35); game.events.emit('hitLanded'); }
+  }
+  update(p, dt) { for (const s of Object.values(this.sweeps)) s.mat.opacity = Math.max(0, s.mat.opacity - dt * 2.2); }
+  reset(p) { for (const s of Object.values(this.sweeps)) s.mat.opacity = 0; }
+}
+
+// ---------- ariete frontale (terzo colpo della combo, favor livello 4) ----------
+// Affondo con la testa del martello: rettangolo davanti come l'affondo della lancia, ma più largo; danno e spinta fortissima.
+// Livello 5: più largo, e se colpisce qualcuno ridà uno scudo.
+const R1 = 0.3, RI = HRAM_HIT_AT / HRAM_T;
+const RAM_KEYS = [
+  [0, 'idle'],
+  [R1, [R1, -0.18, -0.08, 0.35, -0.2, 0.35, -1.1, -1.2, 0.9, -0.05, 0.75]],   // carica: martello raccolto al fianco, peso indietro
+  [RI, [RI, 0.3, -0.16, 0, -0.85, 0.6, -1.5, -1.6, 0.9, 0.05, 0.75]],         // affondo: testa avanti, braccia distese
+  [0.72, [0.72, 0.26, -0.15, 0, -0.8, 0.55, -1.45, -1.55, 0.9, 0.05, 0.75]],
+  [1, 'idle'],
+];
+const RAM_SLIDE = [[0, GRIP], [R1, GRIP], [RI, SPIN_REACH], [0.72, SPIN_REACH], [1, GRIP]];
+const RAM_LEFT = [[0, LEFT_IDLE], [R1, 0.4], [RI, 0.5], [0.72, 0.5], [1, LEFT_IDLE]];
+class HammerRam extends Attack {
+  constructor(weapon) {
+    super(weapon, 'hram');
+    this.stab = makeStab(PAL.player); this.stabW = makeStab(0xff3a24);
+    this.cur = null; this.grow = 1; this.len = HRAM_LEN;
+  }
+  get duration() { return HRAM_T; }
+  get cooldown() { return HRAM_CD; }
+  get spentAt() { return 0.45; }
+  get moveScale() { return 0.1; }
+  get width() { return this.weapon.lv >= 5 ? HRAM_BIG_W : HRAM_W; }
+  begin(p) { p.vel.x *= 0.3; p.vel.z *= 0.3; this.weapon.chainStart(this); }
+  step(p, prev, t) {
+    if (prev < R1 * HRAM_T && t >= R1 * HRAM_T) { p.vel.x = Math.sin(p.yaw) * HRAM_LUNGE; p.vel.z = Math.cos(p.yaw) * HRAM_LUNGE; }
+    if (prev < HRAM_HIT_AT && t >= HRAM_HIT_AT) this.hit(p);
+    if (t >= HRAM_HIT_AT && t <= HRAM_HIT_AT + 0.1) deflectArrows(HRAM_LEN + 0.6, 40 * Math.PI / 180);
+  }
+  pose(m, u) { keyedPose(RAM_KEYS, m, u); this.weapon.slide = tableAt(RAM_SLIDE, u); this.weapon.left = tableAt(RAM_LEFT, u); }
+  clashes(t) { return t >= HRAM_HIT_AT - 0.04 && t <= HRAM_HIT_AT + 0.1; }
+  stop(p) { this.weapon.chainBroken = true; }
+  hit(p) {
+    const len = HRAM_LEN, w = this.width;
+    const s = this.cur = p.has('wrath') ? this.stabW : this.stab;
+    showSweep(p, s); s.mat.opacity = 0.85; s.g.scale.set(w, 1, len * 0.4); this.grow = 0;
+    let hit = false;
+    for (const d of enemies) {
+      if (!d.active || d.st !== 'ground' || d.hitId === game.atkId || !inRect(p, d, len, w)) continue;
+      d.hitId = game.atkId;
+      const [kx, kz] = knockDir(p, d);
+      if (resolveHit(new Hit(p, d, kx, kz)) === 'hit') hit = true;
+      if (d.active && d.st === 'ground') d.shove(kx, kz, HRAM_FORCE);   // spinta fortissima, anche se parato
+    }
+    if (hit) {
+      game.hitstop = Math.max(game.hitstop, 0.11); game.shake = Math.max(game.shake, 0.45); game.events.emit('hitLanded');
+      if (this.weapon.lv >= 5 && p.gainShield()) emitSparks(p.pos.x, 1.6, p.pos.z, 14);
+    }
+  }
+  update(p, dt) {
+    if (this.grow < 1 && this.cur) { this.grow = Math.min(1, this.grow + dt / 0.08); this.cur.g.scale.z = this.len * (0.4 + 0.6 * this.grow); }
+    this.stab.mat.opacity = Math.max(0, this.stab.mat.opacity - dt * 2.2);
+    this.stabW.mat.opacity = Math.max(0, this.stabW.mat.opacity - dt * 2.2);
+  }
+  reset(p) { this.stab.mat.opacity = 0; this.stabW.mat.opacity = 0; this.grow = 1; }
+}
+
 const BAND_READY = new THREE.Color(PAL.player), BAND_COOL = new THREE.Color(0xe4ebf0);
 export class Hammer extends Weapon {
   constructor(owner) {
@@ -250,8 +368,13 @@ export class Hammer extends Weapon {
     this.slide = GRIP; this.mesh.position.y = GRIP; this.left = LEFT_IDLE;
     this.attacks.primary = new HammerSpin(this);
     this.attacks.secondary = new HammerStomp(this);
+    this.attacks.swing = new HammerSwing(this);
+    this.attacks.ram = new HammerRam(this);
+    this.combo = [this.attacks.primary, this.attacks.swing, this.attacks.ram];
+    this.lv = 0;   // favor Hammer
     this.pop = 0;
   }
+  get steps() { return this.lv >= 4 ? 3 : this.lv >= 2 ? 2 : 1; }
   show(on) {
     const m = this.owner.m;
     this.mesh.visible = on;

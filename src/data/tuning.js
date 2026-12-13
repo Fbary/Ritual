@@ -131,3 +131,10 @@ export const FLURRY_TICK_EVERY = 2;           // la raffica fa danno un affondo 
 export const RECOIL_STRONG_V = 1.35, RECOIL_STRONG_T = 1.3;   // livello 1: rinculo più forte e più lungo
 export const RECOIL_RAM_RANGE = 1.9, RECOIL_RAM_ARC = 70 * DEG, RECOIL_RAM_FORCE = 0.6;   // livello 2: il rinculo travolge chi è dietro, spinta leggera
 export const SWEEP_GALE_LEN = 8.5, SWEEP_GALE_T = 0.38, SWEEP_GALE_FORCE = 1.2;   // livello 3: la spazzata corre in avanti
+// favor Hammer (Hammer.lv, 0..5): giro ampio · + swing frontale · swing ampio · + ariete frontale · ariete largo che ridà uno scudo
+export const HAMMER_WIDE = 1.15;              // livello 1: raggio del giro
+export const HAMMER_COMBO_KB = 0.35;          // giro con un seguito: spinge meno (il nemico resta a portata)
+export const HSWING_T = 0.5, HSWING_ARC = 60 * DEG, HSWING_KB = 2.2, HSWING_LUNGE = 7;   // livello 2: swing frontale, spinta più forte del giro
+export const HSWING_WIDE_RANGE = 1.2, HSWING_WIDE_ARC = 80 * DEG;   // livello 3: swing più ampio
+export const HRAM_T = 0.56, HRAM_HIT_AT = 0.22, HRAM_CD = 1.0, HRAM_LEN = 5.2, HRAM_W = 1.3, HRAM_FORCE = 1.6, HRAM_LUNGE = 8;   // livello 4: ariete frontale
+export const HRAM_BIG_W = 1.8;                // livello 5: ariete più largo (e uno scudo se colpisce)

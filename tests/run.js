@@ -665,6 +665,65 @@ const tests = {
     const f = await behind(6.5);
     assert(f.v > 20 && f.hp === 9, 'onda della spazzata: ' + JSON.stringify(f));
   },
+  async 'martello potenziato: giro ampio, swing in combo, ariete che ridà uno scudo'(pg) {
+    await play(pg);
+    await pg.T(() => __T.arm('hammer'));
+    const choose = async (name) => {
+      await pg.T(() => __T.openFavor());
+      const c = await pg.T(() => ({first: document.querySelector('#favcards .fcard').dataset.id, name: document.querySelector('.fcard[data-id="hammer"] .fname')?.textContent}));
+      assert(c.first === 'hammer' && c.name === name, 'scheda Hammer: ' + JSON.stringify(c));
+      await pg.click('.fcard[data-id="hammer"]');
+      await pg.until(() => __T.P.atkT < 0);
+    };
+    // un solo nemico creato dal test, davanti al player (le ondate possono farne comparire altri: spenti)
+    const place = (x, z) => pg.evaluate(async ([x, z]) => {
+      for (const e of __T.enemies) { e.active = false; e.m.g.visible = false; }
+      __T.spawnEnemyAt('slime', x, z); const e = window.__e = __T.enemies.find(e => e.active);
+      await new Promise(r => setTimeout(r, 250));
+      for (const o of __T.enemies) if (o !== e) { o.active = false; o.m.g.visible = false; }
+      e.pos.set(x, 0, z); e.vel.set(0, 0, 0); e.hp = 20; e.cd = 9;
+      const P = __T.P; P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = 0; __T.game.atkCd = 0;
+    }, [x, z]);
+    // la combo intera: tocca appena si può concatenare; restituisce le mosse eseguite
+    const combo = () => pg.evaluate(async () => {
+      const P = __T.P, g = __T.game, kinds = []; P.startAttack('primary');
+      await new Promise(r => { const t = () => {
+        if (P.attacking && kinds[kinds.length - 1] !== P.attack.kind) kinds.push(P.attack.kind);
+        if (P.weapon.chainOpen(P)) g.input.onAttack('primary');
+        if (!P.attacking && !P.weapon.chainOpen(P) && kinds.length) r(); else requestAnimationFrame(t);
+      }; t(); });
+      return {kinds, hp: window.__e.hp};
+    });
+    // livello 1: il giro arriva a 4 m (base 3.6)
+    await place(0, 4); let c = await combo();
+    assert(c.hp === 20, 'il giro arriva a 4 m già al livello 0');
+    await choose('Wide Spin');
+    await place(0, 4); c = await combo();
+    assert(c.kinds.join() === 'spin' && c.hp === 19, 'giro ampio: ' + JSON.stringify(c));
+    // livello 2: swing frontale dopo il giro
+    await choose('Hammer Swing');
+    await place(0, 2.5); c = await combo();
+    assert(c.kinds.join() === 'spin,hswing' && c.hp === 18, 'giro + swing: ' + JSON.stringify(c));
+    // livello 3: swing più ampio
+    const arc0 = await pg.T(() => __T.P.weapon.attacks.swing.arc);
+    await choose('Wide Swing');
+    assert(await pg.T(() => __T.P.weapon.attacks.swing.arc) > arc0, 'swing non più ampio');
+    // livello 4: terzo colpo, l'ariete
+    await choose('Hammer Ram');
+    await place(0, 2.5); c = await combo();
+    assert(c.kinds.join() === 'spin,hswing,hram' && c.hp <= 18, 'combo con ariete: ' + JSON.stringify(c));
+    // livello 5: l'ariete che colpisce ridà uno scudo
+    await choose('Bulwark Ram');
+    await place(0, 3);
+    const r = await pg.evaluate(async () => {
+      const P = __T.P, w = P.weapon; P.shieldHp = 0; P.shieldG.visible = false;
+      w.chainIdx = 1; w.chainT = 1; w.chainBroken = false; P.startAttack('primary');   // dritti al terzo colpo
+      const kind = P.attack.kind;
+      await new Promise(r => { const t = () => P.atkT < 0 ? r() : requestAnimationFrame(t); t(); });
+      return {kind, sh: P.shieldHp, vis: P.shieldG.visible, hp: window.__e.hp, w: w.attacks.ram.width};
+    });
+    assert(r.kind === 'hram' && r.sh === 1 && r.vis && r.hp === 19 && r.w > 1.3, 'ariete che ridà lo scudo: ' + JSON.stringify(r));
+  },
 };
 const OPTS = {'power-up: acquisto': {coins: 100}, 'gamepad: menu, liste, favor, movimento, rumble': {pad: true}};
 

@@ -9,5 +9,6 @@ export const FAVORS = [
   {id: 'pommel', name: 'Pommel', max: 3, weapon: 'sword', rumble: [25, 25, 40], icon: ''},
   {id: 'spear', name: 'Spear', max: 5, weapon: 'spear', rumble: [25, 25, 40], icon: ''},
   {id: 'sweep', name: 'Sweep', max: 3, weapon: 'spear', rumble: [25, 25, 40], icon: ''},
+  {id: 'hammer', name: 'Hammer', max: 5, weapon: 'hammer', rumble: [25, 25, 40], icon: ''},
   {id: 'heart', name: 'Heart', desc: '+1 max heart, already full.', max: 3, fixed: true, rumble: [20, 20, 30], icon: `<span class="ficon fheart">${heartSvg}</span>`},
 ];
