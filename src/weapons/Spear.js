@@ -7,7 +7,10 @@ import {PAL} from '../data/palette.js';
 import {DEG, R} from '../core.js';
 import {ACTIVE_T, ATK_CD, ATK_RANGE, ATK_T, FLURRY_ARC, FLURRY_JABS, FLURRY_KB, FLURRY_LONG_JABS, FLURRY_LONG_T, FLURRY_RANGE, FLURRY_STEP, FLURRY_T,
         FLURRY_TICK_EVERY, HIT_AT, JAV_ARROW_R, JAV_HOME_ARC, JAV_KB, JAV_LIFE, JAV_R, JAV_SPEED, LUNGE, RECOIL_AT, RECOIL_T, RECOIL_V, SPEAR_AIM, SPEAR_COMBO_KB, SPEAR_LONG, SPEAR_RANGE, SPEAR_WIDTH,
-        SWEEP_ARC, SWEEP_HIT_AT, SWEEP_HIT_END, SWEEP_RANGE, SWEEP_T, THROW_AT, THROW_CD, THROW_T} from '../data/tuning.js';
+        RECOIL_RAM_ARC, RECOIL_RAM_FORCE, RECOIL_RAM_RANGE, RECOIL_STRONG_T, RECOIL_STRONG_V,
+        SWEEP_ARC, SWEEP_GALE_FORCE, SWEEP_GALE_LEN, SWEEP_GALE_T, SWEEP_HIT_AT, SWEEP_HIT_END, SWEEP_RANGE, SWEEP_T, THROW_AT, THROW_CD, THROW_T} from '../data/tuning.js';
+import {makeRam, updateRam} from '../fx/ram.js';
+import {makeGale} from '../fx/gale.js';
 import {Hit, resolveHit} from '../combat/Hit.js';
 import {emitSparks, inArc, knockDir, showSweep} from '../combat.js';
 import {makeSpear, makeStab, makeSweep, spearSweepPose, thrustPose} from '../entities/models.js';
@@ -90,19 +93,26 @@ class SpearThrust extends Attack {
 // ---------- spazzata: arco largo davanti che spinge via, il player rincula all'indietro ----------
 // Come il colpo d'elsa: nessun danno, ignora parate e scudi, interrompe l'attacco del nemico.
 // Il rinculo è uno scatto della mossa: arrivando al bordo si barcolla invece di cadere dritti.
+// Favor Sweep (weapon.sweepLv, 0..3): 1 rinculo più forte e lungo · 2 il rinculo travolge chi è dietro (spinta leggera, come il colpo d'elsa)
+// · 3 la spazzata diventa un'onda che corre in avanti.
 class SpearSweep extends Attack {
   constructor(weapon) {
     super(weapon, 'sweep');
     this.sweep = makeSweep(PAL.playerLight, SWEEP_RANGE / 3.2, SWEEP_ARC / (Math.PI / 180));
     this.recoilT = 0; this.dx = 0; this.dz = -1;
+    this.ram = makeRam(weapon.owner.m.g); this.ram.g.rotation.y = Math.PI; this.ram.g.position.z = -0.2;   // fronte d'urto sulla schiena
+    this.gale = makeGale({arc: SWEEP_ARC, len: SWEEP_GALE_LEN, t: SWEEP_GALE_T, force: SWEEP_GALE_FORCE, r0: SWEEP_RANGE * 0.6});
   }
+  get lv() { return this.weapon.sweepLv; }
+  get recoilT0() { return RECOIL_T * (this.lv >= 1 ? RECOIL_STRONG_T : 1); }
+  get recoilV() { return RECOIL_V * (this.lv >= 1 ? RECOIL_STRONG_V : 1); }
   get duration() { return SWEEP_T; }
   get spentAt() { return 0.4; }
   get moveScale() { return 0.2; }
   begin(p) { p.vel.x *= 0.3; p.vel.z *= 0.3; }
   step(p, prev, t) {
-    if (prev < RECOIL_AT && t >= RECOIL_AT) { this.recoilT = RECOIL_T; this.dx = -Math.sin(p.yaw); this.dz = -Math.cos(p.yaw); }
-    if (prev < SWEEP_HIT_AT && t >= SWEEP_HIT_AT) showSweep(p, this.sweep);
+    if (prev < RECOIL_AT && t >= RECOIL_AT) { this.recoilT = this.recoilT0; this.dx = -Math.sin(p.yaw); this.dz = -Math.cos(p.yaw); if (this.lv >= 2) this.ram.burst = 0.6; }
+    if (prev < SWEEP_HIT_AT && t >= SWEEP_HIT_AT) { showSweep(p, this.sweep); if (this.lv >= 3) { this.gale.fire(p); this.sweep.mat.opacity = 0.95; } }
     if (t >= SWEEP_HIT_AT && prev <= SWEEP_HIT_END) {
       this.hit(p);
       deflectArrows(SWEEP_RANGE + 0.6, SWEEP_ARC + 15 * Math.PI / 180);   // l'arco è largo: respinge le frecce meglio del fendente
@@ -112,13 +122,28 @@ class SpearSweep extends Attack {
   get driving() { return this.recoilT > 0; }
   drive(p, dt) {
     if (this.recoilT <= 0) return false;
-    const k = this.recoilT / RECOIL_T;   // parte forte e si smorza
+    const k = this.recoilT / this.recoilT0;   // parte forte e si smorza
     this.recoilT -= dt;
-    const v = RECOIL_V * (0.45 + 0.55 * k);
+    const v = this.recoilV * (0.45 + 0.55 * k);
     p.vel.x = this.dx * v; p.vel.z = this.dz * v;
+    if (this.lv >= 2) this.ramHit(p);
     return true;
   }
   stop(p) { this.recoilT = 0; }
+  // rinculo al livello 2: chi è dietro (nel verso del rinculo) viene travolto e spinto via, leggermente
+  ramHit(p) {
+    const back = Math.atan2(this.dx, this.dz);
+    let hit = false;
+    for (const d of enemies) {
+      if (!d.active || d.st !== 'ground' || d.ramId === game.atkId) continue;
+      const dx = d.pos.x - p.pos.x, dz = d.pos.z - p.pos.z, dist = Math.hypot(dx, dz);
+      if (dist > RECOIL_RAM_RANGE || angDiff(back, Math.atan2(dx, dz)) > RECOIL_RAM_ARC) continue;
+      d.ramId = game.atkId;
+      let kx = this.dx * 0.5 + dx / (dist || 1) * 0.5, kz = this.dz * 0.5 + dz / (dist || 1) * 0.5; const l = Math.hypot(kx, kz) || 1;
+      d.shove(kx / l, kz / l, RECOIL_RAM_FORCE); hit = true;
+    }
+    if (hit) { this.ram.pop = 1; game.hitstop = Math.max(game.hitstop, 0.06); game.shake = Math.max(game.shake, 0.22); game.events.emit('shoveLanded', {attack: this}); }
+  }
   hit(p) {
     let hit = false;
     for (const d of enemies) {
@@ -132,8 +157,8 @@ class SpearSweep extends Attack {
       game.hitstop = Math.max(game.hitstop, 0.08); game.shake = Math.max(game.shake, 0.3); game.events.emit('shoveLanded', {attack: this});
     }
   }
-  update(p, dt) { this.sweep.mat.opacity = Math.max(0, this.sweep.mat.opacity - dt * 2.2); }
-  reset(p) { this.recoilT = 0; this.sweep.mat.opacity = 0; }
+  update(p, dt) { this.sweep.mat.opacity = Math.max(0, this.sweep.mat.opacity - dt * 2.2); updateRam(this.ram, dt, this.lv >= 2 && this.recoilT > 0); this.gale.update(dt); }
+  reset(p) { this.recoilT = 0; this.sweep.mat.opacity = 0; this.gale.reset(); }
 }
 
 // ---------- raffica (secondo colpo): affondi rapidissimi in un arco molto stretto davanti ----------
@@ -280,6 +305,7 @@ export class Spear extends Weapon {
     this.attacks.secondary = new SpearSweep(this);
     this.combo = [this.attacks.primary, this.attacks.flurry, this.attacks.javelin];
     this.lv = 0;   // livello del favor Spear (0..5)
+    this.sweepLv = 0;   // livello del favor Sweep (0..3)
     this.pop = 0;
   }
   get steps() { return this.lv >= 4 ? 3 : this.lv >= 2 ? 2 : 1; }

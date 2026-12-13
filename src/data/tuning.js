@@ -127,3 +127,7 @@ export const JAV_SPEED = 46, JAV_R = 1.4, JAV_LIFE = 1.2, JAV_KB = 1.3;   // gia
 export const JAV_ARROW_R = 1.6;               // raggio entro cui respinge le frecce
 export const JAV_HOME_ARC = 15 * DEG;         // mira assistita leggera: al lancio il player si gira verso il nemico entro questo angolo
 export const FLURRY_TICK_EVERY = 2;           // la raffica fa danno un affondo sì e uno no: 4 affondi = 2 colpi, 6 = 3
+// spazzata potenziata (favor Sweep, 3 livelli)
+export const RECOIL_STRONG_V = 1.35, RECOIL_STRONG_T = 1.3;   // livello 1: rinculo più forte e più lungo
+export const RECOIL_RAM_RANGE = 1.9, RECOIL_RAM_ARC = 70 * DEG, RECOIL_RAM_FORCE = 0.6;   // livello 2: il rinculo travolge chi è dietro, spinta leggera
+export const SWEEP_GALE_LEN = 8.5, SWEEP_GALE_T = 0.38, SWEEP_GALE_FORCE = 1.2;   // livello 3: la spazzata corre in avanti

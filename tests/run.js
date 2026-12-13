@@ -581,7 +581,7 @@ const tests = {
       const P = __T.P, g = __T.game; g.atkCd = 0; P.startAttack('primary');
       const wait = f => new Promise(r => { const t = () => f() ? r() : requestAnimationFrame(t); t(); });
       await wait(() => P.atkT > 0.2); g.input.onAttack('primary');
-      await wait(() => P.attack.kind === 'flurry' && P.atkT > 0.45); g.input.onAttack('primary');
+      await wait(() => P.attack.kind === 'flurry' && P.weapon.chainOpen(P)); g.input.onAttack('primary');
       await wait(() => P.attack.kind === 'javelin');
       await wait(() => !P.weapon.attacks.javelin.jav.on && P.atkT < 0);
     });
@@ -622,6 +622,48 @@ const tests = {
       });
     });
     assert(r.kind === 'javelin' && r.d === true, 'giavellotto e frecce: ' + JSON.stringify(r));
+  },
+  async 'spazzata potenziata: rinculo più lungo, rinculo che travolge, onda in avanti'(pg) {
+    await play(pg);
+    await pg.T(() => __T.arm('spear'));
+    const sweep = () => pg.evaluate(async () => {
+      const P = __T.P; P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = 0; __T.game.atkCd = 0; P.startAttack('secondary');
+      await new Promise(r => { const t = () => P.atkT < 0 ? r() : requestAnimationFrame(t); t(); });
+      await new Promise(r => setTimeout(r, 150));
+      return -P.pos.z;
+    });
+    const d0 = await sweep();
+    const choose = async (name) => {
+      await pg.T(() => __T.openFavor());
+      const c = await pg.T(() => ({ids: [...document.querySelectorAll('#favcards .fcard')].map(c => c.dataset.id), name: document.querySelector('.fcard[data-id="sweep"] .fname')?.textContent}));
+      assert(c.ids.join() === 'spear,sweep,heart' && c.name === name, 'scheda Sweep: ' + JSON.stringify(c));
+      await pg.click('.fcard[data-id="sweep"]');
+      await pg.until(() => __T.P.atkT < 0);
+    };
+    await choose('Long Recoil');
+    const d1 = await sweep();
+    assert(d1 > d0 * 1.25, 'rinculo non più lungo: ' + d0.toFixed(2) + ' → ' + d1.toFixed(2));
+    // un nemico alle spalle: con il livello 2 il rinculo lo spinge via (senza danno)
+    const behind = (z) => pg.evaluate(async z => {
+      for (const e of __T.enemies) { e.active = false; e.m.g.visible = false; }
+      __T.spawnEnemyAt('slime', 0, z); const e = __T.enemies.find(e => e.active);
+      await new Promise(r => setTimeout(r, 250));
+      e.pos.set(0, 0, z); e.vel.set(0, 0, 0); e.hp = 9;
+      let v = 0; const on = () => { v = Math.max(v, Math.hypot(e.vel.x, e.vel.z)); };
+      __T.game.events.on('shoveLanded', on);
+      const P = __T.P; P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = 0; __T.game.atkCd = 0; P.startAttack('secondary');
+      await new Promise(r => { const t = () => P.atkT < 0 ? r() : requestAnimationFrame(t); t(); });
+      __T.game.events.off?.('shoveLanded', on);
+      const out = {v, hp: e.hp}; e.active = false; e.m.g.visible = false; return out;
+    }, z);
+    const b1 = await behind(-1.6);
+    assert(b1.v === 0, 'il rinculo spinge già al livello 1: ' + JSON.stringify(b1));
+    await choose('Back Ram');
+    const b2 = await behind(-1.6);
+    assert(b2.v > 10 && b2.v < 26 && b2.hp === 9, 'rinculo che travolge: ' + JSON.stringify(b2));
+    await choose('Sweeping Gale');
+    const f = await behind(6.5);
+    assert(f.v > 20 && f.hp === 9, 'onda della spazzata: ' + JSON.stringify(f));
   },
 };
 const OPTS = {'power-up: acquisto': {coins: 100}, 'gamepad: menu, liste, favor, movimento, rumble': {pad: true}};

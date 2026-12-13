@@ -1,5 +1,5 @@
 // Ritual — potenziamenti delle armi, ognuno visibile in partita (vedi weapons/).
-// Sword: fendente e combo (5 livelli) · Pommel: colpo d'elsa (3 livelli) · Spear: affondo e combo della lancia (5 livelli).
+// Sword: fendente e combo (5 livelli) · Pommel: colpo d'elsa (3 livelli) · Spear: affondo e combo della lancia (5 livelli) · Sweep: spazzata (3 livelli).
 // Le schede escono finché sono potenziabili, se si impugna l'arma (def.weapon); mostrano nome e descrizione del prossimo livello.
 import {getWeapon, weaponDef} from '../data/weapons.js';
 import {P} from '../entities/Player.js';
@@ -33,6 +33,18 @@ export class SpearFavor extends WeaponLevelFavor {
             ['Piercing Javelin', 'The javelin pierces through enemies.']];
   }
 }
+export class SweepFavor extends WeaponLevelFavor {
+  get field() { return 'sweepLv'; }
+  get steps() {
+    return [['Long Recoil', 'Hold: you leap back farther.'], ['Back Ram', 'Hold: your recoil knocks back foes behind you.'],
+            ['Sweeping Gale', 'Hold: the sweep surges forward as a wave.']];
+  }
+  card() { const c = super.card(); c.icon = SWEEP_ICON; return c; }
+}
+// icona della spazzata: lancia di traverso con un arco e la freccia del rinculo
+const SWEEP_ICON = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 40A26 26 0 0 1 54 40" fill="none" stroke="#bfe9ff" stroke-width="5" stroke-linecap="round"/>' +
+  '<g transform="rotate(-20 32 32)"><rect x="8" y="30" width="44" height="4" rx="1" fill="#7a5230"/><path d="M52 26l10 6-10 6z" fill="#3db5ff"/><rect x="5" y="29" width="5" height="6" rx="1" fill="#d9a441"/></g>' +
+  '<path d="M32 46v12M26 52l6 6 6-6" fill="none" stroke="#3db5ff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 // icona del colpo d'elsa: spada rovesciata con il pomolo in avanti e linee di spinta
 const POMMEL_ICON = '<svg viewBox="0 0 64 64" aria-hidden="true"><g transform="rotate(-140 32 32) translate(32 32) scale(.8) translate(-32 -32)">' +
   '<path d="M27 46V9l5-7 5 7v37z" fill="#3db5ff"/><path d="M31 9h2v35h-2z" fill="#1f86d1"/>' +

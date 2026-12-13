@@ -3,17 +3,16 @@
 import {game} from '../core/game.js';
 import {PAL} from '../data/palette.js';
 import {DEG} from '../core.js';
-import {angDiff} from '../core/math.js';
 import {ACTIVE_T, AIM_RANGE, ATK_ARC, ATK_CD, ATK_RANGE, ATK_T, BACK_HIT_AT, BACK_T, BASH_ARC, BASH_DASH_AT, BASH_DASH_T, BASH_DASH_V, BASH_RANGE, BASH_T,
         COMBO_KB, FIN_ARC, FIN_BIG_KB, FIN_BIG_RANGE, FIN_CD, FIN_HIT_AT, FIN_KB, FIN_LUNGE, FIN_RANGE, FIN_T,
         GALE_ARC, GALE_FORCE, GALE_LEN, GALE_T, GUARD_ARC, GUARD_RANGE, HEAVY_IMPACT, HIT_AT, LONG_DASH, LUNGE, WIDE_ARC, WIDE_RANGE} from '../data/tuning.js';
 import {Hit, resolveHit} from '../combat/Hit.js';
 import {inArc, knockDir, showSweep} from '../combat.js';
 import {backslashPose, bashPose, finisherPose, makeSweep, slashPose} from '../entities/models.js';
-import {scene} from '../render/world.js';
 import {deflectArrows} from '../entities/enemies/Archer.js';
 import {enemies} from '../entities/enemies/registry.js';
 import {makeRam, updateRam} from '../fx/ram.js';
+import {makeGale} from '../fx/gale.js';
 import {Attack} from './Attack.js';
 import {Weapon} from './Weapon.js';
 
@@ -79,37 +78,6 @@ class SwordSlash extends Attack {
   reset(p) { for (const s of Object.values(this.sweeps)) s.mat.opacity = 0; }
 }
 
-// ---------- onda d'urto della chiusura al massimo: una folata che corre in avanti e spinge via chi incontra (niente danno) ----------
-function makeGale() {
-  const mat = new THREE.MeshBasicMaterial({color: 0x7fd0ff, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide});
-  const half = GALE_ARC / DEG;
-  const mesh = new THREE.Mesh(new THREE.RingGeometry(0.78, 1, 24, 1, (-90 - half) * DEG, 2 * half * DEG), mat);
-  mesh.rotation.x = -Math.PI / 2; mesh.position.y = 0.07;
-  const g = new THREE.Group(); g.add(mesh); g.visible = false; scene.add(g);
-  return {
-    g, mat, t: -1, x: 0, z: 0, yaw: 0, hits: new Set(),
-    fire(p) { this.t = 0; this.x = p.pos.x; this.z = p.pos.z; this.yaw = p.yaw; this.hits.clear(); g.position.set(this.x, 0, this.z); g.rotation.y = this.yaw; g.visible = true; this.r = 1.2; },
-    update(dt) {
-      if (this.t < 0) return;
-      this.t += dt;
-      const u = Math.min(1, this.t / GALE_T), r0 = this.r, r = this.r = 1.2 + (GALE_LEN - 1.2) * (1 - (1 - u) * (1 - u));
-      g.scale.setScalar(r); mat.opacity = 0.9 * (1 - u * u);
-      const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);
-      for (const d of enemies) {
-        if (!d.active || d.st !== 'ground' || this.hits.has(d)) continue;
-        const dx = d.pos.x - this.x, dz = d.pos.z - this.z, dist = Math.hypot(dx, dz);
-        if (dist > r + 0.6 || dist < r0 - 1.2 || angDiff(this.yaw, Math.atan2(dx, dz)) > GALE_ARC + 0.15) continue;
-        this.hits.add(d);
-        let kx = fx + dx / (dist || 1) * 0.4, kz = fz + dz / (dist || 1) * 0.4; const l = Math.hypot(kx, kz); kx /= l; kz /= l;
-        d.shove(kx, kz, GALE_FORCE);
-        game.events.emit('shoveLanded', {attack: null});
-      }
-      if (u >= 1) { this.t = -1; g.visible = false; mat.opacity = 0; }
-    },
-    reset() { this.t = -1; g.visible = false; mat.opacity = 0; },
-  };
-}
-
 // ---------- colpo d'elsa: spada rovesciata, scatto in avanti, il corpo travolge chi ha davanti ----------
 // Nessun danno, ignora parate e scudi, spinge forte e interrompe l'attacco del nemico.
 // Lo scatto prosegue anche dopo l'impatto (chi viene colpito vola via più veloce).
@@ -169,7 +137,7 @@ export class Sword extends Weapon {
     this.attacks.primary = this.slashes[0];
     this.attacks.backslash = this.slashes[1]; this.attacks.finisher = this.slashes[2];   // (in attacks: update e reset)
     this.attacks.secondary = new PommelBash(this);
-    this.gale = makeGale();
+    this.gale = makeGale({arc: GALE_ARC, len: GALE_LEN, t: GALE_T, force: GALE_FORCE});   // onda della chiusura al massimo
     this.pop = 0;   // lampo della lama quando torna pronta
     this.lv = 0;    // livello del favor Sword (0..5)
     this.bashLv = 0; // livello del favor Pommel (0..3)
