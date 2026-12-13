@@ -28,10 +28,10 @@ Prototipo mobile: arena circolare in cima a un pilastro altissimo, ondate di nem
     (ariete sulla schiena), onda che avanza in avanti (`fx/gale.js`, la stessa folata del finale della spada).
     La combo (tocco dopo `COMBO_AT`, finestra `COMBO_GRACE`, tenuto che la chiude con la secondaria) sta in `Weapon`: ogni arma dichiara
     `combo` (i colpi del primario) e `steps` (quanti sono sbloccati).
-    `Hammer`: giro a 360° (`HammerSpin`, colpisce tutto attorno mentre il martello passa; lento, spinta più forte) e colpo a terra
+    `Hammer`: giro a 360° (`HammerSpin`, colpisce tutto attorno mentre il martello passa; lento, spinta più forte; a terra la scia `fx/spinTrail.js` sfuma dietro la testa, in senso orario) e colpo a terra
     (`HammerStomp`, area circolare davanti, danno che non si para, sullo scudo colpisce scudo e Knight, spinta fortissima). Una mossa può avere il suo cooldown (`Attack.cooldown`).
-    Il favor Hammer (5 livelli, `Hammer.lv`) lo potenzia: giro più ampio, swing frontale in combo (`HammerSwing`, arco davanti, spinta più forte del giro),
-    swing più ampio, ariete (`HammerRam`, affondo largo davanti con danno e spinta fortissima), ariete più largo che se colpisce ridà uno scudo (`Player.gainShield`).
+    Il favor Hammer (5 livelli, `Hammer.lv`) lo potenzia: giro più ampio, secondo giro in combo (`HammerSpin` idx 1: senza carica, ci si muove mentre gira),
+    secondo giro più ampio, ariete (`HammerRam`, affondo largo davanti con danno e spinta fortissima), ariete più largo che se colpisce ridà uno scudo (`Player.gainShield`).
     A due mani (`twoHanded`): lo scudo va sulla schiena e para solo da dietro (`Player.mountShield`).
     Ogni arma appende la sua mesh alla mano del modello (`m.sword`) e la mostra con `show()`. Il player chiede all'arma impugnata (`P.equip`),
     il resto del gioco non sa quale sia

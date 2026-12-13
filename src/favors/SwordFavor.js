@@ -44,8 +44,8 @@ export class SweepFavor extends WeaponLevelFavor {
 export class HammerFavor extends WeaponLevelFavor {
   get field() { return 'lv'; }
   get steps() {
-    return [['Wide Spin', 'Your spin reaches farther.'], ['Hammer Swing', 'Tap again: a front swing that knocks foes back hard.'],
-            ['Wide Swing', 'The front swing grows wider.'], ['Hammer Ram', 'Third tap: a wide forward ram that sends foes flying.'],
+    return [['Wide Spin', 'Your spin reaches farther.'], ['Double Spin', 'Tap again: a second spin you can move during.'],
+            ['Wide Double Spin', 'The second spin reaches farther.'], ['Hammer Ram', 'Third tap: a wide forward ram that sends foes flying.'],
             ['Bulwark Ram', 'The ram grows wider and restores a shield on hit.']];
   }
 }

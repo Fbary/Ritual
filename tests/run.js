@@ -665,7 +665,7 @@ const tests = {
     const f = await behind(6.5);
     assert(f.v > 20 && f.hp === 9, 'onda della spazzata: ' + JSON.stringify(f));
   },
-  async 'martello potenziato: giro ampio, swing in combo, ariete che ridà uno scudo'(pg) {
+  async 'martello potenziato: giro ampio, doppio giro in movimento, ariete che ridà uno scudo'(pg) {
     await play(pg);
     await pg.T(() => __T.arm('hammer'));
     const choose = async (name) => {
@@ -700,18 +700,33 @@ const tests = {
     await choose('Wide Spin');
     await place(0, 4); c = await combo();
     assert(c.kinds.join() === 'spin' && c.hp === 19, 'giro ampio: ' + JSON.stringify(c));
-    // livello 2: swing frontale dopo il giro
-    await choose('Hammer Swing');
+    // livello 2: secondo giro dopo il primo, senza aspettare il cooldown; durante il secondo ci si muove
+    await choose('Double Spin');
     await place(0, 2.5); c = await combo();
-    assert(c.kinds.join() === 'spin,hswing' && c.hp === 18, 'giro + swing: ' + JSON.stringify(c));
-    // livello 3: swing più ampio
-    const arc0 = await pg.T(() => __T.P.weapon.attacks.swing.arc);
-    await choose('Wide Swing');
-    assert(await pg.T(() => __T.P.weapon.attacks.swing.arc) > arc0, 'swing non più ampio');
+    assert(c.kinds.join() === 'spin,spin2' && c.hp === 18, 'doppio giro: ' + JSON.stringify(c));
+    // stick a destra tenuto per tutta la combo: nel primo giro quasi fermi, nel secondo ci si sposta
+    const mv = await pg.evaluate(async () => {
+      for (const e of __T.enemies) { e.active = false; e.m.g.visible = false; }
+      const P = __T.P, g = __T.game, orig = g.input.move; P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = 0; g.atkCd = 0;
+      g.input.move = () => ({x: 1, z: 0});
+      const d = {spin: 0, spin2: 0}; let last = 0; P.startAttack('primary');
+      await new Promise(r => { const t = () => {
+        if (P.attacking) { d[P.attack.kind] += P.pos.x - last; }
+        last = P.pos.x;
+        if (P.weapon.chainOpen(P)) g.input.onAttack('primary');
+        if (!P.attacking && !P.weapon.chainOpen(P)) r(); else requestAnimationFrame(t);
+      }; t(); });
+      g.input.move = orig; return d;
+    });
+    assert(mv.spin2 > 1 && mv.spin2 > mv.spin * 3, 'movimento nel secondo giro: ' + JSON.stringify(mv));
+    // livello 3: secondo giro più ampio
+    const r0 = await pg.T(() => __T.P.weapon.attacks.spin2.range(__T.P));
+    await choose('Wide Double Spin');
+    assert(await pg.T(() => __T.P.weapon.attacks.spin2.range(__T.P)) > r0, 'secondo giro non più ampio');
     // livello 4: terzo colpo, l'ariete
     await choose('Hammer Ram');
     await place(0, 2.5); c = await combo();
-    assert(c.kinds.join() === 'spin,hswing,hram' && c.hp <= 18, 'combo con ariete: ' + JSON.stringify(c));
+    assert(c.kinds.join() === 'spin,spin2,hram' && c.hp <= 18, 'combo con ariete: ' + JSON.stringify(c));
     // livello 5: l'ariete che colpisce ridà uno scudo
     await choose('Bulwark Ram');
     await place(0, 3);
