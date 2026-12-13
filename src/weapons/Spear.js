@@ -6,13 +6,14 @@ import {ease} from '../core/math.js';
 import {PAL} from '../data/palette.js';
 import {DEG, R} from '../core.js';
 import {ACTIVE_T, ATK_CD, ATK_RANGE, ATK_T, FLURRY_ARC, FLURRY_JABS, FLURRY_KB, FLURRY_LONG_JABS, FLURRY_LONG_T, FLURRY_RANGE, FLURRY_STEP, FLURRY_T,
-        HIT_AT, JAV_KB, JAV_LIFE, JAV_R, JAV_SPEED, LUNGE, RECOIL_AT, RECOIL_T, RECOIL_V, SPEAR_AIM, SPEAR_COMBO_KB, SPEAR_LONG, SPEAR_RANGE, SPEAR_WIDTH,
+        FLURRY_TICK_EVERY, HIT_AT, JAV_ARROW_R, JAV_HOME_ARC, JAV_HOME_TURN, JAV_KB, JAV_LIFE, JAV_R, JAV_SPEED, LUNGE, RECOIL_AT, RECOIL_T, RECOIL_V, SPEAR_AIM, SPEAR_COMBO_KB, SPEAR_LONG, SPEAR_RANGE, SPEAR_WIDTH,
         SWEEP_ARC, SWEEP_HIT_AT, SWEEP_HIT_END, SWEEP_RANGE, SWEEP_T, THROW_AT, THROW_CD, THROW_T} from '../data/tuning.js';
 import {Hit, resolveHit} from '../combat/Hit.js';
 import {emitSparks, inArc, knockDir, showSweep} from '../combat.js';
 import {makeSpear, makeStab, makeSweep, spearSweepPose, thrustPose} from '../entities/models.js';
 import {arrows, deflectArrows, turnArrow} from '../entities/enemies/Archer.js';
 import {scene} from '../render/world.js';
+import {angDiff} from '../core/math.js';
 import {enemies} from '../entities/enemies/registry.js';
 import {Attack} from './Attack.js';
 import {Weapon} from './Weapon.js';
@@ -135,7 +136,9 @@ class SpearSweep extends Attack {
   reset(p) { this.recoilT = 0; this.sweep.mat.opacity = 0; }
 }
 
-// ---------- raffica (secondo colpo): affondi rapidissimi in un arco molto stretto davanti; ogni affondo può colpire ----------
+// ---------- raffica (secondo colpo): affondi rapidissimi in un arco molto stretto davanti ----------
+// Un'area di danno vestita da affondi: si vede un affondo per volta, ma il danno arriva ogni FLURRY_TICK_EVERY affondi
+// (4 affondi = 2 colpi, 6 = 3), altrimenti scudi e vita dei Knight spariscono in un attimo.
 class SpearFlurry extends Attack {
   constructor(weapon) {
     super(weapon, 'flurry');
@@ -170,8 +173,9 @@ class SpearFlurry extends Attack {
   clashes(t) { return t >= 0.05 && t <= this.duration - 0.1; }
   stop(p) { this.weapon.chainBroken = true; }
   jab(p, last) {
-    game.atkId++;   // ogni affondo è un colpo a sé: lo stesso nemico può essere colpito più volte
     showSweep(p, this.sweep); this.sweep.mat.opacity = 0.8;
+    if ((this.n + 1) % FLURRY_TICK_EVERY) return;   // affondo solo visivo
+    game.atkId++;   // ogni colpo di danno è a sé: lo stesso nemico può essere colpito più volte
     const kb = last && this.weapon.steps < 3 ? 1 : FLURRY_KB;
     let hit = false;
     for (const d of enemies) {
@@ -198,8 +202,8 @@ function makeJavelin() {
   const head = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.7, 4), mat); head.rotation.x = Math.PI / 2; head.position.z = 1.2; g.add(head);
   const tgeo = new THREE.PlaneGeometry(0.22, 1); tgeo.translate(0, 0.5, 0);   // scia: parte dalla coda e si allunga all'indietro
   const trail = new THREE.Mesh(tgeo, tmat); trail.rotation.x = Math.PI / 2; trail.position.z = -1.7; g.add(trail);
-  g.scale.set(1.6, 1.6, 1.2); g.visible = false; scene.add(g);
-  return {g, mat, trail, on: false, t: 0, dx: 0, dz: 1, hits: new Set()};
+  g.scale.set(2.4, 2.4, 1.4); g.visible = false; scene.add(g);
+  return {g, mat, trail, on: false, t: 0, dx: 0, dz: 1, target: null, hits: new Set()};
 }
 class SpearThrow extends Attack {
   constructor(weapon) {
@@ -218,6 +222,13 @@ class SpearThrow extends Attack {
   fire(p) {
     const j = this.jav;
     j.dx = Math.sin(p.yaw); j.dz = Math.cos(p.yaw); j.t = 0; j.on = true; j.hits.clear();
+    // mira assistita leggera: il nemico più allineato entro JAV_HOME_ARC, se c'è, attira un poco il giavellotto
+    j.target = null; let best = JAV_HOME_ARC;
+    for (const d of enemies) {
+      if (!d.active || d.st !== 'ground') continue;
+      const a = angDiff(p.yaw, Math.atan2(d.pos.x - p.pos.x, d.pos.z - p.pos.z));
+      if (a < best) { best = a; j.target = d; }
+    }
     j.g.position.set(p.pos.x + j.dx * 1.2, 1.35, p.pos.z + j.dz * 1.2); j.g.rotation.set(0, p.yaw, 0); j.g.visible = true; j.trail.scale.y = 0.01;
     game.shake = Math.max(game.shake, 0.2);
   }
@@ -225,7 +236,15 @@ class SpearThrow extends Attack {
     const j = this.jav;
     if (!j.on) return;
     j.t += dt;
-    const pos = j.g.position, x0 = pos.x, z0 = pos.z, step = JAV_SPEED * dt;
+    const pos = j.g.position;
+    const tg = j.target;
+    if (tg && (!tg.active || tg.st !== 'ground' || j.hits.has(tg))) j.target = null;
+    else if (tg) {   // vira verso il bersaglio, al massimo JAV_HOME_TURN rad/s
+      const cur = Math.atan2(j.dx, j.dz), want = Math.atan2(tg.pos.x - pos.x, tg.pos.z - pos.z);
+      const diff = Math.atan2(Math.sin(want - cur), Math.cos(want - cur)), turn = Math.max(-JAV_HOME_TURN * dt, Math.min(JAV_HOME_TURN * dt, diff));
+      if (Math.abs(diff) < Math.PI / 2) { const a = cur + turn; j.dx = Math.sin(a); j.dz = Math.cos(a); j.g.rotation.y = a; }
+    }
+    const x0 = pos.x, z0 = pos.z, step = JAV_SPEED * dt;
     pos.x += j.dx * step; pos.z += j.dz * step;
     j.trail.scale.y = Math.min(4, j.t * JAV_SPEED);
     // segmento percorso in questo frame (è veloce: si controlla tutto il tratto, non solo il punto d'arrivo)
@@ -242,7 +261,7 @@ class SpearThrow extends Attack {
       if (this.weapon.lv < 5 || r !== 'hit') { stop = true; break; }   // senza trapasso (o se parato) si ferma al primo
     }
     for (const a of arrows) {
-      if (!a.on || a.fall || a.deflected || !near(a.g.position.x, a.g.position.z, 1.0)) continue;
+      if (!a.on || a.fall || a.deflected || !near(a.g.position.x, a.g.position.z, JAV_ARROW_R)) continue;
       turnArrow(a, Math.atan2(j.dx, j.dz));
     }
     if (hit) { game.hitstop = Math.max(game.hitstop, 0.07); game.shake = Math.max(game.shake, 0.3); game.events.emit('hitLanded'); }

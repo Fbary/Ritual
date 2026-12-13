@@ -568,7 +568,7 @@ const tests = {
       return {cd, jabs};
     });
     const h2 = (await hps())[0];
-    assert(fl.cd > 0.1 && fl.jabs === 4 && h2 <= 20 - 1 - 3, 'raffica: ' + JSON.stringify(fl) + ' hp ' + h2);
+    assert(fl.jabs === 4 && h2 === 20 - 1 - 2, 'raffica (affondo + 2 colpi di danno): ' + JSON.stringify(fl) + ' hp ' + h2);
     await choose('Long Flurry');
     assert(await pg.T(() => __T.P.weapon.attacks.flurry.jabs) === 6, 'raffica lunga');
     // livello 4: giavellotto, si ferma al primo nemico e respinge le frecce
@@ -590,6 +590,10 @@ const tests = {
     await combo();
     h = await hps();
     assert(h[0] < 20 && h[1] < 20, 'giavellotto che trapassa: ' + h);
+    // mira assistita leggera: un nemico lontano 12° fuori linea viene comunque raggiunto
+    await clear(); await place([[Math.sin(12 * Math.PI / 180) * 13, Math.cos(12 * Math.PI / 180) * 13]]);
+    await combo();
+    assert((await hps())[0] < 20, 'giavellotto senza mira assistita');
     // le frecce colpite dal giavellotto vengono respinte
     const r = await pg.evaluate(async () => {
       const A = await import('/src/entities/enemies/Archer.js'), {Spear} = await import('/src/weapons/Spear.js');
