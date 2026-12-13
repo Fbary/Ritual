@@ -7,6 +7,7 @@
 // Due mani: lo scudo va sulla schiena (vedi Player.mountShield).
 // Favor Hammer (weapon.lv, 0..5): 1 giro più ampio · 2 + secondo giro (ci si muove mentre gira) · 3 secondo giro più ampio
 // · 4 + ariete frontale (affondo largo che spinge fortissimo) · 5 ariete più largo; se colpisce ridà uno scudo.
+// Favor Stomp (weapon.stompLv, 0..3): 1 area del colpo a terra più grande · 2 una scossa colpisce più avanti (0.3 s dopo) · 3 una terza ancora più avanti.
 // Grammatica della testa: fasce azzurre = pronto, bianche = in ricarica.
 import {game} from '../core/game.js';
 import {ease} from '../core/math.js';
@@ -14,7 +15,8 @@ import {PAL} from '../data/palette.js';
 import {HAMMER_AIM, HAMMER_CD, HAMMER_COMBO_KB, HAMMER_KB, HAMMER_R, HAMMER_SPIN_FROM, HAMMER_SPIN_TO, HAMMER_T, HAMMER_WIDE,
         HRAM_BIG_W, HRAM_CD, HRAM_FORCE, HRAM_HIT_AT, HRAM_LEN, HRAM_LUNGE, HRAM_T, HRAM_W,
         HSPIN2_MOVE, HSPIN2_T, HSPIN2_TO, HSPIN2_WIDE,
-        STOMP_CD, STOMP_FORCE, STOMP_HIT_AT, STOMP_R, STOMP_REACH, STOMP_T, STOMP_TURN} from '../data/tuning.js';
+        STOMP_CD, STOMP_FORCE, STOMP_HIT_AT, STOMP_R, STOMP_REACH, STOMP_T, STOMP_TURN,
+        STOMP_WAVE_DELAY, STOMP_WAVE_R, STOMP_WAVE_STEP, STOMP_WIDE} from '../data/tuning.js';
 import {Hit, resolveHit} from '../combat/Hit.js';
 import {emitSparks, knockDir, showSweep} from '../combat.js';
 import {makeHammer, makeImpact, makeStab, setHammerPose} from '../entities/models.js';
@@ -219,14 +221,17 @@ class HammerSpin extends Attack {
 class HammerStomp extends Attack {
   constructor(weapon) {
     super(weapon, 'stomp');
-    this.fx = makeImpact(PAL.player);
+    this.fxs = [makeImpact(PAL.player), makeImpact(PAL.player), makeImpact(PAL.player)];   // un'impronta per area
+    this.waves = [];   // scosse in arrivo (favor Stomp): {t, cx, cz, r, ox, oz, fx, fz, i}
   }
+  get lv() { return this.weapon.stompLv; }
+  get radius() { return STOMP_R * (this.lv >= 1 ? STOMP_WIDE : 1); }
   get duration() { return STOMP_T; }
   get cooldown() { return STOMP_CD; }
   get spentAt() { return 0.45; }
   get moveScale() { return 0.1; }
   begin(p) { p.vel.x *= 0.3; p.vel.z *= 0.3; }
-  step(p, prev, t) { if (prev < STOMP_HIT_AT && t >= STOMP_HIT_AT) this.hit(p); }
+  step(p, prev, t) { if (prev < STOMP_HIT_AT && t >= STOMP_HIT_AT) this.slam(p); }
   // durante la carica lo stick gira ancora il player, piano (fermo sul posto): si aggiusta la mira del colpo
   steer(p, dt, ix, iz) {
     if (p.atkT >= STOMP_HIT_AT) return;
@@ -235,43 +240,60 @@ class HammerStomp extends Attack {
   }
   pose(m, u) { keyedPose(STOMP_KEYS, m, u); this.weapon.slide = tableAt(STOMP_SLIDE, u); this.weapon.left = tableAt(STOMP_LEFT, u); }
   center(p) { return [p.pos.x + Math.sin(p.yaw) * STOMP_REACH, p.pos.z + Math.cos(p.yaw) * STOMP_REACH]; }
-  hit(p) {
-    const [cx, cz] = this.center(p);
-    const f = this.fx; f.g.position.set(cx, 0, cz); f.g.visible = true; f.t = 0;
+  // impatto: la prima area subito; con il favor le scosse partono in avanti, più piccole, una dopo l'altra (STOMP_WAVE_DELAY)
+  slam(p) {
+    const [cx, cz] = this.center(p), fx = Math.sin(p.yaw), fz = Math.cos(p.yaw);
+    this.burst(cx, cz, this.radius, p.pos.x, p.pos.z, fx, fz, 0, game.atkId, p);
+    const n = this.lv >= 3 ? 2 : this.lv >= 2 ? 1 : 0;
+    for (let i = 1; i <= n; i++) {
+      const d = STOMP_REACH + STOMP_WAVE_STEP * i;
+      this.waves.push({t: STOMP_WAVE_DELAY * i, cx: p.pos.x + fx * d, cz: p.pos.z + fz * d, ox: p.pos.x, oz: p.pos.z, fx, fz, i});
+    }
+  }
+  // un'area di danno circolare: danno che non si para, spinta fortissima via da (ox, oz) con un po' di avanti
+  burst(cx, cz, r, ox, oz, fwx, fwz, i, id, p) {
+    const f = this.fxs[i]; f.g.position.set(cx, 0, cz); f.g.visible = true; f.t = 0; f.r = r;
     // il colpo a terra si sente anche a vuoto
-    for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; emitPebbles(cx + Math.sin(a) * 0.6, cz + Math.cos(a) * 0.6, Math.sin(a), Math.cos(a), 2); }
-    game.shake = Math.max(game.shake, 0.45);
+    for (let k = 0; k < 10; k++) { const a = k / 10 * TAU; emitPebbles(cx + Math.sin(a) * 0.6, cz + Math.cos(a) * 0.6, Math.sin(a), Math.cos(a), 2); }
+    game.shake = Math.max(game.shake, i ? 0.35 : 0.45);
     let hit = false;
     for (const d of enemies) {
-      if (!d.active || d.st !== 'ground' || d.hitId === game.atkId) continue;
+      if (!d.active || d.st !== 'ground' || d.hitId === id) continue;
       const dx = d.pos.x - cx, dz = d.pos.z - cz, dist = Math.hypot(dx, dz);
-      if (dist > STOMP_R) continue;
-      d.hitId = game.atkId;
+      if (dist > r) continue;
+      d.hitId = id;
       // spinta: via dal player (non dal centro dell'area: chi è addosso al player non deve essere tirato verso di lui),
       // con un po' di avanti per chi sta davanti
-      const fwx = Math.sin(p.yaw), fwz = Math.cos(p.yaw);
-      const px = d.pos.x - p.pos.x, pz = d.pos.z - p.pos.z, pd = Math.hypot(px, pz);
+      const px = d.pos.x - ox, pz = d.pos.z - oz, pd = Math.hypot(px, pz);
       let kx = pd > 0.01 ? px / pd : fwx, kz = pd > 0.01 ? pz / pd : fwz;
       if (kx * fwx + kz * fwz > 0) { kx += fwx * 0.3; kz += fwz * 0.3; }
       const l = Math.hypot(kx, kz) || 1;
       kx /= l; kz /= l;
-      if (d.shieldBlocks && d.shieldBlocks(p.pos.x, p.pos.z)) d.shieldHit(kx, kz);   // lo scudo prende il colpo, ma passa
+      if (d.shieldBlocks && d.shieldBlocks(ox, oz)) d.shieldHit(kx, kz);   // lo scudo prende il colpo, ma passa
       if (resolveHit(new Hit(p, d, kx, kz, {unblockable: true})) === 'hit') hit = true;
       if (d.active && d.st === 'ground') d.shove(kx, kz, STOMP_FORCE);              // la spinta del colpo a terra
     }
     if (hit) { game.hitstop = Math.max(game.hitstop, 0.1); game.shake = Math.max(game.shake, 0.5); game.events.emit('hitLanded'); }
   }
   update(p, dt) {
-    const f = this.fx;
-    if (!f.g.visible) return;
-    f.t += dt;
-    f.disc.mesh.scale.setScalar(STOMP_R);
-    f.disc.mat.opacity = 0.6 * Math.max(0, 1 - f.t / 0.3);
-    f.ring.mesh.scale.setScalar(STOMP_R * (0.5 + 0.55 * ease(Math.min(1, f.t / 0.4))));
-    f.ring.mat.opacity = 0.95 * Math.max(0, 1 - f.t / 0.55);
-    if (f.t > 0.55) f.g.visible = false;
+    // le scosse arrivano anche a mossa finita (ognuna colpisce di nuovo chi trova: è un'altra botta)
+    for (let k = this.waves.length - 1; k >= 0; k--) {
+      const w = this.waves[k];
+      if ((w.t -= dt) > 0) continue;
+      this.waves.splice(k, 1);
+      this.burst(w.cx, w.cz, STOMP_WAVE_R, w.ox, w.oz, w.fx, w.fz, w.i, {}, p);   // id nuovo: chi era già stato colpito prende un'altra botta
+    }
+    for (const f of this.fxs) {
+      if (!f.g.visible) continue;
+      f.t += dt;
+      f.disc.mesh.scale.setScalar(f.r);
+      f.disc.mat.opacity = 0.6 * Math.max(0, 1 - f.t / 0.3);
+      f.ring.mesh.scale.setScalar(f.r * (0.5 + 0.55 * ease(Math.min(1, f.t / 0.4))));
+      f.ring.mat.opacity = 0.95 * Math.max(0, 1 - f.t / 0.55);
+      if (f.t > 0.55) f.g.visible = false;
+    }
   }
-  reset(p) { this.fx.g.visible = false; }
+  reset(p) { for (const f of this.fxs) f.g.visible = false; this.waves.length = 0; }
 }
 
 // ---------- ariete frontale (terzo colpo della combo, favor livello 4) ----------
@@ -346,6 +368,7 @@ export class Hammer extends Weapon {
     this.attacks.ram = new HammerRam(this);
     this.combo = [this.attacks.primary, this.attacks.spin2, this.attacks.ram];
     this.lv = 0;   // favor Hammer
+    this.stompLv = 0;   // favor Stomp
     this.pop = 0;
   }
   get steps() { return this.lv >= 4 ? 3 : this.lv >= 2 ? 2 : 1; }

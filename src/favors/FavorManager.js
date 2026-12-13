@@ -6,12 +6,12 @@ import {WEAPON_CHOICES} from '../data/weapons.js';
 import {IceStormFavor} from './IceStormFavor.js';
 import {WrathFavor} from './WrathFavor.js';
 import {HeartFavor} from './HeartFavor.js';
-import {HammerFavor, PommelFavor, SpearFavor, SweepFavor, SwordFavor} from './SwordFavor.js';
+import {HammerFavor, PommelFavor, SpearFavor, StompFavor, SweepFavor, SwordFavor} from './SwordFavor.js';
 import {P} from '../entities/Player.js';
 const FAVOR_DELAY = 0.35;          // secondi reali tra il level up e l'apertura (si vede l'esplosione)
 const FAVOR_RESUME = 0.6;          // ritorno al gioco: il tempo riparte da fermo e risale a 1 in modo morbido
 const FAVOR_CHOICES = 2;           // favor a caso proposti a ogni level up; poi le schede fisse (Heart)
-const FAVOR_CLASSES = {ice: IceStormFavor, wrath: WrathFavor, heart: HeartFavor, sword: SwordFavor, pommel: PommelFavor, spear: SpearFavor, sweep: SweepFavor, hammer: HammerFavor};
+const FAVOR_CLASSES = {ice: IceStormFavor, wrath: WrathFavor, heart: HeartFavor, sword: SwordFavor, pommel: PommelFavor, spear: SpearFavor, sweep: SweepFavor, hammer: HammerFavor, stomp: StompFavor};
 export class FavorManager {
   constructor() {
     this.all = FAVORS.map(d => new FAVOR_CLASSES[d.id](d));

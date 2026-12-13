@@ -1,5 +1,5 @@
 // Ritual — potenziamenti delle armi, ognuno visibile in partita (vedi weapons/).
-// Sword: fendente e combo (5 livelli) · Pommel: colpo d'elsa (3 livelli) · Spear: affondo e combo della lancia (5 livelli) · Sweep: spazzata (3 livelli) · Hammer: giro e combo del martello (5 livelli).
+// Sword: fendente e combo (5 livelli) · Pommel: colpo d'elsa (3 livelli) · Spear: affondo e combo della lancia (5 livelli) · Sweep: spazzata (3 livelli) · Hammer: giro e combo del martello (5 livelli) · Stomp: colpo a terra (3 livelli).
 // Le schede escono finché sono potenziabili, se si impugna l'arma (def.weapon); mostrano nome e descrizione del prossimo livello.
 import {getWeapon, weaponDef} from '../data/weapons.js';
 import {P} from '../entities/Player.js';
@@ -49,6 +49,19 @@ export class HammerFavor extends WeaponLevelFavor {
             ['Bulwark Ram', 'The ram grows wider and restores a shield on hit.']];
   }
 }
+export class StompFavor extends WeaponLevelFavor {
+  get field() { return 'stompLv'; }
+  get steps() {
+    return [['Wide Slam', 'Hold: the ground slam covers a wider area.'], ['Aftershock', 'Hold: a shockwave strikes again farther ahead.'],
+            ['Triple Quake', 'Hold: a third shockwave strikes even farther.']];
+  }
+  card() { const c = super.card(); c.icon = STOMP_ICON; return c; }
+}
+// icona del colpo a terra: testa del martello che batte, con tre anelli d'urto in avanti
+const STOMP_ICON = '<svg viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="#bfe9ff" stroke-width="3.5" stroke-linecap="round">' +
+  '<ellipse cx="20" cy="54" rx="13" ry="4"/><ellipse cx="40" cy="54" rx="7" ry="2.5"/><ellipse cx="54" cy="54" rx="5" ry="2"/></g>' +
+  '<rect x="18" y="8" width="5" height="28" rx="1" fill="#7a5230" transform="rotate(-25 20 36)"/>' +
+  '<rect x="8" y="34" width="24" height="14" rx="2" fill="#c9d3da"/><rect x="11" y="34" width="4" height="14" fill="#3db5ff"/><rect x="25" y="34" width="4" height="14" fill="#3db5ff"/></svg>';
 // icona della spazzata: lancia di traverso con un arco e la freccia del rinculo
 const SWEEP_ICON = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 40A26 26 0 0 1 54 40" fill="none" stroke="#bfe9ff" stroke-width="5" stroke-linecap="round"/>' +
   '<g transform="rotate(-20 32 32)"><rect x="8" y="30" width="44" height="4" rx="1" fill="#7a5230"/><path d="M52 26l10 6-10 6z" fill="#3db5ff"/><rect x="5" y="29" width="5" height="6" rx="1" fill="#d9a441"/></g>' +

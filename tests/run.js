@@ -302,7 +302,7 @@ const tests = {
     const near = await pg.T(() => {
       const P = __T.P, e = _st[0]; P.pos.set(0, 0, 0); P.yaw = 0; P.vel.set(0, 0, 0);
       e.pos.set(0.3, 0, 0.9); e.vel.set(0, 0, 0); e.hitId = -9; e.stun = 0; e.hp = 9; __T.game.atkId++;
-      __T.P.weapon.attacks.secondary.hit(P);
+      __T.P.weapon.attacks.secondary.slam(P);
       return {vz: e.vel.z, vx: e.vel.x};
     });
     assert(near.vz > 10, 'spinta da vicino: ' + JSON.stringify(near));
@@ -319,7 +319,7 @@ const tests = {
       __T.spawnEnemyAt('knight', 0, 3);
       const k = __T.enemies.find(e => e.active && e.type === 'knight'); P.pos.set(0, 0, 0); P.yaw = 0;
       k.pos.set(0, 0, 3); k.yaw = Math.PI; k.ai = 'approach'; k.hitId = -9; __T.game.atkId++;
-      const hp = k.hp, sh = k.shieldHp; __T.P.weapon.attacks.secondary.hit(P);
+      const hp = k.hp, sh = k.shieldHp; __T.P.weapon.attacks.secondary.slam(P);
       return {dhp: hp - k.hp, dsh: sh - k.shieldHp};
     });
     assert(kn.dhp === 1 && kn.dsh === 1, 'colpo a terra sul Knight: ' + JSON.stringify(kn));
@@ -622,6 +622,52 @@ const tests = {
       });
     });
     assert(r.kind === 'javelin' && r.d === true, 'giavellotto e frecce: ' + JSON.stringify(r));
+  },
+  async 'colpo a terra potenziato: area più grande, scosse in avanti in sequenza'(pg) {
+    await play(pg);
+    await pg.T(() => __T.arm('hammer'));
+    const choose = async (name) => {
+      await pg.T(() => __T.openFavor());
+      const c = await pg.T(() => ({ids: [...document.querySelectorAll('#favcards .fcard')].map(c => c.dataset.id), name: document.querySelector('.fcard[data-id="stomp"] .fname')?.textContent}));
+      assert(c.ids.join() === 'hammer,stomp,heart' && c.name === name, 'scheda Stomp: ' + JSON.stringify(c));
+      await pg.click('.fcard[data-id="stomp"]');
+      await pg.until(() => __T.P.atkT < 0);
+    };
+    // un nemico davanti a distanza z: colpo a terra; restituisce dopo quanto (s, dall'impatto) perde vita, o -1
+    const slam = (z) => pg.evaluate(async z => {
+      for (const e of __T.enemies) { e.active = false; e.m.g.visible = false; }
+      __T.spawnEnemyAt('slime', 0, z); const e = __T.enemies.find(e => e.active);
+      await new Promise(r => setTimeout(r, 250));
+      for (const o of __T.enemies) if (o !== e) { o.active = false; o.m.g.visible = false; }
+      const P = __T.P; P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = 0; __T.game.atkCd = 0;
+      e.pos.set(0, 0, z); e.vel.set(0, 0, 0); e.hp = 20; e.cd = 9;
+      P.startAttack('secondary');
+      let t0 = 0, dt = -1;
+      await new Promise(r => { const t = () => {
+        e.pos.set(0, 0, z);   // fermo: si misura solo l'area
+        const now = performance.now();
+        if (!t0 && P.atkT >= 0.38) t0 = now;
+        if (e.hp < 20) { dt = (now - t0) / 1000; r(); }
+        else if (t0 && now - t0 > 1500) r();
+        else requestAnimationFrame(t);
+      }; t(); });
+      e.active = false; e.m.g.visible = false;
+      return dt;
+    }, z);
+    assert(await slam(7.2) < 0, 'il colpo a terra arriva a 7.2 m già al livello 0');
+    await choose('Wide Slam');
+    const a = await slam(7.2);
+    assert(a >= 0 && a < 0.1, 'area più grande: ' + a);
+    assert(await slam(9.5) < 0, 'scossa già al livello 1');
+    await choose('Aftershock');
+    const b = await slam(9.5);
+    assert(b > 0.2 && b < 0.45, 'seconda scossa dopo circa 0.3 s: ' + b);
+    assert(await slam(14) < 0, 'terza scossa già al livello 2');
+    await choose('Triple Quake');
+    const c = await slam(14);
+    assert(c > 0.5 && c < 0.8, 'terza scossa dopo circa 0.6 s: ' + c);
+    // le scosse sono più piccole della prima area
+    assert(await pg.T(() => __T.P.weapon.attacks.secondary.radius) > 2.4 * 1.5, 'raggio della prima area');
   },
   async 'spazzata potenziata: rinculo più lungo, rinculo che travolge, onda in avanti'(pg) {
     await play(pg);
