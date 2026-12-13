@@ -666,6 +666,15 @@ const tests = {
     await choose('Triple Quake');
     const c = await slam(12.5);
     assert(c > 0.3 && c < 0.55, 'terza scossa dopo circa 0.4 s: ' + c);
+    // vicino al bordo: le scosse che cadono nel vuoto non lasciano la crepa (quelle sulla terra sì)
+    const edge = await pg.evaluate(async () => {
+      for (const e of __T.enemies) { e.active = false; e.m.g.visible = false; }
+      const P = __T.P, a = P.weapon.attacks.secondary; P.pos.set(0, 0, 12); P.vel.set(0, 0, 0); P.yaw = 0; __T.game.atkCd = 0;
+      a.reset(P); P.startAttack('secondary');
+      await new Promise(r => setTimeout(r, 900));
+      return a.cracks.map(c => c.g.visible);
+    });
+    assert(edge.join() === 'true,true,false', 'crepe sul bordo: ' + edge);
     // le scosse sono più piccole della prima area
     assert(await pg.T(() => __T.P.weapon.attacks.secondary.radius) > 2.4 * 1.5, 'raggio della prima area');
   },

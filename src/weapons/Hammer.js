@@ -10,6 +10,7 @@
 // Favor Stomp (weapon.stompLv, 0..3): 1 area del colpo a terra più grande · 2 una scossa colpisce più avanti (0.2 s dopo) · 3 una terza ancora più avanti.
 // Grammatica della testa: fasce azzurre = pronto, bianche = in ricarica.
 import {game} from '../core/game.js';
+import {R} from '../core.js';
 import {ease} from '../core/math.js';
 import {PAL} from '../data/palette.js';
 import {HAMMER_AIM, HAMMER_CD, HAMMER_COMBO_KB, HAMMER_KB, HAMMER_R, HAMMER_SPIN_FROM, HAMMER_SPIN_TO, HAMMER_T, HAMMER_WIDE,
@@ -255,7 +256,7 @@ class HammerStomp extends Attack {
   // un'area di danno circolare: danno che non si para, spinta fortissima via da (ox, oz) con un po' di avanti
   burst(cx, cz, r, ox, oz, fwx, fwz, i, id, p) {
     const f = this.fxs[i]; f.g.position.set(cx, 0, cz); f.g.visible = true; f.t = 0; f.r = r;
-    this.cracks[i].show(cx, cz, r * STOMP_CRACK);
+    if (Math.hypot(cx, cz) <= R) this.cracks[i].show(cx, cz, r * STOMP_CRACK);   // la crepa solo se sotto il centro c'è terra (le onde nel vuoto restano)
     // il colpo a terra si sente anche a vuoto
     for (let k = 0; k < 10; k++) { const a = k / 10 * TAU; emitPebbles(cx + Math.sin(a) * 0.6, cz + Math.cos(a) * 0.6, Math.sin(a), Math.cos(a), 2); }
     game.shake = Math.max(game.shake, i ? 0.35 : 0.45);
