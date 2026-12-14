@@ -1,10 +1,11 @@
+import {game} from '../core/game.js';
 // Ritual — un colpo: chi colpisce, chi lo subisce, direzione della spinta (kx, kz)
 // opt.ranged: freccia (niente parry di spada); opt.from: punto da cui arriva (per lo scudo); opt.kb: moltiplicatore della spinta;
-// opt.unblockable: non si para (es. colpo a terra del martello)
+// opt.unblockable: non si para (es. colpo a terra del martello) · opt.src: la mossa che colpisce (infusioni dei favor)
 export class Hit {
   constructor(attacker, target, kx, kz, opt = {}) {
     this.attacker = attacker; this.target = target; this.kx = kx; this.kz = kz;
-    this.ranged = !!opt.ranged; this.kb = opt.kb ?? 1;
+    this.ranged = !!opt.ranged; this.kb = opt.kb ?? 1; this.src = opt.src || null;
     this.from = opt.from || (attacker ? [attacker.pos.x, attacker.pos.z] : [target.pos.x - kx, target.pos.z - kz]);
     // furia di chi colpisce o bersaglio congelato: il colpo va sempre sul corpo
     this.unblockable = !!opt.unblockable || !!(attacker && attacker.hasFlag('unblockable')) || target.hasFlag('defenseless');
@@ -16,5 +17,6 @@ export function resolveHit(hit) {
   if (t.hasFlag('immune')) { t.shrugOff(hit); return 'immune'; }
   if (!hit.unblockable && t.blockHit(hit)) return 'blocked';
   t.hurt(hit);
+  if (hit.src) game.events.emit('enemyHit', hit);   // colpo del player andato a segno (anche letale): infusioni
   return 'hit';
 }

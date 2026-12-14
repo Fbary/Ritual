@@ -13,6 +13,8 @@ import {deflectArrows} from '../entities/enemies/Archer.js';
 import {enemies} from '../entities/enemies/registry.js';
 import {makeRam, updateRam} from '../fx/ram.js';
 import {makeGale} from '../fx/gale.js';
+import {infused} from '../combat/infusion.js';
+import {flameArc} from '../fx/fire.js';
 import {Attack} from './Attack.js';
 import {Weapon} from './Weapon.js';
 
@@ -63,12 +65,13 @@ class SwordSlash extends Attack {
     const rng = p.stats.get('atkRange') * this.rangeMul, arc = p.stats.get('atkArc') * this.arcMul;
     const s = this.sweepFor(p.has('wrath') ? 0xff3a24 : PAL.player, Math.round(arc / DEG));
     showSweep(p, s); s.g.scale.setScalar(rng / ATK_RANGE);
+    if (infused(this)) flameArc(p.pos.x, p.pos.z, p.yaw, rng, arc, Math.round(10 + arc / DEG / 6));   // favor Infuse Flame: fiamme sul bordo
     let hit = false;
     for (const d of enemies) {
       if (!d.active || d.st !== 'ground' || d.hitId === game.atkId || !inArc(p, d, rng, arc)) continue;
       d.hitId = game.atkId;
       const [kx, kz] = knockDir(p, d);
-      if (resolveHit(new Hit(p, d, kx, kz, {kb: this.kb})) === 'hit') hit = true;   // altrimenti parato (scudo, guardia, scontro di lame)
+      if (resolveHit(new Hit(p, d, kx, kz, {kb: this.kb, src: this})) === 'hit') hit = true;   // altrimenti parato (scudo, guardia, scontro di lame)
     }
     const fin = this.idx === 2;
     if (fin && this.weapon.lv >= 5) this.weapon.gale.fire(p);

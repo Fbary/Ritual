@@ -142,3 +142,7 @@ export const HRAM_BIG_W = 1.8;                // livello 5: ariete più largo (e
 export const STOMP_WIDE = 1.25;               // livello 1: raggio della prima area (solo quella)
 export const STOMP_WAVE_DELAY = 0.2, STOMP_WAVE_STEP = 3.8, STOMP_WAVE_R = 2.4;   // livelli 2-3: ogni scossa arriva dopo 0.2 s, 3.8 m più avanti, raggio più piccolo
 export const STOMP_CRACK = 0.8;               // crepa a terra: raggio rispetto all'area (resta un attimo, poi sfuma)
+// favor Infuse Flame (game.flameLv, 0..5) e stato Bruciato
+export const FLAME_STEPS = [0, 1, 1, 2, 2, 3];              // colpi della combo infusi, per livello
+export const BURN_CHANCE = [0, 0.2, 0.3, 0.4, 0.6, 0.6];    // probabilità di bruciare a ogni colpo infuso, per livello
+export const BURN_T = 3;                                    // s prima che la bruciatura esploda in un danno

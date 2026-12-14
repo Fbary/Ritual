@@ -102,7 +102,7 @@ const tests = {
       return {dhp: hp - k.hp, dsh: sh - k.shieldHp};
     });
     assert(a.dhp === 0 && a.dsh === 1, 'colpo frontale: ' + JSON.stringify(a));
-    await pg.T(() => { __T.game.favors.get('sword').level = 5; __T.game.favors.get('pommel').level = 3; __T.openFavor(); }); await pg.click('.fcard[data-id="ice"]');
+    await pg.T(() => { __T.game.favors.get('sword').level = 5; __T.game.favors.get('pommel').level = 3; __T.game.favors.pool = __T.game.favors.pool.filter(f => f.id !== 'flame'); __T.openFavor(); }); await pg.click('.fcard[data-id="ice"]');
     const b = await pg.T(() => {
       const k = __T.enemies.find(e => e.active && e.type === 'knight'), P = __T.P;
       P.yaw = Math.atan2(k.pos.x - P.pos.x, k.pos.z - P.pos.z); k.yaw = P.yaw + Math.PI; k.hitId = -9;
@@ -115,7 +115,7 @@ const tests = {
     await play(pg);
     await pg.T(() => { __T.spawnEnemyAt('fighter', 12, 0); __T.spawnEnemyAt('archer', -12, 5); __T.spawnEnemyAt('slime', 0, 14); });
     await sleep(300);
-    await pg.T(() => { __T.game.favors.get('sword').level = 5; __T.game.favors.get('pommel').level = 3; __T.openFavor(); });
+    await pg.T(() => { __T.game.favors.get('sword').level = 5; __T.game.favors.get('pommel').level = 3; __T.game.favors.pool = __T.game.favors.pool.filter(f => f.id !== 'flame'); __T.openFavor(); });
     assert(await pg.T(() => __T.favorOpen), 'finestra favor non aperta');
     await pg.click('.fcard[data-id="ice"]');
     const f = await pg.T(() => __T.enemies.filter(e => e.active && e.st === 'ground').map(e => e.statuses.time('frozen')));
@@ -124,7 +124,7 @@ const tests = {
   },
   async 'favor Wrath: immortale e fendente ampio'(pg) {
     await play(pg);
-    await pg.T(() => { __T.game.favors.get('sword').level = 5; __T.game.favors.get('pommel').level = 3; __T.openFavor(); }); await pg.click('.fcard[data-id="wrath"]');
+    await pg.T(() => { __T.game.favors.get('sword').level = 5; __T.game.favors.get('pommel').level = 3; __T.game.favors.pool = __T.game.favors.pool.filter(f => f.id !== 'flame'); __T.openFavor(); }); await pg.click('.fcard[data-id="wrath"]');
     const r = await pg.T(() => { const h = __T.hp; __T.P.shieldHp = 0; __T.P.inv = 0; __T.hurtPlayer(1, 0); return {w: __T.P.statuses.time('wrath'), dh: h - __T.hp, rng: __T.atkRange()}; });
     assert(r.w > 0 && r.dh === 0 && Math.abs(r.rng - 3.2 * 1.4) < 1e-6, JSON.stringify(r));
   },
@@ -350,7 +350,7 @@ const tests = {
     const x0 = await pg.T(() => __T.P.pos.x);
     await pg.T(() => { __gp.axes[0] = 1; }); await sleep(600); await pg.T(() => { __gp.axes[0] = 0; });
     assert(await pg.T(() => __T.P.pos.x) - x0 > 0.5, 'lo stick non muove');
-    await pg.T(() => __T.openFavor()); await sleep(200);
+    await pg.T(() => { __T.game.favors.pool = __T.game.favors.pool.filter(f => f.id !== 'flame'); __T.openFavor(); }); await sleep(200);   // Ice, Wrath
     await pg.T(() => press(15)); await pg.T(() => press(0)); await sleep(200);
     assert(await pg.T(() => !__T.favorOpen && __T.P.has('wrath')), 'scelta favor da gamepad fallita');
     await pg.T(() => { __T.P.statuses.remove('wrath'); __T.P.shieldHp = 0; __T.P.inv = 0; __T.hurtPlayer(1, 0); });
@@ -408,6 +408,75 @@ const tests = {
     await pg.until(() => __T.state === 'play');
     const r = await pg.T(() => ({max: __T.maxHp, coins: __T.coins, lv: __T.game.favors.get('heart').level, hud: document.getElementById('coins').textContent}));
     assert(r.max === 3 && r.coins === 0 && r.lv === 0 && r.hud === '0', 'nuova partita: ' + JSON.stringify(r));
+  },
+  async 'favor Infuse Flame: colpi infusi per livello, bruciatura che esplode dopo 3 s, Flame Storm al massimo'(pg) {
+    await play(pg);
+    await pg.T(() => __T.arm('sword'));
+    // solo il fuoco nel pool (spada al massimo: nessuna scheda dell'arma)
+    const open = () => pg.T(() => {
+      const F = __T.game.favors; F.get('sword').level = 5; F.get('pommel').level = 3; __T.P.weapon.lv = 5;
+      F.pool = F.pool.filter(f => f.id === 'flame'); __T.openFavor();
+      const c = document.querySelector('.fcard[data-id="flame"]');
+      return {ids: [...document.querySelectorAll('#favcards .fcard')].map(c => c.dataset.id).filter(Boolean), name: c.querySelector('.fname').textContent, desc: c.querySelector('.fdesc')?.textContent};
+    });
+    let c = await open();
+    assert(c.ids.join() === 'flame,heart' && c.name === 'Infuse Flame' && /20%/.test(c.desc), 'scheda Infuse Flame: ' + JSON.stringify(c));
+    await pg.click('.fcard[data-id="flame"]');
+    await pg.until(() => __T.game.flameLv === 1);
+    // colpi infusi per livello (combo della spada: fendente, rovescio, chiusura)
+    const inf = () => pg.evaluate(async () => {
+      const I = await import('/src/combat/infusion.js'), cb = __T.P.weapon.combo;
+      return cb.map(a => I.infused(a)).join() + ' ' + I.infused(__T.P.weapon.attacks.secondary);
+    });
+    assert(await inf() === 'true,false,false false', 'livello 1: ' + await inf());
+    // un fendente su un nemico: con il tiro favorevole brucia; dopo 3 s la bruciatura esplode in un danno e finisce
+    const slash = (roll) => pg.evaluate(async roll => {
+      for (const e of __T.enemies) { e.active = false; e.m.g.visible = false; }
+      __T.spawnEnemyAt('slime', 0, 2.2); const e = window.__e = __T.enemies.find(e => e.active);
+      await new Promise(r => setTimeout(r, 250));
+      for (const o of __T.enemies) if (o !== e) { o.active = false; o.m.g.visible = false; }
+      const P = __T.P; P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = 0; __T.game.atkCd = 0; P.weapon.chainIdx = -1; P.weapon.chainT = 0;
+      e.pos.set(0, 0, 2.2); e.vel.set(0, 0, 0); e.hp = 20; e.cd = 9;
+      const rnd = Math.random; Math.random = () => roll;
+      P.startAttack('primary');
+      await new Promise(r => { const t = () => P.atkT < 0 ? r() : requestAnimationFrame(t); t(); });
+      Math.random = rnd;
+      return {burn: e.has('burn'), hp: e.hp};
+    }, roll);
+    let r = await slash(0.99);
+    assert(!r.burn && r.hp === 19, 'brucia con il tiro sfavorevole: ' + JSON.stringify(r));
+    r = await slash(0.01);
+    assert(r.burn && r.hp === 19, 'non brucia con il tiro favorevole: ' + JSON.stringify(r));
+    // tempo di gioco (in headless scorre più lento del tempo reale): la bruciatura esplode dopo circa 3 s
+    const after = await pg.evaluate(async () => {
+      const e = window.__e, g = __T.game, t0 = g.tAlive; let mid = null;
+      await new Promise(r => { const t = () => {
+        if (!mid && g.tAlive - t0 > 1.5) mid = {burn: e.has('burn'), hp: e.hp};
+        if (!e.has('burn')) r(); else requestAnimationFrame(t);
+      }; t(); });
+      return {mid, dt: +(g.tAlive - t0).toFixed(2), hp: e.hp};
+    });
+    assert(after.mid && after.mid.burn && after.mid.hp === 19 && after.hp === 18 && after.dt > 2.6 && after.dt < 3.2, 'bruciatura: ' + JSON.stringify(after));
+    // livelli 3 e 5: secondo e terzo colpo
+    await pg.T(() => { const f = __T.game.favors.get('flame'); f.level = 2; });
+    c = await open(); assert(/second strike/.test(c.desc) && /40%/.test(c.desc), 'livello 3: ' + JSON.stringify(c));
+    await pg.click('.fcard[data-id="flame"]'); await pg.until(() => __T.game.flameLv === 3);
+    assert(await inf() === 'true,true,false false', 'livello 3: ' + await inf());
+    await pg.T(() => { const f = __T.game.favors.get('flame'); f.level = 4; });
+    c = await open(); assert(/third strike/.test(c.desc), 'livello 5: ' + JSON.stringify(c));
+    await pg.click('.fcard[data-id="flame"]'); await pg.until(() => __T.game.flameLv === 5);
+    assert(await inf() === 'true,true,true false', 'livello 5: ' + await inf());
+    // al massimo: Flame Storm, brucia anche i nemici lontani
+    c = await open();
+    assert(c.name === 'Flame Storm', 'scheda Flame Storm: ' + JSON.stringify(c));
+    await pg.evaluate(async () => {
+      for (const e of __T.enemies) { e.active = false; e.m.g.visible = false; }
+      __T.spawnEnemyAt('slime', 14, 3); __T.spawnEnemyAt('slime', -4, -12);
+      window.__st = __T.enemies.filter(e => e.active);
+    });
+    await pg.click('.fcard[data-id="flame"]');
+    await pg.until(() => window.__st.every(e => e.has('burn')));
+    assert(await pg.T(() => __T.game.flameLv) === 5, 'Flame Storm cambia il livello');
   },
   async 'spada potenziata: 5 livelli dal favor, combo a tre colpi, tenuto a metà combo, onda d\'urto'(pg) {
     await play(pg);
@@ -608,15 +677,25 @@ const tests = {
       const A = await import('/src/entities/enemies/Archer.js'), {Spear} = await import('/src/weapons/Spear.js');
       for (const e of __T.enemies) { e.active = false; e.m.g.visible = false; }
       __T.P.pos.set(0, 0, 0); __T.spawnEnemyAt('archer', 0, 14);
+      const archer = __T.enemies.find(e => e.active);
       return await new Promise(res => {
         const t0 = performance.now();
         const tick = () => {
           __T.P.inv = 5;
+          for (const e of __T.enemies) if (e.active && e !== archer) { e.active = false; e.m.g.visible = false; }   // le ondate: la mira del lancio non deve scattare su altri
           const a = A.arrows.find(a => a.on && !a.deflected && !a.fall);
           if (a && Math.hypot(a.g.position.x, a.g.position.z) < 9) {
             const P = __T.P; P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = Math.atan2(a.g.position.x, a.g.position.z);
             __T.game.atkCd = 0; P.weapon.chainIdx = 1; P.weapon.chainT = 0.2; P.startAttack('primary');
-            return setTimeout(() => res({kind: P.attack.kind, d: A.arrows.some(x => x.deflected)}), 500);
+            // distanza fissa sulla linea del lancio (la mira assistita può aver girato il player; sotto carico i frame saltano)
+            a.g.position.x = Math.sin(P.yaw) * 6; a.g.position.z = Math.cos(P.yaw) * 6;
+            const sp = a.v.length(); a.v.set(-Math.sin(P.yaw) * sp, 0, -Math.cos(P.yaw) * sp);
+            const kind = P.attack.kind, j = P.weapon.attacks.javelin.jav;
+            const done = () => {
+              for (const e of __T.enemies) if (e.active && e !== archer) { e.active = false; e.m.g.visible = false; }
+              (P.atkT < 0 && !j.on) ? res({kind, d: A.arrows.some(x => x.deflected)}) : requestAnimationFrame(done);
+            };
+            return requestAnimationFrame(done);
           }
           if (performance.now() - t0 > 20000) return res('timeout');
           requestAnimationFrame(tick);
@@ -673,7 +752,7 @@ const tests = {
       for (const e of __T.enemies) { e.active = false; e.m.g.visible = false; }
       const P = __T.P, a = P.weapon.attacks.secondary; P.pos.set(0, 0, 12); P.vel.set(0, 0, 0); P.yaw = 0; __T.game.atkCd = 0;
       a.reset(P); P.startAttack('secondary');
-      await new Promise(r => setTimeout(r, 900));
+      await new Promise(r => { const t = () => (P.atkT < 0 && !a.waves.length) ? r() : requestAnimationFrame(t); t(); });   // tempo di gioco
       return a.cracks.map(c => c.g.visible);
     });
     assert(edge.join() === 'true,true,false', 'crepe sul bordo: ' + edge);
