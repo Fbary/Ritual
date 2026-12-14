@@ -42,7 +42,7 @@ Prototipo mobile: arena circolare in cima a un pilastro altissimo, ondate di nem
   - `src/combat/` — `Hit` e `resolveHit` (ogni colpo passa da qui: immune → parato → subito), `Stats` (statistiche con
     modificatori), `status/`: stati temporanei (`Frozen`, `Wrath`, `Burning`: dopo `BURN_T` esplode in un danno) con durata, flag e effetti visivi;
     `infusion.js`: colpi della combo infusi dai favor (`opt.src` nel `Hit`, evento `enemyHit` da `resolveHit`); il fuoco (fiammelle, scie, splash, Flame Storm) sta in `fx/fire.js`
-  - `src/favors/` — `Favor` (livelli: `max`, `level`, `card()`; senza `max` è un evento singolo) e una classe per favor (`IceStormFavor`, `WrathFavor`, `FlameFavor`: Infuse Flame, 5 livelli di colpi infusi e probabilità di bruciare, al massimo diventa Flame Storm,
+  - `src/favors/` — `Favor` (livelli: `max`, `level`, `card()`; senza `max` è un evento singolo) e una classe per favor (`IceStormFavor` e `WrathFavor`, per ora fuori dal pool con `off` in attesa di rifarli, `FlameFavor`: Infuse Flame, 5 livelli di colpi infusi e probabilità di bruciare, al massimo diventa Flame Storm,
     `HeartFavor`: +1 cuore massimo per livello, al massimo diventa Full Heal; `SwordFavor`, `PommelFavor`, `SpearFavor`, `SweepFavor`, `HammerFavor`, `StompFavor`; ogni scheda ha una riga di descrizione `desc`); `FavorManager` propone i potenziamenti
     dell'arma impugnata finché non sono al massimo, poi favor a caso fino a riempire, Heart fisso per ultimo;
     azzera i livelli a ogni partita e gestisce pausa e ripresa. Coin e cuori massimi valgono solo dentro la partita (si parte sempre con 3 cuori)

@@ -102,7 +102,7 @@ const tests = {
       return {dhp: hp - k.hp, dsh: sh - k.shieldHp};
     });
     assert(a.dhp === 0 && a.dsh === 1, 'colpo frontale: ' + JSON.stringify(a));
-    await pg.T(() => { __T.game.favors.get('sword').level = 5; __T.game.favors.get('pommel').level = 3; __T.game.favors.pool = __T.game.favors.pool.filter(f => f.id !== 'flame'); __T.openFavor(); }); await pg.click('.fcard[data-id="ice"]');
+    await pg.T(() => { __T.game.favors.get('sword').level = 5; __T.game.favors.get('pommel').level = 3; __T.game.favors.pool = ['ice', 'wrath'].map(id => __T.game.favors.get(id)); __T.openFavor(); }); await pg.click('.fcard[data-id="ice"]');
     const b = await pg.T(() => {
       const k = __T.enemies.find(e => e.active && e.type === 'knight'), P = __T.P;
       P.yaw = Math.atan2(k.pos.x - P.pos.x, k.pos.z - P.pos.z); k.yaw = P.yaw + Math.PI; k.hitId = -9;
@@ -115,7 +115,7 @@ const tests = {
     await play(pg);
     await pg.T(() => { __T.spawnEnemyAt('fighter', 12, 0); __T.spawnEnemyAt('archer', -12, 5); __T.spawnEnemyAt('slime', 0, 14); });
     await sleep(300);
-    await pg.T(() => { __T.game.favors.get('sword').level = 5; __T.game.favors.get('pommel').level = 3; __T.game.favors.pool = __T.game.favors.pool.filter(f => f.id !== 'flame'); __T.openFavor(); });
+    await pg.T(() => { __T.game.favors.get('sword').level = 5; __T.game.favors.get('pommel').level = 3; __T.game.favors.pool = ['ice', 'wrath'].map(id => __T.game.favors.get(id)); __T.openFavor(); });
     assert(await pg.T(() => __T.favorOpen), 'finestra favor non aperta');
     await pg.click('.fcard[data-id="ice"]');
     const f = await pg.T(() => __T.enemies.filter(e => e.active && e.st === 'ground').map(e => e.statuses.time('frozen')));
@@ -124,7 +124,7 @@ const tests = {
   },
   async 'favor Wrath: immortale e fendente ampio'(pg) {
     await play(pg);
-    await pg.T(() => { __T.game.favors.get('sword').level = 5; __T.game.favors.get('pommel').level = 3; __T.game.favors.pool = __T.game.favors.pool.filter(f => f.id !== 'flame'); __T.openFavor(); }); await pg.click('.fcard[data-id="wrath"]');
+    await pg.T(() => { __T.game.favors.get('sword').level = 5; __T.game.favors.get('pommel').level = 3; __T.game.favors.pool = ['ice', 'wrath'].map(id => __T.game.favors.get(id)); __T.openFavor(); }); await pg.click('.fcard[data-id="wrath"]');
     const r = await pg.T(() => { const h = __T.hp; __T.P.shieldHp = 0; __T.P.inv = 0; __T.hurtPlayer(1, 0); return {w: __T.P.statuses.time('wrath'), dh: h - __T.hp, rng: __T.atkRange()}; });
     assert(r.w > 0 && r.dh === 0 && Math.abs(r.rng - 3.2 * 1.4) < 1e-6, JSON.stringify(r));
   },
@@ -350,7 +350,7 @@ const tests = {
     const x0 = await pg.T(() => __T.P.pos.x);
     await pg.T(() => { __gp.axes[0] = 1; }); await sleep(600); await pg.T(() => { __gp.axes[0] = 0; });
     assert(await pg.T(() => __T.P.pos.x) - x0 > 0.5, 'lo stick non muove');
-    await pg.T(() => { __T.game.favors.pool = __T.game.favors.pool.filter(f => f.id !== 'flame'); __T.openFavor(); }); await sleep(200);   // Ice, Wrath
+    await pg.T(() => { __T.game.favors.pool = ['ice', 'wrath'].map(id => __T.game.favors.get(id)); __T.openFavor(); }); await sleep(200);   // Ice, Wrath
     await pg.T(() => press(15)); await pg.T(() => press(0)); await sleep(200);
     assert(await pg.T(() => !__T.favorOpen && __T.P.has('wrath')), 'scelta favor da gamepad fallita');
     await pg.T(() => { __T.P.statuses.remove('wrath'); __T.P.shieldHp = 0; __T.P.inv = 0; __T.hurtPlayer(1, 0); });

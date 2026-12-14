@@ -16,7 +16,7 @@ const FAVOR_CLASSES = {ice: IceStormFavor, wrath: WrathFavor, heart: HeartFavor,
 export class FavorManager {
   constructor() {
     this.all = FAVORS.map(d => new FAVOR_CLASSES[d.id](d));
-    this.pool = this.all.filter(f => !f.fixed && !f.weapon); this.fixed = this.all.filter(f => f.fixed);
+    this.pool = this.all.filter(f => !f.fixed && !f.weapon && !f.off); this.fixed = this.all.filter(f => f.fixed);
     this.offer = [];
     this.isOpen = false; this.delayT = 0; this.resumeT = 0;
     this.mode = 'favor';   // 'favor' | 'weapon'
