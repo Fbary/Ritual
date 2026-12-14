@@ -18,8 +18,8 @@ import {arrows, deflectArrows, turnArrow} from '../entities/enemies/Archer.js';
 import {scene} from '../render/world.js';
 import {angDiff} from '../core/math.js';
 import {enemies} from '../entities/enemies/registry.js';
-import {infused} from '../combat/infusion.js';
-import {emitFlame, flameArc, flameRect} from '../fx/fire.js';
+import {infusions} from '../combat/infusion.js';
+import {emitPuff, flameArc, flameRect} from '../fx/fire.js';
 import {Attack} from './Attack.js';
 import {Weapon} from './Weapon.js';
 
@@ -72,7 +72,7 @@ class SpearThrust extends Attack {
     const len = this.reach, w = p.stats.get('atkWidth'), kb = this.weapon.steps > 1 ? SPEAR_COMBO_KB : 1;
     const s = this.cur = p.has('wrath') ? this.stabW : this.stab;
     showSweep(p, s); s.mat.opacity = 0.85; s.g.scale.set(w, 1, len * 0.4); this.grow = 0; this.len = len;
-    if (infused(this)) flameRect(p, len, w);   // favor Infuse Flame
+    for (const el of infusions(this)) flameRect(p, len, w, 16, el);   // favor Infuse Flame / Ice
     let hit = false;
     for (const d of enemies) {
       if (!d.active || d.st !== 'ground' || d.hitId === game.atkId || !inRect(p, d, len, w)) continue;
@@ -202,7 +202,7 @@ class SpearFlurry extends Attack {
   stop(p) { this.weapon.chainBroken = true; }
   jab(p, last) {
     showSweep(p, this.sweep); this.sweep.mat.opacity = 0.8;
-    if (infused(this)) flameArc(p.pos.x, p.pos.z, p.yaw, FLURRY_RANGE, FLURRY_ARC, 4);
+    for (const el of infusions(this)) flameArc(p.pos.x, p.pos.z, p.yaw, FLURRY_RANGE, FLURRY_ARC, 4, el);
     if ((this.n + 1) % FLURRY_TICK_EVERY) return;   // affondo solo visivo
     game.atkId++;   // ogni colpo di danno è a sé: lo stesso nemico può essere colpito più volte
     const kb = last && this.weapon.steps < 3 ? 1 : FLURRY_KB;
@@ -273,7 +273,7 @@ class SpearThrow extends Attack {
     const x0 = pos.x, z0 = pos.z, step = JAV_SPEED * dt;
     pos.x += j.dx * step; pos.z += j.dz * step;
     j.trail.scale.y = Math.min(4, j.t * JAV_SPEED);
-    if (infused(this)) for (let i = 0; i < 2; i++) emitFlame(j.g.position.x - j.dx * Math.random() * 2, 1.35 + (Math.random() - 0.5) * 0.4, j.g.position.z - j.dz * Math.random() * 2, -j.dx * 2, 1.5, -j.dz * 2, 0.32, 0.4);
+    for (const el of infusions(this)) for (let i = 0; i < 2; i++) emitPuff(el, j.g.position.x - j.dx * Math.random() * 2, 1.35 + (Math.random() - 0.5) * 0.4, j.g.position.z - j.dz * Math.random() * 2, -j.dx * 2, 1.5, -j.dz * 2, 0.32, 0.4);
     // segmento percorso in questo frame (è veloce: si controlla tutto il tratto, non solo il punto d'arrivo)
     const near = (px, pz, r) => {
       const t = Math.max(0, Math.min(step, (px - x0) * j.dx + (pz - z0) * j.dz));

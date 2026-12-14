@@ -1,56 +1,65 @@
-// Ritual — fuoco: fiammelle (cubetti pieni, non additivi: sulla sabbia chiara sbiancherebbero; salgono, rimpiccioliscono e passano dal giallo al rosso),
+// Ritual — fuoco (e gelo, stessa grammatica): fiammelle (cubetti pieni, non additivi: sulla sabbia chiara sbiancherebbero; salgono, rimpiccioliscono e passano dal giallo al rosso),
 // la scia di fiamme sul bordo esterno dei colpi infusi (favor Infuse Flame), lo splash della bruciatura e la Flame Storm.
 import {game} from '../core/game.js';
 import {R} from '../core.js';
 import {scene} from '../render/world.js';
 import {strikeLight} from './lightning.js';
 import {enemies} from '../entities/enemies/registry.js';
-const geo = new THREE.BoxGeometry(1, 1, 1);
-const HOT = new THREE.Color(0xffd23a), MID = new THREE.Color(0xff6a14), COLD = new THREE.Color(0xa8200c);
+// due tavolozze di particelle: fuoco (cubetti che salgono e passano dal giallo al rosso) e gelo (nuvolette azzurre,
+// sfere sfaccettate che salgono appena e restano più a lungo grandi). Stesso sistema, pool separati per forma.
+const PALS = {
+  fire: {geo: new THREE.BoxGeometry(1, 1, 1), cols: [0xffd23a, 0xff6a14, 0xa8200c].map(c => new THREE.Color(c)), rise: 2, shrink: 0.8, vy: 2},
+  frost: {geo: new THREE.IcosahedronGeometry(0.6, 0), cols: [0xf4fbff, 0xbfe6ff, 0x8ccbf0].map(c => new THREE.Color(c)), rise: 0.3, shrink: 0.35, vy: 0.5},
+};
 const flames = [];
-// una fiammella: (x, y, z) posizione, (vx, vy, vz) velocità, life durata, s dimensione
-export function emitFlame(x, y, z, vx = 0, vy = 2.5, vz = 0, life = 0.4, s = 0.28) {
-  let k = flames.find(f => f.life <= 0);
+// una particella della tavolozza pal: (x, y, z) posizione, (vx, vy, vz) velocità, life durata, s dimensione
+export function emitPuff(pal, x, y, z, vx = 0, vy = 2.5, vz = 0, life = 0.4, s = 0.28) {
+  const P = PALS[pal];
+  let k = flames.find(f => f.life <= 0 && f.pal === pal);
   if (!k) {
-    k = {m: new THREE.Mesh(geo, new THREE.MeshBasicMaterial({transparent: true, depthWrite: false, fog: false})), v: new THREE.Vector3(), life: 0};
+    k = {m: new THREE.Mesh(P.geo, new THREE.MeshBasicMaterial({transparent: true, depthWrite: false, fog: false})), v: new THREE.Vector3(), life: 0, pal};
     scene.add(k.m); flames.push(k);
   }
   k.m.position.set(x, y, z); k.v.set(vx, vy, vz); k.life = k.max = life * (0.75 + Math.random() * 0.5); k.s = s * (0.7 + Math.random() * 0.6);
   k.m.rotation.set(Math.random() * 3, Math.random() * 3, 0); k.m.visible = true;
-  k.m.scale.setScalar(k.s); k.m.material.color.copy(HOT); k.m.material.opacity = 1;   // già calda dal primo frame (una nuova parte bianca)
+  k.m.scale.setScalar(k.s); k.m.material.color.copy(P.cols[0]); k.m.material.opacity = 1;   // già del suo colore dal primo frame (una nuova parte bianca)
 }
+export const emitFlame = (...a) => emitPuff('fire', ...a);
+export const emitFrost = (...a) => emitPuff('frost', ...a);
 export function updateFlames(dt) {
   for (const k of flames) {
     if (k.life <= 0) continue;
     k.life -= dt;
     if (k.life <= 0) { k.m.visible = false; continue; }
+    const P = PALS[k.pal], [A, B, C] = P.cols;
     const u = 1 - k.life / k.max;   // 0 → 1
-    k.v.x *= 1 - 3 * dt; k.v.z *= 1 - 3 * dt; k.v.y += 2 * dt;   // l'aria calda sale
+    k.v.x *= 1 - 3 * dt; k.v.z *= 1 - 3 * dt; k.v.y += P.rise * dt;   // il fuoco sale, il gelo quasi fermo
     k.m.position.addScaledVector(k.v, dt);
-    k.m.scale.setScalar(k.s * (1 - u * 0.8));
-    k.m.material.color.copy(u < 0.4 ? HOT : MID).lerp(u < 0.4 ? MID : COLD, u < 0.4 ? u / 0.4 : (u - 0.4) / 0.6);
+    k.m.scale.setScalar(k.s * (1 - u * P.shrink));
+    k.m.material.color.copy(u < 0.4 ? A : B).lerp(u < 0.4 ? B : C, u < 0.4 ? u / 0.4 : (u - 0.4) / 0.6);
     k.m.material.opacity = 1 - u * u * u;
     k.m.rotation.y += dt * 4;
   }
 }
-// fiamme sul bordo esterno di un arco davanti a (x, z) verso yaw: raggio r, semiapertura half
-export function flameArc(x, z, yaw, r, half, n = 14) {
+// particelle (fuoco o gelo) sul bordo esterno di un arco davanti a (x, z) verso yaw: raggio r, semiapertura half
+export function flameArc(x, z, yaw, r, half, n = 14, pal = 'fire') {
+  const vy = PALS[pal].vy;
   for (let i = 0; i < n; i++) {
     const a = yaw + (i / (n - 1) - 0.5) * 2 * half, rr = r * (0.88 + Math.random() * 0.12);
     const ox = Math.sin(a), oz = Math.cos(a);
-    emitFlame(x + ox * rr, 0.25 + Math.random() * 0.3, z + oz * rr, ox * 1.5, 2 + Math.random() * 2, oz * 1.5, 0.45, 0.46);
+    emitPuff(pal, x + ox * rr, 0.25 + Math.random() * 0.3, z + oz * rr, ox * 1.5, vy * (1 + Math.random()), oz * 1.5, 0.45, 0.46);
   }
 }
-// fiamme sul contorno di un rettangolo davanti a p (affondo, ariete): lunghezza len, mezza larghezza w
-export function flameRect(p, len, w, n = 16) {
-  const s = Math.sin(p.yaw), c = Math.cos(p.yaw);
+// particelle sul contorno di un rettangolo davanti a p (affondo, ariete): lunghezza len, mezza larghezza w
+export function flameRect(p, len, w, n = 16, pal = 'fire') {
+  const s = Math.sin(p.yaw), c = Math.cos(p.yaw), vy = PALS[pal].vy;
   for (let i = 0; i < n; i++) {
     let f, l;   // f: avanti, l: di lato
     const t = i / n;
     if (t < 0.6) { f = len * (0.25 + 0.75 * (t / 0.6)); l = (i % 2 ? 1 : -1) * w; }   // i due lati
     else { f = len; l = ((t - 0.6) / 0.4 * 2 - 1) * w; }                            // la punta
     const x = p.pos.x + s * f + c * l, z = p.pos.z + c * f - s * l;
-    emitFlame(x, 0.25 + Math.random() * 0.3, z, s * 1.5, 2 + Math.random() * 2, c * 1.5, 0.45, 0.44);
+    emitPuff(pal, x, 0.25 + Math.random() * 0.3, z, s * 1.5, vy * (1 + Math.random()), c * 1.5, 0.45, 0.44);
   }
 }
 // splash di fuoco: la bruciatura che esplode in un colpo

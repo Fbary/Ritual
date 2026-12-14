@@ -22,8 +22,8 @@ import {Hit, resolveHit} from '../combat/Hit.js';
 import {emitSparks, knockDir, showSweep} from '../combat.js';
 import {makeHammer, makeImpact, makeStab, setHammerPose} from '../entities/models.js';
 import {inRect} from './Spear.js';
-import {infused} from '../combat/infusion.js';
-import {emitFlame, flameRect} from '../fx/fire.js';
+import {infusions} from '../combat/infusion.js';
+import {emitPuff, flameRect} from '../fx/fire.js';
 import {deflectArrows} from '../entities/enemies/Archer.js';
 import {enemies} from '../entities/enemies/registry.js';
 import {emitPebbles} from '../fx/debris.js';
@@ -184,9 +184,9 @@ class HammerSpin extends Attack {
     const sw = this.sweptAt(t), r = this.range(p);
     const head = this.yaw0 + c.angle(Math.min(t, c.to));
     this.trail.set(p.pos.x, p.pos.z, r, head, sw);
-    if (infused(this)) for (let i = 0; i < 5; i++) {   // favor Infuse Flame: fiamme dietro la testa, sul bordo della scia
-      const a = head + Math.random() * 0.5, rr = r * (0.85 + Math.random() * 0.15);
-      emitFlame(p.pos.x + Math.sin(a) * rr, 0.3 + Math.random() * 0.3, p.pos.z + Math.cos(a) * rr, Math.sin(a) * 1.2, 2 + Math.random() * 2, Math.cos(a) * 1.2, 0.45, 0.44);
+    for (const el of infusions(this)) for (let i = 0; i < 5; i++) {   // favor Infuse Flame / Ice: particelle dietro la testa, sul bordo della scia
+      const a = head + Math.random() * 0.5, rr = r * (0.85 + Math.random() * 0.15), vy = el === 'fire' ? 2 + Math.random() * 2 : 0.4 + Math.random() * 0.5;
+      emitPuff(el, p.pos.x + Math.sin(a) * rr, 0.3 + Math.random() * 0.3, p.pos.z + Math.cos(a) * rr, Math.sin(a) * 1.2, vy, Math.cos(a) * 1.2, 0.45, 0.44);
     }
     this.hit(p, sw);
     deflectArrows(r + 0.6, Math.PI);   // tutto attorno
@@ -347,7 +347,7 @@ class HammerRam extends Attack {
     const len = HRAM_LEN, w = this.width;
     const s = this.cur = p.has('wrath') ? this.stabW : this.stab;
     showSweep(p, s); s.mat.opacity = 0.85; s.g.scale.set(w, 1, len * 0.4); this.grow = 0;
-    if (infused(this)) flameRect(p, len, w);   // favor Infuse Flame
+    for (const el of infusions(this)) flameRect(p, len, w, 16, el);   // favor Infuse Flame / Ice
     let hit = false;
     for (const d of enemies) {
       if (!d.active || d.st !== 'ground' || d.hitId === game.atkId || !inRect(p, d, len, w)) continue;

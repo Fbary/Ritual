@@ -102,7 +102,7 @@ const tests = {
       return {dhp: hp - k.hp, dsh: sh - k.shieldHp};
     });
     assert(a.dhp === 0 && a.dsh === 1, 'colpo frontale: ' + JSON.stringify(a));
-    await pg.T(() => { __T.game.favors.get('sword').level = 5; __T.game.favors.get('pommel').level = 3; __T.game.favors.pool = ['ice', 'wrath'].map(id => __T.game.favors.get(id)); __T.openFavor(); }); await pg.click('.fcard[data-id="ice"]');
+    await pg.T(() => { __T.game.favors.get('sword').level = 5; __T.game.favors.get('pommel').level = 3; __T.game.favors.pool = ['ice', 'wrath'].map(id => __T.game.favors.get(id)); __T.game.favors.get('ice').level = 5; __T.openFavor(); }); await pg.click('.fcard[data-id="ice"]');
     const b = await pg.T(() => {
       const k = __T.enemies.find(e => e.active && e.type === 'knight'), P = __T.P;
       P.yaw = Math.atan2(k.pos.x - P.pos.x, k.pos.z - P.pos.z); k.yaw = P.yaw + Math.PI; k.hitId = -9;
@@ -115,7 +115,7 @@ const tests = {
     await play(pg);
     await pg.T(() => { __T.spawnEnemyAt('fighter', 12, 0); __T.spawnEnemyAt('archer', -12, 5); __T.spawnEnemyAt('slime', 0, 14); });
     await sleep(300);
-    await pg.T(() => { __T.game.favors.get('sword').level = 5; __T.game.favors.get('pommel').level = 3; __T.game.favors.pool = ['ice', 'wrath'].map(id => __T.game.favors.get(id)); __T.openFavor(); });
+    await pg.T(() => { __T.game.favors.get('sword').level = 5; __T.game.favors.get('pommel').level = 3; __T.game.favors.pool = ['ice', 'wrath'].map(id => __T.game.favors.get(id)); __T.game.favors.get('ice').level = 5; __T.openFavor(); });
     assert(await pg.T(() => __T.favorOpen), 'finestra favor non aperta');
     await pg.click('.fcard[data-id="ice"]');
     const f = await pg.T(() => __T.enemies.filter(e => e.active && e.st === 'ground').map(e => e.statuses.time('frozen')));
@@ -124,7 +124,7 @@ const tests = {
   },
   async 'favor Wrath: immortale e fendente ampio'(pg) {
     await play(pg);
-    await pg.T(() => { __T.game.favors.get('sword').level = 5; __T.game.favors.get('pommel').level = 3; __T.game.favors.pool = ['ice', 'wrath'].map(id => __T.game.favors.get(id)); __T.openFavor(); }); await pg.click('.fcard[data-id="wrath"]');
+    await pg.T(() => { __T.game.favors.get('sword').level = 5; __T.game.favors.get('pommel').level = 3; __T.game.favors.pool = ['ice', 'wrath'].map(id => __T.game.favors.get(id)); __T.game.favors.get('ice').level = 5; __T.openFavor(); }); await pg.click('.fcard[data-id="wrath"]');
     const r = await pg.T(() => { const h = __T.hp; __T.P.shieldHp = 0; __T.P.inv = 0; __T.hurtPlayer(1, 0); return {w: __T.P.statuses.time('wrath'), dh: h - __T.hp, rng: __T.atkRange()}; });
     assert(r.w > 0 && r.dh === 0 && Math.abs(r.rng - 3.2 * 1.4) < 1e-6, JSON.stringify(r));
   },
@@ -350,7 +350,7 @@ const tests = {
     const x0 = await pg.T(() => __T.P.pos.x);
     await pg.T(() => { __gp.axes[0] = 1; }); await sleep(600); await pg.T(() => { __gp.axes[0] = 0; });
     assert(await pg.T(() => __T.P.pos.x) - x0 > 0.5, 'lo stick non muove');
-    await pg.T(() => { __T.game.favors.pool = ['ice', 'wrath'].map(id => __T.game.favors.get(id)); __T.openFavor(); }); await sleep(200);   // Ice, Wrath
+    await pg.T(() => { __T.game.favors.pool = ['ice', 'wrath'].map(id => __T.game.favors.get(id)); __T.game.favors.get('ice').level = 5; __T.openFavor(); }); await sleep(200);   // Ice, Wrath
     await pg.T(() => press(15)); await pg.T(() => press(0)); await sleep(200);
     assert(await pg.T(() => !__T.favorOpen && __T.P.has('wrath')), 'scelta favor da gamepad fallita');
     await pg.T(() => { __T.P.statuses.remove('wrath'); __T.P.shieldHp = 0; __T.P.inv = 0; __T.hurtPlayer(1, 0); });
@@ -478,13 +478,13 @@ const tests = {
     await pg.until(() => window.__st.every(e => e.has('burn')));
     assert(await pg.T(() => __T.game.flameLv) === 5, 'Flame Storm cambia il livello');
   },
-  async 'favor in debug: due potenziamenti dell arma, poi Infuse Flame'(pg) {
+  async 'favor in debug: due potenziamenti dell arma, poi Infuse Flame e Infuse Ice'(pg) {
     await play(pg);
     const ids = () => pg.T(() => { __T.game.favors.debugOffer = true; __T.openFavor(); return [...document.querySelectorAll('#favcards .fcard')].map(c => c.dataset.id).filter(Boolean).join(); });
-    assert(await ids() === 'sword,pommel,flame', 'debug con la spada: ' + await ids());
+    assert(await ids() === 'sword,pommel,flame,ice', 'debug con la spada: ' + await ids());
     await pg.T(() => __T.game.favors.close());
     await pg.T(() => __T.arm('hammer'));
-    assert(await ids() === 'hammer,stomp,flame', 'debug con il martello: ' + await ids());
+    assert(await ids() === 'hammer,stomp,flame,ice', 'debug con il martello: ' + await ids());
   },
   async 'nuova partita: torna la posa senz arma; arciere ucciso dalla bruciatura mentre mira: niente linea a terra'(pg) {
     await play(pg);
@@ -531,6 +531,86 @@ const tests = {
       return {black, hidden, splats, flow, restored, charredAgain: again.charred};
     });
     assert(r.black && r.hidden && r.splats === 0 && r.flow && r.restored && !r.charredAgain, 'carbone: ' + JSON.stringify(r));
+  },
+  async 'favor Infuse Ice: colpi infusi, Freeze che rallenta, seconda applicazione nel ghiaccio, Ice Storm al massimo'(pg) {
+    await play(pg);
+    await pg.T(() => __T.arm('sword'));
+    const open = () => pg.T(() => {
+      const F = __T.game.favors; F.get('sword').level = 5; F.get('pommel').level = 3; __T.P.weapon.lv = 5;
+      F.pool = [F.get('ice')]; __T.openFavor();
+      const c = document.querySelector('.fcard[data-id="ice"]');
+      return {ids: [...document.querySelectorAll('#favcards .fcard')].map(c => c.dataset.id).filter(Boolean), name: c.querySelector('.fname').textContent, desc: c.querySelector('.fdesc')?.textContent};
+    });
+    let c = await open();
+    assert(c.ids.join() === 'ice,heart' && c.name === 'Infuse Ice' && /20%/.test(c.desc), 'scheda Infuse Ice: ' + JSON.stringify(c));
+    await pg.click('.fcard[data-id="ice"]');
+    await pg.until(() => __T.game.iceLv === 1);
+    const inf = () => pg.evaluate(async () => {
+      const I = await import('/src/combat/infusion.js');
+      return __T.P.weapon.combo.map(a => I.infusions(a).join('+') || '-').join();
+    });
+    assert(await inf() === 'frost,-,-', 'livello 1: ' + await inf());
+    // fendente su un nemico con il tiro voluto
+    const slash = (roll, keep) => pg.evaluate(async ([roll, keep]) => {
+      let e = window.__e;
+      if (!keep) {
+        for (const o of __T.enemies) { o.active = false; o.m.g.visible = false; }
+        __T.spawnEnemyAt('fighter', 0, 2.2); e = window.__e = __T.enemies.find(o => o.active);
+        await new Promise(r => setTimeout(r, 250));
+        for (const o of __T.enemies) if (o !== e) { o.active = false; o.m.g.visible = false; }
+        e.hp = 20;
+      }
+      const P = __T.P; P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = 0; __T.game.atkCd = 0; P.weapon.chainIdx = -1; P.weapon.chainT = 0;
+      e.pos.set(0, 0, 2.2); e.vel.set(0, 0, 0); e.cd = 9; e.hitId = -9; e.stun = 0; e.ai = 'approach'; e.guard = 0;
+      const rnd = Math.random; Math.random = () => roll;
+      P.startAttack('primary');
+      await new Promise(r => { const t = () => P.atkT < 0 ? r() : requestAnimationFrame(t); t(); });
+      Math.random = rnd;
+      return {chill: e.has('chill'), frozen: e.has('frozen'), speed: e.statuses.speed, hp: e.hp};
+    }, [roll, keep]);
+    let r = await slash(0.99);
+    assert(!r.chill && !r.frozen, 'gela con il tiro sfavorevole: ' + JSON.stringify(r));
+    r = await slash(0.01);
+    assert(r.chill && !r.frozen && r.speed === 0.5, 'Freeze: ' + JSON.stringify(r));
+    // il Freeze rallenta davvero: la velocità di inseguimento è dimezzata
+    const sp = await pg.evaluate(async () => {
+      const e = window.__e, P = __T.P; P.pos.set(0, 0, 0); e.pos.set(0, 0, 9); e.vel.set(0, 0, 0); e.cd = 9; e.ai = 'approach'; e.stun = 0;
+      let v = 0; await new Promise(r => { let n = 0; const t = () => { v = Math.max(v, Math.hypot(e.vel.x, e.vel.z)); if (++n > 30) r(); else requestAnimationFrame(t); }; t(); });
+      const B = await import('/src/data/tuning.js'); return {v, max: B.F_SPEED};
+    });
+    assert(sp.v > 0 && sp.v <= sp.max * 0.5 + 0.01, 'velocità in Freeze: ' + JSON.stringify(sp));
+    // seconda applicazione mentre è in Freeze: blocco di ghiaccio (come l'Ice Storm)
+    r = await slash(0.01, true);
+    assert(r.frozen && !r.chill, 'seconda applicazione: ' + JSON.stringify(r));
+    // il Freeze da solo finisce dopo circa 4 s di gioco
+    const end = await pg.evaluate(async () => {
+      for (const o of __T.enemies) { o.active = false; o.m.g.visible = false; }
+      __T.spawnEnemyAt('slime', 0, 8); const e = __T.enemies.find(o => o.active);
+      await new Promise(r => setTimeout(r, 250));
+      const C = await import('/src/combat/status/Chilled.js'); C.chill(e);
+      const g = __T.game, t0 = g.tAlive;
+      await new Promise(r => { const t = () => !e.has('chill') ? r() : requestAnimationFrame(t); t(); });
+      return +(g.tAlive - t0).toFixed(2);
+    });
+    assert(end > 3.6 && end < 4.4, 'durata del Freeze: ' + end);
+    // livelli 3 e 5, poi Ice Storm
+    await pg.T(() => { __T.game.favors.get('ice').level = 2; });
+    c = await open(); assert(/second strike/.test(c.desc), 'livello 3: ' + JSON.stringify(c));
+    await pg.click('.fcard[data-id="ice"]'); await pg.until(() => __T.game.iceLv === 3);
+    assert(await inf() === 'frost,frost,-', 'livello 3: ' + await inf());
+    await pg.T(() => { __T.game.favors.get('ice').level = 4; });
+    c = await open(); await pg.click('.fcard[data-id="ice"]'); await pg.until(() => __T.game.iceLv === 5);
+    assert(await inf() === 'frost,frost,frost', 'livello 5: ' + await inf());
+    c = await open();
+    assert(c.name === 'Ice Storm', 'scheda Ice Storm: ' + JSON.stringify(c));
+    await pg.evaluate(async () => {
+      for (const e of __T.enemies) { e.active = false; e.m.g.visible = false; }
+      __T.spawnEnemyAt('slime', 12, 3); __T.spawnEnemyAt('archer', -6, -10);
+      await new Promise(r => setTimeout(r, 250));
+      window.__st = __T.enemies.filter(e => e.active);
+    });
+    await pg.click('.fcard[data-id="ice"]');
+    await pg.until(() => window.__st.every(e => e.has('frozen')));
   },
   async 'spada potenziata: 5 livelli dal favor, combo a tre colpi, tenuto a metà combo, onda d\'urto'(pg) {
     await play(pg);

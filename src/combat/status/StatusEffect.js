@@ -4,7 +4,7 @@
 // - prendere il controllo del personaggio al posto della sua IA (controls = true, vedi control())
 // - colorare il modello (tint) e aggiornare i propri effetti visivi (render)
 export class StatusEffect {
-  constructor(id, duration) { this.id = id; this.t = duration; this.flags = []; this.controls = false; }
+  constructor(id, duration) { this.id = id; this.t = duration; this.flags = []; this.controls = false; this.speed = 1; }   // speed: moltiplicatore del movimento
   onApply(owner) {}
   onRemove(owner) {}
   update(owner, dt) {}          // ogni frame
@@ -19,6 +19,7 @@ export class StatusSet {
   has(id) { return this.list.some(s => s.id === id); }
   time(id) { const s = this.get(id); return s ? s.t : 0; }
   hasFlag(f) { return this.list.some(s => s.flags.includes(f)); }
+  get speed() { return this.list.reduce((k, s) => k * s.speed, 1); }   // es. Freeze: 0.5
   controller() { return this.list.find(s => s.controls) || null; }
   add(s) {
     const old = this.get(s.id);

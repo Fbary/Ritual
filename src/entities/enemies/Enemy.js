@@ -45,6 +45,7 @@ export class Enemy extends Entity {
   // movimento verso (dx, dz): evita il bordo; vicino al ciglio toglie la componente verso l'esterno e spinge verso il centro
   steer(dx, dz, speed, dt) {
     const e = this;
+    speed *= e.statuses.speed;   // rallentato (Freeze)
     const r = Math.hypot(e.pos.x, e.pos.z);
     if (r > R - 4 && r > 0.01) {
       const ox = e.pos.x / r, oz = e.pos.z / r, out = dx * ox + dz * oz;
