@@ -486,6 +486,30 @@ const tests = {
     await pg.T(() => __T.arm('hammer'));
     assert(await ids() === 'hammer,stomp,flame', 'debug con il martello: ' + await ids());
   },
+  async 'nuova partita: torna la posa senz arma; arciere ucciso dalla bruciatura mentre mira: niente linea a terra'(pg) {
+    await play(pg);
+    // con il martello, poi game over e nuova partita: di nuovo la spada di partenza (non impugnata), braccio sinistro libero
+    await pg.T(() => __T.arm('hammer'));
+    await sleep(300);
+    const p = await pg.evaluate(async () => {
+      const {reset} = await import('/src/game.js'); reset();
+      await new Promise(r => setTimeout(r, 300));
+      const P = __T.P; return {id: P.weapon.id, order: P.m.armL.rotation.order, armed: __T.game.armed, back: P.shieldBack};
+    });
+    assert(p.id === 'sword' && p.order === 'XYZ' && !p.armed && !p.back, 'posa dopo il reset: ' + JSON.stringify(p));
+    // arciere in mira, ucciso dalla bruciatura: la linea di mira sparisce
+    const a = await pg.evaluate(async () => {
+      const B = await import('/src/combat/status/Burning.js');
+      for (const e of __T.enemies) { e.active = false; e.m.g.visible = false; }
+      __T.spawnEnemyAt('archer', 0, 8); const e = __T.enemies.find(e => e.active);
+      await new Promise(r => setTimeout(r, 300));
+      e.hp = 1; e.ai = 'aim'; e.aiT = 1; e.stun = 0; B.burn(e); e.statuses.get('burn').t = 0.05;
+      await new Promise(r => { const t = () => e.st !== 'ground' ? r() : requestAnimationFrame(t); t(); });
+      await new Promise(r => setTimeout(r, 200));
+      return {st: e.st, aim: e.aim.visible};
+    });
+    assert(a.st !== 'ground' && !a.aim, 'linea di mira dopo la morte: ' + JSON.stringify(a));
+  },
   async 'spada potenziata: 5 livelli dal favor, combo a tre colpi, tenuto a metà combo, onda d\'urto'(pg) {
     await play(pg);
     const b = await pg.locator('#atk').boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;

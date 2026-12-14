@@ -142,7 +142,8 @@ export function update(dt) {
     if (e.st === 'ground') {
       e.statuses.update(dt);
       const c = e.statuses.controller();   // es. congelato: lo stato prende il posto dell'IA
-      if (c) c.control(e, dt); else e.step(dt);
+      if (e.st !== 'ground') {}            // ucciso da uno stato in questo frame (bruciatura): niente IA, rimetterebbe su la mira
+      else if (c) c.control(e, dt); else e.step(dt);
     }
     else if (e.st === 'dead') e.deadStep(dt);
     else e.fallStep(dt);

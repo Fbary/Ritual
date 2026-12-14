@@ -57,6 +57,8 @@ export class Arming {
   reset() {
     this.on = false; this.waveT = 9; shaft.visible = false; wave.visible = false;
     game.armed = false; document.body.classList.add('unarmed');
+    // l'arma della partita prima (martello, lancia) lascerebbe la sua posa: si torna alla spada di partenza, non impugnata
+    if (P.weapon && P.weapon.id !== 'sword') { const w = getWeapon('sword', P); P.equip(w); w.reset(P); }
     P.m.sword.visible = false; P.m.sword.position.y = -0.6;
     P.m.head.rotation.x = 0; P.m.legL.rotation.z = P.m.legR.rotation.z = 0; P.m.armL.rotation.z = P.m.armR.rotation.z = 0;
   }
