@@ -478,6 +478,14 @@ const tests = {
     await pg.until(() => window.__st.every(e => e.has('burn')));
     assert(await pg.T(() => __T.game.flameLv) === 5, 'Flame Storm cambia il livello');
   },
+  async 'favor in debug: due potenziamenti dell arma, poi Infuse Flame'(pg) {
+    await play(pg);
+    const ids = () => pg.T(() => { __T.game.favors.debugOffer = true; __T.openFavor(); return [...document.querySelectorAll('#favcards .fcard')].map(c => c.dataset.id).filter(Boolean).join(); });
+    assert(await ids() === 'sword,pommel,flame', 'debug con la spada: ' + await ids());
+    await pg.T(() => __T.game.favors.close());
+    await pg.T(() => __T.arm('hammer'));
+    assert(await ids() === 'hammer,stomp,flame', 'debug con il martello: ' + await ids());
+  },
   async 'spada potenziata: 5 livelli dal favor, combo a tre colpi, tenuto a metà combo, onda d\'urto'(pg) {
     await play(pg);
     const b = await pg.locator('#atk').boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;

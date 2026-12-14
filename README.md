@@ -45,6 +45,7 @@ Prototipo mobile: arena circolare in cima a un pilastro altissimo, ondate di nem
   - `src/favors/` — `Favor` (livelli: `max`, `level`, `card()`; senza `max` è un evento singolo) e una classe per favor (`IceStormFavor` e `WrathFavor`, per ora fuori dal pool con `off` in attesa di rifarli, `FlameFavor`: Infuse Flame, 5 livelli di colpi infusi e probabilità di bruciare, al massimo diventa Flame Storm,
     `HeartFavor`: +1 cuore massimo per livello, al massimo diventa Full Heal; `SwordFavor`, `PommelFavor`, `SpearFavor`, `SweepFavor`, `HammerFavor`, `StompFavor`; ogni scheda ha una riga di descrizione `desc`); `FavorManager` propone i potenziamenti
     dell'arma impugnata finché non sono al massimo, poi favor a caso fino a riempire, Heart fisso per ultimo;
+    per ora in debug (`DEBUG_FAVORS` in `FavorManager.js`) la scelta è fissa: i due potenziamenti dell'arma, poi Infuse Flame (i test usano la scelta normale);
     azzera i livelli a ogni partita e gestisce pausa e ripresa. Coin e cuori massimi valgono solo dentro la partita (si parte sempre con 3 cuori)
   - `src/render/retro.js` — effetto retrò in post dosato da 0 a 1 (fisso a `RETRO` = 0.4; lo slider "Retro" nell'HUD è nascosto con `hidden`):
     scena disegnata a risoluzione ridotta e ingrandita senza sfumare, meno colori per canale, retinatura Bayer 4×4
