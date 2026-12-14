@@ -478,13 +478,13 @@ const tests = {
     await pg.until(() => window.__st.every(e => e.has('burn')));
     assert(await pg.T(() => __T.game.flameLv) === 5, 'Flame Storm cambia il livello');
   },
-  async 'favor in debug: due potenziamenti dell arma, poi Infuse Flame e Infuse Ice'(pg) {
+  async 'favor in debug: potenziamento dell attacco base, Infuse Flame e Infuse Ice'(pg) {
     await play(pg);
     const ids = () => pg.T(() => { __T.game.favors.debugOffer = true; __T.openFavor(); return [...document.querySelectorAll('#favcards .fcard')].map(c => c.dataset.id).filter(Boolean).join(); });
-    assert(await ids() === 'sword,pommel,flame,ice', 'debug con la spada: ' + await ids());
+    assert(await ids() === 'sword,flame,ice', 'debug con la spada: ' + await ids());
     await pg.T(() => __T.game.favors.close());
     await pg.T(() => __T.arm('hammer'));
-    assert(await ids() === 'hammer,stomp,flame,ice', 'debug con il martello: ' + await ids());
+    assert(await ids() === 'hammer,flame,ice', 'debug con il martello: ' + await ids());
   },
   async 'nuova partita: torna la posa senz arma; arciere ucciso dalla bruciatura mentre mira: niente linea a terra'(pg) {
     await play(pg);

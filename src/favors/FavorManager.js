@@ -45,9 +45,10 @@ export class FavorManager {
       this.offer = WEAPON_CHOICES;
       game.favorPanel.show({kind: 'weapon', title: 'Choose your weapon', sub: 'The ritual is ready. Claim the weapon you will fight with.', cards: this.offer});
     } else if (this.debugOffer) {
-      const wf = game.armed ? this.all.filter(f => f.weapon === P.weapon.id && !f.maxed) : [];
+      // solo il potenziamento dell'attacco base (id uguale all'arma), poi i due elementi: sempre 3 schede
+      const wf = game.armed ? this.all.filter(f => f.id === P.weapon.id && !f.maxed) : [];
       this.offer = [...wf, this.get('flame'), this.get('ice')];
-      game.favorPanel.show({kind: 'favor', title: "God's Favor", sub: 'Debug: weapon upgrades, Infuse Flame and Infuse Ice.', cards: this.offer.map(f => f.card())});
+      game.favorPanel.show({kind: 'favor', title: "God's Favor", sub: 'Debug: weapon upgrade, Infuse Flame and Infuse Ice.', cards: this.offer.map(f => f.card())});
     } else {
       // potenziamenti dell'arma impugnata finché non sono al massimo, poi favor a caso fino a riempire, Heart sempre per ultimo
       const wf = game.armed ? this.all.filter(f => f.weapon === P.weapon.id && !f.maxed).slice(0, FAVOR_CHOICES) : [];

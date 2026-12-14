@@ -1,4 +1,4 @@
-// Ritual — schermata di scelta (arma al primo tocco del teschio, favor ai level up): almeno CHOICE_SLOTS schede (di più solo nell offerta debug).
+// Ritual — schermata di scelta (arma al primo tocco del teschio, favor ai level up): sempre CHOICE_SLOTS schede.
 // Gli slot senza contenuto restano vuoti e non si possono scegliere. onChoose(id) al tocco, senza conferma.
 import {$, restartAnim} from '../core.js';
 export const CHOICE_SLOTS = 3;
@@ -21,7 +21,7 @@ export class FavorPanel {
   // cards: [{id, name, icon, level?, max?}] (con max: pallini dei livelli, il prossimo evidenziato); kind: 'favor' | 'weapon' (stile della schermata)
   show({title, sub, cards, kind = 'favor'}) {
     this.title.textContent = title; this.sub.textContent = sub;
-    const slots = cards.slice();   // offerta debug: può avere più di CHOICE_SLOTS schede
+    const slots = cards.slice(0, CHOICE_SLOTS);
     while (slots.length < CHOICE_SLOTS) slots.push(null);
     this.cards.innerHTML = slots.map(c => c
       ? `<button class="fcard" type="button" data-id="${c.id}">${c.icon}<span class="fname">${c.name}</span>${c.desc ? `<span class="fdesc">${c.desc}</span>` : ''}${pips(c)}</button>`
