@@ -592,7 +592,7 @@ const tests = {
       await new Promise(r => { const t = () => !e.has('chill') ? r() : requestAnimationFrame(t); t(); });
       return +(g.tAlive - t0).toFixed(2);
     });
-    assert(end > 3.6 && end < 4.4, 'durata del Freeze: ' + end);
+    assert(end > 5.6 && end < 6.4, 'durata del Freeze: ' + end);
     // livelli 3 e 5, poi Ice Storm
     await pg.T(() => { __T.game.favors.get('ice').level = 2; });
     c = await open(); assert(/second strike/.test(c.desc), 'livello 3: ' + JSON.stringify(c));

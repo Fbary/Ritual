@@ -149,4 +149,4 @@ export const BURN_T = 3;                                    // s prima che la br
 // favor Infuse Ice (game.iceLv, 0..5) e stato Freeze
 export const ICE_STEPS = [0, 1, 1, 2, 2, 3];                // colpi della combo infusi, per livello
 export const FREEZE_CHANCE = [0, 0.2, 0.3, 0.3, 0.4, 0.4];  // probabilità di Freeze a ogni colpo infuso, per livello
-export const CHILL_T = 4, CHILL_SPEED = 0.5;                // Freeze: durata e moltiplicatore del movimento
+export const CHILL_T = 6, CHILL_SPEED = 0.5;                // Freeze: durata e moltiplicatore del movimento
