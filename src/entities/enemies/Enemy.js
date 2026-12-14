@@ -13,6 +13,8 @@ import {P} from '../Player.js';
 import {emitBlood, emitFountain} from '../../fx/blood.js';
 import {CUT_GONE, _ax} from '../../fx/gore.js';
 import {startAbsorb} from '../../progression/skull-charge.js';
+import {charBody, crumble, restoreBody} from '../../fx/char.js';
+const CHAR_HOLD = 0.14;   // s di corpo annerito e fermo prima di sbriciolarsi
 export class Enemy extends Entity {
   constructor(type, model) {
     super(model);
@@ -27,8 +29,8 @@ export class Enemy extends Entity {
   initialCd() { return 0.6 + Math.random() * 1.4; }
   spawn(x, z) {
     const F = this;
-    F.statuses.clear();
-    Object.assign(F, {active: true, st: 'ground', hp: F.arch.hp, ai: 'spawn', aiT: 0.55, cd: F.initialCd(),
+    F.statuses.clear(); restoreBody(F);
+    Object.assign(F, {active: true, charred: false, st: 'ground', hp: F.arch.hp, ai: 'spawn', aiT: 0.55, cd: F.initialCd(),
                       atkT: -1, stun: 0, flash: 0.2, pop: 0, deadT: 0, hitId: -1, splat: false, parries: [], side: Math.random() < 0.5 ? 1 : -1});
     F.pos.set(x, 0, z); F.vel.set(0, 0, 0); F.setDeadEyes(false);
     F.yaw = Math.atan2(P.pos.x - x, P.pos.z - z);
@@ -106,6 +108,13 @@ export class Enemy extends Entity {
     game.events.emit('enemyKilled', {enemy: e, fell});   // punteggio, drop
   }
   onKilled() {}
+  // morte per bruciatura: annerito di colpo nella posa che aveva, poi si sbriciola in carbone (deadStep). Niente sangue
+  charDeath() {
+    const d = this;
+    d.hp = 0; d.vel.set(0, 0, 0); d.atkT = -1; d.stun = 0; d.flash = 0; d.charred = true; d.splat = true;
+    charBody(d);
+    d.kill(false);
+  }
   onFall() { this.kill(true); game.events.emit('enemyFell', {enemy: this}); }
   // congelato dall'Ice Storm: si interrompe ciò che stava facendo
   onFreeze() { if (this.m.bladeMat) this.m.bladeMat.emissive.setScalar(0); }
@@ -113,6 +122,14 @@ export class Enemy extends Entity {
   deadStep(dt) {
     const e = this;
     e.deadT += dt;
+    if (e.charred) {   // carbone: posa bloccata, poi il mucchietto di pezzi neri (l'energia va comunque al teschio, senza macchia)
+      if (!e.shattered && e.deadT >= CHAR_HOLD) {
+        e.shattered = true; e.m.g.visible = false;
+        crumble(e.pos.x, e.pos.z, e.blob ? 1.0 : 2.6, e.blob ? 0.8 : 0.55, CUT_GONE - CHAR_HOLD);
+        startAbsorb(e.pos.x, e.pos.z, true, game.charged, e.arch.charge);
+      }
+      return;
+    }
     const f = Math.exp(-FRICTION * dt); e.vel.x *= f; e.vel.z *= f;
     e.pos.x += e.vel.x * dt; e.pos.z += e.vel.z * dt;
     this.deadPose();

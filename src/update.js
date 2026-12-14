@@ -13,6 +13,7 @@ import {CUT_GONE, updateHeads, updateShock, updateTops} from './fx/gore.js';
 import {levelUp, startAbsorb, updateAbsorbs, updateCharge, updateEnergy} from './progression/skull-charge.js';
 import {updateIceBits} from './combat/status/Frozen.js';
 import {updateFlameStorm, updateFlames} from './fx/fire.js';
+import {updateChar} from './fx/char.js';
 import {updatePendingDrops} from './player-health.js';
 import {updateCoins, updatePickups, updateShieldDrops} from './progression/pickups.js';
 import {camTarget, placeCamera} from './render/camera.js';
@@ -131,7 +132,7 @@ export function update(dt) {
   updateShieldDrops(dt);
   updateSparks(dt);
   updateIceBits(dt);
-  updateFlames(dt); updateFlameStorm(dt);
+  updateFlames(dt); updateFlameStorm(dt); updateChar(dt);
   if (strikeLight.intensity < 0.05) strikeLight.color.setHex(0xbfe6ff);
   P.statuses.update(dt);   // furia
   P.weapon.update(P, dt);   // effetti dell'arma (scie, fronte d'urto, lama che brilla)
@@ -149,7 +150,7 @@ export function update(dt) {
     else e.fallStep(dt);
     if (e.st !== 'ground') {
       e.deadT += e.st === 'fall' ? dt : 0;
-      if (e.deadT >= (e.cut ? CUT_GONE : F_GONE)) { e.active = false; e.m.g.visible = false; }
+      if (e.deadT >= (e.cut || e.charred ? CUT_GONE : F_GONE)) { e.active = false; e.m.g.visible = false; }
       else if (e.shattered) e.m.g.visible = false;
     }
     if (e.st === 'ground' || e.deadT < (e.cut ? CUT_GONE - 0.3 : 0.9)) e.pop = Math.min(1, e.pop + dt * 4);

@@ -510,6 +510,28 @@ const tests = {
     });
     assert(a.st !== 'ground' && !a.aim, 'linea di mira dopo la morte: ' + JSON.stringify(a));
   },
+  async 'morte per bruciatura: corpo annerito, mucchietto di carbone, niente sangue'(pg) {
+    await play(pg);
+    const r = await pg.evaluate(async () => {
+      const B = await import('/src/combat/status/Burning.js'), S = await import('/src/progression/skull-charge.js');
+      for (const e of __T.enemies) { e.active = false; e.m.g.visible = false; }
+      __T.spawnEnemyAt('archer', 0, 5); const e = __T.enemies.find(e => e.active);
+      await new Promise(r => setTimeout(r, 300));
+      e.hp = 1; e.cd = 9; B.burn(e); e.statuses.get('burn').t = 0.05;
+      const splats0 = S.absorbs.filter(a => a.on && !a.noSplat).length;
+      await new Promise(r => { const t = () => e.st !== 'ground' ? r() : requestAnimationFrame(t); t(); });
+      const black = e.charred && (() => { let all = true; e.m.g.traverse(o => { if (o.isMesh && o.material.color.getHex() !== 0x161412) all = false; }); return all; })();
+      await new Promise(r => { const t = () => e.deadT > 0.4 ? r() : requestAnimationFrame(t); t(); });
+      const hidden = !e.m.g.visible, splats = S.absorbs.filter(a => a.on && !a.noSplat).length - splats0, flow = S.absorbs.some(a => a.on && a.noSplat);
+      await new Promise(r => { const t = () => !e.active ? r() : requestAnimationFrame(t); t(); });
+      // di nuovo in campo: i materiali originali tornano
+      __T.spawnEnemyAt('archer', 0, 5);
+      const again = __T.enemies.find(x => x.active);
+      let restored = true; again.m.g.traverse(o => { if (o.isMesh && o.material.color.getHex() === 0x161412) restored = false; });
+      return {black, hidden, splats, flow, restored, charredAgain: again.charred};
+    });
+    assert(r.black && r.hidden && r.splats === 0 && r.flow && r.restored && !r.charredAgain, 'carbone: ' + JSON.stringify(r));
+  },
   async 'spada potenziata: 5 livelli dal favor, combo a tre colpi, tenuto a metà combo, onda d\'urto'(pg) {
     await play(pg);
     const b = await pg.locator('#atk').boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;

@@ -40,7 +40,7 @@ Prototipo mobile: arena circolare in cima a un pilastro altissimo, ondate di nem
   - `src/data/` — `tuning.js` (parametri di combattimento), `archetypes.js` (vita, carica del teschio, coin per archetipo),
     `favors.js` (schede dei favor), `codex.js` (Campioni e Requests, per ora segnaposto), `weapons.js` (armi scelte al primo tocco del teschio), `upgrades.js` (power-up: costi, effetto per livello), `waves.js` (ondate fisse e casuali)
   - `src/combat/` — `Hit` e `resolveHit` (ogni colpo passa da qui: immune → parato → subito), `Stats` (statistiche con
-    modificatori), `status/`: stati temporanei (`Frozen`, `Wrath`, `Burning`: dopo `BURN_T` esplode in un danno) con durata, flag e effetti visivi;
+    modificatori), `status/`: stati temporanei (`Frozen`, `Wrath`, `Burning`: dopo `BURN_T` esplode in un danno; se uccide, il corpo diventa carbone con `fx/char.js`, niente sangue) con durata, flag e effetti visivi;
     `infusion.js`: colpi della combo infusi dai favor (`opt.src` nel `Hit`, evento `enemyHit` da `resolveHit`); il fuoco (fiammelle, scie, splash, Flame Storm) sta in `fx/fire.js`
   - `src/favors/` — `Favor` (livelli: `max`, `level`, `card()`; senza `max` è un evento singolo) e una classe per favor (`IceStormFavor` e `WrathFavor`, per ora fuori dal pool con `off` in attesa di rifarli, `FlameFavor`: Infuse Flame, 5 livelli di colpi infusi e probabilità di bruciare, al massimo diventa Flame Storm,
     `HeartFavor`: +1 cuore massimo per livello, al massimo diventa Full Heal; `SwordFavor`, `PommelFavor`, `SpearFavor`, `SweepFavor`, `HammerFavor`, `StompFavor`; ogni scheda ha una riga di descrizione `desc`); `FavorManager` propone i potenziamenti

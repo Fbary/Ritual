@@ -17,7 +17,8 @@ export class Burning extends StatusEffect {
       e.statuses.remove(this);
       fireSplash(e.pos.x, e.pos.z, h);
       game.hitstop = Math.max(game.hitstop, 0.04); game.shake = Math.max(game.shake, 0.15);
-      e.hurt({kx: 0, kz: 0, kb: 0});   // il colpo della bruciatura: un danno, nessuna spinta
+      if (e.hp <= 1) e.charDeath();      // la bruciatura uccide: carbone, niente sangue
+      else e.hurt({kx: 0, kz: 0, kb: 0});   // il colpo della bruciatura: un danno, nessuna spinta
       game.events.emit('burnHit', {enemy: e});
     }
   }
