@@ -61,8 +61,9 @@ export class Enemy extends Entity {
   // il nemico con lo scudo verso (sx, sz) para i colpi da quella direzione
   shieldBlocks(sx, sz) { return false; }
   // colpo andato a segno (spadata o freccia deviata)
-  hurt({kx, kz, kb = 1}) {
-    const d = this;
+  hurt(hit) {
+    const d = this, {kx, kz, kb = 1} = hit;
+    game.events.emit('enemyDamage', {enemy: d, hit});   // prima del danno: scarica lo stato Thunder (combat/status/Thunder.js)
     d.hp--;
     if (d.hp <= 0) {
       d.setDeadEyes(true);   // prima di staccare testa / busto: le copie hanno già le X
@@ -112,6 +113,7 @@ export class Enemy extends Entity {
   // morte per bruciatura: annerito di colpo nella posa che aveva, poi si sbriciola in carbone (deadStep). Niente sangue
   charDeath() {
     const d = this;
+    game.events.emit('enemyDamage', {enemy: d, hit: null});
     d.hp = 0; d.vel.set(0, 0, 0); d.atkT = -1; d.stun = 0; d.flash = 0; d.charred = true; d.splat = true;
     charBody(d);
     d.kill(false);

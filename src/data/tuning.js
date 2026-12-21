@@ -150,3 +150,9 @@ export const BURN_T = 3;                                    // s prima che la br
 export const ICE_STEPS = [0, 1, 1, 2, 2, 3];                // colpi della combo infusi, per livello
 export const FREEZE_CHANCE = [0, 0.25, 0.3, 0.4, 0.5, 0.6];  // probabilità di Freeze a ogni colpo infuso, per livello
 export const CHILL_T = 6, CHILL_SPEED = 0.5;                // Freeze: durata e moltiplicatore del movimento
+// Infuse Thunder: colpi infusi e probabilità come le altre infuse; stato Thunder e catena di Bolt
+export const THUNDER_STEPS = [0, 1, 1, 2, 2, 3];              // colpi della combo infusi, per livello
+export const THUNDER_CHANCE = [0, 0.25, 0.3, 0.4, 0.5, 0.6];  // probabilità di Thunder a ogni colpo infuso, per livello
+export const THUNDER_T = 6;                                    // durata dello stato
+export const THUNDER_R = [4, 4, 4, 4, 5, 5];                   // raggio di salto del Bolt (m), per livello (dal 4: 5 m)
+export const THUNDER_BOLTS = 3;                                // Bolt massimi per catena

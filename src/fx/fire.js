@@ -10,6 +10,8 @@ import {enemies} from '../entities/enemies/registry.js';
 const PALS = {
   fire: {geo: new THREE.BoxGeometry(1, 1, 1), cols: [0xffd23a, 0xff6a14, 0xa8200c].map(c => new THREE.Color(c)), rise: 2, shrink: 0.8, vy: 2},
   frost: {geo: new THREE.IcosahedronGeometry(0.6, 0), cols: [0xf4fbff, 0xbfe6ff, 0x8ccbf0].map(c => new THREE.Color(c)), rise: 0.3, shrink: 0.35, vy: 0.5},
+  // tuono: schegge sottili giallo pallido che lampeggiano (non cubetti che salgono: non si confondono con le fiamme)
+  spark: {geo: new THREE.BoxGeometry(0.28, 0.28, 1.8), cols: [0xffffff, 0xfff4a0, 0xe8d458].map(c => new THREE.Color(c)), rise: 0, shrink: 0.6, vy: 0.4, flick: true},
 };
 const flames = [];
 // una particella della tavolozza pal: (x, y, z) posizione, (vx, vy, vz) velocità, life durata, s dimensione
@@ -26,6 +28,7 @@ export function emitPuff(pal, x, y, z, vx = 0, vy = 2.5, vz = 0, life = 0.4, s =
 }
 export const emitFlame = (...a) => emitPuff('fire', ...a);
 export const emitFrost = (...a) => emitPuff('frost', ...a);
+export const emitSpark = (...a) => emitPuff('spark', ...a);
 export function updateFlames(dt) {
   for (const k of flames) {
     if (k.life <= 0) continue;
@@ -37,7 +40,7 @@ export function updateFlames(dt) {
     k.m.position.addScaledVector(k.v, dt);
     k.m.scale.setScalar(k.s * (1 - u * P.shrink));
     k.m.material.color.copy(u < 0.4 ? A : B).lerp(u < 0.4 ? B : C, u < 0.4 ? u / 0.4 : (u - 0.4) / 0.6);
-    k.m.material.opacity = 1 - u * u * u;
+    k.m.material.opacity = (1 - u * u * u) * (P.flick && Math.random() < 0.3 ? 0.15 : 1);
     k.m.rotation.y += dt * 4;
   }
 }

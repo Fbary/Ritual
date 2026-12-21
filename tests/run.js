@@ -478,13 +478,82 @@ const tests = {
     await pg.until(() => window.__st.every(e => e.has('burn')));
     assert(await pg.T(() => __T.game.flameLv) === 5, 'Flame Storm cambia il livello');
   },
-  async 'favor in debug: potenziamento dell attacco base, Infuse Flame e Infuse Ice'(pg) {
+  async 'favor in debug: potenziamento dell attacco base, Infuse Thunder, poi Infuse Flame e Infuse Ice a turno'(pg) {
     await play(pg);
-    const ids = () => pg.T(() => { __T.game.favors.debugOffer = true; __T.openFavor(); return [...document.querySelectorAll('#favcards .fcard')].map(c => c.dataset.id).filter(Boolean).join(); });
-    assert(await ids() === 'sword,flame,ice', 'debug con la spada: ' + await ids());
-    await pg.T(() => __T.game.favors.close());
+    const ids = () => pg.T(() => { const F = __T.game.favors; F.debugOffer = true; F.open(); const r = [...document.querySelectorAll('#favcards .fcard')].map(c => c.dataset.id).filter(Boolean).join(); F.close(); return r; });
+    const a = await ids();
+    assert(a === 'sword,thunder,flame', 'debug con la spada: ' + a);
     await pg.T(() => __T.arm('hammer'));
-    assert(await ids() === 'hammer,flame,ice', 'debug con il martello: ' + await ids());
+    const b = await ids();
+    assert(b === 'hammer,thunder,ice', 'debug con il martello: ' + b);
+  },
+  async 'favor Infuse Thunder: carica, Bolt al più vicino, catena di 3, niente doppio danno, raggio al livello 4'(pg) {
+    await play(pg);
+    await pg.T(() => __T.arm('sword'));
+    const open = () => pg.T(() => {
+      const F = __T.game.favors; F.get('sword').level = 5; F.get('pommel').level = 3; __T.P.weapon.lv = 5;
+      F.pool = [F.get('thunder')]; __T.openFavor();
+      const c = document.querySelector('.fcard[data-id="thunder"]');
+      return {ids: [...document.querySelectorAll('#favcards .fcard')].map(c => c.dataset.id).filter(Boolean), name: c && c.querySelector('.fname').textContent, desc: c && c.querySelector('.fdesc')?.textContent};
+    });
+    let c = await open();
+    assert(c.ids.join() === 'thunder,heart' && c.name === 'Infuse Thunder' && /25%/.test(c.desc), 'scheda Infuse Thunder: ' + JSON.stringify(c));
+    await pg.click('.fcard[data-id="thunder"]');
+    await pg.until(() => __T.game.thunderLv === 1);
+    const inf = await pg.evaluate(async () => { const I = await import('/src/combat/infusion.js'); return __T.P.weapon.combo.map(a => I.infusions(a).join('+') || '-').join(); });
+    assert(inf === 'spark,-,-', 'livello 1: ' + inf);
+    // nemici fermi in posizione: [x, z, carico]; il primo è davanti al player e lo prende il fendente
+    const run = (spots, roll, how = 'slash') => pg.evaluate(async ([spots, roll, how]) => {
+      const T = await import('/src/combat/status/Thunder.js'), B = await import('/src/combat/status/Burning.js');
+      for (const o of __T.enemies) { o.active = false; o.m.g.visible = false; }
+      const es = [];
+      for (const [x, z] of spots) { __T.spawnEnemyAt('fighter', x, z); es.push(__T.enemies.find(o => o.active && !es.includes(o))); }
+      await new Promise(r => setTimeout(r, 250));
+      for (const o of __T.enemies) if (!es.includes(o)) { o.active = false; o.m.g.visible = false; }
+      const place = () => es.forEach((e, i) => { e.pos.set(spots[i][0], 0, spots[i][1]); e.vel.set(0, 0, 0); e.cd = 9; e.stun = 9; e.guard = 0; e.hitId = -9; });
+      place(); es.forEach((e, i) => { e.hp = 20; if (spots[i][2]) T.charge(e); });
+      let bolts = 0; const off = __T.game.events.on('thunderBolt', () => bolts++);
+      const P = __T.P; P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = 0;
+      const rnd = Math.random;
+      if (how === 'slash') {
+        __T.game.atkCd = 0; P.weapon.chainIdx = -1; P.weapon.chainT = 0;
+        Math.random = () => roll; P.startAttack('primary');
+        await new Promise(r => { const t = () => { place(); P.atkT < 0 ? r() : requestAnimationFrame(t); }; t(); });
+        Math.random = rnd;
+      } else { B.burn(es[0]); es[0].statuses.get('burn').t = 0.01; await new Promise(r => setTimeout(r, 200)); }
+      off();
+      return {hp: es.map(e => 20 - e.hp), charged: es.map(e => e.has('thunder')), bolts};
+    }, [spots, roll, how]);
+    // A e B carichi, C no, D oltre C: A (colpo), B e C (Bolt); D intatto. Nessuno colpito due volte
+    let r = await run([[0, 2.2, 1], [3, 3, 1], [6, 4, 0], [9, 5, 0]], 0.99);
+    assert(r.hp.join() === '1,1,1,0' && r.charged.join() === 'false,false,false,false' && r.bolts === 2, 'catena: ' + JSON.stringify(r));
+    // il più vicino senza stato chiude la catena (C a 2.5 m da A, B carico a 3.1 m)
+    r = await run([[0, 2.2, 1], [3, 3, 1], [0, 4.7, 0]], 0.99);
+    assert(r.hp.join() === '1,0,1' && r.charged.join() === 'false,true,false' && r.bolts === 1, 'il più vicino: ' + JSON.stringify(r));
+    // al massimo 3 Bolt per catena
+    r = await run([[0, 2.2, 1], [3, 3, 1], [6, 3.8, 1], [9, 4.6, 1], [12, 5.4, 1]], 0.99);
+    assert(r.hp.join() === '1,1,1,1,0' && r.bolts === 3, 'limite di 3 Bolt: ' + JSON.stringify(r));
+    // il colpo scarica e poi carica di nuovo; senza nessuno entro 4 m il Bolt non parte
+    r = await run([[0, 2.2, 1], [6, 2.2, 0]], 0.01);
+    assert(r.hp.join() === '1,0' && r.charged.join() === 'true,false' && r.bolts === 0, 'scarica e ricarica: ' + JSON.stringify(r));
+    // anche l'esplosione della bruciatura scarica lo stato
+    r = await run([[0, 9, 1], [2, 9, 0]], 0.99, 'burn');
+    assert(r.hp.join() === '1,1' && r.bolts === 1, 'bruciatura: ' + JSON.stringify(r));
+    // durata 6 s; al livello 4 il Bolt arriva a 5 m
+    const t = await pg.evaluate(async () => { const T = await import('/src/combat/status/Thunder.js'); const e = __T.enemies.find(o => o.active); T.charge(e); return e.statuses.time('thunder'); });
+    assert(t === 6, 'durata: ' + t);
+    r = await run([[0, 2.2, 1], [4.6, 2.2, 0]], 0.99);
+    assert(r.bolts === 0, 'oltre 4 m al livello 1: ' + JSON.stringify(r));
+    await pg.T(() => { __T.game.favors.get('thunder').level = 3; });
+    c = await open(); assert(/farther/.test(c.desc), 'livello 4: ' + JSON.stringify(c));
+    await pg.click('.fcard[data-id="thunder"]'); await pg.until(() => __T.game.thunderLv === 4);
+    r = await run([[0, 2.2, 1], [4.6, 2.2, 0]], 0.99);
+    assert(r.hp.join() === '1,1' && r.bolts === 1, 'livello 4, 5 m: ' + JSON.stringify(r));
+    // al massimo (Storm da definire) la scheda non esce più
+    await pg.T(() => { __T.game.favors.get('thunder').level = 4; });
+    c = await open(); await pg.click('.fcard[data-id="thunder"]'); await pg.until(() => __T.game.thunderLv === 5);
+    c = await open();
+    assert(c.ids.join() === 'heart', 'al massimo: ' + JSON.stringify(c));
   },
   async 'nuova partita: torna la posa senz arma; arciere ucciso dalla bruciatura mentre mira: niente linea a terra'(pg) {
     await play(pg);

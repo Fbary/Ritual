@@ -284,6 +284,7 @@ class SpearThrow extends Attack {
       if (!d.active || d.st !== 'ground' || j.hits.has(d) || !near(d.pos.x, d.pos.z, JAV_R)) continue;
       j.hits.add(d); game.atkId++; d.hitId = game.atkId;
       const r = resolveHit(new Hit(p, d, j.dx, j.dz, {kb: JAV_KB, src: this}));
+      if (r === 'skip') continue;   // già raggiunto da un Bolt di questo lancio: lo attraversa
       if (r === 'hit') hit = true;
       if (this.weapon.lv < 5 || r !== 'hit') { stop = true; break; }   // senza trapasso (o se parato) si ferma al primo
     }

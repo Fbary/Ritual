@@ -9,6 +9,7 @@ const STEPS = [['Infuse Flame', 'Your first strike burns: 25% chance to ignite.'
   ['Infuse Flame', 'Your second strike burns too. 40% ignite chance.'], ['Infuse Flame', 'Ignite chance rises to 50%.'],
   ['Infuse Flame', 'Your third strike burns too. 60% ignite chance.']];
 export class FlameFavor extends Favor {
+  get maxedCard() { return true; }
   card() {
     if (this.maxed) return {...super.card(), name: 'Flame Storm', desc: 'A ring of fire sweeps the arena, burning every foe.'};
     const s = STEPS[this.level]; return {...super.card(), name: s[0], desc: s[1]};

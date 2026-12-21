@@ -15,6 +15,7 @@ export function iceStorm() {
   game.shake = Math.max(game.shake, 0.25);
 }
 export class IceFavor extends Favor {
+  get maxedCard() { return true; }
   card() {
     if (this.maxed) return {...super.card(), name: 'Ice Storm', desc: 'Freeze every enemy in the arena.'};
     const s = STEPS[this.level]; return {...super.card(), name: s[0], desc: s[1]};

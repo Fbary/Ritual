@@ -14,6 +14,8 @@ export class Hit {
 // risolve un colpo: 'immune' (nessun effetto), 'blocked' (scudo, parry, scontro di lame) oppure 'hit'
 export function resolveHit(hit) {
   const t = hit.target;
+  // già raggiunto da un Bolt della stessa mossa (stato Thunder): niente secondo danno
+  const z = hit.src && hit.src._zap; if (z && z.id === hit.src.swing && z.bolted.has(t)) return 'skip';
   if (t.hasFlag('immune')) { t.shrugOff(hit); return 'immune'; }
   if (!hit.unblockable && t.blockHit(hit)) return 'blocked';
   t.hurt(hit);
