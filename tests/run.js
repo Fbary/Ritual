@@ -420,7 +420,7 @@ const tests = {
       return {ids: [...document.querySelectorAll('#favcards .fcard')].map(c => c.dataset.id).filter(Boolean), name: c.querySelector('.fname').textContent, desc: c.querySelector('.fdesc')?.textContent};
     });
     let c = await open();
-    assert(c.ids.join() === 'flame,heart' && c.name === 'Infuse Flame' && /20%/.test(c.desc), 'scheda Infuse Flame: ' + JSON.stringify(c));
+    assert(c.ids.join() === 'flame,heart' && c.name === 'Infuse Flame' && /25%/.test(c.desc), 'scheda Infuse Flame: ' + JSON.stringify(c));
     await pg.click('.fcard[data-id="flame"]');
     await pg.until(() => __T.game.flameLv === 1);
     // colpi infusi per livello (combo della spada: fendente, rovescio, chiusura)
@@ -542,7 +542,7 @@ const tests = {
       return {ids: [...document.querySelectorAll('#favcards .fcard')].map(c => c.dataset.id).filter(Boolean), name: c.querySelector('.fname').textContent, desc: c.querySelector('.fdesc')?.textContent};
     });
     let c = await open();
-    assert(c.ids.join() === 'ice,heart' && c.name === 'Infuse Ice' && /20%/.test(c.desc), 'scheda Infuse Ice: ' + JSON.stringify(c));
+    assert(c.ids.join() === 'ice,heart' && c.name === 'Infuse Ice' && /25%/.test(c.desc), 'scheda Infuse Ice: ' + JSON.stringify(c));
     await pg.click('.fcard[data-id="ice"]');
     await pg.until(() => __T.game.iceLv === 1);
     const inf = () => pg.evaluate(async () => {

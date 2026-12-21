@@ -144,9 +144,9 @@ export const STOMP_WAVE_DELAY = 0.2, STOMP_WAVE_STEP = 3.8, STOMP_WAVE_R = 2.4; 
 export const STOMP_CRACK = 0.8;               // crepa a terra: raggio rispetto all'area (resta un attimo, poi sfuma)
 // favor Infuse Flame (game.flameLv, 0..5) e stato Bruciato
 export const FLAME_STEPS = [0, 1, 1, 2, 2, 3];              // colpi della combo infusi, per livello
-export const BURN_CHANCE = [0, 0.2, 0.3, 0.4, 0.6, 0.6];    // probabilità di bruciare a ogni colpo infuso, per livello
+export const BURN_CHANCE = [0, 0.25, 0.3, 0.4, 0.5, 0.6];    // probabilità di bruciare a ogni colpo infuso, per livello
 export const BURN_T = 3;                                    // s prima che la bruciatura esploda in un danno
 // favor Infuse Ice (game.iceLv, 0..5) e stato Freeze
 export const ICE_STEPS = [0, 1, 1, 2, 2, 3];                // colpi della combo infusi, per livello
-export const FREEZE_CHANCE = [0, 0.2, 0.3, 0.3, 0.4, 0.4];  // probabilità di Freeze a ogni colpo infuso, per livello
+export const FREEZE_CHANCE = [0, 0.25, 0.3, 0.4, 0.5, 0.6];  // probabilità di Freeze a ogni colpo infuso, per livello
 export const CHILL_T = 6, CHILL_SPEED = 0.5;                // Freeze: durata e moltiplicatore del movimento
