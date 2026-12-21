@@ -536,22 +536,22 @@ const tests = {
     // al massimo 3 Bolt per catena
     r = await run([[0, 2.2, 1], [3, 3, 1], [6, 3.8, 1], [9, 4.6, 1], [12, 5.4, 1]], 0.99);
     assert(r.hp.join() === '1,1,1,1,0' && r.bolts === 3, 'limite di 3 Bolt: ' + JSON.stringify(r));
-    // il colpo scarica e poi carica di nuovo; senza nessuno entro 4 m il Bolt non parte
-    r = await run([[0, 2.2, 1], [6, 2.2, 0]], 0.01);
+    // il colpo scarica e poi carica di nuovo; senza nessuno entro 8 m il Bolt non parte
+    r = await run([[0, 2.2, 1], [11, 2.2, 0]], 0.01);
     assert(r.hp.join() === '1,0' && r.charged.join() === 'true,false' && r.bolts === 0, 'scarica e ricarica: ' + JSON.stringify(r));
     // anche l'esplosione della bruciatura scarica lo stato
     r = await run([[0, 9, 1], [2, 9, 0]], 0.99, 'burn');
     assert(r.hp.join() === '1,1' && r.bolts === 1, 'bruciatura: ' + JSON.stringify(r));
-    // durata 6 s; al livello 4 il Bolt arriva a 5 m
+    // durata 6 s; al livello 4 il Bolt arriva a 10 m invece di 8
     const t = await pg.evaluate(async () => { const T = await import('/src/combat/status/Thunder.js'); const e = __T.enemies.find(o => o.active); T.charge(e); return e.statuses.time('thunder'); });
     assert(t === 6, 'durata: ' + t);
-    r = await run([[0, 2.2, 1], [4.6, 2.2, 0]], 0.99);
-    assert(r.bolts === 0, 'oltre 4 m al livello 1: ' + JSON.stringify(r));
+    r = await run([[0, 2.2, 1], [9.2, 2.2, 0]], 0.99);
+    assert(r.bolts === 0, 'oltre 8 m al livello 1: ' + JSON.stringify(r));
     await pg.T(() => { __T.game.favors.get('thunder').level = 3; });
     c = await open(); assert(/farther/.test(c.desc), 'livello 4: ' + JSON.stringify(c));
     await pg.click('.fcard[data-id="thunder"]'); await pg.until(() => __T.game.thunderLv === 4);
-    r = await run([[0, 2.2, 1], [4.6, 2.2, 0]], 0.99);
-    assert(r.hp.join() === '1,1' && r.bolts === 1, 'livello 4, 5 m: ' + JSON.stringify(r));
+    r = await run([[0, 2.2, 1], [9.2, 2.2, 0]], 0.99);
+    assert(r.hp.join() === '1,1' && r.bolts === 1, 'livello 4, 10 m: ' + JSON.stringify(r));
     // al massimo: Thunder Storm, tutti i nemici a terra diventano carichi
     await pg.T(() => { __T.game.favors.get('thunder').level = 4; });
     c = await open(); await pg.click('.fcard[data-id="thunder"]'); await pg.until(() => __T.game.thunderLv === 5);

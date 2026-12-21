@@ -1,6 +1,6 @@
 // Ritual — Infuse Thunder (5 livelli): i colpi della combo caricano chi colpiscono con lo stato Thunder (vedi combat/infusion.js,
 // combat/status/Thunder.js): il danno successivo lo scarica in un Bolt verso il nemico più vicino.
-// 1 primo colpo, 25% · 2 30% · 3 anche il secondo colpo, 40% · 4 50%, il Bolt salta fino a 5 m · 5 anche il terzo colpo, 60%.
+// 1 primo colpo, 25% · 2 30% · 3 anche il secondo colpo, 40% · 4 50%, il Bolt salta fino a 10 m · 5 anche il terzo colpo, 60%.
 // Al massimo la scheda diventa Thunder Storm: fulmini su tutta l'arena, ogni nemico diventa carico (thunderStorm in Thunder.js).
 import {game} from '../core/game.js';
 import {Favor} from './Favor.js';
