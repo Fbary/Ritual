@@ -15,6 +15,7 @@ import {updateIceBits} from './combat/status/Frozen.js';
 import {updateFlameStorm, updateFlames} from './fx/fire.js';
 import {updateChar} from './fx/char.js';
 import {updateBolts} from './fx/bolt.js';
+import {updateThunderStorm} from './combat/status/Thunder.js';
 import {updatePendingDrops} from './player-health.js';
 import {updateCoins, updatePickups, updateShieldDrops} from './progression/pickups.js';
 import {camTarget, placeCamera} from './render/camera.js';
@@ -133,7 +134,7 @@ export function update(dt) {
   updateShieldDrops(dt);
   updateSparks(dt);
   updateIceBits(dt);
-  updateFlames(dt); updateFlameStorm(dt); updateChar(dt); updateBolts(dt);
+  updateFlames(dt); updateFlameStorm(dt); updateChar(dt); updateBolts(dt); updateThunderStorm(dt);
   if (strikeLight.intensity < 0.05) strikeLight.color.setHex(0xbfe6ff);
   P.statuses.update(dt);   // furia
   P.weapon.update(P, dt);   // effetti dell'arma (scie, fronte d'urto, lama che brilla)

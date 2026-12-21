@@ -22,9 +22,12 @@ function makeStrike() {
   return {g, core, glow, disc, ring, t: 9};
 }
 const STRIKE_T = 0.45;
-export function strike(x, z) {
+// warm: fulmine giallo del Thunder Storm (quello azzurro annuncia l'arrivo dei nemici: non vanno confusi)
+export function strike(x, z, warm = false) {
   let s = strikes.find(k => k.t >= STRIKE_T);
   if (!s) { s = makeStrike(); strikes.push(s); }
+  s.glow.material.color.setHex(warm ? 0xffd84a : 0x7cc8ff); s.disc.material.color.setHex(warm ? 0xfff0a0 : 0xbfe6ff);
+  strikeLight.color.setHex(warm ? 0xfff0b0 : 0xbfe6ff);
   s.t = 0; s.g.position.set(x, 0, z); s.g.visible = true;
   strikeLight.position.set(x, 3, z); strikeLight.intensity = 4;
   const d = Math.hypot(x - P.pos.x, z - P.pos.z);

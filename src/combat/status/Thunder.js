@@ -1,6 +1,6 @@
 // Ritual — stato Thunder (favor Infuse Thunder): scintille giallo pallido sul corpo e attorno per THUNDER_T secondi.
 // Non aumenta il danno: il primo danno alla vita che il nemico riceve scarica lo stato in un Bolt da 1 danno verso il nemico
-// più vicino entro THUNDER_R (che abbia lo stato o no). Il Bolt non dà lo stato, ma se il bersaglio ce l'ha già lo scarica a sua
+// più vicino entro THUNDER_R, con priorità a quelli carichi (lo stato fa da magnete); se nessuno è carico, il più vicino. Il Bolt non dà lo stato, ma se il bersaglio ce l'ha già lo scarica a sua
 // volta: catena di al massimo THUNDER_BOLTS Bolt. Un solo elenco di "già colpiti" per mossa del player (anche i colpiti
 // direttamente): nessuno prende due volte danno dalla stessa mossa e i Bolt non tornano indietro.
 // La scarica passa dall'evento enemyDamage (Enemy.hurt / charDeath, prima del danno): niente import circolari con i nemici.
@@ -8,6 +8,8 @@ import {game} from '../../core/game.js';
 import {THUNDER_BOLTS, THUNDER_R, THUNDER_T} from '../../data/tuning.js';
 import {emitSpark} from '../../fx/fire.js';
 import {bolt} from '../../fx/bolt.js';
+import {strike} from '../../fx/lightning.js';
+import {R} from '../../core.js';
 import {enemies} from '../../entities/enemies/registry.js';
 import {StatusEffect} from './StatusEffect.js';
 export class Charged extends StatusEffect {
@@ -47,11 +49,14 @@ game.events.on('enemyDamage', ({enemy: e, hit}) => {
   e.statuses.remove('thunder');
   const n = hit && hit.zap ? hit.zap.n : 0;
   if (n >= THUNDER_BOLTS) return;
-  let best = null, bd = THUNDER_R[game.thunderLv || 0];
+  // il più vicino entro il raggio, prima tra i carichi (magnete), poi tra tutti
+  const R0 = THUNDER_R[game.thunderLv || 0];
+  let best = null, bd = R0, mag = false;
   for (const o of enemies) {
     if (o === e || !o.active || o.st !== 'ground' || ctx.hit.has(o)) continue;
-    const d = Math.hypot(o.pos.x - e.pos.x, o.pos.z - e.pos.z);
-    if (d <= bd) { bd = d; best = o; }
+    const d = Math.hypot(o.pos.x - e.pos.x, o.pos.z - e.pos.z), c = o.has('thunder');
+    if (d > R0 || (mag && !c)) continue;
+    if ((c && !mag) || d <= bd) { bd = d; best = o; mag = c; }
   }
   if (!best) return;
   ctx.hit.add(best); ctx.bolted.add(best);
@@ -61,3 +66,29 @@ game.events.on('enemyDamage', ({enemy: e, hit}) => {
   const d = bd || 1;
   best.hurt({kx: (best.pos.x - e.pos.x) / d, kz: (best.pos.z - e.pos.z) / d, kb: 0, zap: {ctx, n: n + 1}});
 });
+// Storm del tuono (Infuse Thunder al massimo): fulmini su tutta l'arena in STORM_T secondi; ogni nemico a terra ne prende uno
+// e diventa carico. Il primo colpo che arriva fa partire le catene di Bolt.
+const STORM_T = 0.8, STORM_EXTRA = 12;   // durata della pioggia di fulmini (s), fulmini in più a caso nell'arena
+const storm = [];                        // fulmini in arrivo: {t, e} su un nemico o {t, x, z} a terra
+let stormT = -1;
+export function thunderStorm() {
+  storm.length = 0; stormT = 0;
+  for (const e of enemies) if (e.active && e.st === 'ground') storm.push({t: Math.random() * STORM_T, e});
+  for (let i = 0; i < STORM_EXTRA; i++) {
+    const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * R * 0.9;
+    storm.push({t: Math.random() * STORM_T, x: Math.sin(a) * r, z: Math.cos(a) * r});
+  }
+  game.screenFx.flash('radial-gradient(ellipse at center,rgba(255,250,210,.25) 20%,rgba(240,220,90,.6) 100%)');
+}
+export function updateThunderStorm(dt) {
+  if (stormT < 0) return;
+  stormT += dt;
+  for (let i = storm.length - 1; i >= 0; i--) {
+    const s = storm[i]; if (s.t > stormT) continue;
+    storm.splice(i, 1);
+    if (s.e) { if (s.e.active && s.e.st === 'ground') { strike(s.e.pos.x, s.e.pos.z, true); charge(s.e); } }
+    else strike(s.x, s.z, true);
+  }
+  if (!storm.length) stormT = -1;
+}
+export function resetThunderStorm() { storm.length = 0; stormT = -1; }

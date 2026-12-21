@@ -37,7 +37,7 @@ export function bolt(from, to) {
   b.t = 0; b.a.set(from.pos.x, chest(from), from.pos.z); b.b.set(to.pos.x, chest(to), to.pos.z);
   lay(b);
   for (let i = 0; i < 6; i++) emitSpark(b.b.x, b.b.y, b.b.z, (Math.random() - 0.5) * 5, (Math.random() - 0.5) * 4, (Math.random() - 0.5) * 5, 0.18, 0.16);
-  strikeLight.position.set(b.b.x, 2.5, b.b.z); strikeLight.intensity = Math.max(strikeLight.intensity, 1.4);
+  strikeLight.color.setHex(0xfff0b0); strikeLight.position.set(b.b.x, 2.5, b.b.z); strikeLight.intensity = Math.max(strikeLight.intensity, 1.4);
 }
 export function updateBolts(dt) {
   for (const b of bolts) {

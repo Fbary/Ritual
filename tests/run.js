@@ -487,7 +487,7 @@ const tests = {
     const b = await ids();
     assert(b === 'hammer,thunder,ice', 'debug con il martello: ' + b);
   },
-  async 'favor Infuse Thunder: carica, Bolt al più vicino, catena di 3, niente doppio danno, raggio al livello 4'(pg) {
+  async 'favor Infuse Thunder: carica, Bolt al più vicino con magnete sui carichi, catena di 3, niente doppio danno, raggio al livello 4, Thunder Storm'(pg) {
     await play(pg);
     await pg.T(() => __T.arm('sword'));
     const open = () => pg.T(() => {
@@ -527,9 +527,12 @@ const tests = {
     // A e B carichi, C no, D oltre C: A (colpo), B e C (Bolt); D intatto. Nessuno colpito due volte
     let r = await run([[0, 2.2, 1], [3, 3, 1], [6, 4, 0], [9, 5, 0]], 0.99);
     assert(r.hp.join() === '1,1,1,0' && r.charged.join() === 'false,false,false,false' && r.bolts === 2, 'catena: ' + JSON.stringify(r));
-    // il più vicino senza stato chiude la catena (C a 2.5 m da A, B carico a 3.1 m)
+    // magnete: C senza stato è a 2.5 m da A, B carico a 3.1 m: il Bolt va su B, poi da B a C
     r = await run([[0, 2.2, 1], [3, 3, 1], [0, 4.7, 0]], 0.99);
-    assert(r.hp.join() === '1,0,1' && r.charged.join() === 'false,true,false' && r.bolts === 1, 'il più vicino: ' + JSON.stringify(r));
+    assert(r.hp.join() === '1,1,1' && r.charged.join() === 'false,false,false' && r.bolts === 2, 'magnete: ' + JSON.stringify(r));
+    // nessuno carico entro il raggio: il più vicino
+    r = await run([[0, 2.2, 1], [3, 3, 0], [0, 4.7, 0]], 0.99);
+    assert(r.hp.join() === '1,0,1' && r.bolts === 1, 'il più vicino: ' + JSON.stringify(r));
     // al massimo 3 Bolt per catena
     r = await run([[0, 2.2, 1], [3, 3, 1], [6, 3.8, 1], [9, 4.6, 1], [12, 5.4, 1]], 0.99);
     assert(r.hp.join() === '1,1,1,1,0' && r.bolts === 3, 'limite di 3 Bolt: ' + JSON.stringify(r));
@@ -549,11 +552,19 @@ const tests = {
     await pg.click('.fcard[data-id="thunder"]'); await pg.until(() => __T.game.thunderLv === 4);
     r = await run([[0, 2.2, 1], [4.6, 2.2, 0]], 0.99);
     assert(r.hp.join() === '1,1' && r.bolts === 1, 'livello 4, 5 m: ' + JSON.stringify(r));
-    // al massimo (Storm da definire) la scheda non esce più
+    // al massimo: Thunder Storm, tutti i nemici a terra diventano carichi
     await pg.T(() => { __T.game.favors.get('thunder').level = 4; });
     c = await open(); await pg.click('.fcard[data-id="thunder"]'); await pg.until(() => __T.game.thunderLv === 5);
     c = await open();
-    assert(c.ids.join() === 'heart', 'al massimo: ' + JSON.stringify(c));
+    assert(c.name === 'Thunder Storm', 'scheda Thunder Storm: ' + JSON.stringify(c));
+    await pg.evaluate(async () => {
+      for (const e of __T.enemies) { e.active = false; e.m.g.visible = false; }
+      __T.spawnEnemyAt('slime', 12, 3); __T.spawnEnemyAt('archer', -6, -10); __T.spawnEnemyAt('fighter', 3, 8);
+      await new Promise(r => setTimeout(r, 250));
+      window.__st = __T.enemies.filter(e => e.active);
+    });
+    await pg.click('.fcard[data-id="thunder"]');
+    await pg.until(() => window.__st.every(e => e.has('thunder')));
   },
   async 'nuova partita: torna la posa senz arma; arciere ucciso dalla bruciatura mentre mira: niente linea a terra'(pg) {
     await play(pg);
