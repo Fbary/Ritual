@@ -3,9 +3,9 @@
 import {scene} from '../render/world.js';
 import {strikeLight} from './lightning.js';
 import {emitSpark} from './fire.js';
-const SEGS = 7;            // segmenti della saetta
+const SEGS = 14;           // segmenti della saetta
 const BOLT_T = 0.16;       // durata (s)
-const JITTER = 0.4;        // scarto laterale massimo dei punti intermedi (m)
+const JITTER = 0.3, JITTER_K = 0.05;   // scarto laterale massimo dei punti intermedi: 0.3 m + 5% della lunghezza (salti fino a 18 m)
 const UNIT = new THREE.BoxGeometry(1, 1, 1);
 const bolts = [];
 const chest = e => e.blob ? 0.6 : 1.3;
@@ -21,7 +21,7 @@ const tmp = new THREE.Vector3();
 function lay(b) {
   const dx = b.b.x - b.a.x, dz = b.b.z - b.a.z, len = Math.hypot(dx, dz) || 1, px = -dz / len, pz = dx / len;
   for (let i = 0; i <= SEGS; i++) {
-    const u = i / SEGS, j = i === 0 || i === SEGS ? 0 : (Math.random() * 2 - 1) * JITTER;
+    const u = i / SEGS, j = i === 0 || i === SEGS ? 0 : (Math.random() * 2 - 1) * (JITTER + JITTER_K * len);
     pts[i].lerpVectors(b.a, b.b, u); pts[i].x += px * j; pts[i].z += pz * j; pts[i].y += (Math.random() * 2 - 1) * j * 0.5;
   }
   for (let i = 0; i < SEGS; i++) {
