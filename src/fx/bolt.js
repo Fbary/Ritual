@@ -1,10 +1,13 @@
-// Ritual — Bolt dello stato Thunder: una saetta a zigzag tra due nemici, bianca dentro e gialla attorno, per pochi frame.
-// I punti intermedi si spostano a ogni frame (tremolio); alle due estremità qualche scheggia e un lampo di luce.
+// Ritual — Bolt dello stato Thunder: una saetta a zigzag tra due nemici, bianca dentro e gialla attorno, per THUNDER_STUN secondi
+// (il bersaglio intanto è paralizzato). Segue i due nemici; lo zigzag cambia a scatti (tremolio), sul bersaglio crepitano schegge.
 import {scene} from '../render/world.js';
 import {strikeLight} from './lightning.js';
 import {emitSpark} from './fire.js';
+import {THUNDER_STUN} from '../data/tuning.js';
 const SEGS = 14;           // segmenti della saetta
-const BOLT_T = 0.16;       // durata (s)
+const BOLT_T = THUNDER_STUN;   // durata (s)
+const RELAY = 0.045;           // ogni quanto cambia lo zigzag (s)
+const FADE = 0.3;              // ultima parte della durata in dissolvenza
 const JITTER = 0.3, JITTER_K = 0.05;   // scarto laterale massimo dei punti intermedi: 0.3 m + 5% della lunghezza (salti fino a 18 m)
 const UNIT = new THREE.BoxGeometry(1, 1, 1);
 const bolts = [];
@@ -18,6 +21,7 @@ function makeBolt() {
 }
 const pts = Array.from({length: SEGS + 1}, () => new THREE.Vector3());
 const tmp = new THREE.Vector3();
+const ends = b => { b.a.set(b.from.pos.x, chest(b.from), b.from.pos.z); b.b.set(b.to.pos.x, chest(b.to), b.to.pos.z); };
 function lay(b) {
   const dx = b.b.x - b.a.x, dz = b.b.z - b.a.z, len = Math.hypot(dx, dz) || 1, px = -dz / len, pz = dx / len;
   for (let i = 0; i <= SEGS; i++) {
@@ -34,7 +38,7 @@ function lay(b) {
 export function bolt(from, to) {
   let b = bolts.find(k => k.t >= BOLT_T);
   if (!b) { b = makeBolt(); bolts.push(b); }
-  b.t = 0; b.a.set(from.pos.x, chest(from), from.pos.z); b.b.set(to.pos.x, chest(to), to.pos.z);
+  b.t = 0; b.k = RELAY; b.from = from; b.to = to; ends(b);
   lay(b);
   for (let i = 0; i < 6; i++) emitSpark(b.b.x, b.b.y, b.b.z, (Math.random() - 0.5) * 5, (Math.random() - 0.5) * 4, (Math.random() - 0.5) * 5, 0.18, 0.16);
   strikeLight.color.setHex(0xfff0b0); strikeLight.position.set(b.b.x, 2.5, b.b.z); strikeLight.intensity = Math.max(strikeLight.intensity, 1.4);
@@ -44,9 +48,11 @@ export function updateBolts(dt) {
     if (b.t >= BOLT_T) continue;
     b.t += dt;
     if (b.t >= BOLT_T) { for (const m of [...b.glow, ...b.core]) m.visible = false; continue; }
-    lay(b);
-    const k = 1 - b.t / BOLT_T;
-    b.glow[0].material.opacity = 0.55 * k; b.core[0].material.opacity = Math.random() < 0.25 ? 0.3 : 1;
+    ends(b);
+    if ((b.k -= dt) <= 0) { b.k = RELAY; lay(b); }
+    const u = b.t / BOLT_T, k = u < 1 - FADE ? 1 : (1 - u) / FADE;
+    b.glow[0].material.opacity = 0.55 * k; b.core[0].material.opacity = (Math.random() < 0.2 ? 0.35 : 1) * k;
+    if (Math.random() < dt * 30) emitSpark(b.b.x + (Math.random() - 0.5) * 0.8, b.b.y * (0.3 + Math.random()), b.b.z + (Math.random() - 0.5) * 0.8, 0, 0, 0, 0.12, 0.26);
   }
 }
-export function resetBolts() { for (const b of bolts) { b.t = BOLT_T; for (const m of [...b.glow, ...b.core]) m.visible = false; } }
+export function resetBolts() { for (const b of bolts) { b.t = BOLT_T; b.from = b.to = null; for (const m of [...b.glow, ...b.core]) m.visible = false; } }

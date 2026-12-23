@@ -1,11 +1,12 @@
 // Ritual — stato Thunder (favor Infuse Thunder): scintille giallo pallido sul corpo e attorno per THUNDER_T secondi.
 // Non aumenta il danno: il primo danno alla vita che il nemico riceve scarica lo stato in un Bolt da 1 danno verso il nemico
 // più vicino entro THUNDER_R, con priorità a quelli carichi (lo stato fa da magnete); se nessuno è carico, il più vicino. Il Bolt non dà lo stato, ma se il bersaglio ce l'ha già lo scarica a sua
-// volta: catena di al massimo THUNDER_BOLTS Bolt. Un solo elenco di "già colpiti" per mossa del player (anche i colpiti
+// volta: catena di al massimo THUNDER_BOLTS Bolt (2, dal livello 4: 4). Il bersaglio di un Bolt resta paralizzato (stun)
+// per THUNDER_STUN secondi, quanto dura la saetta. Un solo elenco di "già colpiti" per mossa del player (anche i colpiti
 // direttamente): nessuno prende due volte danno dalla stessa mossa e i Bolt non tornano indietro.
 // La scarica passa dall'evento enemyDamage (Enemy.hurt / charDeath, prima del danno): niente import circolari con i nemici.
 import {game} from '../../core/game.js';
-import {THUNDER_BOLTS, THUNDER_R, THUNDER_T} from '../../data/tuning.js';
+import {THUNDER_BOLTS, THUNDER_R, THUNDER_STUN, THUNDER_T} from '../../data/tuning.js';
 import {emitSpark} from '../../fx/fire.js';
 import {bolt} from '../../fx/bolt.js';
 import {strike} from '../../fx/lightning.js';
@@ -48,7 +49,7 @@ game.events.on('enemyDamage', ({enemy: e, hit}) => {
   if (!e.has('thunder')) return;
   e.statuses.remove('thunder');
   const n = hit && hit.zap ? hit.zap.n : 0;
-  if (n >= THUNDER_BOLTS) return;
+  if (n >= THUNDER_BOLTS[game.thunderLv || 0]) return;
   // il più vicino entro il raggio, prima tra i carichi (magnete), poi tra tutti
   const R0 = THUNDER_R[game.thunderLv || 0];
   let best = null, bd = R0, mag = false;
@@ -65,6 +66,7 @@ game.events.on('enemyDamage', ({enemy: e, hit}) => {
   game.events.emit('thunderBolt', {from: e, to: best, n: n + 1});
   const d = bd || 1;
   best.hurt({kx: (best.pos.x - e.pos.x) / d, kz: (best.pos.z - e.pos.z) / d, kb: 0, zap: {ctx, n: n + 1}});
+  if (best.hp > 0) { best.stun = Math.max(best.stun, THUNDER_STUN); best.vel.set(0, 0, 0); }   // paralizzato finché dura la saetta
 });
 // Storm del tuono (Infuse Thunder al massimo): fulmini su tutta l'arena in STORM_T secondi; ogni nemico a terra ne prende uno
 // e diventa carico. Il primo colpo che arriva fa partire le catene di Bolt.

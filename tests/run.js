@@ -487,7 +487,7 @@ const tests = {
     const b = await ids();
     assert(b === 'hammer,thunder,ice', 'debug con il martello: ' + b);
   },
-  async 'favor Infuse Thunder: carica, Bolt al più vicino con magnete sui carichi, catena di 3, niente doppio danno, raggio al livello 4, Thunder Storm'(pg) {
+  async 'favor Infuse Thunder: carica, Bolt al più vicino con magnete sui carichi, catena di 2 (4 al livello 4), paralisi, niente doppio danno, raggio al livello 4, Thunder Storm'(pg) {
     await play(pg);
     await pg.T(() => __T.arm('sword'));
     const open = () => pg.T(() => {
@@ -533,9 +533,24 @@ const tests = {
     // nessuno carico entro il raggio: il più vicino
     r = await run([[0, 2.2, 1], [3, 3, 0], [0, 4.7, 0]], 0.99);
     assert(r.hp.join() === '1,0,1' && r.bolts === 1, 'il più vicino: ' + JSON.stringify(r));
-    // al massimo 3 Bolt per catena
+    // al massimo 2 Bolt per catena
     r = await run([[0, 2.2, 1], [3, 3, 1], [6, 3.8, 1], [9, 4.6, 1], [12, 5.4, 1]], 0.99);
-    assert(r.hp.join() === '1,1,1,1,0' && r.bolts === 3, 'limite di 3 Bolt: ' + JSON.stringify(r));
+    assert(r.hp.join() === '1,1,1,0,0' && r.bolts === 2, 'limite di 2 Bolt: ' + JSON.stringify(r));
+    // il bersaglio del Bolt resta paralizzato per 0.8 s, quanto la saetta
+    const st = await pg.evaluate(async () => {
+      const T = await import('/src/combat/status/Thunder.js');
+      for (const o of __T.enemies) { o.active = false; o.m.g.visible = false; }
+      const es = [];
+      for (const [x, z] of [[0, 6], [3, 6]]) { __T.spawnEnemyAt('fighter', x, z); es.push(__T.enemies.find(o => o.active && !es.includes(o))); }
+      await new Promise(r => setTimeout(r, 250));
+      for (const o of __T.enemies) if (!es.includes(o)) { o.active = false; o.m.g.visible = false; }
+      es.forEach(e => { e.hp = 20; e.stun = 0; e.cd = 9; e.vel.set(0, 0, 0); }); T.charge(es[0]);
+      __T.hurtEnemy(es[0], 0, 1);
+      const g = __T.game, t0 = g.tAlive, s0 = es[1].stun, x0 = es[1].pos.x, z0 = es[1].pos.z;
+      await new Promise(r => { const t = () => es[1].stun <= 0 ? r() : requestAnimationFrame(t); t(); });
+      return {s0, dur: +(g.tAlive - t0).toFixed(2), moved: +Math.hypot(es[1].pos.x - x0, es[1].pos.z - z0).toFixed(2)};
+    });
+    assert(st.s0 === 0.8 && st.dur > 0.7 && st.dur < 0.95 && st.moved < 0.05, 'paralisi: ' + JSON.stringify(st));
     // il colpo scarica e poi carica di nuovo; senza nessuno entro 12 m il Bolt non parte
     r = await run([[0, 2.2, 1], [14, 2.2, 0]], 0.01);
     assert(r.hp.join() === '1,0' && r.charged.join() === 'true,false' && r.bolts === 0, 'scarica e ricarica: ' + JSON.stringify(r));
@@ -552,6 +567,8 @@ const tests = {
     await pg.click('.fcard[data-id="thunder"]'); await pg.until(() => __T.game.thunderLv === 4);
     r = await run([[0, 2.2, 1], [15, 2.2, 0]], 0.99);
     assert(r.hp.join() === '1,1' && r.bolts === 1, 'livello 4, 18 m: ' + JSON.stringify(r));
+    r = await run([[0, 2.2, 1], [3, 3, 1], [6, 3.8, 1], [9, 4.6, 1], [12, 5.4, 1], [15, 6.2, 1]], 0.99);
+    assert(r.hp.join() === '1,1,1,1,1,0' && r.bolts === 4, 'livello 4, 4 Bolt: ' + JSON.stringify(r));
     // al massimo: Thunder Storm, tutti i nemici a terra diventano carichi
     await pg.T(() => { __T.game.favors.get('thunder').level = 4; });
     c = await open(); await pg.click('.fcard[data-id="thunder"]'); await pg.until(() => __T.game.thunderLv === 5);
