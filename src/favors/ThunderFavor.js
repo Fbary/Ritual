@@ -1,13 +1,13 @@
 // Ritual — Infuse Thunder (5 livelli): i colpi della combo caricano chi colpiscono con lo stato Thunder (vedi combat/infusion.js,
 // combat/status/Thunder.js): il danno successivo lo scarica in un Bolt verso il nemico più vicino.
-// 1 primo colpo, 25% · 2 30% · 3 anche il secondo colpo, 40% · 4 50%, raggio del Bolt +50% e catene fino a 4 Bolt invece di 2 · 5 anche il terzo colpo, 60%.
+// 1 primo colpo, 25% · 2 30% · 3 anche il secondo colpo, 40% · 4 50%, raggio del Bolt +50% · 5 anche il terzo colpo, 60%, catene fino a 4 Bolt invece di 2.
 // Al massimo la scheda diventa Thunder Storm: fulmini su tutta l'arena, ogni nemico diventa carico (thunderStorm in Thunder.js).
 import {game} from '../core/game.js';
 import {Favor} from './Favor.js';
 import {thunderStorm} from '../combat/status/Thunder.js';
 const STEPS = [['Infuse Thunder', 'Your first strike charges: 25% chance. Hit a charged foe to arc a bolt.'], ['Infuse Thunder', 'Charge chance rises to 30%.'],
-  ['Infuse Thunder', 'Your second strike charges too. 40% charge chance.'], ['Infuse Thunder', 'Charge chance rises to 50%. Bolt range +50%, chains reach twice as many foes.'],
-  ['Infuse Thunder', 'Your third strike charges too. 60% charge chance.']];
+  ['Infuse Thunder', 'Your second strike charges too. 40% charge chance.'], ['Infuse Thunder', 'Charge chance rises to 50%. Bolt range +50%.'],
+  ['Infuse Thunder', 'Your third strike charges too. 60% charge chance. Chains reach twice as many foes.']];
 export class ThunderFavor extends Favor {
   get maxedCard() { return true; }
   card() {

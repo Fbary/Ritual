@@ -155,5 +155,5 @@ export const THUNDER_STEPS = [0, 1, 1, 2, 2, 3];              // colpi della com
 export const THUNDER_CHANCE = [0, 0.25, 0.3, 0.4, 0.5, 0.6];  // probabilità di Thunder a ogni colpo infuso, per livello
 export const THUNDER_T = 6;                                    // durata dello stato
 export const THUNDER_R = [12, 12, 12, 12, 18, 18];              // raggio di salto del Bolt (m), per livello (dal 4: +50%)
-export const THUNDER_BOLTS = [2, 2, 2, 2, 4, 4];               // Bolt massimi per catena, per livello (dal 4: il doppio)
+export const THUNDER_BOLTS = [2, 2, 2, 2, 2, 4];               // Bolt massimi per catena, per livello (al 5: il doppio)
 export const THUNDER_STUN = 0.8;                               // durata della saetta: il bersaglio resta paralizzato (stun) per tutto il tempo

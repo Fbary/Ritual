@@ -1,7 +1,7 @@
 // Ritual — stato Thunder (favor Infuse Thunder): scintille giallo pallido sul corpo e attorno per THUNDER_T secondi.
 // Non aumenta il danno: il primo danno alla vita che il nemico riceve scarica lo stato in un Bolt da 1 danno verso il nemico
 // più vicino entro THUNDER_R, con priorità a quelli carichi (lo stato fa da magnete); se nessuno è carico, il più vicino. Il Bolt non dà lo stato, ma se il bersaglio ce l'ha già lo scarica a sua
-// volta: catena di al massimo THUNDER_BOLTS Bolt (2, dal livello 4: 4). Il bersaglio di un Bolt resta paralizzato (stun)
+// volta: catena di al massimo THUNDER_BOLTS Bolt (2, al livello 5: 4). Il bersaglio di un Bolt resta paralizzato (stun)
 // per THUNDER_STUN secondi, quanto dura la saetta. Un solo elenco di "già colpiti" per mossa del player (anche i colpiti
 // direttamente): nessuno prende due volte danno dalla stessa mossa e i Bolt non tornano indietro.
 // La scarica passa dall'evento enemyDamage (Enemy.hurt / charDeath, prima del danno): niente import circolari con i nemici.

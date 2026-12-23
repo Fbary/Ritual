@@ -487,7 +487,7 @@ const tests = {
     const b = await ids();
     assert(b === 'hammer,thunder,ice', 'debug con il martello: ' + b);
   },
-  async 'favor Infuse Thunder: carica, Bolt al più vicino con magnete sui carichi, catena di 2 (4 al livello 4), paralisi, niente doppio danno, raggio al livello 4, Thunder Storm'(pg) {
+  async 'favor Infuse Thunder: carica, Bolt al più vicino con magnete sui carichi, catena di 2 (4 al livello 5), paralisi, niente doppio danno, raggio al livello 4, Thunder Storm'(pg) {
     await play(pg);
     await pg.T(() => __T.arm('sword'));
     const open = () => pg.T(() => {
@@ -567,11 +567,15 @@ const tests = {
     await pg.click('.fcard[data-id="thunder"]'); await pg.until(() => __T.game.thunderLv === 4);
     r = await run([[0, 2.2, 1], [15, 2.2, 0]], 0.99);
     assert(r.hp.join() === '1,1' && r.bolts === 1, 'livello 4, 18 m: ' + JSON.stringify(r));
-    r = await run([[0, 2.2, 1], [3, 3, 1], [6, 3.8, 1], [9, 4.6, 1], [12, 5.4, 1], [15, 6.2, 1]], 0.99);
-    assert(r.hp.join() === '1,1,1,1,1,0' && r.bolts === 4, 'livello 4, 4 Bolt: ' + JSON.stringify(r));
+    const line = [[0, 2.2, 1], [3, 3, 1], [6, 3.8, 1], [9, 4.6, 1], [12, 5.4, 1], [15, 6.2, 1]];
+    r = await run(line, 0.99);
+    assert(r.bolts === 2, 'livello 4, ancora 2 Bolt: ' + JSON.stringify(r));
     // al massimo: Thunder Storm, tutti i nemici a terra diventano carichi
     await pg.T(() => { __T.game.favors.get('thunder').level = 4; });
-    c = await open(); await pg.click('.fcard[data-id="thunder"]'); await pg.until(() => __T.game.thunderLv === 5);
+    c = await open(); assert(/twice/.test(c.desc), 'livello 5: ' + JSON.stringify(c));
+    await pg.click('.fcard[data-id="thunder"]'); await pg.until(() => __T.game.thunderLv === 5);
+    r = await run(line, 0.99);
+    assert(r.hp.join() === '1,1,1,1,1,0' && r.bolts === 4, 'livello 5, 4 Bolt: ' + JSON.stringify(r));
     c = await open();
     assert(c.name === 'Thunder Storm', 'scheda Thunder Storm: ' + JSON.stringify(c));
     await pg.evaluate(async () => {
