@@ -5,7 +5,16 @@
       "mcp__Claude_Docs__query",
       "mcp__Claude_Docs__guide",
       "mcp__Claude_Docs__update",
-      "mcp__Claude_Docs__batch"
+      "mcp__Claude_Docs__batch",
+      "Edit(//home/user/ritual/**)",
+      "Bash(cd *)",
+      "Bash(python3 *)",
+      "Bash(node *)",
+      "Bash(git *)",
+      "Bash(sed *)",
+      "Bash(grep *)",
+      "Bash(timeout *)",
+      "Bash(until *)"
     ]
   }
 }
