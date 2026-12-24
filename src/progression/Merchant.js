@@ -115,9 +115,12 @@ function poseLids(u) {
 }
 
 // ---------- lo spirito del mercante ----------
-// figura incappucciata viola, senza gambe, che fluttua; sulla schiena lo zaino delle mercanzie
+// figura incappucciata viola, eterea: niente gambe, la veste sfuma verso il basso e si scioglie in particelle; un'aura di particelle viola tutto intorno
 const spiritMat = new THREE.MeshLambertMaterial({color: 0x7a4ab0, emissive: 0x2a1048, flatShading: true, transparent: true, opacity: 0.88});
 const spiritDk = new THREE.MeshLambertMaterial({color: 0x4a2a70, emissive: 0x180830, flatShading: true, transparent: true, opacity: 0.88});
+// parte bassa della veste, sempre più trasparente: si fonde con le particelle della coda
+const spiritFade = [0.62, 0.32].map(o => new THREE.MeshLambertMaterial({color: 0x6a3ea0, emissive: 0x2a1048, flatShading: true, transparent: true, opacity: o, depthWrite: false}));
+const FADE_OP = [0.62, 0.32];
 const voidMat = new THREE.MeshBasicMaterial({color: 0x120818});
 const eyeMat = new THREE.MeshBasicMaterial({color: 0xf2d4ff});
 const M = {g: new THREE.Group(), body: new THREE.Group()};
@@ -126,9 +129,8 @@ const M = {g: new THREE.Group(), body: new THREE.Group()};
   const box = (w, h, d, mat, x, y, z, parent = M.body) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; };
   // veste che si stringe verso il basso (niente gambe: la coda sfuma)
   box(0.86, 0.6, 0.6, spiritMat, 0, 1.2, 0);
-  box(0.72, 0.4, 0.5, spiritMat, 0, 0.72, 0);
-  box(0.52, 0.3, 0.38, spiritDk, 0, 0.38, 0);
-  box(0.3, 0.22, 0.24, spiritDk, 0, 0.13, 0);
+  box(0.72, 0.4, 0.5, spiritFade[0], 0, 0.72, 0).castShadow = false;
+  box(0.52, 0.3, 0.38, spiritFade[1], 0, 0.38, 0).castShadow = false;
   // cappuccio con il volto in ombra e due occhi chiari
   box(0.7, 0.66, 0.66, spiritMat, 0, 1.82, -0.02);
   box(0.5, 0.44, 0.08, voidMat, 0, 1.78, 0.3);
@@ -137,11 +139,6 @@ const M = {g: new THREE.Group(), body: new THREE.Group()};
   // maniche
   M.armL = new THREE.Group(); M.armL.position.set(-0.52, 1.45, 0); M.body.add(M.armL); box(0.24, 0.62, 0.26, spiritMat, 0, -0.28, 0, M.armL);
   M.armR = new THREE.Group(); M.armR.position.set(0.52, 1.45, 0); M.body.add(M.armR); box(0.24, 0.62, 0.26, spiritMat, 0, -0.28, 0, M.armR);
-  // zaino
-  const pack = lam(0x8a5a32), strap = lam(0x4a2c16);
-  box(0.64, 0.74, 0.34, pack, 0, 1.3, -0.46);
-  box(0.7, 0.1, 0.4, strap, 0, 1.5, -0.46);
-  box(0.36, 0.24, 0.3, lam(0xf2c230), 0.05, 1.8, -0.48);
   M.g.visible = false; scene.add(M.g);
 }
 // paletto con la campana: compare con lo spirito, accanto a lui. Si suona con un attacco
@@ -217,6 +214,20 @@ export class Merchant {
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2, r = Math.random() * 0.7;
       emitPuff('spirit', x + Math.cos(a) * r, 0.3 + Math.random() * 2, z + Math.sin(a) * r, Math.cos(a) * 1.2, 0.6 + Math.random(), Math.sin(a) * 1.2, 0.9, 0.5);
+    }
+  }
+  // particelle viola: la coda in cui si scioglie la veste e un'aura che gli gira intorno
+  wisps(dt, by) {
+    const k = M.g.scale.x, s = k / 1.25, x = this.mx, z = this.mz;   // k: scala del modello (le misure sono locali), s: 0..1 mentre compare
+    for (let n = Math.floor(dt * 34 + Math.random()); n > 0; n--) {   // coda: fitta, appena sotto l'orlo, scende e si allarga
+      const a = Math.random() * Math.PI * 2, r = Math.random() * 0.32 * k;
+      emitPuff('wisp', x + Math.cos(a) * r, (by + 0.05 + Math.random() * 0.4) * k, z + Math.sin(a) * r,
+        Math.cos(a) * 0.5, -0.35 - Math.random() * 0.3, Math.sin(a) * 0.5, 0.7, (0.12 + Math.random() * 0.1) * s);
+    }
+    for (let n = Math.floor(dt * 30 + Math.random()); n > 0; n--) {   // aura: tutto intorno, sale piano girando
+      const a = Math.random() * Math.PI * 2, r = (0.7 + Math.random() * 0.5) * k;
+      emitPuff('wisp', x + Math.cos(a) * r, (by + 0.4 + Math.random() * 2.1) * k, z + Math.sin(a) * r,
+        -Math.sin(a) * 0.9, 0.25 + Math.random() * 0.3, Math.cos(a) * 0.9, 1.2, (0.09 + Math.random() * 0.08) * s);
     }
   }
   say(lines) { this.lines = lines.slice(); this.lineT = 0; this.showLine(); }
@@ -342,8 +353,10 @@ export class Merchant {
       M.body.position.y = 0.55 + Math.sin(t * 1.8) * 0.15;
       M.armL.rotation.x = -0.3 + Math.sin(t * 1.8 + 1) * 0.12; M.armR.rotation.x = -0.3 - Math.sin(t * 1.8 + 1) * 0.12;
       if (this.passT > 0) { this.passT -= dt; M.body.position.x = Math.sin(this.passT * 60) * 0.12 * (this.passT / 0.5); } else M.body.position.x = 0;
-      spiritMat.opacity = spiritDk.opacity = this.passT > 0 ? 0.45 : 0.88;
-      if (Math.random() < dt * 6) emitPuff('spirit', this.mx + (Math.random() - 0.5) * 0.5, 0.4, this.mz + (Math.random() - 0.5) * 0.5, 0, 0.5, 0, 0.8, 0.22);   // la coda sfuma
+      const fade = this.passT > 0 ? 0.5 : 1;
+      spiritMat.opacity = spiritDk.opacity = 0.88 * fade;
+      spiritFade.forEach((m, i) => { m.opacity = FADE_OP[i] * fade; });
+      this.wisps(dt, M.body.position.y);
     }
     if (BELL.g.visible) this.solid(this.bx, this.bz, 0.2 + BODY_R);
     // fumetto: una battuta per volta, sopra lo spirito
@@ -352,7 +365,7 @@ export class Merchant {
       if (this.lineT > LINE_T) { this.lines.shift(); this.lineT = 0; this.showLine(); }
     }
     if (!bubble.hidden) {
-      const v = new THREE.Vector3(this.mx, 3.3, this.mz).project(camera);
+      const v = new THREE.Vector3(this.mx, 4.1, this.mz).project(camera);   // ben staccato sopra la testa
       bubble.style.transform = `translate(${((v.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - v.y) / 2 * innerHeight).toFixed(1)}px) translate(-50%,-100%)`;
     }
     // oggetti che galleggiano e ruotano piano

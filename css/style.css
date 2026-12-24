@@ -213,10 +213,10 @@ body.unarmed .atk{display:none}
 .atk.buy.nobuy{filter:saturate(.15) brightness(1.1)}
 .flycoin{position:fixed;left:0;top:0;z-index:3;pointer-events:none;transition:transform .5s cubic-bezier(.4,0,.8,.6)}
 /* mercante: fumetto sopra lo spirito, pulsante "campana" vicino al paletto */
-.mbubble{position:fixed;left:0;top:0;z-index:2;pointer-events:none;background:#fbf6ff;border:3px solid #7a4ab0;border-radius:14px;padding:5px 12px;font-weight:800;font-size:16px;color:#2a1640;white-space:nowrap;box-shadow:0 4px 0 rgba(42,22,64,.3)}
+.mbubble{position:fixed;left:0;top:0;z-index:2;pointer-events:none;opacity:.8;background:#fbf6ff;border:3px solid #7a4ab0;border-radius:14px;padding:5px 12px;font-weight:800;font-size:16px;color:#2a1640;white-space:nowrap;box-shadow:0 4px 0 rgba(42,22,64,.3)}
 .mbubble::after{content:'';position:absolute;left:50%;bottom:-11px;margin-left:-8px;border:8px solid transparent;border-top-color:#7a4ab0;border-bottom:0}
 .mbubble.pop{animation:mbpop .22s ease-out}
-@keyframes mbpop{from{transform-origin:bottom;opacity:0;margin-top:6px}to{opacity:1;margin-top:0}}
+@keyframes mbpop{from{opacity:0;margin-top:6px}to{opacity:.8;margin-top:0}}
 body.inmenu .mbubble,body.isover .mbubble{display:none}
 .atk.bell svg{opacity:0}
 .atk.bell::after{content:'';position:absolute;width:52px;height:52px;background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cpath fill='%23fff' d='M7 1h2v1h1v1h1v1h1v5h1v2h1v1H2v-1h1V9h1V4h1V3h1V2h1zM6 13h4v1H9v1H7v-1H6z'/%3E%3C/svg%3E")}
