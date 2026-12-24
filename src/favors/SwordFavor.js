@@ -1,5 +1,5 @@
 // Ritual — potenziamenti delle armi, ognuno visibile in partita (vedi weapons/).
-// Sword: fendente e combo (5 livelli) · Pommel: colpo d'elsa (3 livelli) · Spear: affondo e combo della lancia (5 livelli) · Sweep: spazzata (3 livelli) · Hammer: giro e combo del martello (5 livelli) · Stomp: colpo a terra (3 livelli).
+// Sword: fendente e combo (5 livelli) · Pommel: colpo d'elsa (3 livelli) · Spear: affondo e combo della lancia (5 livelli) · Sweep: spazzata (3 livelli) · Hammer: colpo a terra e scosse del martello (5 livelli) · Spin: giro del martello (3 livelli).
 // Le schede escono finché sono potenziabili, se si impugna l'arma (def.weapon); mostrano nome e descrizione del prossimo livello.
 import {getWeapon, weaponDef} from '../data/weapons.js';
 import {P} from '../entities/Player.js';
@@ -44,19 +44,25 @@ export class SweepFavor extends WeaponLevelFavor {
 export class HammerFavor extends WeaponLevelFavor {
   get field() { return 'lv'; }
   get steps() {
-    return [['Wide Spin', 'Your spin reaches farther.'], ['Double Spin', 'Tap again: a second spin you can move during.'],
-            ['Wide Double Spin', 'The second spin reaches farther.'], ['Hammer Ram', 'Third tap: a wide forward ram that sends foes flying.'],
-            ['Bulwark Ram', 'The ram grows wider and restores a shield on hit.']];
-  }
-}
-export class StompFavor extends WeaponLevelFavor {
-  get field() { return 'stompLv'; }
-  get steps() {
-    return [['Wide Slam', 'Hold: the ground slam covers a wider area.'], ['Aftershock', 'Hold: a shockwave strikes again farther ahead.'],
-            ['Triple Quake', 'Hold: a third shockwave strikes even farther.']];
+    return [['Wide Slam', 'Your ground slam covers a wider area.'], ['Aftershock', 'A shockwave strikes again farther ahead.'],
+            ['Heavy Aftershock', 'The shockwave covers a wider area.'], ['Triple Quake', 'A second shockwave strikes even farther.'],
+            ['Heavy Quake', 'The second shockwave covers a wider area.']];
   }
   card() { const c = super.card(); c.icon = STOMP_ICON; return c; }
 }
+export class SpinFavor extends WeaponLevelFavor {
+  get field() { return 'spinLv'; }
+  get steps() {
+    return [['Wide Spin', 'Hold: your spin reaches farther.'], ['Double Spin', 'Hold: you spin twice in a row.'],
+            ['Triple Spin', 'Hold: you spin three times in a row.']];
+  }
+  card() { const c = super.card(); c.icon = SPIN_ICON; return c; }
+}
+// icona del giro: martello visto dall'alto al centro, con un cerchio a freccia in senso orario
+const SPIN_ICON = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 8A24 24 0 1 1 10.5 21.5" fill="none" stroke="#bfe9ff" stroke-width="5" stroke-linecap="round"/>' +
+  '<path d="M3 14l8 12 7-12z" fill="#bfe9ff"/>' +
+  '<g transform="rotate(-30 32 32)"><rect x="30" y="22" width="4" height="26" rx="1" fill="#7a5230"/>' +
+  '<rect x="21" y="14" width="22" height="11" rx="2" fill="#c9d3da"/><rect x="24" y="14" width="3.5" height="11" fill="#3db5ff"/><rect x="36.5" y="14" width="3.5" height="11" fill="#3db5ff"/></g></svg>';
 // icona del colpo a terra: testa del martello che batte, con tre anelli d'urto in avanti
 const STOMP_ICON = '<svg viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="#bfe9ff" stroke-width="3.5" stroke-linecap="round">' +
   '<ellipse cx="20" cy="54" rx="13" ry="4"/><ellipse cx="40" cy="54" rx="7" ry="2.5"/><ellipse cx="54" cy="54" rx="5" ry="2"/></g>' +

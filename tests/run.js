@@ -253,36 +253,12 @@ const tests = {
     });
     assert(defl === true, 'la spazzata deve respingere le frecce: ' + defl);
   },
-  async 'martello: giro a 360°, colpo a terra (secondario), scudo sulla schiena'(pg) {
+  async 'martello: colpo a terra (primario, si para ma spinge), giro senza danno (secondario), scudo sulla schiena'(pg) {
     await play(pg);
     await pg.T(() => __T.arm('hammer'));
     const v = await pg.T(() => ({id: __T.P.weapon.id, ham: __T.P.weapon.mesh.visible, sword: __T.P.m.swordMesh.visible, back: __T.P.shieldBack}));
     assert(v.id === 'hammer' && v.ham && !v.sword && v.back, 'martello non impugnato: ' + JSON.stringify(v));
-    await pg.T(() => { __T.spawnEnemyAt('fighter', 0, 2.2); __T.spawnEnemyAt('fighter', 0, -2.2); __T.spawnEnemyAt('fighter', 0, 6); });
-    // giro vero: colpisce davanti e dietro, non oltre il raggio
-    const r0 = await pg.T(() => {
-      const P = __T.P; P.pos.set(0, 0, 0); P.yaw = 0; P.vel.set(0, 0, 0);
-      const es = __T.enemies.filter(e => e.active);
-      [[1.5, 2.3], [-0.7, -2.7], [0, 6]].forEach(([x, z], i) => { es[i].pos.set(x, 0, z); es[i].vel.set(0, 0, 0); es[i].cd = 9; es[i].stun = 9; });
-      window._hm = es; window._hp = es.map(e => e.hp);
-      __T.game.atkCd = 0; P.startAttack('primary');
-      return {kind: P.attack.kind, dur: P.attack.duration, cd: __T.game.atkCd};
-    });
-    assert(r0.kind === 'spin' && r0.dur > 0.6 && r0.cd > 0.8, 'colpo: ' + JSON.stringify(r0));
-    await pg.until(() => __T.P.atkT < 0);
-    const r = await pg.T(() => ({d: _hm.map((e, i) => _hp[i] - e.hp), kb: Math.hypot(_hm[0].vel.x, _hm[0].vel.z) + Math.hypot(_hm[1].vel.x, _hm[1].vel.z)}));
-    assert(r.d[0] === 1 && r.d[1] === 1 && r.d[2] === 0, 'giro: ' + JSON.stringify(r));
-    // spinta più forte del fendente
-    const kb = await pg.T(() => { const e = _hm[2]; e.pos.set(0, 0, 2); e.vel.set(0, 0, 0); e.stun = 0; e.hitId = -9; __T.game.atkId++; __T.playerHits(); return Math.hypot(e.vel.x, e.vel.z); });
-    assert(kb > 20, 'spinta: ' + kb);
-    // scudo sulla schiena: para da dietro, non davanti
-    const c = await pg.T(() => {
-      const P = __T.P; P.shieldHp = 3; P.inv = 0; P.yaw = 0; P.teeterT = -1;
-      __T.hurtPlayer(0, 1); const back = P.shieldHp; P.inv = 0;
-      __T.hurtPlayer(0, -1); return {back, front: P.shieldHp};
-    });
-    assert(c.back === 2 && c.front === 2, 'scudo: ' + JSON.stringify(c));
-    // secondario: colpo a terra davanti, niente danno, spinta più forte del giro, recupero più lungo
+    // primario: colpo a terra davanti, danno, spinta fortissima, recupero lungo; chi è dietro non viene toccato
     const st = await pg.T(() => {
       const P = __T.P; P.pos.set(0, 0, 0); P.yaw = 0; P.vel.set(0, 0, 0); P.stun = 0;
       for (const d of __T.enemies) if (d.active) d.active = false, d.m.g.visible = false;
@@ -291,38 +267,64 @@ const tests = {
       a.pos.set(0.5, 0, 3); b.pos.set(0, 0, -2.2); for (const e of [a, b]) { e.vel.set(0, 0, 0); e.cd = 9; e.stun = 0; }
       window._st = [a, b]; window._sthp = [a.hp, b.hp];
       window._stv = null; __T.game.events.on('hitLanded', () => { if (!_stv) _stv = _st.map(e => Math.hypot(e.vel.x, e.vel.z)); });
-      __T.game.atkCd = 0; P.startAttack('secondary');
-      return {kind: P.attack.kind, cd: __T.game.atkCd};
+      __T.game.atkCd = 0; P.startAttack('primary');
+      return {kind: P.attack.kind, dur: P.attack.duration, cd: __T.game.atkCd};
     });
-    assert(st.kind === 'stomp' && st.cd > 1, 'secondario: ' + JSON.stringify(st));
+    assert(st.kind === 'stomp' && st.dur > 0.8 && st.cd > 1, 'primario: ' + JSON.stringify(st));
     await pg.until(() => __T.P.atkT >= 0.4);
     const sr = await pg.T(() => ({hp: _st.map((e, i) => _sthp[i] - e.hp), v: _stv}));
     assert(sr.hp[0] === 1 && sr.hp[1] === 0 && sr.v && sr.v[0] > 30 && sr.v[1] < 1, 'colpo a terra: ' + JSON.stringify(sr));
+    await pg.until(() => __T.P.atkT < 0);
     // addosso al player (dietro il centro dell'area): spinto via dal player, non verso di lui
     const near = await pg.T(() => {
       const P = __T.P, e = _st[0]; P.pos.set(0, 0, 0); P.yaw = 0; P.vel.set(0, 0, 0);
       e.pos.set(0.3, 0, 0.9); e.vel.set(0, 0, 0); e.hitId = -9; e.stun = 0; e.hp = 9; __T.game.atkId++;
-      __T.P.weapon.attacks.secondary.slam(P);
+      __T.P.weapon.attacks.primary.slam(P);
       return {vz: e.vel.z, vx: e.vel.x};
     });
     assert(near.vz > 10, 'spinta da vicino: ' + JSON.stringify(near));
     // carica del colpo a terra: lo stick gira ancora il player, poco; dopo l'impatto no
     const tr = await pg.T(() => {
-      const P = __T.P, a = P.weapon.attacks.secondary; P.yaw = 0;
+      const P = __T.P, a = P.weapon.attacks.primary; P.yaw = 0;
       P.atkT = 0.1; for (let i = 0; i < 10; i++) a.steer(P, 0.02, 1, 0);
       const during = P.yaw; P.atkT = 0.5; a.steer(P, 0.1, 1, 0);
       return {during, after: P.yaw}; });
     assert(tr.during > 0.5 && tr.during < 0.8 && tr.after === tr.during, 'rotazione in carica: ' + JSON.stringify(tr));
-    // sul Knight con lo scudo: colpiti sia lo scudo sia lui
-    const kn = await pg.T(() => {
-      const P = __T.P; for (const d of __T.enemies) if (d.active) d.active = false, d.m.g.visible = false;
+    // si para: lo scudo del Knight prende il colpo (niente danno), ma la spinta arriva lo stesso
+    const k = await pg.T(() => {
+      const P = __T.P; P.pos.set(0, 0, 0); P.yaw = 0; P.vel.set(0, 0, 0);
+      for (const d of __T.enemies) if (d.active) d.active = false, d.m.g.visible = false;
       __T.spawnEnemyAt('knight', 0, 3);
-      const k = __T.enemies.find(e => e.active && e.type === 'knight'); P.pos.set(0, 0, 0); P.yaw = 0;
-      k.pos.set(0, 0, 3); k.yaw = Math.PI; k.ai = 'approach'; k.hitId = -9; __T.game.atkId++;
-      const hp = k.hp, sh = k.shieldHp; __T.P.weapon.attacks.secondary.slam(P);
-      return {dhp: hp - k.hp, dsh: sh - k.shieldHp};
+      const k = __T.enemies.find(e => e.active && e.type === 'knight');
+      k.pos.set(0, 0, 3); k.vel.set(0, 0, 0); k.yaw = Math.PI; k.ai = 'approach'; k.cd = 9; k.hitId = -9; __T.game.atkId++;
+      const hp = k.hp, sh = k.shieldHp; __T.playerHits();
+      return {dhp: hp - k.hp, dsh: sh - k.shieldHp, v: Math.hypot(k.vel.x, k.vel.z)};
     });
-    assert(kn.dhp === 1 && kn.dsh === 1, 'colpo a terra sul Knight: ' + JSON.stringify(kn));
+    assert(k.dhp === 0 && k.dsh === 1 && k.v > 30, 'colpo a terra sullo scudo: ' + JSON.stringify(k));
+    // scudo sulla schiena: para da dietro, non davanti
+    const c = await pg.T(() => {
+      const P = __T.P; P.shieldHp = 3; P.inv = 0; P.yaw = 0; P.teeterT = -1;
+      __T.hurtPlayer(0, 1); const back = P.shieldHp; P.inv = 0;
+      __T.hurtPlayer(0, -1); return {back, front: P.shieldHp};
+    });
+    assert(c.back === 2 && c.front === 2, 'scudo: ' + JSON.stringify(c));
+    // secondario: giro a 360°, nessun danno, spinge davanti e dietro, non oltre il raggio; ci si muove mentre gira
+    const sp = await pg.evaluate(async () => {
+      const P = __T.P, g = __T.game, orig = g.input.move; P.pos.set(0, 0, 0); P.yaw = 0; P.vel.set(0, 0, 0); P.stun = 0; P.shieldHp = 0;
+      for (const d of __T.enemies) if (d.active) d.active = false, d.m.g.visible = false;
+      __T.spawnEnemyAt('fighter', 1.5, 2.3); __T.spawnEnemyAt('fighter', -0.7, -2.7); __T.spawnEnemyAt('fighter', -6.5, 0);
+      await new Promise(r => setTimeout(r, 250));
+      const es = __T.enemies.filter(e => e.active);
+      [[1.5, 2.3], [-0.7, -2.7], [-6.5, 0]].forEach(([x, z], i) => { es[i].pos.set(x, 0, z); es[i].vel.set(0, 0, 0); es[i].cd = 9; es[i].stun = 9; });
+      const hp = es.map(e => e.hp), vmax = [0, 0, 0];
+      P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); g.atkCd = 0; g.input.move = () => ({x: 1, z: 0});
+      P.startAttack('secondary'); const kind = P.attack.kind, x0 = P.pos.x;
+      await new Promise(r => { const t = () => { es.forEach((e, i) => vmax[i] = Math.max(vmax[i], Math.hypot(e.vel.x, e.vel.z))); P.atkT < 0 ? r() : requestAnimationFrame(t); }; t(); });
+      g.input.move = orig;
+      return {kind, d: es.map((e, i) => hp[i] - e.hp), v: vmax, dx: P.pos.x - x0, cd: g.atkCd};
+    });
+    assert(sp.kind === 'spin' && sp.d.join() === '0,0,0' && sp.v[0] > 20 && sp.v[1] > 20 && sp.v[2] < 1, 'giro: ' + JSON.stringify(sp));
+    assert(sp.dx > 1.5, 'movimento durante il giro: ' + JSON.stringify(sp));
   },
   async 'power-up: acquisto'(pg) {
     await pg.mouse.click(450, 225);
@@ -940,60 +942,6 @@ const tests = {
     });
     assert(r.kind === 'javelin' && r.d === true, 'giavellotto e frecce: ' + JSON.stringify(r));
   },
-  async 'colpo a terra potenziato: area più grande, scosse in avanti in sequenza'(pg) {
-    await play(pg);
-    await pg.T(() => __T.arm('hammer'));
-    const choose = async (name) => {
-      await pg.T(() => __T.openFavor());
-      const c = await pg.T(() => ({ids: [...document.querySelectorAll('#favcards .fcard')].map(c => c.dataset.id), name: document.querySelector('.fcard[data-id="stomp"] .fname')?.textContent}));
-      assert(c.ids.join() === 'hammer,stomp,heart' && c.name === name, 'scheda Stomp: ' + JSON.stringify(c));
-      await pg.click('.fcard[data-id="stomp"]');
-      await pg.until(() => __T.P.atkT < 0);
-    };
-    // un nemico davanti a distanza z: colpo a terra; restituisce dopo quanto (s, dall'impatto) perde vita, o -1
-    const slam = (z) => pg.evaluate(async z => {
-      for (const e of __T.enemies) { e.active = false; e.m.g.visible = false; }
-      __T.spawnEnemyAt('slime', 0, z); const e = __T.enemies.find(e => e.active);
-      await new Promise(r => setTimeout(r, 250));
-      for (const o of __T.enemies) if (o !== e) { o.active = false; o.m.g.visible = false; }
-      const P = __T.P; P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = 0; __T.game.atkCd = 0;
-      e.pos.set(0, 0, z); e.vel.set(0, 0, 0); e.hp = 20; e.cd = 9;
-      P.startAttack('secondary');
-      // tempo di gioco (atkT, impatto a 0.38; la terza scossa arriva prima della fine della mossa): non risente del carico
-      let dt = -1;
-      await new Promise(r => { const t = () => {
-        e.pos.set(0, 0, z);   // fermo: si misura solo l'area
-        if (e.hp < 20) { dt = P.atkT - 0.38; r(); }
-        else if (P.atkT < 0) r();
-        else requestAnimationFrame(t);
-      }; t(); });
-      e.active = false; e.m.g.visible = false;
-      return dt;
-    }, z);
-    assert(await slam(7.2) < 0, 'il colpo a terra arriva a 7.2 m già al livello 0');
-    await choose('Wide Slam');
-    const a = await slam(7.2);
-    assert(a >= 0 && a < 0.1, 'area più grande: ' + a);
-    assert(await slam(8.8) < 0, 'scossa già al livello 1');
-    await choose('Aftershock');
-    const b = await slam(8.8);
-    assert(b > 0.12 && b < 0.32, 'seconda scossa dopo circa 0.2 s: ' + b);
-    assert(await slam(12.5) < 0, 'terza scossa già al livello 2');
-    await choose('Triple Quake');
-    const c = await slam(12.5);
-    assert(c > 0.3 && c < 0.55, 'terza scossa dopo circa 0.4 s: ' + c);
-    // vicino al bordo: le scosse che cadono nel vuoto non lasciano la crepa (quelle sulla terra sì)
-    const edge = await pg.evaluate(async () => {
-      for (const e of __T.enemies) { e.active = false; e.m.g.visible = false; }
-      const P = __T.P, a = P.weapon.attacks.secondary; P.pos.set(0, 0, 12); P.vel.set(0, 0, 0); P.yaw = 0; __T.game.atkCd = 0;
-      a.reset(P); P.startAttack('secondary');
-      await new Promise(r => { const t = () => (P.atkT < 0 && !a.waves.length) ? r() : requestAnimationFrame(t); t(); });   // tempo di gioco
-      return a.cracks.map(c => c.g.visible);
-    });
-    assert(edge.join() === 'true,true,false', 'crepe sul bordo: ' + edge);
-    // le scosse sono più piccole della prima area
-    assert(await pg.T(() => __T.P.weapon.attacks.secondary.radius) > 2.4 * 1.5, 'raggio della prima area');
-  },
   async 'spazzata potenziata: rinculo più lungo, rinculo che travolge, onda in avanti'(pg) {
     await play(pg);
     await pg.T(() => __T.arm('spear'));
@@ -1036,7 +984,7 @@ const tests = {
     const f = await behind(6.5);
     assert(f.v > 20 && f.hp === 9, 'onda della spazzata: ' + JSON.stringify(f));
   },
-  async 'martello potenziato: giro ampio, doppio giro in movimento, ariete che ridà uno scudo'(pg) {
+  async 'favor Hammer: area più grande, scosse in avanti in sequenza e più grandi, infuse sulle scosse'(pg) {
     await play(pg);
     await pg.T(() => __T.arm('hammer'));
     const choose = async (name) => {
@@ -1046,69 +994,111 @@ const tests = {
       await pg.click('.fcard[data-id="hammer"]');
       await pg.until(() => __T.P.atkT < 0);
     };
-    // un solo nemico creato dal test, davanti al player (le ondate possono farne comparire altri: spenti)
-    const place = (x, z) => pg.evaluate(async ([x, z]) => {
+    // un nemico davanti a distanza z: colpo a terra; restituisce dopo quanto (s, dall'impatto) perde vita, o -1
+    const slam = (z) => pg.evaluate(async z => {
       for (const e of __T.enemies) { e.active = false; e.m.g.visible = false; }
-      __T.spawnEnemyAt('slime', x, z); const e = window.__e = __T.enemies.find(e => e.active);
+      __T.spawnEnemyAt('slime', 0, z); const e = window.__e = __T.enemies.find(e => e.active);
       await new Promise(r => setTimeout(r, 250));
       for (const o of __T.enemies) if (o !== e) { o.active = false; o.m.g.visible = false; }
-      e.pos.set(x, 0, z); e.vel.set(0, 0, 0); e.hp = 20; e.cd = 9;
       const P = __T.P; P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = 0; __T.game.atkCd = 0;
-    }, [x, z]);
-    // la combo intera: tocca appena si può concatenare; restituisce le mosse eseguite
-    const combo = () => pg.evaluate(async () => {
-      const P = __T.P, g = __T.game, kinds = []; P.startAttack('primary');
+      e.pos.set(0, 0, z); e.vel.set(0, 0, 0); e.hp = 20; e.cd = 9;
+      P.startAttack('primary');
+      // tempo di gioco (atkT, impatto a 0.38; l'ultima scossa arriva prima della fine della mossa): non risente del carico
+      let dt = -1;
       await new Promise(r => { const t = () => {
-        if (P.attacking && kinds[kinds.length - 1] !== P.attack.kind) kinds.push(P.attack.kind);
-        if (P.weapon.chainOpen(P)) g.input.onAttack('primary');
-        if (!P.attacking && !P.weapon.chainOpen(P) && kinds.length) r(); else requestAnimationFrame(t);
+        e.pos.set(0, 0, z);   // fermo: si misura solo l'area
+        if (e.hp < 20 && dt < 0) dt = P.atkT - 0.38;
+        if (P.atkT < 0) r(); else requestAnimationFrame(t);
       }; t(); });
-      return {kinds, hp: window.__e.hp};
-    });
-    // livello 1: il giro arriva a 4 m (base 3.6)
-    await place(0, 4); let c = await combo();
-    assert(c.hp === 20, 'il giro arriva a 4 m già al livello 0');
-    await choose('Wide Spin');
-    await place(0, 4); c = await combo();
-    assert(c.kinds.join() === 'spin' && c.hp === 19, 'giro ampio: ' + JSON.stringify(c));
-    // livello 2: secondo giro dopo il primo, senza aspettare il cooldown; durante il secondo ci si muove
-    await choose('Double Spin');
-    await place(0, 2.5); c = await combo();
-    assert(c.kinds.join() === 'spin,spin2' && c.hp === 18, 'doppio giro: ' + JSON.stringify(c));
-    // stick a destra tenuto per tutta la combo: nel primo giro quasi fermi, nel secondo ci si sposta
-    const mv = await pg.evaluate(async () => {
+      e.active = false; e.m.g.visible = false;
+      return dt;
+    }, z);
+    assert(await slam(7.2) < 0, 'il colpo a terra arriva a 7.2 m già al livello 0');
+    await choose('Wide Slam');
+    const a = await slam(7.2);
+    assert(a >= 0 && a < 0.1, 'area più grande: ' + a);
+    assert(await slam(8.8) < 0, 'scossa già al livello 1');
+    await choose('Aftershock');
+    const b = await slam(8.8);
+    assert(b > 0.12 && b < 0.32, 'scossa dopo circa 0.2 s: ' + b);
+    assert(await slam(9.8) < 0, 'scossa grande già al livello 2');
+    await choose('Heavy Aftershock');
+    const b2 = await slam(9.8);
+    assert(b2 > 0.12 && b2 < 0.32, 'scossa più grande: ' + b2);
+    assert(await slam(12.8) < 0, 'seconda scossa già al livello 3');
+    await choose('Triple Quake');
+    const c = await slam(12.8);
+    assert(c > 0.3 && c < 0.55, 'seconda scossa dopo circa 0.4 s: ' + c);
+    assert(await slam(13.6) < 0, 'seconda scossa grande già al livello 4');
+    await choose('Heavy Quake');
+    const c2 = await slam(13.6);
+    assert(c2 > 0.3 && c2 < 0.55, 'seconda scossa più grande: ' + c2);
+    // le scosse restano più piccole della prima area
+    const rr = await pg.T(() => { const a = __T.P.weapon.attacks.primary; return {r: a.radius, w1: a.waveR(1), w2: a.waveR(2)}; });
+    assert(rr.w1 === rr.w2 && rr.w1 < rr.r && rr.w1 > 2.4, 'raggi: ' + JSON.stringify(rr));
+    // Infuse Flame: la seconda scossa è il terzo colpo (infusa solo dal livello 5 dell'infuse)
+    const burnAt = (lv) => pg.evaluate(async lv => {
       for (const e of __T.enemies) { e.active = false; e.m.g.visible = false; }
-      const P = __T.P, g = __T.game, orig = g.input.move; P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = 0; g.atkCd = 0;
-      g.input.move = () => ({x: 1, z: 0});
-      const d = {spin: 0, spin2: 0}; let last = 0; P.startAttack('primary');
-      await new Promise(r => { const t = () => {
-        if (P.attacking) { d[P.attack.kind] += P.pos.x - last; }
-        last = P.pos.x;
-        if (P.weapon.chainOpen(P)) g.input.onAttack('primary');
-        if (!P.attacking && !P.weapon.chainOpen(P)) r(); else requestAnimationFrame(t);
-      }; t(); });
-      g.input.move = orig; return d;
+      __T.game.flameLv = lv; const rnd = Math.random; Math.random = () => 0;
+      __T.spawnEnemyAt('slime', 0, 13); const e = __T.enemies.find(e => e.active);
+      await new Promise(r => setTimeout(r, 250));
+      const P = __T.P; P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = 0; __T.game.atkCd = 0;
+      e.pos.set(0, 0, 13); e.vel.set(0, 0, 0); e.hp = 20; e.cd = 9;
+      P.startAttack('primary');
+      await new Promise(r => { const t = () => { e.pos.set(0, 0, 13); P.atkT < 0 ? r() : requestAnimationFrame(t); }; t(); });
+      Math.random = rnd; __T.game.flameLv = 0;
+      const out = {burn: e.has('burn'), hp: e.hp}; e.statuses.remove('burn'); e.active = false; e.m.g.visible = false;
+      return out;
+    }, lv);
+    const f3 = await burnAt(3), f5 = await burnAt(5);
+    assert(f3.hp === 19 && !f3.burn && f5.hp === 19 && f5.burn, 'infuse sulla seconda scossa: ' + JSON.stringify([f3, f5]));
+    // vicino al bordo: le scosse che cadono nel vuoto non lasciano la crepa (quelle sulla terra sì)
+    const edge = await pg.evaluate(async () => {
+      for (const e of __T.enemies) { e.active = false; e.m.g.visible = false; }
+      const P = __T.P, a = P.weapon.attacks.primary; P.pos.set(0, 0, 12); P.vel.set(0, 0, 0); P.yaw = 0; __T.game.atkCd = 0;
+      a.reset(P); P.startAttack('primary');
+      await new Promise(r => { const t = () => (P.atkT < 0 && !a.waves.length) ? r() : requestAnimationFrame(t); t(); });   // tempo di gioco
+      return a.cracks.map(c => c.g.visible);
     });
-    assert(mv.spin2 > 1 && mv.spin2 > mv.spin * 3, 'movimento nel secondo giro: ' + JSON.stringify(mv));
-    // livello 3: secondo giro più ampio
-    const r0 = await pg.T(() => __T.P.weapon.attacks.spin2.range(__T.P));
-    await choose('Wide Double Spin');
-    assert(await pg.T(() => __T.P.weapon.attacks.spin2.range(__T.P)) > r0, 'secondo giro non più ampio');
-    // livello 4: terzo colpo, l'ariete
-    await choose('Hammer Ram');
-    await place(0, 2.5); c = await combo();
-    assert(c.kinds.join() === 'spin,spin2,hram' && c.hp <= 18, 'combo con ariete: ' + JSON.stringify(c));
-    // livello 5: l'ariete che colpisce ridà uno scudo
-    await choose('Bulwark Ram');
-    await place(0, 3);
-    const r = await pg.evaluate(async () => {
-      const P = __T.P, w = P.weapon; P.shieldHp = 0; P.shieldG.visible = false;
-      w.chainIdx = 1; w.chainT = 1; w.chainBroken = false; P.startAttack('primary');   // dritti al terzo colpo
-      const kind = P.attack.kind;
-      await new Promise(r => { const t = () => P.atkT < 0 ? r() : requestAnimationFrame(t); t(); });
-      return {kind, sh: P.shieldHp, vis: P.shieldG.visible, hp: window.__e.hp, w: w.attacks.ram.width};
-    });
-    assert(r.kind === 'hram' && r.sh === 1 && r.vis && r.hp === 19 && r.w > 1.3, 'ariete che ridà lo scudo: ' + JSON.stringify(r));
+    assert(edge.join() === 'true,true,false', 'crepe sul bordo: ' + edge);
+  },
+  async 'favor Spin: giro più ampio, due e tre giri di fila con una pressione'(pg) {
+    await play(pg);
+    await pg.T(() => __T.arm('hammer'));
+    const choose = async (name) => {
+      await pg.T(() => __T.openFavor());
+      const c = await pg.T(() => ({ids: [...document.querySelectorAll('#favcards .fcard')].map(c => c.dataset.id), name: document.querySelector('.fcard[data-id="spin"] .fname')?.textContent}));
+      assert(c.ids.join() === 'hammer,spin,heart' && c.name === name, 'scheda Spin: ' + JSON.stringify(c));
+      await pg.click('.fcard[data-id="spin"]');
+      await pg.until(() => __T.P.atkT < 0);
+    };
+    // un nemico fermo a distanza z: giro; restituisce quante volte viene spinto, la vita persa e la durata della mossa
+    const spin = (z) => pg.evaluate(async z => {
+      for (const e of __T.enemies) { e.active = false; e.m.g.visible = false; }
+      __T.spawnEnemyAt('slime', 0, z); const e = __T.enemies.find(e => e.active);
+      await new Promise(r => setTimeout(r, 250));
+      for (const o of __T.enemies) if (o !== e) { o.active = false; o.m.g.visible = false; }
+      const P = __T.P, g = __T.game; P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = 0; g.atkCd = 0;
+      e.pos.set(0, 0, z); e.vel.set(0, 0, 0); e.hp = 20; e.cd = 9;
+      let n = 0; const on = ({attack}) => { if (attack.kind === 'spin') n++; }; g.events.on('shoveLanded', on);
+      P.startAttack('secondary'); const dur = P.attack.duration;
+      await new Promise(r => { const t = () => { P.pos.set(0, 0, 0); e.pos.set(0, 0, z); e.vel.set(0, 0, 0); P.atkT < 0 ? r() : requestAnimationFrame(t); }; t(); });
+      g.events.off && g.events.off('shoveLanded', on);
+      const out = {n, hp: 20 - e.hp, dur}; e.active = false; e.m.g.visible = false; return out;
+    }, z);
+    let s = await spin(4);
+    assert(s.n === 0, 'il giro arriva a 4 m già al livello 0: ' + JSON.stringify(s));
+    s = await spin(2.5);
+    assert(s.n === 1 && s.hp === 0, 'un giro, nessun danno: ' + JSON.stringify(s));
+    await choose('Wide Spin');
+    s = await spin(4);
+    assert(s.n === 1, 'giro ampio: ' + JSON.stringify(s));
+    await choose('Double Spin');
+    s = await spin(2.5);
+    assert(s.n === 2 && s.hp === 0 && s.dur > 0.75, 'due giri: ' + JSON.stringify(s));
+    await choose('Triple Spin');
+    s = await spin(2.5);
+    assert(s.n === 3 && s.hp === 0 && s.dur > 1.05, 'tre giri: ' + JSON.stringify(s));
   },
 };
 const OPTS = {'power-up: acquisto': {coins: 100}, 'gamepad: menu, liste, favor, movimento, rumble': {pad: true}};

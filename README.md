@@ -28,12 +28,14 @@ Prototipo mobile: arena circolare in cima a un pilastro altissimo, ondate di nem
     (ariete sulla schiena), onda che avanza in avanti (`fx/gale.js`, la stessa folata del finale della spada).
     La combo (tocco dopo `COMBO_AT`, finestra `COMBO_GRACE`, tenuto che la chiude con la secondaria) sta in `Weapon`: ogni arma dichiara
     `combo` (i colpi del primario) e `steps` (quanti sono sbloccati).
-    `Hammer`: giro a 360° (`HammerSpin`, colpisce tutto attorno mentre il martello passa; lento, spinta più forte; a terra la scia `fx/spinTrail.js` sfuma dietro la testa, in senso orario) e colpo a terra
-    (`HammerStomp`, area circolare davanti, danno che non si para, sullo scudo colpisce scudo e Knight, spinta fortissima). Una mossa può avere il suo cooldown (`Attack.cooldown`).
-    Il favor Hammer (5 livelli, `Hammer.lv`) lo potenzia: giro più ampio, secondo giro in combo (`HammerSpin` idx 1: senza carica, ci si muove mentre gira),
-    secondo giro più ampio, ariete (`HammerRam`, affondo largo davanti con danno e spinta fortissima), ariete più largo che se colpisce ridà uno scudo (`Player.gainShield`).
-    Il favor Stomp (3 livelli, `Hammer.stompLv`) potenzia il colpo a terra: area più grande, una scossa che colpisce più avanti 0.2 s dopo
-    (area più piccola, chi era già stato colpito prende un'altra botta), una terza scossa ancora più avanti. Ogni area lascia a terra una crepa (`fx/crack.js`) che sfuma.
+    `Hammer`: colpo a terra (primario, `HammerStomp`: carica sopra la testa e schianto davanti, area circolare decentrata in avanti;
+    si para come gli altri primari, ma la spinta fortissima arriva anche se parato; lento, fa tutto il tempismo) e giro a 360° (secondario, `HammerSpin`:
+    nessun danno come colpo d'elsa e spazzata, spinge via tutto attorno a ogni passaggio della testa, respinge le frecce, ci si muove girando;
+    a terra la scia `fx/spinTrail.js` sfuma dietro la testa, in senso orario). Una mossa può avere il suo cooldown (`Attack.cooldown`).
+    Il favor Hammer (5 livelli, `Hammer.lv`) potenzia il colpo a terra: area più grande, una scossa che colpisce più avanti 0.2 s dopo
+    (area più piccola, chi era già stato colpito prende un'altra botta), scossa più grande, una seconda scossa ancora più avanti, seconda scossa più grande
+    (le scosse restano più piccole della prima area). Le scosse contano come secondo e terzo colpo per le infuse (`hitIdx`, letto da `combat/infusion.js`).
+    Ogni area lascia a terra una crepa (`fx/crack.js`) che sfuma. Il favor Spin (3 livelli, `Hammer.spinLv`) potenzia il giro: più ampio, poi due e tre giri di fila con la stessa pressione.
     A due mani (`twoHanded`): lo scudo va sulla schiena e para solo da dietro (`Player.mountShield`).
     Ogni arma appende la sua mesh alla mano del modello (`m.sword`) e la mostra con `show()`. Il player chiede all'arma impugnata (`P.equip`),
     il resto del gioco non sa quale sia
@@ -43,7 +45,7 @@ Prototipo mobile: arena circolare in cima a un pilastro altissimo, ondate di nem
     modificatori), `status/`: stati temporanei (`Frozen`, `Wrath`, `Chilled`: Freeze, rallenta del 50% e una seconda applicazione chiude nel blocco di ghiaccio `Frozen`, `Thunder`: il danno successivo lo scarica in un Bolt da 1 danno verso il nemico più vicino (i carichi fanno da magnete), a catena tra i nemici carichi (2 Bolt, 4 al livello 5); il bersaglio resta paralizzato per gli 0,8 s della saetta (passa dall'evento `enemyDamage` di `Enemy.hurt`; saetta in `fx/bolt.js`), `Burning`: dopo `BURN_T` esplode in un danno; se uccide, il corpo diventa carbone con `fx/char.js`, niente sangue) con durata, flag e effetti visivi;
     `infusion.js`: colpi della combo infusi dai favor (`opt.src` nel `Hit`, evento `enemyHit` da `resolveHit`); tre elementi, fuoco (`game.flameLv`), brina (`game.iceLv`) e tuono (`game.thunderLv`), con un tiro indipendente ciascuno; particelle (palette `fire`/`frost`/`spark`), scie, splash e Flame Storm stanno in `fx/fire.js`
   - `src/favors/` — `Favor` (livelli: `max`, `level`, `card()`; senza `max` è un evento singolo) e una classe per favor (`WrathFavor`, per ora fuori dal pool con `off` in attesa di rifarlo, `IceFavor` in `IceStormFavor.js`: Infuse Ice, 5 livelli di colpi che danno Freeze, al massimo diventa Ice Storm, `ThunderFavor`: Infuse Thunder, 5 livelli, al massimo diventa Thunder Storm (fulmini gialli su tutta l'arena, tutti i nemici carichi), `FlameFavor`: Infuse Flame, 5 livelli di colpi infusi e probabilità di bruciare, al massimo diventa Flame Storm,
-    `HeartFavor`: +1 cuore massimo per livello, al massimo diventa Full Heal; `SwordFavor`, `PommelFavor`, `SpearFavor`, `SweepFavor`, `HammerFavor`, `StompFavor`; ogni scheda ha una riga di descrizione `desc`); `FavorManager` propone i potenziamenti
+    `HeartFavor`: +1 cuore massimo per livello, al massimo diventa Full Heal; `SwordFavor`, `PommelFavor`, `SpearFavor`, `SweepFavor`, `HammerFavor`, `SpinFavor`; ogni scheda ha una riga di descrizione `desc`); `FavorManager` propone i potenziamenti
     dell'arma impugnata finché non sono al massimo, poi favor a caso fino a riempire, Heart fisso per ultimo;
     per ora in debug (`DEBUG_FAVORS` in `FavorManager.js`) la scelta è fissa: il potenziamento dell'attacco base dell'arma, Infuse Thunder, poi Infuse Flame e Infuse Ice a turno (i test usano la scelta normale);
     azzera i livelli a ogni partita e gestisce pausa e ripresa. Coin e cuori massimi valgono solo dentro la partita (si parte sempre con 3 cuori)

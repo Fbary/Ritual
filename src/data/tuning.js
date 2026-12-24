@@ -80,25 +80,25 @@ export const SWEEP_T = 0.5;                   // durata della spazzata
 export const SWEEP_HIT_AT = 0.07, SWEEP_HIT_END = 0.2;   // finestra in cui la spazzata travolge
 export const SWEEP_RANGE = 3.6, SWEEP_ARC = 80 * DEG;
 export const RECOIL_AT = 0.07, RECOIL_T = 0.17, RECOIL_V = 13;   // rinculo all'indietro (~2.2 m)
-// Martello (a due mani). Giro a 360°: il player ruota su sé stesso e colpisce tutto attorno. Stesso danno, spinta
-// più forte, lento: va fatto al momento giusto, a vuoto si resta scoperti. Per ora nessun secondario.
-export const HAMMER_T = 0.72;                 // durata complessiva (fendente: 0.34)
-export const HAMMER_SPIN_FROM = 0.22;         // carica sul fianco fino a qui, poi il giro
-export const HAMMER_SPIN_TO = 0.4;            // fine del giro: il martello colpisce dove passa in questa finestra
-export const HAMMER_CD = 0.86;                // cooldown (fendente: 0.6)
-export const HAMMER_R = 3.6;                  // raggio del giro (fendente: 3.2, ma solo davanti)
-export const HAMMER_KB = 1.5;                 // spinta: × quella del fendente
-export const HAMMER_AIM = 4.2;
-// Secondario del martello (tenuto): colpo a terra. Carica sopra la testa e schianto davanti: area circolare
-// decentrata in avanti, stesso danno degli altri colpi ma non si para (guardia, parry): sullo scudo del Knight
-// colpisce sia lo scudo sia lui. Spinta fortissima. Niente frecce respinte, niente scontro di lame.
-export const STOMP_T = 0.9;                   // durata (giro: 0.72)
+// Martello (a due mani). Primario (tocco): colpo a terra. Carica sopra la testa e schianto davanti: area circolare
+// decentrata in avanti, danno e regole come gli altri primari (si para), ma la spinta fortissima arriva anche se parato.
+// Lento: va fatto al momento giusto. Niente frecce respinte, niente scontro di lame.
+export const STOMP_T = 0.9;                   // durata (fendente: 0.34)
 export const STOMP_HIT_AT = 0.38;             // impatto a terra
-export const STOMP_CD = 1.05;                 // cooldown (giro: 0.86)
+export const STOMP_CD = 1.05;                 // cooldown (fendente: 0.6)
 export const STOMP_REACH = 3.1;               // centro dell'area, davanti al player
-export const STOMP_R = 3.6;                   // raggio (come il giro)
+export const STOMP_R = 3.6;                   // raggio
 export const STOMP_TURN = 3.2;                // rad/s: durante la carica lo stick può ancora girare il player (~70° in tutto)
-export const STOMP_FORCE = 1.4;               // spinta: × quella del colpo d'elsa (26 → ~36; il giro: 24)
+export const STOMP_FORCE = 1.4;               // spinta: × quella del colpo d'elsa (26 → ~36)
+export const HAMMER_AIM = 4.2;                // mira assistita
+// Secondario (tenuto): giro a 360°, nessun danno (come colpo d'elsa e spazzata). Spinge via tutto attorno a ogni passaggio,
+// respinge le frecce, ci si muove girando. Cooldown: quello dell'arma.
+export const HAMMER_CD = 0.86;                // cooldown dopo il giro
+export const HAMMER_R = 3.6;                  // raggio del giro (atkRange)
+export const HSPIN_REV = 0.3;                 // s per giro (parte senza carica)
+export const HSPIN_END = 0.22;                // recupero dopo l'ultimo giro
+export const HSPIN_MOVE = 0.8;                // velocità di camminata concessa mentre gira
+export const HSPIN_FORCE = 1;                 // spinta: × quella del colpo d'elsa
 export const SHIELD_BACK_ARC = 70 * DEG;      // armi a due mani: lo scudo sta sulla schiena e para solo i colpi da dietro
 // Furia (favor Wrath): moltiplicatori di portata e ampiezza del fendente (e di larghezza dell'affondo)
 export const WRATH_RANGE = 1.4, WRATH_ARC = 1.3;
@@ -131,16 +131,12 @@ export const FLURRY_TICK_EVERY = 2;           // la raffica fa danno un affondo 
 export const RECOIL_STRONG_V = 1.35, RECOIL_STRONG_T = 1.3;   // livello 1: rinculo più forte e più lungo
 export const RECOIL_RAM_RANGE = 1.9, RECOIL_RAM_ARC = 70 * DEG, RECOIL_RAM_FORCE = 0.6;   // livello 2: il rinculo travolge chi è dietro, spinta leggera
 export const SWEEP_GALE_LEN = 8.5, SWEEP_GALE_T = 0.38, SWEEP_GALE_FORCE = 1.2;   // livello 3: la spazzata corre in avanti
-// favor Hammer (Hammer.lv, 0..5): giro ampio · + secondo giro in movimento · secondo giro ampio · + ariete frontale · ariete largo che ridà uno scudo
-export const HAMMER_WIDE = 1.15;              // livello 1: raggio del giro
-export const HAMMER_COMBO_KB = 0.35;          // giro con un seguito: spinge meno (il nemico resta a portata)
-export const HSPIN2_T = 0.56, HSPIN2_TO = 0.26, HSPIN2_MOVE = 0.8;   // livello 2: secondo giro, senza carica (lo slancio continua), ci si muove girando
-export const HSPIN2_WIDE = 1.25;              // livello 3: raggio del secondo giro
-export const HRAM_T = 0.56, HRAM_HIT_AT = 0.22, HRAM_CD = 1.0, HRAM_LEN = 5.2, HRAM_W = 1.3, HRAM_FORCE = 1.6, HRAM_LUNGE = 8;   // livello 4: ariete frontale
-export const HRAM_BIG_W = 1.8;                // livello 5: ariete più largo (e uno scudo se colpisce)
-// favor Stomp (Hammer.stompLv, 0..3): area più grande · + scossa più avanti · + terza scossa
+// favor Hammer (Hammer.lv, 0..5): area più grande · + scossa più avanti · scossa più grande · + seconda scossa · seconda scossa più grande
 export const STOMP_WIDE = 1.25;               // livello 1: raggio della prima area (solo quella)
-export const STOMP_WAVE_DELAY = 0.2, STOMP_WAVE_STEP = 3.8, STOMP_WAVE_R = 2.4;   // livelli 2-3: ogni scossa arriva dopo 0.2 s, 3.8 m più avanti, raggio più piccolo
+export const STOMP_WAVE_DELAY = 0.2, STOMP_WAVE_STEP = 3.8;   // ogni scossa arriva dopo 0.2 s, 3.8 m più avanti della precedente
+export const STOMP_WAVE_R = 2.4, STOMP_WAVE_BIG_R = 3.2;      // raggio di una scossa; più grande ai livelli 3 (la prima) e 5 (la seconda), sempre sotto la prima area
+// favor Spin (Hammer.spinLv, 0..3): giro più ampio · due giri di fila · tre giri di fila
+export const HSPIN_WIDE = 1.2;                // livello 1: raggio del giro
 export const STOMP_CRACK = 0.8;               // crepa a terra: raggio rispetto all'area (resta un attimo, poi sfuma)
 // favor Infuse Flame (game.flameLv, 0..5) e stato Bruciato
 export const FLAME_STEPS = [0, 1, 1, 2, 2, 3];              // colpi della combo infusi, per livello

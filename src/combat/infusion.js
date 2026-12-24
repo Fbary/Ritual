@@ -1,6 +1,6 @@
 // Ritual — infusioni dei favor sui colpi della combo: fuoco (Infuse Flame, game.flameLv), gelo (Infuse Ice, game.iceLv) e tuono (Infuse Thunder, game.thunderLv).
 // Il livello (0..5) dice quanti colpi della combo sono infusi e con che probabilità applicano il loro stato a chi colpiscono.
-// Vale per ogni arma: il primo, secondo e terzo colpo sono quelli di weapon.combo. Le infusioni si sommano (tiri separati).
+// Vale per ogni arma: il primo, secondo e terzo colpo sono quelli di weapon.combo (martello: l'area e le due scosse). Le infusioni si sommano (tiri separati).
 // Il tiro avviene dopo il danno (enemyHit): un colpo prima scarica il Thunder che trova, poi può darne uno nuovo.
 import {game} from '../core/game.js';
 import '../core/events.js';
@@ -14,7 +14,8 @@ const ELEMENTS = [
   {key: 'frost', lv: () => game.iceLv || 0, steps: ICE_STEPS, chance: FREEZE_CHANCE, apply: chill},
   {key: 'spark', lv: () => game.thunderLv || 0, steps: THUNDER_STEPS, chance: THUNDER_CHANCE, apply: charge},
 ];
-const comboIdx = a => { const w = a && a.weapon; return w && w.combo ? w.combo.indexOf(a) : -1; };
+// indice del colpo: quello della combo, o quello che la mossa dichiara (hitIdx: le scosse del colpo a terra del martello)
+const comboIdx = a => { if (a && a.hitIdx != null) return a.hitIdx; const w = a && a.weapon; return w && w.combo ? w.combo.indexOf(a) : -1; };
 const on = (el, a) => { const lv = el.lv(), i = comboIdx(a); return lv > 0 && i >= 0 && i < el.steps[lv]; };
 // la mossa è un colpo della combo infuso? (di base: fuoco)
 export function infused(attack, key = 'fire') { return on(ELEMENTS.find(e => e.key === key), attack); }
