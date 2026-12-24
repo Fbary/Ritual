@@ -253,7 +253,7 @@ const tests = {
     });
     assert(defl === true, 'la spazzata deve respingere le frecce: ' + defl);
   },
-  async 'martello: colpo a terra (primario, si para ma spinge), giro senza danno (secondario), scudo sulla schiena'(pg) {
+  async 'martello: colpo a terra (primario, spinta ridotta a segno, piena se parato), giro senza danno (secondario), scudo sulla schiena'(pg) {
     await play(pg);
     await pg.T(() => __T.arm('hammer'));
     const v = await pg.T(() => ({id: __T.P.weapon.id, ham: __T.P.weapon.mesh.visible, sword: __T.P.m.swordMesh.visible, back: __T.P.shieldBack}));
@@ -273,7 +273,7 @@ const tests = {
     assert(st.kind === 'stomp' && st.dur > 0.8 && st.cd > 1, 'primario: ' + JSON.stringify(st));
     await pg.until(() => __T.P.atkT >= 0.4);
     const sr = await pg.T(() => ({hp: _st.map((e, i) => _sthp[i] - e.hp), v: _stv}));
-    assert(sr.hp[0] === 1 && sr.hp[1] === 0 && sr.v && sr.v[0] > 30 && sr.v[1] < 1, 'colpo a terra: ' + JSON.stringify(sr));
+    assert(sr.hp[0] === 1 && sr.hp[1] === 0 && sr.v && sr.v[0] > 12 && sr.v[0] < 24 && sr.v[1] < 1, 'colpo a terra (a segno: spinta ridotta): ' + JSON.stringify(sr));
     await pg.until(() => __T.P.atkT < 0);
     // addosso al player (dietro il centro dell'area): spinto via dal player, non verso di lui
     const near = await pg.T(() => {

@@ -29,7 +29,7 @@ Prototipo mobile: arena circolare in cima a un pilastro altissimo, ondate di nem
     La combo (tocco dopo `COMBO_AT`, finestra `COMBO_GRACE`, tenuto che la chiude con la secondaria) sta in `Weapon`: ogni arma dichiara
     `combo` (i colpi del primario) e `steps` (quanti sono sbloccati).
     `Hammer`: colpo a terra (primario, `HammerStomp`: carica sopra la testa e schianto davanti, area circolare decentrata in avanti;
-    si para come gli altri primari, ma la spinta fortissima arriva anche se parato; lento, fa tutto il tempismo) e giro a 360° (secondario, `HammerSpin`:
+    si para come gli altri primari; spinta fortissima se parato o preso dallo scudo, ridotta (metà) se va a segno; lento, fa tutto il tempismo) e giro a 360° (secondario, `HammerSpin`:
     nessun danno come colpo d'elsa e spazzata, spinge via tutto attorno a ogni passaggio della testa, respinge le frecce, ci si muove girando;
     a terra la scia `fx/spinTrail.js` sfuma dietro la testa, in senso orario). Una mossa può avere il suo cooldown (`Attack.cooldown`).
     Il favor Hammer (5 livelli, `Hammer.lv`) potenzia il colpo a terra: area più grande, una scossa che colpisce più avanti 0.2 s dopo

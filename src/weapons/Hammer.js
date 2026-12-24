@@ -1,6 +1,6 @@
 // Ritual — il martello: grande, a due mani.
 // Primario (tocco): colpo a terra. Carica sopra la testa e schianto davanti: area circolare decentrata in avanti, danno e
-// regole come gli altri primari (parata, scudo), ma la spinta fortissima arriva anche se parato. Lento: fa tutto il tempismo.
+// regole come gli altri primari (parata, scudo); spinta fortissima se parato, ridotta se va a segno. Lento: fa tutto il tempismo.
 // Secondario (tenuto): il giro a 360°. Nessun danno, come il colpo d'elsa e la spazzata: spinge via tutto attorno, respinge
 // le frecce e ci si muove mentre si gira.
 // Due mani: lo scudo va sulla schiena (vedi Player.mountShield).
@@ -14,7 +14,7 @@ import {R} from '../core.js';
 import {ease} from '../core/math.js';
 import {PAL} from '../data/palette.js';
 import {HAMMER_AIM, HAMMER_CD, HAMMER_R, HSPIN_END, HSPIN_FORCE, HSPIN_MOVE, HSPIN_REV, HSPIN_WIDE,
-        STOMP_CD, STOMP_FORCE, STOMP_HIT_AT, STOMP_R, STOMP_REACH, STOMP_T, STOMP_TURN,
+        STOMP_CD, STOMP_FORCE, STOMP_HIT_AT, STOMP_HIT_KB, STOMP_R, STOMP_REACH, STOMP_T, STOMP_TURN,
         STOMP_CRACK, STOMP_WAVE_BIG_R, STOMP_WAVE_DELAY, STOMP_WAVE_R, STOMP_WAVE_STEP, STOMP_WIDE} from '../data/tuning.js';
 import {Hit, resolveHit} from '../combat/Hit.js';
 import {infusions} from '../combat/infusion.js';
@@ -107,8 +107,8 @@ const STOMP_SLIDE = [[0, GRIP], [S1, 0], [S2, 0], [SI, STOMP_SLIDE_HIT], [0.72, 
 const STOMP_LEFT = [[0, LEFT_IDLE], [S1, 0.4], [SI, 0.4], [0.72, 0.4], [1, LEFT_IDLE]];
 
 // ---------- colpo a terra (primario) ----------
-// Danno e regole come gli altri colpi (parata, guardia, scudo), ma la spinta fortissima arriva comunque: anche parato, il
-// nemico vola via e perde l'attacco. Area circolare decentrata in avanti. Niente frecce respinte né scontro di lame.
+// Danno e regole come gli altri colpi (parata, guardia, scudo). Se parato o preso dallo scudo la spinta è fortissima: il
+// nemico vola via e perde l'attacco; se va a segno (danno) la spinta è ridotta (STOMP_HIT_KB). Area circolare decentrata in avanti. Niente frecce respinte né scontro di lame.
 // Le scosse (favor Hammer) arrivano una dopo l'altra più avanti: ognuna è un colpo nuovo (secondo e terzo per le infusioni).
 class HammerStomp extends Attack {
   constructor(weapon) {
@@ -147,7 +147,7 @@ class HammerStomp extends Attack {
       this.waves.push({t: STOMP_WAVE_DELAY * i, cx: p.pos.x + fx * d, cz: p.pos.z + fz * d, ox: p.pos.x, oz: p.pos.z, fx, fz, i});
     }
   }
-  // un'area di danno circolare: spinta fortissima via da (ox, oz) con un po' di avanti, anche se il colpo è parato
+  // un'area di danno circolare: spinta via da (ox, oz) con un po' di avanti (fortissima se parato, ridotta se a segno)
   burst(cx, cz, r, ox, oz, fwx, fwz, i, id, p) {
     this.hitIdx = i;
     const f = this.fxs[i]; f.g.position.set(cx, 0, cz); f.g.visible = true; f.t = 0; f.r = r;
@@ -172,8 +172,10 @@ class HammerStomp extends Attack {
       if (kx * fwx + kz * fwz > 0) { kx += fwx * 0.3; kz += fwz * 0.3; }
       const l = Math.hypot(kx, kz) || 1;
       kx /= l; kz /= l;
-      if (resolveHit(new Hit(p, d, kx, kz, {src: this})) === 'hit') hit = true;
-      if (d.active && d.st === 'ground') d.shove(kx, kz, STOMP_FORCE);              // la spinta del colpo a terra, anche se parato
+      const res = resolveHit(new Hit(p, d, kx, kz, {src: this}));
+      if (res === 'hit') hit = true;
+      // parato o sullo scudo: la spinta fortissima sfonda la guardia · a segno (danno): spinta ridotta
+      if (d.active && d.st === 'ground') d.shove(kx, kz, STOMP_FORCE * (res === 'blocked' ? 1 : STOMP_HIT_KB));
     }
     if (hit) { game.hitstop = Math.max(game.hitstop, 0.1); game.shake = Math.max(game.shake, 0.5); game.events.emit('hitLanded'); }
   }

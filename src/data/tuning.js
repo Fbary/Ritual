@@ -89,7 +89,8 @@ export const STOMP_CD = 1.05;                 // cooldown (fendente: 0.6)
 export const STOMP_REACH = 3.1;               // centro dell'area, davanti al player
 export const STOMP_R = 3.6;                   // raggio
 export const STOMP_TURN = 3.2;                // rad/s: durante la carica lo stick può ancora girare il player (~70° in tutto)
-export const STOMP_FORCE = 1.4;               // spinta: × quella del colpo d'elsa (26 → ~36)
+export const STOMP_FORCE = 1.4;               // spinta se parato o sullo scudo: × quella del colpo d'elsa (26 → ~36)
+export const STOMP_HIT_KB = 0.5;              // colpo a segno (danno): la spinta scende a questa frazione (~18)
 export const HAMMER_AIM = 4.2;                // mira assistita
 // Secondario (tenuto): giro a 360°, nessun danno (come colpo d'elsa e spazzata). Spinge via tutto attorno a ogni passaggio,
 // respinge le frecce, ci si muove girando. Cooldown: quello dell'arma.
