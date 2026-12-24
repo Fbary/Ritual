@@ -392,7 +392,7 @@ const tests = {
     await play(pg);
     assert(await pg.T(() => __T.maxHp) === 3, 'non parte da 3 cuori');
     for (let lv = 1; lv <= 3; lv++) {
-      await pg.T(() => __T.openFavor());
+      await pg.T(() => { __T.game.favors.support = [__T.game.favors.get('heart')]; __T.openFavor(); });
       const c = await pg.T(() => ({n: document.querySelectorAll('#favcards .fcard:not(.empty)').length,
         third: document.querySelectorAll('#favcards .fcard')[2].dataset.id, name: document.querySelector('.fcard[data-id="heart"] .fname').textContent,
         on: document.querySelectorAll('.fcard[data-id="heart"] .pip.on').length, next: !!document.querySelector('.fcard[data-id="heart"] .pip.next')}));
@@ -498,14 +498,58 @@ const tests = {
     await pg.until(() => window.__st.every(e => e.has('burn')));
     assert(await pg.T(() => __T.game.flameLv) === 5, 'Flame Storm cambia il livello');
   },
-  async 'favor in debug: potenziamento dell attacco base, Infuse Thunder, poi Infuse Flame e Infuse Ice a turno'(pg) {
+  async 'scelta dei favor: sempre tre schede, arma ed elementi a turno, al massimo due elementi, supporto Heart/Shield, alla fine Storm, Storm, supporto'(pg) {
     await play(pg);
-    const ids = () => pg.T(() => { const F = __T.game.favors; F.debugOffer = true; F.open(); const r = [...document.querySelectorAll('#favcards .fcard')].map(c => c.dataset.id).filter(Boolean).join(); F.close(); return r; });
-    const a = await ids();
-    assert(a === 'sword,thunder,flame', 'debug con la spada: ' + a);
-    await pg.T(() => __T.arm('hammer'));
-    const b = await ids();
-    assert(b === 'hammer,thunder,ice', 'debug con il martello: ' + b);
+    await pg.T(() => __T.arm('sword'));
+    // apre e chiude la scelta: le schede proposte (data-id), le vuote e i nomi
+    const look = () => pg.T(() => { const F = __T.game.favors; F.open();
+      const cs = [...document.querySelectorAll('#favcards .fcard')], r = {ids: cs.map(c => c.dataset.id).filter(Boolean), empty: cs.filter(c => !c.dataset.id).length, names: cs.map(c => c.querySelector('.fname')?.textContent).filter(Boolean)};
+      F.close(); return r; });
+    // le prime tre scelte: ogni scheda dell'arma e ogni elemento esce almeno una volta; il supporto si alterna
+    const seen = new Set(), supp = [];
+    for (let i = 0; i < 3; i++) {
+      const r = await look();
+      assert(r.ids.length === 3 && r.empty === 0, 'tre schede piene: ' + JSON.stringify(r));
+      r.ids.slice(0, 2).forEach(id => seen.add(id)); supp.push(r.ids[2]);
+    }
+    assert(['sword', 'pommel', 'ice', 'thunder', 'flame'].every(id => seen.has(id)), 'tutte a turno: ' + [...seen]);
+    assert(supp.join() === 'heart,shield,heart', 'supporto a turno: ' + supp);
+    // presi due elementi (fuoco e ghiaccio, anche solo al livello 1) il tuono non esce più
+    await pg.T(() => { const F = __T.game.favors; F.get('flame').level = 1; F.get('ice').level = 1; });
+    for (let i = 0; i < 6; i++) {
+      const r = await look();
+      assert(r.ids.length === 3 && r.empty === 0 && !r.ids.includes('thunder'), 'il terzo elemento esce ancora: ' + JSON.stringify(r));
+    }
+    // tutto al massimo: Storm, Storm, supporto (cuore al massimo: Full Heal)
+    await pg.T(() => { const F = __T.game.favors; F.get('sword').level = 5; F.get('pommel').level = 3; F.get('flame').level = 5; F.get('ice').level = 5; F.get('heart').level = 3; F.get('shield').level = 3; });
+    const names = new Set();
+    for (let i = 0; i < 2; i++) {
+      const r = await look();
+      assert(r.ids.slice(0, 2).join() === 'ice,flame' && r.names[0] === 'Ice Storm' && r.names[1] === 'Flame Storm' && r.empty === 0, 'tutto al massimo: ' + JSON.stringify(r));
+      names.add(r.names[2]);
+    }
+    assert([...names].sort().join() === 'Full Heal,Full Shield', 'supporto al massimo: ' + [...names]);
+  },
+  async 'favor Shield: scudo massimo in più a livelli e scudo pieno, poi Full Shield'(pg) {
+    await play(pg);
+    const open = () => pg.T(() => { const F = __T.game.favors; F.pool = []; F.support = [F.get('shield')]; __T.openFavor();
+      const c = document.querySelector('.fcard[data-id="shield"]'); return {name: c.querySelector('.fname').textContent, desc: c.querySelector('.fdesc')?.textContent}; });
+    for (let lv = 1; lv <= 3; lv++) {
+      const c = await open();
+      assert(c.name === 'Shield' && /\+1 max shield/.test(c.desc), 'scheda Shield lv' + lv + ': ' + JSON.stringify(c));
+      await pg.click('.fcard[data-id="shield"]');
+      const s = await pg.T(() => ({max: __T.P.shieldMax, hp: __T.P.shieldHp, shown: document.querySelectorAll('#shields .pshield.full').length, vis: __T.P.shieldG.visible}));
+      assert(s.max === 3 + lv && s.hp === 3 + lv && s.shown === 3 + lv && s.vis, 'scudo lv' + lv + ': ' + JSON.stringify(s));
+    }
+    await pg.T(() => { __T.P.shieldHp = 1; __T.game.hud.renderShields(); });
+    const c = await open();
+    assert(c.name === 'Full Shield', 'scheda al massimo: ' + JSON.stringify(c));
+    await pg.click('.fcard[data-id="shield"]');
+    assert(await pg.T(() => __T.P.shieldHp === 6 && __T.P.shieldMax === 6), 'Full Shield non riempie lo scudo');
+    // nuova partita: scudo massimo di nuovo 3
+    await pg.T(() => __T.startGame());
+    await pg.until(() => __T.state === 'play');
+    assert(await pg.T(() => __T.P.shieldMax === 3 && __T.game.favors.get('shield').level === 0), 'nuova partita: scudo massimo non azzerato');
   },
   async 'favor Infuse Thunder: carica, Bolt al più vicino con magnete sui carichi, catena di 2 (4 al livello 5), paralisi, niente doppio danno, raggio al livello 3, Thunder Storm'(pg) {
     await play(pg);
@@ -768,7 +812,7 @@ const tests = {
     // il favor esce nel primo slot con il nome del prossimo livello
     const names = [];
     for (let lv = 1; lv <= 5; lv++) {
-      await pg.T(() => __T.openFavor());
+      await pg.T(() => { const F = __T.game.favors; F.pool = []; F.support = [F.get('heart')]; __T.openFavor(); });   // solo le schede dell'arma (e Heart)
       const c = await pg.T(() => ({first: document.querySelector('#favcards .fcard').dataset.id, name: document.querySelector('.fcard[data-id="sword"] .fname').textContent,
         on: document.querySelectorAll('.fcard[data-id="sword"] .pip.on').length}));
       assert(c.first === 'sword' && c.on === lv - 1, 'scheda Sword lv' + lv + ': ' + JSON.stringify(c));
@@ -785,7 +829,7 @@ const tests = {
       }
     }
     assert(names.join(',') === 'Wide Slash,Backhand,Wide Backhand,Finisher,Gale Finisher', 'nomi: ' + names);
-    await pg.T(() => __T.openFavor());
+    await pg.T(() => { const F = __T.game.favors; F.pool = []; F.support = [F.get('heart')]; __T.openFavor(); });   // solo le schede dell'arma (e Heart)
     assert(await pg.T(() => !document.querySelector('.fcard[data-id="sword"]')), 'scheda Sword ancora presente al massimo');
     await pg.click('.fcard[data-id="heart"]');
     await pg.until(() => __T.P.atkT < 0 && __T.game.atkCd <= 0);
@@ -831,7 +875,7 @@ const tests = {
     });
     const d0 = await dash();
     const choose = async (name, desc) => {
-      await pg.T(() => __T.openFavor());
+      await pg.T(() => { const F = __T.game.favors; F.pool = []; F.support = [F.get('heart')]; __T.openFavor(); });   // solo le schede dell'arma (e Heart)
       const c = await pg.T(() => ({ids: [...document.querySelectorAll('#favcards .fcard')].map(c => c.dataset.id),
         name: document.querySelector('.fcard[data-id="pommel"] .fname').textContent, desc: document.querySelector('.fcard[data-id="pommel"] .fdesc')?.textContent}));
       assert(c.ids.join() === 'sword,pommel,heart' && c.name === name && c.desc.includes(desc), 'scheda Pommel: ' + JSON.stringify(c));
@@ -854,7 +898,7 @@ const tests = {
     });
     assert(v > 26 * 1.4, 'impatto non più forte: ' + v);
     await choose('Guard Arc', 'reflects arrows');
-    await pg.T(() => __T.openFavor());
+    await pg.T(() => { const F = __T.game.favors; F.pool = []; F.support = [F.get('heart')]; __T.openFavor(); });   // solo le schede dell'arma (e Heart)
     assert(await pg.T(() => !document.querySelector('.fcard[data-id="pommel"]')), 'scheda Pommel ancora presente al massimo');
     await pg.click('.fcard[data-id="heart"]');
     await pg.T(() => { __T.P.pos.set(0, 0, 0); __T.P.vel.set(0, 0, 0); __T.spawnEnemyAt('archer', 0, 11); });
@@ -884,7 +928,7 @@ const tests = {
     await play(pg);
     await pg.T(() => __T.arm('spear'));
     const choose = async (name) => {
-      await pg.T(() => __T.openFavor());
+      await pg.T(() => { const F = __T.game.favors; F.pool = []; F.support = [F.get('heart')]; __T.openFavor(); });   // solo le schede dell'arma (e Heart)
       const c = await pg.T(() => ({first: document.querySelector('#favcards .fcard').dataset.id, name: document.querySelector('.fcard[data-id="spear"] .fname')?.textContent}));
       assert(c.first === 'spear' && c.name === name, 'scheda Spear: ' + JSON.stringify(c));
       await pg.click('.fcard[data-id="spear"]');
@@ -992,7 +1036,7 @@ const tests = {
     });
     const d0 = await sweep();
     const choose = async (name) => {
-      await pg.T(() => __T.openFavor());
+      await pg.T(() => { const F = __T.game.favors; F.pool = []; F.support = [F.get('heart')]; __T.openFavor(); });   // solo le schede dell'arma (e Heart)
       const c = await pg.T(() => ({ids: [...document.querySelectorAll('#favcards .fcard')].map(c => c.dataset.id), name: document.querySelector('.fcard[data-id="sweep"] .fname')?.textContent}));
       assert(c.ids.join() === 'spear,sweep,heart' && c.name === name, 'scheda Sweep: ' + JSON.stringify(c));
       await pg.click('.fcard[data-id="sweep"]');
@@ -1027,7 +1071,7 @@ const tests = {
     await play(pg);
     await pg.T(() => __T.arm('hammer'));
     const choose = async (name) => {
-      await pg.T(() => __T.openFavor());
+      await pg.T(() => { const F = __T.game.favors; F.pool = []; F.support = [F.get('heart')]; __T.openFavor(); });   // solo le schede dell'arma (e Heart)
       const c = await pg.T(() => ({first: document.querySelector('#favcards .fcard').dataset.id, name: document.querySelector('.fcard[data-id="hammer"] .fname')?.textContent}));
       assert(c.first === 'hammer' && c.name === name, 'scheda Hammer: ' + JSON.stringify(c));
       await pg.click('.fcard[data-id="hammer"]');
@@ -1105,7 +1149,7 @@ const tests = {
     await play(pg);
     await pg.T(() => __T.arm('hammer'));
     const choose = async (name) => {
-      await pg.T(() => __T.openFavor());
+      await pg.T(() => { const F = __T.game.favors; F.pool = []; F.support = [F.get('heart')]; __T.openFavor(); });   // solo le schede dell'arma (e Heart)
       const c = await pg.T(() => ({ids: [...document.querySelectorAll('#favcards .fcard')].map(c => c.dataset.id), name: document.querySelector('.fcard[data-id="spin"] .fname')?.textContent}));
       assert(c.ids.join() === 'hammer,spin,heart' && c.name === name, 'scheda Spin: ' + JSON.stringify(c));
       await pg.click('.fcard[data-id="spin"]');

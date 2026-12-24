@@ -2,7 +2,7 @@
 import {$, restartAnim} from '../core.js';
 import {game} from '../core/game.js';
 import {heartSvg, shieldSvg} from './icons.js';
-import {P, P_SHIELD_MAX} from '../entities/Player.js';
+import {P} from '../entities/Player.js';
 import {camera} from '../render/camera.js';
 export class Hud {
   constructor() {
@@ -19,7 +19,7 @@ export class Hud {
   // con lo scudo in mano: pieni + vuoti; perso l'ultimo, la riga sparisce del tutto
   renderShields(lost) {
     this.shieldsEl.hidden = P.shieldHp <= 0;
-    this.shieldsEl.innerHTML = Array.from({length: P_SHIELD_MAX}, (_, i) =>
+    this.shieldsEl.innerHTML = Array.from({length: P.shieldMax}, (_, i) =>
       `<span class="pshield${i < P.shieldHp ? ' full' : ''}${i === lost ? ' lost' : ''}">${shieldSvg}</span>`).join('');
   }
   shieldGain() { restartAnim(this.shieldsEl, 'gain'); }

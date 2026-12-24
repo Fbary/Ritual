@@ -183,4 +183,6 @@ body.unarmed .atk{display:none}
 .ficon{display:block;width:58px;height:58px;padding:6px 3px}
 .ficon svg{width:100%;height:100%;display:block;overflow:visible}
 .fheart .hf{fill:#e8303a}
+.fshield .sf{fill:#3fa9f0}
+.fshield .sr{fill:#d6dde3}
 .fdesc{font-size:13px;line-height:1.25;text-align:center;opacity:.7;max-width:200px}

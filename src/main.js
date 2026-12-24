@@ -125,7 +125,6 @@ let last = performance.now();
 showCoins();
 showMenu();
 // accesso per i test automatici (tests/): attivo solo con ?test nell'indirizzo
-if (/[?&]test\b/.test(location.search)) game.favors.debugOffer = false;   // i test vedono la scelta normale
 if (/[?&]test\b/.test(location.search)) window.__T = {
   get P() { return P; }, enemies, heads, pickups, shieldDrops, UPGRADES, EDGE,
   get state() { return game.state; }, set state(v) { game.state = v; },

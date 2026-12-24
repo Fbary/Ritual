@@ -4,7 +4,7 @@ import {game} from '../core/game.js';
 import {SHIELD_COLOR} from '../data/tuning.js';
 import {scene} from '../render/world.js';
 import {makeShield} from '../entities/models.js';
-import {P, P_SHIELD_MAX} from '../entities/Player.js';
+import {P} from '../entities/Player.js';
 import {startAbsorb} from './skull-charge.js';
 import {HEART_BLINK, HEART_LIFE, HEART_PICK_R, pickShadow, pickups} from '../player-health.js';
 import {CAM_PITCH} from '../render/camera.js';
@@ -131,11 +131,10 @@ export function updateShieldDrops(dt) {
     k.sway.rotation.y = Math.sin(k.life * 2) * 0.5;
     k.g.visible = left > HEART_BLINK || Math.floor(k.life * (left < 1 ? 14 : 8)) % 2 === 0;
     if (left <= 0) { k.on = false; k.g.visible = false; continue; }
-    magPull(k, dt, P.shieldHp < P_SHIELD_MAX);
-    if (P.st === 'ground' && P.shieldHp < P_SHIELD_MAX && Math.hypot(P.pos.x - k.x, P.pos.z - k.z) < HEART_PICK_R) {
+    magPull(k, dt, P.shieldHp < P.shieldMax);
+    if (P.st === 'ground' && P.shieldHp < P.shieldMax && Math.hypot(P.pos.x - k.x, P.pos.z - k.z) < HEART_PICK_R) {
       k.on = false; k.g.visible = false;
-      P.shieldHp = P_SHIELD_MAX; P.shieldG.visible = true; P.shieldMat.color.setHex(SHIELD_COLOR); P.shFlash = 0.25;
-      game.hud.renderShields(); game.hud.shieldGain();
+      P.refillShield();
       emitSparks(k.x, 1.2, k.z, 12);
     }
   }

@@ -15,13 +15,13 @@ import {emitBlood} from '../fx/blood.js';
 import {INVULN, damagePlayer} from '../player-health.js';
 import {emitSparks} from '../combat.js';
 import {shardMat} from './enemies/Knight.js';
-export const P_SHIELD_MAX = 3;
+export const P_SHIELD_MAX = 3;   // scudo massimo di partenza (il favor Shield lo alza: P.shieldMax)
 class Player extends Entity {
   constructor() {
     super(makeHumanoid({shirt: 0x8b9199, pants: 0x1b1c1f, skin: 0xf3b9a6, dark: 0x1b1c1f, hair: 0x15161a,
                         guard: 0xd9a441, blade: PAL.player, fuller: PAL.playerDark}));
     // scudo (raccolto da un Knight): tenuto davanti come il Knight, para i colpi frontali
-    this.shieldHp = 0; this.shFlash = 0;
+    this.shieldHp = 0; this.shFlash = 0; this.shieldMax = P_SHIELD_MAX;
     this.shieldMat = new THREE.MeshLambertMaterial({color: 0x6cbcf0, flatShading: true});
     this.shieldG = makeShield(this.shieldMat); this.shieldG.position.set(-0.08, 1.3, 0.52); this.shieldG.rotation.x = -0.45;
     this.shieldG.visible = false; this.m.body.add(this.shieldG);
@@ -146,13 +146,18 @@ class Player extends Entity {
   shrugOff({kx, kz}) {
     emitSparks(this.pos.x - kx * 0.6, 1.5, this.pos.z - kz * 0.6, 8); game.shake = Math.max(game.shake, 0.08);
   }
-  // uno scudo in più (fino a P_SHIELD_MAX): ricompare se era rotto
+  // uno scudo in più (fino a shieldMax): ricompare se era rotto
   gainShield(n = 1) {
-    if (this.shieldHp >= P_SHIELD_MAX) return false;
-    this.shieldHp = Math.min(P_SHIELD_MAX, this.shieldHp + n); this.shieldG.visible = true; this.shFlash = 0.25;
-    this.shieldMat.color.setHex(SHIELD_COLOR).lerp(SHIELD_WORN, 1 - this.shieldHp / P_SHIELD_MAX);
+    if (this.shieldHp >= this.shieldMax) return false;
+    this.shieldHp = Math.min(this.shieldMax, this.shieldHp + n); this.shieldG.visible = true; this.shFlash = 0.25;
+    this.shieldMat.color.setHex(SHIELD_COLOR).lerp(SHIELD_WORN, 1 - this.shieldHp / this.shieldMax);
     game.hud.renderShields(); game.hud.shieldGain();
     return true;
+  }
+  // scudo di nuovo pieno (raccolto da terra, favor Shield)
+  refillShield() {
+    this.shieldHp = this.shieldMax; this.shieldG.visible = true; this.shieldMat.color.setHex(SHIELD_COLOR); this.shFlash = 0.25;
+    game.hud.renderShields(); game.hud.shieldGain();
   }
   // colpo frontale con lo scudo in mano: lo assorbe lo scudo (k = direzione della spinta, l'attacco arriva da -k)
   blockHit({kx, kz}) {
@@ -162,7 +167,7 @@ class Player extends Entity {
     this.stopAttackMotion();
     this.shieldHp--; this.shFlash = 0.16; this.inv = INVULN; this.invShield = true;
     this.vel.x = kx * KB_PLAYER * 0.6; this.vel.z = kz * KB_PLAYER * 0.6;
-    this.shieldMat.color.setHex(SHIELD_COLOR).lerp(SHIELD_WORN, 1 - this.shieldHp / P_SHIELD_MAX);
+    this.shieldMat.color.setHex(SHIELD_COLOR).lerp(SHIELD_WORN, 1 - this.shieldHp / this.shieldMax);
     const fx = this.pos.x + Math.sin(from) * 0.9, fz = this.pos.z + Math.cos(from) * 0.9;
     emitSparks(fx, 1.6, fz, 16);
     game.hitstop = 0.06; game.shake = 0.16;
