@@ -26,6 +26,8 @@ const ITEMS = {
   shield: {name: 'Shield', desc: 'Fully restore your shield.', svg: shieldSvg, cls: 'mshield'},
 };
 const LID_R = 3.0, LID_H = 0.14, LID_OUT = 3.4;                                    // sezioni che coprono il teschio
+// chiuse affiorano appena (cima a LID_TOP, il resto è sotto il pavimento): le aree dei colpi e gli effetti a terra restano sopra
+const LID_TOP = 0.014;   // sopra i decal del teschio (fino a 0.011), sotto ombre dei pickup (0.02) e aree dei colpi (0.05)
 const easeOut = u => 1 - Math.pow(1 - Math.min(1, Math.max(0, u)), 3);
 
 // ---------- cerchi incisi (sempre a terra) ----------
@@ -110,7 +112,7 @@ function poseLids(u) {
   const rise = easeOut(u / 0.35), slide = easeOut((u - 0.35) / 0.65);
   for (const l of lids) {
     l.g.visible = u > 0.001;
-    l.g.position.set(l.side * LID_OUT * (1 - slide), -LID_H / 2 - 0.05 + (LID_H + 0.05) * rise, 0);
+    l.g.position.set(l.side * LID_OUT * (1 - slide), -LID_H / 2 - 0.05 + (LID_TOP + 0.05) * rise, 0);
   }
 }
 
@@ -168,7 +170,7 @@ export const SAY = {
 };
 // ---------- regia ----------
 export class Merchant {
-  constructor() { this.peds = peds; this.reset(); }
+  constructor() { this.peds = peds; this.lids = lids; this.reset(); }
   reset() {
     this.phase = 'off'; this.t = 0; this.visit = 0; this.onDone = null; this.strikeT = -1; this.near = null; this.locked = false;
     this.lines = []; this.lineT = 0; this.saidDone = false; this.openT = 0; this.ringT = -1; this.passT = 0;

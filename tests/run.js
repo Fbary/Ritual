@@ -573,6 +573,9 @@ const tests = {
     await pg.waitForTimeout(1200);
     s = await st();
     assert(await pg.T(() => __T.pLevel === 1 && !__T.favorOpen), 'level up col teschio coperto');
+    // le sezioni chiuse affiorano appena: l'area del fendente (a 0.05 da terra) resta sopra
+    const lidTop = await pg.T(() => { let top = -1; for (const l of __T.game.merchant.lids) { l.g.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(l.g); top = Math.max(top, b.max.y); } return top; });
+    assert(lidTop > 0 && lidTop < 0.04, 'sezioni troppo alte o sotto terra: ' + lidTop);
     assert(s.zoom > 1.4 && !s.card, 'camera larga: ' + JSON.stringify(s));
     // vicino a un cuore: camera stretta, scheda, pulsante "compra"; tenuto → comprato
     const goTo = item => pg.T(it => { const p = __T.game.merchant.peds.find(q => q.item === it && !q.sold); const r = Math.hypot(p.x, p.z);
