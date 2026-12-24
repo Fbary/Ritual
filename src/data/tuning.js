@@ -154,3 +154,14 @@ export const THUNDER_T = 6;                                    // durata dello s
 export const THUNDER_R = [12, 12, 12, 18, 18, 18];              // raggio di salto del Bolt (m), per livello (dal 3: +50%)
 export const THUNDER_BOLTS = [2, 2, 2, 2, 2, 4];               // Bolt massimi per catena, per livello (al 5: il doppio)
 export const THUNDER_STUN = 0.8;                               // durata della saetta: il bersaglio resta paralizzato (stun) per tutto il tempo
+
+// Mercante (progression/Merchant.js)
+export const MERCHANT_EVERY = 3;              // arriva dopo un'ondata ogni 3 (dopo la 3ª, la 6ª, ...)
+export const MERCHANT_DELAY = 1.5;            // s tra "Wave cleared" e l'arrivo
+export const PED_DIST = 14, PED_RAD = 1.1;    // pilastri del negozio: distanza dal centro, raggio
+export const PED_NEAR = 3.6;                  // entro questa distanza da un pilastro: camera stretta, scheda, si compra
+export const MERCHANT_R = 10;                 // distanza dal centro del mercante (sulla diagonale opposta al player)
+export const MERCHANT_ZOOM = 1.55;            // camera larga sull'arena durante il negozio
+export const BUY_T = 0.5;                     // s di pressione tenuta per comprare
+export const MERCHANT_PRICE = {heart: 15, shield: 10};   // prezzi alla prima visita
+export const MERCHANT_PRICE_STEP = 5;         // in più a ogni visita successiva

@@ -551,6 +551,78 @@ const tests = {
     await pg.until(() => __T.state === 'play');
     assert(await pg.T(() => __T.P.shieldMax === 3 && __T.game.favors.get('shield').level === 0), 'nuova partita: scudo massimo non azzerato');
   },
+  async 'mercante: dopo la wave 3, pilastri, teschio coperto, camera larga e stretta, acquisto tenuto, pieno, congedo, prezzi in salita'(pg) {
+    await play(pg);
+    const st = () => pg.T(() => { const M = __T.game.merchant;
+      return {ph: M.phase, wph: __T.game.waves.phase, wave: __T.game.waves.wave, cover: M.coversSkull, mx: M.mx, mz: M.mz, zoom: __T.game.camZoom,
+        s: M.peds.map(p => p.s.join()), items: M.peds.map(p => p.item).sort().join(), px: __T.P.pos.x, pz: __T.P.pos.z,
+        card: document.querySelector('.mcard:not([hidden])')?.textContent || '', btn: document.getElementById('atk').className}; });
+    // in piedi sul cerchio del pilastro est, ondata 3 superata: arriva il mercante (sul lato opposto) e il player viene spostato
+    await pg.T(() => { __T.game.coins = 60; __T.hp = 2; __T.P.shieldHp = 3; __T.P.pos.set(14, 0, 0); __T.game.waves.wave = 3; __T.game.waves.phase = 'fighting'; __T.game.charged = true; });
+    await pg.until(() => __T.game.waves.phase === 'merchant');
+    await pg.until(() => __T.game.merchant.phase === 'arrive');
+    const a = await st();
+    assert(a.wave === 4 && a.cover, 'arrivo: ' + JSON.stringify(a));
+    await pg.until(() => __T.game.merchant.phase === 'open');
+    let s = await st();
+    assert(s.s.every(v => v === '1,1,1') && s.items === 'heart,heart,shield,shield' && s.mx < 0 && Math.hypot(s.mx, s.mz) > 9, 'negozio: ' + JSON.stringify(s));
+    assert(Math.hypot(s.px - 14, s.pz) >= 1.1 + 0.75 - 0.01, 'il player è rimasto sul pilastro: ' + JSON.stringify(s));
+    // teschio carico ma coperto: al centro niente level up; camera larga lontano dai pilastri
+    await pg.T(() => __T.P.pos.set(0.3, 0, 0.3));
+    await pg.waitForTimeout(1200);
+    s = await st();
+    assert(await pg.T(() => __T.pLevel === 1 && !__T.favorOpen), 'level up col teschio coperto');
+    assert(s.zoom > 1.4 && !s.card, 'camera larga: ' + JSON.stringify(s));
+    // vicino a un cuore: camera stretta, scheda, pulsante "compra"; tenuto → comprato
+    const goTo = item => pg.T(it => { const p = __T.game.merchant.peds.find(q => q.item === it && !q.sold); const r = Math.hypot(p.x, p.z);
+      __T.P.pos.set(p.x - p.x / r * 2.2, 0, p.z - p.z / r * 2.2); return __T.game.merchant.peds.indexOf(p); }, item);
+    const hold = async ms => { await pg.T(() => __T.game.input.pressStart('key')); await pg.waitForTimeout(ms); await pg.T(() => __T.game.input.pressEnd('key')); };
+    const hi = await goTo('heart');
+    await pg.waitForTimeout(1200);
+    s = await st();
+    assert(s.zoom < 1.1 && /Heart/.test(s.card) && /15/.test(s.card) && /Hold to buy/.test(s.card) && /\bbuy\b/.test(s.btn), 'vicino al cuore: ' + JSON.stringify(s));
+    await hold(150);   // tocco: niente acquisto, niente fendente
+    assert(await pg.T(() => __T.coins === 60 && __T.hp === 2 && __T.P.atkT < 0), 'il tocco compra o attacca');
+    await hold(1000);
+    let b = await pg.T(i => ({c: __T.coins, hp: __T.hp, sold: __T.game.merchant.peds[i].sold}), hi);
+    assert(b.c === 45 && b.hp === 3 && b.sold, 'cuore comprato: ' + JSON.stringify(b));
+    // altro cuore con la vita piena: Full, non si compra
+    const hi2 = await goTo('heart');
+    await pg.waitForTimeout(500);
+    s = await st();
+    assert(/Full/.test(s.card) && /nobuy/.test(s.btn), 'cuore pieno: ' + JSON.stringify(s));
+    await hold(1000);
+    assert(await pg.T(i => __T.coins === 45 && !__T.game.merchant.peds[i].sold, hi2), 'comprato con la vita piena');
+    // scudo: 10 monete, riempie lo scudo
+    await pg.T(() => { __T.P.shieldHp = 1; __T.game.hud.renderShields(); });
+    await goTo('shield');
+    await pg.waitForTimeout(500);
+    await hold(1000);
+    b = await pg.T(() => ({c: __T.coins, sh: __T.P.shieldHp}));
+    assert(b.c === 35 && b.sh === 3, 'scudo comprato: ' + JSON.stringify(b));
+    // pochi soldi: prezzo non pagabile
+    await pg.T(() => { __T.game.coins = 5; __T.P.shieldHp = 0; });
+    await goTo('shield');
+    await pg.waitForTimeout(500);
+    s = await st();
+    assert(/Not enough coins/.test(s.card), 'senza monete: ' + JSON.stringify(s));
+    await hold(1000);
+    assert(await pg.T(() => __T.coins === 5 && __T.P.shieldHp === 0), 'comprato senza monete');
+    // un colpo al mercante lo congeda: pilastri giù, centro riaperto, si riparte con la pausa e l'ondata 4
+    await pg.T(() => { const M = __T.game.merchant; const r = Math.hypot(M.mx, M.mz); __T.P.pos.set(M.mx * (1 - 2 / r), 0, M.mz * (1 - 2 / r)); __T.P.yaw = 0; });
+    await hold(60);
+    await pg.until(() => __T.game.merchant.phase === 'leave', null, 3000);
+    await pg.until(() => __T.game.merchant.phase === 'off', null, 4000);
+    s = await st();
+    assert(!s.cover && s.s.every(v => v === '0,0,0') && s.wph === 'pause', 'congedo: ' + JSON.stringify(s));
+    await pg.until(() => __T.game.waves.phase === 'spawning' || __T.game.waves.phase === 'fighting', null, 6000);
+    // seconda visita: +5
+    assert(await pg.T(() => __T.game.merchant.price('heart') === 20 && __T.game.merchant.price('shield') === 15), 'prezzi della seconda visita');
+    // nuova partita: si riparte dai prezzi base
+    await pg.T(() => __T.startGame());
+    await pg.until(() => __T.state === 'play');
+    assert(await pg.T(() => __T.game.merchant.visit === 0 && __T.game.merchant.phase === 'off'), 'nuova partita: mercante non azzerato');
+  },
   async 'favor Infuse Thunder: carica, Bolt al più vicino con magnete sui carichi, catena di 2 (4 al livello 5), paralisi, niente doppio danno, raggio al livello 3, Thunder Storm'(pg) {
     await play(pg);
     await pg.T(() => __T.arm('sword'));

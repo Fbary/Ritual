@@ -25,6 +25,7 @@ import {updateArrows} from './entities/enemies/Archer.js';
 import {enemies} from './entities/enemies/registry.js';
 
 
+const _mt = new THREE.Vector3();
 function collide(a, b) {
   const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, dist = Math.hypot(dx, dz), min = BODY_R * 2;
   if (dist >= min || dist < 1e-5) return;
@@ -44,7 +45,9 @@ function m_shieldPose() {
 }
 function updateFx(dt) { updateDebris(dt); updateDrops(dt); updateHeads(dt); updateTops(dt); updateShock(dt); updateAbsorbs(dt); updateEnergy(dt); updateCharge(dt); }
 export function update(dt) {
-  const mv = game.input.move(), ix = mv.x, iz = mv.z;
+  const mv = game.input.move();
+  let ix = mv.x, iz = mv.z;
+  if (game.merchant.locked) { ix = iz = 0; game.atkBuf = 0; }   // arrivo del mercante: comandi fermi
 
   // --- player ---
   P.pop = Math.min(1, P.pop + dt * 4);
@@ -80,7 +83,7 @@ export function update(dt) {
       if (!posed) P.weapon.idlePose(P, amtW);
       if (P.shieldHp > 0) m_shieldPose();
       if (P.stun > 0) P.m.body.rotation.x = -0.3;
-      if (game.charged && game.state === 'play' && Math.hypot(P.pos.x, P.pos.z) < CENTER_TOUCH_R) levelUp();
+      if (game.charged && game.state === 'play' && !game.merchant.coversSkull && Math.hypot(P.pos.x, P.pos.z) < CENTER_TOUCH_R) levelUp();   // col mercante il teschio è coperto
       if (Math.hypot(P.pos.x, P.pos.z) > EDGE) P.reachEdge();
     }
   } else if (P.st === 'dead') {
@@ -126,6 +129,7 @@ export function update(dt) {
 
   // --- nemici ---
   game.waves.update(dt);
+  game.merchant.update(dt);
   updateStrikes(dt);
   updateFx(dt);
   updatePickups(dt);
@@ -178,7 +182,11 @@ export function update(dt) {
     if (e.sweep) e.sweep.mat.opacity = Math.max(0, e.sweep.mat.opacity - dt * 2.2);   // (le scie del player le gestisce la sua arma)
   }
 
-  if (game.state === 'play') {
+  if (game.state === 'play' && game.merchant.active) {   // negozio: camera larga sull'arena, stretta vicino a un pilastro
+    game.merchant.camera(_mt);
+    const ck = 1 - Math.exp(-3.5 * dt);
+    camTarget.x += (_mt.x - camTarget.x) * ck; camTarget.z += (_mt.z - camTarget.z) * ck;
+  } else if (game.state === 'play') {
     const ck = 1 - Math.exp(-6 * dt);
     camTarget.x += (P.pos.x - camTarget.x) * ck;
     camTarget.z += (P.pos.z - camTarget.z) * ck;
@@ -188,7 +196,7 @@ export function update(dt) {
   placeCamera();
   // anello di ricarica sul pulsante; a ricarica finita l'arma torna pronta
   const cdv = Math.max(0, Math.min(1, 1 - game.atkCd / (game.atkCdMax || P.weapon.cooldown)));
-  game.hud.setCooldown(cdv);
+  if (!game.merchant.driveButton()) game.hud.setCooldown(cdv);   // vicino a un pilastro il pulsante compra
   if (cdv >= 1 && !P.weapon.ready && P.atkT < 0) P.weapon.setReady(true);
 
   clouds.rotation.y += dt * 0.006;                  // la coltre deriva lentamente attorno al pilastro

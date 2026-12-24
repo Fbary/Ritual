@@ -184,7 +184,9 @@ export function updateCharge(dt) {
     emitEnergy(0, 0, 40, 1.6, 7);
     game.shake = Math.max(game.shake, 0.18);
   }
-  if (game.charged) {
+  if (game.charged && game.merchant && game.merchant.coversSkull) {   // col mercante: carico ma spento, coperto dalle sezioni
+    skullG.scale.setScalar(1); column.visible = false; guide.visible = false;
+  } else if (game.charged) {
     game.chargedT += dt;
     const pu = 0.5 + 0.5 * Math.sin(game.chargedT * 6);
     skullG.scale.setScalar(1 + 0.08 * pu);

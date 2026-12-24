@@ -35,6 +35,9 @@ export function placeCamera() {
     camera.position.x += (Math.random() - 0.5) * a; camera.position.z += (Math.random() - 0.5) * a;
   }
   camera.lookAt(camTarget);
+  // camera allargata (mercante): la nebbia si allontana con lei
+  const far = camDist * Math.max(0, game.camZoom - 1);
+  scene.fog.near = game.fogNear + far; scene.fog.far = game.fogFar + far;
   // l'ombra segue la camera
   sun.target.position.set(camTarget.x, 0, camTarget.z);
   sun.position.set(camTarget.x + 10, 30, camTarget.z + 12);

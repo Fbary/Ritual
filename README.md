@@ -51,7 +51,11 @@ Prototipo mobile: arena circolare in cima a un pilastro altissimo, ondate di nem
   - `src/render/retro.js` — effetto retrò in post dosato da 0 a 1 (fisso a `RETRO` = 0.4; lo slider "Retro" nell'HUD è nascosto con `hidden`):
     scena disegnata a risoluzione ridotta e ingrandita senza sfumare, meno colori per canale, retinatura Bayer 4×4
   - `src/progression/` — `Arming` (inizio partita: scelta dell'arma e cinematica di presa), `WaveDirector` (ritmo delle ondate), `Upgrades` (livelli salvati, acquisto), carica del teschio
-    e level up, coin e oggetti a terra
+    e level up, coin e oggetti a terra. `Merchant`: dopo un'ondata ogni `MERCHANT_EVERY` (3) arriva il mercante al posto della pausa;
+    quattro pilastri (nord, sud, est, ovest, a `PED_DIST` dal centro), cerchi incisi a terra in partita, salgono a scatti con 2 Heart e 2 Shield in vendita
+    (`MERCHANT_PRICE`, +`MERCHANT_PRICE_STEP` a ogni visita). Due sezioni a scorrimento coprono il teschio (carico ma spento), la camera si allarga
+    (`MERCHANT_ZOOM`) e stringe entro `PED_NEAR` da un pilastro, dove si apre la scheda e il pulsante d'attacco compra tenendolo `BUY_T`.
+    Un colpo al mercante lo congeda: pilastri giù, centro riaperto, si riparte con l'ondata successiva
 - `tests/run.js` — test di regressione automatici (`node tests/run.js`, oppure `node tests/run.js favor` per filtrare)
 - `manifest.webmanifest`, `sw.js`, `icons/` — web app installabile, a schermo intero e giocabile offline
 

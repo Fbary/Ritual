@@ -2,7 +2,7 @@
 // Raccoglie i comandi grezzi; cosa fare con l'attacco lo decide chi assegna onAttack (vedi main.js).
 import {$} from '../core.js';
 import {game} from '../core/game.js';
-import {HOLD_T} from '../data/tuning.js';
+import {BUY_T, HOLD_T} from '../data/tuning.js';
 const STICK_R = 54;        // raggio dello stick virtuale in px
 const PAD_DEAD = 0.2;      // zona morta della levetta del gamepad
 
@@ -101,13 +101,13 @@ export class Input {
   pressStart(src) {
     if (game.state !== 'play') { this.onAttack('primary'); return; }
     if (this.held) return;
-    this.held = {src, t: 0, fired: false};
+    this.held = {src, t: 0, fired: false, buy: !!game.merchant.buyTarget()};   // vicino a un pilastro del mercante: si compra
   }
   pressEnd(src) {
     const h = this.held;
     if (!h || h.src !== src) return;
     this.held = null;
-    if (!h.fired) this.onAttack('primary');
+    if (!h.fired && !h.buy) this.onAttack('primary');
   }
   cancelPress() { this.held = null; this.atkEl.classList.remove('down', 'charged'); }
   updateHold(dt) {
@@ -115,6 +115,11 @@ export class Input {
     if (!h || h.fired) return;
     if (game.state !== 'play') { this.held = null; return; }
     h.t += dt;
+    if (h.buy) {   // acquisto: tenuto per BUY_T (lasciato prima o allontanandosi non succede nulla)
+      if (!game.merchant.buyTarget()) { this.held = null; return; }
+      if (h.t >= BUY_T - 1e-6) { h.fired = true; game.merchant.buy(); }
+      return;
+    }
     if (h.t >= HOLD_T) { h.fired = true; this.onAttack('secondary'); this.atkEl.classList.add('charged'); setTimeout(() => this.atkEl.classList.remove('charged'), 160); }
   }
 

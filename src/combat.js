@@ -29,6 +29,7 @@ export function playerAttack(slot, ix, iz) {
     const dx = d.pos.x - P.pos.x, dz = d.pos.z - P.pos.z;
     if (Math.hypot(dx, dz) < P.stats.get('aimRange') && angDiff(face, Math.atan2(dx, dz)) < AIM_ARC) face = Math.atan2(dx, dz);
   }
+  const mf = game.merchant.strike(face); if (mf != null) face = mf;   // un colpo al mercante lo congeda
   P.yaw = face;
   P.startAttack(slot);
 }
