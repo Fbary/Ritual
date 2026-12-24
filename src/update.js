@@ -2,7 +2,7 @@
 import {ACC_K, DEC_K, EDGE, MAX_SPEED} from './core.js';
 import {game} from './core/game.js';
 import {ease, lerpAngle} from './core/math.js';
-import {BODY_R, FRICTION, F_GONE} from './data/tuning.js';
+import {BODY_R, FRICTION, F_GONE, MERCHANT_CAM_K} from './data/tuning.js';
 import {clouds} from './render/world.js';
 import {P} from './entities/Player.js';
 import {strikeLight, updateStrikes} from './fx/lightning.js';
@@ -184,7 +184,7 @@ export function update(dt) {
 
   if (game.state === 'play' && game.merchant.active) {   // negozio: camera larga sull'arena, stretta vicino a un pilastro
     game.merchant.camera(_mt);
-    const ck = 1 - Math.exp(-3.5 * dt);
+    const ck = 1 - Math.exp(-MERCHANT_CAM_K * dt);   // lenta e morbida, anche nello zoom (sotto)
     camTarget.x += (_mt.x - camTarget.x) * ck; camTarget.z += (_mt.z - camTarget.z) * ck;
   } else if (game.state === 'play') {
     const ck = 1 - Math.exp(-6 * dt);
@@ -192,7 +192,8 @@ export function update(dt) {
     camTarget.z += (P.pos.z - camTarget.z) * ck;
   }
   game.shake = Math.max(0, game.shake - dt);
-  game.camZoom += (game.camZoomTo - game.camZoom) * (1 - Math.exp(-(game.camZoomTo < game.camZoom ? 9 : 4) * dt / Math.max(0.15, game.slowmo > 0 ? game.slowScale : 1)));
+  const zk = game.merchant.active ? MERCHANT_CAM_K : game.camZoomTo < game.camZoom ? 9 : 4;   // col mercante lo zoom è lento in entrambi i versi
+  game.camZoom += (game.camZoomTo - game.camZoom) * (1 - Math.exp(-zk * dt / Math.max(0.15, game.slowmo > 0 ? game.slowScale : 1)));
   placeCamera();
   // anello di ricarica sul pulsante; a ricarica finita l'arma torna pronta
   const cdv = Math.max(0, Math.min(1, 1 - game.atkCd / (game.atkCdMax || P.weapon.cooldown)));

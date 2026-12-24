@@ -11,6 +11,8 @@ const PALS = {
   fire: {geo: new THREE.BoxGeometry(1, 1, 1), cols: [0xffd23a, 0xff6a14, 0xa8200c].map(c => new THREE.Color(c)), rise: 2, shrink: 0.8, vy: 2},
   frost: {geo: new THREE.IcosahedronGeometry(0.6, 0), cols: [0xf4fbff, 0xbfe6ff, 0x8ccbf0].map(c => new THREE.Color(c)), rise: 0.3, shrink: 0.35, vy: 0.5},
   // tuono: schegge sottili giallo pallido che lampeggiano (non cubetti che salgono: non si confondono con le fiamme)
+  // spirito del mercante: nuvolette viola che salgono piano
+  spirit: {geo: new THREE.IcosahedronGeometry(0.6, 0), cols: [0xeadcff, 0xa979e6, 0x5a2e8a].map(c => new THREE.Color(c)), rise: 0.8, shrink: 0.4, vy: 0.8},
   spark: {geo: new THREE.BoxGeometry(0.28, 0.28, 1.8), cols: [0xffffff, 0xfff4a0, 0xe8d458].map(c => new THREE.Color(c)), rise: 0, shrink: 0.6, vy: 0.4, flick: true},
 };
 const flames = [];

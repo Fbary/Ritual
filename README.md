@@ -55,7 +55,9 @@ Prototipo mobile: arena circolare in cima a un pilastro altissimo, ondate di nem
     quattro pilastri (nord, sud, est, ovest, a `PED_DIST` dal centro), cerchi incisi a terra in partita, salgono a scatti con 2 Heart e 2 Shield in vendita
     (`MERCHANT_PRICE`, +`MERCHANT_PRICE_STEP` a ogni visita). Due sezioni a scorrimento coprono il teschio (carico ma spento), la camera si allarga
     (`MERCHANT_ZOOM`) e stringe entro `PED_NEAR` da un pilastro, dove si apre la scheda e il pulsante d'attacco compra tenendolo `BUY_T`.
-    Un colpo al mercante lo congeda: pilastri giù, centro riaperto, si riparte con l'ondata successiva
+    Il mercante è uno spirito viola che fluttua accanto a un paletto con una campana (compaiono insieme); un fumetto dice frasi brevi a battute (`SAY`).
+    Colpito, lo spirito si fa attraversare e indica la campana; un colpo alla campana lo congeda: pilastri giù, centro riaperto, si riparte con l'ondata successiva.
+    Dopo `BELL_GLOW_T` la campana brilla piano. Col mercante la camera stringe e si allarga lenta (`MERCHANT_CAM_K`)
 - `tests/run.js` — test di regressione automatici (`node tests/run.js`, oppure `node tests/run.js favor` per filtrare)
 - `manifest.webmanifest`, `sw.js`, `icons/` — web app installabile, a schermo intero e giocabile offline
 

@@ -551,7 +551,7 @@ const tests = {
     await pg.until(() => __T.state === 'play');
     assert(await pg.T(() => __T.P.shieldMax === 3 && __T.game.favors.get('shield').level === 0), 'nuova partita: scudo massimo non azzerato');
   },
-  async 'mercante: dopo la wave 3, pilastri, teschio coperto, camera larga e stretta, acquisto tenuto, pieno, congedo, prezzi in salita'(pg) {
+  async 'mercante: dopo la wave 3, pilastri, teschio coperto, camera larga e stretta, acquisto tenuto, pieno, fumetto, spirito intoccabile, campana, prezzi in salita'(pg) {
     await play(pg);
     const st = () => pg.T(() => { const M = __T.game.merchant;
       return {ph: M.phase, wph: __T.game.waves.phase, wave: __T.game.waves.wave, cover: M.coversSkull, mx: M.mx, mz: M.mz, zoom: __T.game.camZoom,
@@ -566,6 +566,7 @@ const tests = {
     await pg.until(() => __T.game.merchant.phase === 'open');
     let s = await st();
     assert(s.s.every(v => v === '1,1,1') && s.items === 'heart,heart,shield,shield' && s.mx < 0 && Math.hypot(s.mx, s.mz) > 9, 'negozio: ' + JSON.stringify(s));
+    assert(await pg.T(() => document.querySelector('.mbubble').textContent === 'Take what you need.'), 'fumetto di benvenuto');
     assert(Math.hypot(s.px - 14, s.pz) >= 1.1 + 0.75 - 0.01, 'il player è rimasto sul pilastro: ' + JSON.stringify(s));
     // teschio carico ma coperto: al centro niente level up; camera larga lontano dai pilastri
     await pg.T(() => __T.P.pos.set(0.3, 0, 0.3));
@@ -578,7 +579,7 @@ const tests = {
       __T.P.pos.set(p.x - p.x / r * 2.2, 0, p.z - p.z / r * 2.2); return __T.game.merchant.peds.indexOf(p); }, item);
     const hold = async ms => { await pg.T(() => __T.game.input.pressStart('key')); await pg.waitForTimeout(ms); await pg.T(() => __T.game.input.pressEnd('key')); };
     const hi = await goTo('heart');
-    await pg.waitForTimeout(1200);
+    await pg.waitForTimeout(3000);
     s = await st();
     assert(s.zoom < 1.1 && /Heart/.test(s.card) && /15/.test(s.card) && /Hold to buy/.test(s.card) && /\bbuy\b/.test(s.btn), 'vicino al cuore: ' + JSON.stringify(s));
     await hold(150);   // tocco: niente acquisto, niente fendente
@@ -608,9 +609,20 @@ const tests = {
     assert(/Not enough coins/.test(s.card), 'senza monete: ' + JSON.stringify(s));
     await hold(1000);
     assert(await pg.T(() => __T.coins === 5 && __T.P.shieldHp === 0), 'comprato senza monete');
-    // un colpo al mercante lo congeda: pilastri giù, centro riaperto, si riparte con la pausa e l'ondata 4
-    await pg.T(() => { const M = __T.game.merchant; const r = Math.hypot(M.mx, M.mz); __T.P.pos.set(M.mx * (1 - 2 / r), 0, M.mz * (1 - 2 / r)); __T.P.yaw = 0; });
+    await pg.until(() => ['Ready?', 'Ring the bell.'].includes(document.querySelector('.mbubble').textContent), null, 6000);
+    // colpire lo spirito: il colpo passa attraverso e lui indica la campana
+    await pg.T(() => { const M = __T.game.merchant; const r = Math.hypot(M.mx, M.mz); __T.P.pos.set(M.mx * (1 - 1.8 / r), 0, M.mz * (1 - 1.8 / r)); __T.P.yaw = Math.atan2(M.mx, M.mz); });
+    await pg.waitForTimeout(300);
     await hold(60);
+    await pg.until(() => document.querySelector('.mbubble').textContent === 'Not me.', null, 3000);
+    await pg.until(() => document.querySelector('.mbubble').textContent === 'The bell.', null, 4000);
+    assert(await pg.T(() => __T.game.merchant.phase === 'open'), 'colpito lo spirito: se ne è andato');
+    // un colpo alla campana la suona: lo spirito se ne va, pilastri giù, centro riaperto, si riparte con la pausa e l'ondata 4
+    await pg.T(() => { const M = __T.game.merchant; const dx = M.bx - M.mx, dz = M.bz - M.mz, d = Math.hypot(dx, dz); __T.P.pos.set(M.bx + dx / d * 1.6, 0, M.bz + dz / d * 1.6); __T.P.yaw = Math.atan2(-dx, -dz); });
+    await pg.waitForTimeout(300);
+    assert(await pg.T(() => document.getElementById('atk').classList.contains('bell')), 'pulsante campana');
+    await hold(60);
+    await pg.until(() => __T.game.merchant.ringT >= 0, null, 3000);
     await pg.until(() => __T.game.merchant.phase === 'leave', null, 3000);
     await pg.until(() => __T.game.merchant.phase === 'off', null, 4000);
     s = await st();

@@ -7,9 +7,10 @@
 // Un colpo al mercante lo congeda: si dissolve, i pilastri rientrano, il centro si riapre e riparte la regia delle ondate.
 import {game} from '../core/game.js';
 import {angDiff} from '../core/math.js';
-import {BODY_R, BUY_T, MERCHANT_PRICE, MERCHANT_PRICE_STEP, MERCHANT_R, MERCHANT_ZOOM, PED_DIST, PED_NEAR, PED_RAD} from '../data/tuning.js';
+import {BODY_R, BUY_T, MERCHANT_PRICE, MERCHANT_PRICE_STEP, MERCHANT_R, MERCHANT_ZOOM, BELL_OFF, BELL_GLOW_T, PED_DIST, PED_NEAR, PED_RAD} from '../data/tuning.js';
 import {gc, lam, scene} from '../render/world.js';
-import {makeHumanoid, makeShield} from '../entities/models.js';
+import {makeShield} from '../entities/models.js';
+import {emitPuff} from '../fx/fire.js';
 import {P} from '../entities/Player.js';
 import {HEART_ROWS, heartSvg, shieldSvg} from '../ui/icons.js';
 import {emitEnergy} from './skull-charge.js';
@@ -113,23 +114,68 @@ function poseLids(u) {
   }
 }
 
-// ---------- il mercante ----------
-const M = makeHumanoid({shirt: 0x6a4a7a, pants: 0x3a2a44, skin: 0xd6dde3, dark: 0x1e1626, hood: 0x4a3358, guard: 0xf2c230, blade: 0xcfd6dc, fuller: 0x9aa4ad});
-M.swordMesh.visible = false;
-{   // zaino di mercanzie sulla schiena
+// ---------- lo spirito del mercante ----------
+// figura incappucciata viola, senza gambe, che fluttua; sulla schiena lo zaino delle mercanzie
+const spiritMat = new THREE.MeshLambertMaterial({color: 0x7a4ab0, emissive: 0x2a1048, flatShading: true, transparent: true, opacity: 0.88});
+const spiritDk = new THREE.MeshLambertMaterial({color: 0x4a2a70, emissive: 0x180830, flatShading: true, transparent: true, opacity: 0.88});
+const voidMat = new THREE.MeshBasicMaterial({color: 0x120818});
+const eyeMat = new THREE.MeshBasicMaterial({color: 0xf2d4ff});
+const M = {g: new THREE.Group(), body: new THREE.Group()};
+{
+  M.g.add(M.body);
+  const box = (w, h, d, mat, x, y, z, parent = M.body) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; };
+  // veste che si stringe verso il basso (niente gambe: la coda sfuma)
+  box(0.86, 0.6, 0.6, spiritMat, 0, 1.2, 0);
+  box(0.72, 0.4, 0.5, spiritMat, 0, 0.72, 0);
+  box(0.52, 0.3, 0.38, spiritDk, 0, 0.38, 0);
+  box(0.3, 0.22, 0.24, spiritDk, 0, 0.13, 0);
+  // cappuccio con il volto in ombra e due occhi chiari
+  box(0.7, 0.66, 0.66, spiritMat, 0, 1.82, -0.02);
+  box(0.5, 0.44, 0.08, voidMat, 0, 1.78, 0.3);
+  M.eyes = [box(0.09, 0.07, 0.03, eyeMat, -0.11, 1.82, 0.345), box(0.09, 0.07, 0.03, eyeMat, 0.11, 1.82, 0.345)];
+  box(0.4, 0.2, 0.36, spiritDk, 0, 2.18, -0.12);   // punta del cappuccio
+  // maniche
+  M.armL = new THREE.Group(); M.armL.position.set(-0.52, 1.45, 0); M.body.add(M.armL); box(0.24, 0.62, 0.26, spiritMat, 0, -0.28, 0, M.armL);
+  M.armR = new THREE.Group(); M.armR.position.set(0.52, 1.45, 0); M.body.add(M.armR); box(0.24, 0.62, 0.26, spiritMat, 0, -0.28, 0, M.armR);
+  // zaino
   const pack = lam(0x8a5a32), strap = lam(0x4a2c16);
-  const box = (w, h, d, mat, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.castShadow = true; M.body.add(m); };
-  box(0.64, 0.78, 0.36, pack, 0, 1.3, -0.4);
-  box(0.7, 0.1, 0.42, strap, 0, 1.5, -0.4);
-  box(0.36, 0.24, 0.3, lam(0xf2c230), 0.05, 1.82, -0.42);   // fagotto d'oro in cima
+  box(0.64, 0.74, 0.34, pack, 0, 1.3, -0.46);
+  box(0.7, 0.1, 0.4, strap, 0, 1.5, -0.46);
+  box(0.36, 0.24, 0.3, lam(0xf2c230), 0.05, 1.8, -0.48);
+  M.g.visible = false; scene.add(M.g);
 }
-M.g.visible = false;
-
+// paletto con la campana: compare con lo spirito, accanto a lui. Si suona con un attacco
+const wood = lam(0x7a4a26), woodDk = lam(0x4a2c16);
+const bellMat = new THREE.MeshLambertMaterial({color: 0xe8b830, emissive: 0x3a2400, flatShading: true});
+const BELL = {g: new THREE.Group(), swing: new THREE.Group()};
+{
+  const box = (w, h, d, mat, x, y, z, parent = BELL.g) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; };
+  box(0.2, 2.6, 0.2, wood, 0, 1.3, 0);          // paletto
+  box(0.34, 0.14, 0.34, woodDk, 0, 0.07, 0);     // base
+  box(0.9, 0.14, 0.16, wood, 0.38, 2.5, 0);      // braccio
+  BELL.swing.position.set(0.7, 2.43, 0); BELL.g.add(BELL.swing);
+  box(0.04, 0.3, 0.04, woodDk, 0, -0.15, 0, BELL.swing);   // corda
+  const bell = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.34, 0.46, 8), bellMat);
+  bell.position.y = -0.52; bell.castShadow = true; BELL.swing.add(bell);
+  const lip = new THREE.Mesh(new THREE.CylinderGeometry(0.37, 0.37, 0.06, 8), bellMat); lip.position.y = -0.76; BELL.swing.add(lip);
+  box(0.09, 0.14, 0.09, woodDk, 0, -0.84, 0, BELL.swing);  // batacchio
+  BELL.g.visible = false; scene.add(BELL.g);
+}
+// fumetto sopra lo spirito: frasi brevissime, anche spezzate in due battute
+const bubble = document.createElement('div'); bubble.className = 'mbubble'; bubble.hidden = true; document.body.appendChild(bubble);
+const LINE_T = 1.9;   // s per battuta
+export const SAY = {
+  hello: ['Take what you need.', 'Or ring the bell.'],
+  done: ['Ready?', 'Ring the bell.'],
+  notMe: ['Not me.', 'The bell.'],
+};
 // ---------- regia ----------
 export class Merchant {
   constructor() { this.peds = peds; this.reset(); }
   reset() {
     this.phase = 'off'; this.t = 0; this.visit = 0; this.onDone = null; this.strikeT = -1; this.near = null; this.locked = false;
+    this.lines = []; this.lineT = 0; this.saidDone = false; this.openT = 0; this.ringT = -1; this.passT = 0;
+    bubble.hidden = true; BELL.g.visible = false;
     this.lidU = 0; poseLids(0);
     card.hidden = true;
     for (const p of peds) { p.s = [0, 0, 0]; p.item = null; p.sold = false; p.tag.hidden = true; posePed(p); for (const k in p.items) p.items[k].visible = false; }
@@ -150,25 +196,59 @@ export class Merchant {
     const diag = Math.PI / 4 + Math.round((away - Math.PI / 4) / (Math.PI / 2)) * Math.PI / 2;
     this.mx = Math.sin(diag) * MERCHANT_R; this.mz = Math.cos(diag) * MERCHANT_R;
     M.g.position.set(this.mx, 0, this.mz); M.g.visible = false; M.g.scale.setScalar(0.01);
+    // la campana accanto, di lato rispetto al centro (tangente alla diagonale)
+    const tx = Math.cos(diag), tz = -Math.sin(diag);
+    this.bx = this.mx + tx * BELL_OFF; this.bz = this.mz + tz * BELL_OFF;
+    BELL.g.position.set(this.bx, 0, this.bz); BELL.g.rotation.y = Math.atan2(this.mx - this.bx, this.mz - this.bz) - Math.PI / 2;   // il braccio verso lo spirito
+    BELL.g.visible = false; BELL.g.scale.setScalar(0.01); BELL.swing.rotation.set(0, 0, 0); bellMat.emissive.setHex(0x3a2400);
+    this.lines = []; this.lineT = 0; this.saidDone = false; this.openT = 0; this.ringT = -1; this.passT = 0; bubble.hidden = true;
     game.hud.banner('The Merchant has come');
     game.atkBuf = 0; game.input.cancelPress();
   }
-  // congedo (colpito)
+  // congedo: la campana è stata suonata
   leave() {
     if (this.phase !== 'open') return;
-    this.phase = 'leave'; this.t = 0; this.locked = false; this.near = null;
-    emitEnergy(this.mx, this.mz, 40, 0.8, 6, 'gold'); emitSparks(this.mx, 1.4, this.mz, 14);
-    game.shake = Math.max(game.shake, 0.2);
+    this.phase = 'leave'; this.t = 0; this.locked = false; this.near = null; this.lines = []; bubble.hidden = true;
+    this.puff(this.mx, this.mz, 26); this.puff(this.bx, this.bz, 14);
     for (const p of peds) p.tag.hidden = true;
     card.hidden = true;
   }
-  // il player attacca: se il mercante è a portata si gira verso di lui e lo colpisce. Restituisce l'angolo verso cui girarsi (o null)
+  puff(x, z, n) {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2, r = Math.random() * 0.7;
+      emitPuff('spirit', x + Math.cos(a) * r, 0.3 + Math.random() * 2, z + Math.sin(a) * r, Math.cos(a) * 1.2, 0.6 + Math.random(), Math.sin(a) * 1.2, 0.9, 0.5);
+    }
+  }
+  say(lines) { this.lines = lines.slice(); this.lineT = 0; this.showLine(); }
+  showLine() {
+    if (!this.lines.length) { bubble.hidden = true; return; }
+    bubble.textContent = this.lines[0]; bubble.hidden = false;
+    bubble.classList.remove('pop'); void bubble.offsetWidth; bubble.classList.add('pop');
+  }
+  // il player attacca: se la campana è a portata ci si gira e la si suona; sullo spirito il colpo passa attraverso.
+  // Restituisce l'angolo verso cui girarsi (o null)
   strike(face) {
     if (this.phase !== 'open' || this.strikeT >= 0) return null;
-    const dx = this.mx - P.pos.x, dz = this.mz - P.pos.z, d = Math.hypot(dx, dz), a = Math.atan2(dx, dz);
-    if (d > P.stats.get('atkRange') + 1 || angDiff(face, a) > Math.PI * 0.6) return null;
-    this.strikeT = 0.14;   // il colpo arriva a metà fendente
-    return a;
+    const reach = P.stats.get('atkRange') + 1;
+    // fra campana e spirito a portata, quello più in linea con la direzione del colpo
+    let best = null, bd = Math.PI * 0.75;
+    for (const [on, x, z] of [['bell', this.bx, this.bz], ['spirit', this.mx, this.mz]]) {
+      const dx = x - P.pos.x, dz = z - P.pos.z, a = Math.atan2(dx, dz), d = angDiff(face, a);
+      if (Math.hypot(dx, dz) < reach && d < bd) { bd = d; best = [on, a]; }
+    }
+    if (!best) return null;
+    this.strikeT = 0.14; this.strikeOn = best[0];   // il colpo arriva a metà fendente
+    return best[1];
+  }
+  ring() {
+    this.ringT = 0; this.locked = true; this.lines = []; bubble.hidden = true;
+    emitSparks(this.bx, 1.9, this.bz, 14); emitEnergy(this.bx, this.bz, 22, 0.6, 5, 'gold');
+    game.shake = Math.max(game.shake, 0.18);
+    game.events.emit('merchantBell');
+  }
+  passThrough() {   // colpito lo spirito: tremola, il colpo passa, e indica la campana
+    this.passT = 0.5; this.puff(this.mx, this.mz, 6);
+    this.say(SAY.notMe);
   }
   // pilastro vicino al player con l'oggetto ancora in vendita (null altrimenti)
   nearPed() {
@@ -211,8 +291,9 @@ export class Merchant {
       }
       P.vel.set(0, 0, 0);
       if (t > 0.45) {   // il mercante compare
-        if (!M.g.visible) { M.g.visible = true; emitEnergy(this.mx, this.mz, 34, 0.8, 6, 'gold'); }
-        M.g.scale.setScalar(1.35 * easeOut((t - 0.45) / 0.3));
+        if (!M.g.visible) { M.g.visible = true; BELL.g.visible = true; this.puff(this.mx, this.mz, 22); this.puff(this.bx, this.bz, 12); }
+        const k = easeOut((t - 0.45) / 0.35);
+        M.g.scale.setScalar(1.25 * k); BELL.g.scale.setScalar(Math.max(0.01, k));
       }
       if (clear || t > 1.2) this.riseT = this.riseT ?? t;
       if (this.riseT != null && t >= Math.max(0.8, this.riseT)) {
@@ -224,13 +305,25 @@ export class Merchant {
         for (const p of peds) posePed(p);
         const end = 3 * (STEP_T + STEP_GAP);
         if (u > end) for (const p of peds) p.pop = Math.min(1, (u - end) / 0.25);
-        if (u > end + 0.3) { this.phase = 'open'; this.locked = false; this.riseT = null; }
+        if (u > end + 0.3) { this.phase = 'open'; this.locked = false; this.riseT = null; this.openT = 0; this.say(SAY.hello); }
       }
     } else if (this.phase === 'open') {
-      if (this.strikeT >= 0 && (this.strikeT -= dt) < 0) this.leave();
+      this.openT += dt;
+      if (this.strikeT >= 0 && (this.strikeT -= dt) < 0) { if (this.strikeOn === 'bell') this.ring(); else this.passThrough(); }
+      if (this.ringT >= 0) {   // la campana oscilla, poi lo spirito se ne va
+        this.ringT += dt;
+        BELL.swing.rotation.z = Math.sin(this.ringT * 16) * 0.55 * Math.exp(-this.ringT * 2.2);
+        if (this.ringT > 0.7) this.leave();
+      } else if (!this.saidDone && !this.lines.length && !peds.some(p => this.status(p) === 'ok')) {   // niente più da comprare
+        this.saidDone = true; this.say(SAY.done);
+      }
+      // dopo un po' senza suonare la campana brilla piano
+      const glow = this.ringT < 0 && this.openT > BELL_GLOW_T ? 0.5 + 0.5 * Math.sin(this.openT * 4) : 0;
+      bellMat.emissive.setRGB(0.23 + 0.5 * glow, 0.14 + 0.36 * glow, 0.05 * glow);
     } else if (this.phase === 'leave') {
-      M.g.scale.setScalar(Math.max(0.01, 1.35 * (1 - t / 0.25)));
-      if (t > 0.25) M.g.visible = false;
+      const k = Math.max(0.01, 1 - t / 0.3);
+      M.g.scale.setScalar(1.25 * k); BELL.g.scale.setScalar(k);
+      if (t > 0.3) { M.g.visible = false; BELL.g.visible = false; }
       for (const p of peds) p.pop = Math.max(0, 1 - t / 0.2);
       const u = t - 0.2;
       for (let j = 0; j < 3; j++) { const s0 = (2 - j) * 0.2; const sv = 1 - easeOut((u - s0) / 0.18); for (const p of peds) p.s[j] = Math.min(p.s[j], sv); }
@@ -244,11 +337,23 @@ export class Merchant {
     }
     // pilastri alzati: corpi solidi; il mercante pure
     if (this.phase !== 'arrive') for (const p of peds) if (p.s[0] > 0.5) this.solid(p.x, p.z, PED_RAD + BODY_R);
-    if (M.g.visible) {
-      this.solid(this.mx, this.mz, BODY_R * 2);
+    if (M.g.visible) {   // lo spirito fluttua (lo si attraversa); il paletto è solido
       M.g.rotation.y = Math.atan2(P.pos.x - this.mx, P.pos.z - this.mz);
-      M.body.position.y = Math.abs(Math.sin(t * 2.2)) * 0.04;
-      M.armL.rotation.x = -0.25 + Math.sin(t * 2.2) * 0.08; M.armR.rotation.x = -0.25 - Math.sin(t * 2.2) * 0.08;
+      M.body.position.y = 0.55 + Math.sin(t * 1.8) * 0.15;
+      M.armL.rotation.x = -0.3 + Math.sin(t * 1.8 + 1) * 0.12; M.armR.rotation.x = -0.3 - Math.sin(t * 1.8 + 1) * 0.12;
+      if (this.passT > 0) { this.passT -= dt; M.body.position.x = Math.sin(this.passT * 60) * 0.12 * (this.passT / 0.5); } else M.body.position.x = 0;
+      spiritMat.opacity = spiritDk.opacity = this.passT > 0 ? 0.45 : 0.88;
+      if (Math.random() < dt * 6) emitPuff('spirit', this.mx + (Math.random() - 0.5) * 0.5, 0.4, this.mz + (Math.random() - 0.5) * 0.5, 0, 0.5, 0, 0.8, 0.22);   // la coda sfuma
+    }
+    if (BELL.g.visible) this.solid(this.bx, this.bz, 0.2 + BODY_R);
+    // fumetto: una battuta per volta, sopra lo spirito
+    if (this.lines.length) {
+      this.lineT += dt;
+      if (this.lineT > LINE_T) { this.lines.shift(); this.lineT = 0; this.showLine(); }
+    }
+    if (!bubble.hidden) {
+      const v = new THREE.Vector3(this.mx, 3.3, this.mz).project(camera);
+      bubble.style.transform = `translate(${((v.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - v.y) / 2 * innerHeight).toFixed(1)}px) translate(-50%,-100%)`;
     }
     // oggetti che galleggiano e ruotano piano
     this.near = this.nearPed();
@@ -294,8 +399,11 @@ export class Merchant {
     } else { target.set(0, 0.6, 0.6); game.camZoomTo = MERCHANT_ZOOM; }
   }
   // pulsante d'attacco: vicino a un oggetto in vendita diventa "compra" (anello = pressione tenuta). true se lo comanda il negozio
+  // vicino alla campana: icona della campana (il tocco la suona)
+  nearBell() { return this.phase === 'open' && this.ringT < 0 && Math.hypot(P.pos.x - this.bx, P.pos.z - this.bz) < P.stats.get('atkRange') + 1; }
   driveButton() {
     const p = this.phase === 'open' ? this.buyTarget() : null, btn = game.hud.atkBtn;
+    btn.classList.toggle('bell', !p && this.nearBell());
     btn.classList.toggle('buy', !!p);
     btn.classList.toggle('nobuy', !!p && this.status(p) !== 'ok');
     if (!p) return false;
