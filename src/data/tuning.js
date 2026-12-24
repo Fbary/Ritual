@@ -140,17 +140,17 @@ export const STOMP_WAVE_R = 2.4, STOMP_WAVE_BIG_R = 3.2;      // raggio di una s
 export const HSPIN_WIDE = 1.2;                // livello 1: raggio del giro
 export const STOMP_CRACK = 0.8;               // crepa a terra: raggio rispetto all'area (resta un attimo, poi sfuma)
 // favor Infuse Flame (game.flameLv, 0..5) e stato Bruciato
-export const FLAME_STEPS = [0, 1, 1, 2, 2, 3];              // colpi della combo infusi, per livello
-export const BURN_CHANCE = [0, 0.25, 0.3, 0.4, 0.5, 0.6];    // probabilità di bruciare a ogni colpo infuso, per livello
-export const BURN_T = 3;                                    // s prima che la bruciatura esploda in un danno
+// Infuse (fuoco, ghiaccio, tuono): ogni colpo del primario sbloccato è infuso; la probabilità sale ai livelli 2 e 4,
+// l'intensità dell'elemento ai livelli 3 (più forte sul bersaglio) e 5 (arriva anche ai vicini)
+export const INFUSE_CHANCE = [0, 0.2, 0.3, 0.3, 0.4, 0.4];   // probabilità di applicare lo stato a ogni colpo a segno, per livello
+export const BURN_T = [3, 3, 3, 2, 2, 2];                   // s prima che la bruciatura esploda in un danno, per livello (dal 3: prima)
+export const BURN_SPLASH_R = 2.5;                           // livello 5: l'esplosione fa un danno anche a chi è entro questo raggio
 // favor Infuse Ice (game.iceLv, 0..5) e stato Freeze
-export const ICE_STEPS = [0, 1, 1, 2, 2, 3];                // colpi della combo infusi, per livello
-export const FREEZE_CHANCE = [0, 0.25, 0.3, 0.4, 0.5, 0.6];  // probabilità di Freeze a ogni colpo infuso, per livello
-export const CHILL_T = 6, CHILL_SPEED = 0.5;                // Freeze: durata e moltiplicatore del movimento
+export const CHILL_T = 6;                                   // Freeze: durata
+export const CHILL_SPEED = [0.5, 0.5, 0.5, 0.35, 0.35, 0.35]; // Freeze: moltiplicatore del movimento, per livello (dal 3: più lento)
+export const SHARD_CHILL_R = 3;                             // livello 5: il blocco di ghiaccio che va in pezzi gela chi è entro questo raggio
 // Infuse Thunder: colpi infusi e probabilità come le altre infuse; stato Thunder e catena di Bolt
-export const THUNDER_STEPS = [0, 1, 1, 2, 2, 3];              // colpi della combo infusi, per livello
-export const THUNDER_CHANCE = [0, 0.25, 0.3, 0.4, 0.5, 0.6];  // probabilità di Thunder a ogni colpo infuso, per livello
 export const THUNDER_T = 6;                                    // durata dello stato
-export const THUNDER_R = [12, 12, 12, 12, 18, 18];              // raggio di salto del Bolt (m), per livello (dal 4: +50%)
+export const THUNDER_R = [12, 12, 12, 18, 18, 18];              // raggio di salto del Bolt (m), per livello (dal 3: +50%)
 export const THUNDER_BOLTS = [2, 2, 2, 2, 2, 4];               // Bolt massimi per catena, per livello (al 5: il doppio)
 export const THUNDER_STUN = 0.8;                               // durata della saetta: il bersaglio resta paralizzato (stun) per tutto il tempo

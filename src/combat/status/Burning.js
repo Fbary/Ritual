@@ -1,12 +1,14 @@
 // Ritual — stato Bruciato (favor Infuse Flame, Flame Storm): una fiammella resta attaccata al nemico;
-// dopo BURN_T secondi la fiamma esplode in un colpo (un danno, splash di fuoco) e lo stato finisce.
+// dopo BURN_T secondi (2 invece di 3 dal livello 3 di Infuse Flame) la fiamma esplode in un colpo (un danno, splash di fuoco)
+// e lo stato finisce. Dal livello 5 l'esplosione fa un danno anche ai nemici entro BURN_SPLASH_R (senza bruciarli).
 // Già in fiamme: una nuova bruciatura non fa ripartire il conto (vedi burn()).
 import {game} from '../../core/game.js';
-import {BURN_T} from '../../data/tuning.js';
+import {BURN_SPLASH_R, BURN_T} from '../../data/tuning.js';
+import {enemies} from '../../entities/enemies/registry.js';
 import {emitFlame, fireSplash} from '../../fx/fire.js';
 import {StatusEffect} from './StatusEffect.js';
 export class Burning extends StatusEffect {
-  constructor() { super('burn', BURN_T); }
+  constructor() { super('burn', BURN_T[game.flameLv || 0]); }
   update(e, dt) {
     if (!e.active || e.st !== 'ground') { e.statuses.remove(this); return; }   // morto o caduto: si spegne
     this.t -= dt;
@@ -17,12 +19,21 @@ export class Burning extends StatusEffect {
       e.statuses.remove(this);
       fireSplash(e.pos.x, e.pos.z, h);
       game.hitstop = Math.max(game.hitstop, 0.04); game.shake = Math.max(game.shake, 0.15);
-      if (e.hp <= 1) e.charDeath();      // la bruciatura uccide: carbone, niente sangue
-      else e.hurt({kx: 0, kz: 0, kb: 0});   // il colpo della bruciatura: un danno, nessuna spinta
+      const x = e.pos.x, z = e.pos.z;
+      scorch(e);
       game.events.emit('burnHit', {enemy: e});
+      // livello 5: l'esplosione colpisce anche chi è vicino
+      if ((game.flameLv || 0) >= 5) for (const o of enemies) if (o !== e && o.active && o.st === 'ground' && Math.hypot(o.pos.x - x, o.pos.z - z) < BURN_SPLASH_R) {
+        scorch(o); fireSplash(o.pos.x, o.pos.z, o.blob ? 0.9 : 1.9);
+      }
     }
   }
   tint(mats) { const k = 0.12 + 0.08 * Math.sin(game.tAlive * 18); for (const mt of mats) mt.emissive.setRGB(k * 2.2, k * 0.7, 0); }
+}
+// un danno di fuoco: la bruciatura uccide in carbone, niente sangue; altrimenti un danno senza spinta
+function scorch(e) {
+  if (e.hp <= 1) e.charDeath();
+  else e.hurt({kx: 0, kz: 0, kb: 0});
 }
 // brucia il nemico, se non sta già bruciando
 export function burn(e) {

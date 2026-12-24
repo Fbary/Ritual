@@ -1,4 +1,4 @@
-// Ritual — stato Freeze (favor Infuse Ice): rallentato del 50% per CHILL_T secondi, nuvolette azzurre attorno.
+// Ritual — stato Freeze (favor Infuse Ice): rallentato al 50% della velocità (35% dal livello 3) per CHILL_T secondi, nuvolette azzurre attorno.
 // Una seconda applicazione mentre è già in Freeze lo chiude nel blocco di ghiaccio (Frozen, lo stesso dell'Ice Storm).
 import {game} from '../../core/game.js';
 import {CHILL_SPEED, CHILL_T} from '../../data/tuning.js';
@@ -6,7 +6,7 @@ import {emitFrost} from '../../fx/fire.js';
 import {Frozen} from './Frozen.js';
 import {StatusEffect} from './StatusEffect.js';
 export class Chilled extends StatusEffect {
-  constructor() { super('chill', CHILL_T); this.speed = CHILL_SPEED; }
+  constructor() { super('chill', CHILL_T); this.speed = CHILL_SPEED[game.iceLv || 0]; }
   update(e, dt) {
     if (!e.active || e.st !== 'ground') { e.statuses.remove(this); return; }
     this.t -= dt;

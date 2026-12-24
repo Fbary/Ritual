@@ -1,13 +1,13 @@
-// Ritual — Infuse Flame (5 livelli): i colpi della combo prendono fuoco e possono bruciare chi colpiscono (vedi combat/infusion.js).
-// 1 primo colpo, 25% · 2 30% · 3 anche il secondo colpo, 40% · 4 50% · 5 anche il terzo colpo, 60%.
+// Ritual — Infuse Flame (5 livelli): tutti i colpi del primario prendono fuoco e possono bruciare chi colpiscono (vedi combat/infusion.js).
+// 1 20% · 2 30% · 3 la bruciatura esplode prima (2 s invece di 3) · 4 40% · 5 l'esplosione fa un danno anche ai vicini.
 // Al massimo la scheda diventa Flame Storm: un cilindro di fuoco si allarga dal centro dell'arena e brucia tutti i nemici che tocca.
 import {game} from '../core/game.js';
 import {burn} from '../combat/status/Burning.js';
 import {flameStorm} from '../fx/fire.js';
 import {Favor} from './Favor.js';
-const STEPS = [['Infuse Flame', 'Your first strike burns: 25% chance to ignite.'], ['Infuse Flame', 'Ignite chance rises to 30%.'],
-  ['Infuse Flame', 'Your second strike burns too. 40% ignite chance.'], ['Infuse Flame', 'Ignite chance rises to 50%.'],
-  ['Infuse Flame', 'Your third strike burns too. 60% ignite chance.']];
+const STEPS = [['Infuse Flame', 'Your strikes burn foes: 20% chance.'], ['Infuse Flame', 'Burn chance rises to 30%.'],
+  ['Infuse Flame', 'Burns explode sooner.'], ['Infuse Flame', 'Burn chance rises to 40%.'],
+  ['Infuse Flame', 'Burn explosions hit nearby foes.']];
 export class FlameFavor extends Favor {
   get maxedCard() { return true; }
   card() {

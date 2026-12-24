@@ -411,7 +411,7 @@ const tests = {
     const r = await pg.T(() => ({max: __T.maxHp, coins: __T.coins, lv: __T.game.favors.get('heart').level, hud: document.getElementById('coins').textContent}));
     assert(r.max === 3 && r.coins === 0 && r.lv === 0 && r.hud === '0', 'nuova partita: ' + JSON.stringify(r));
   },
-  async 'favor Infuse Flame: colpi infusi per livello, bruciatura che esplode dopo 3 s, Flame Storm al massimo'(pg) {
+  async 'favor Infuse Flame: tutta la combo infusa, bruciatura che esplode dopo 3 s (2 s al livello 3), esplosione sui vicini al livello 5, Flame Storm al massimo'(pg) {
     await play(pg);
     await pg.T(() => __T.arm('sword'));
     // solo il fuoco nel pool (spada al massimo: nessuna scheda dell'arma)
@@ -422,15 +422,15 @@ const tests = {
       return {ids: [...document.querySelectorAll('#favcards .fcard')].map(c => c.dataset.id).filter(Boolean), name: c.querySelector('.fname').textContent, desc: c.querySelector('.fdesc')?.textContent};
     });
     let c = await open();
-    assert(c.ids.join() === 'flame,heart' && c.name === 'Infuse Flame' && /25%/.test(c.desc), 'scheda Infuse Flame: ' + JSON.stringify(c));
+    assert(c.ids.join() === 'flame,heart' && c.name === 'Infuse Flame' && /20%/.test(c.desc), 'scheda Infuse Flame: ' + JSON.stringify(c));
     await pg.click('.fcard[data-id="flame"]');
     await pg.until(() => __T.game.flameLv === 1);
-    // colpi infusi per livello (combo della spada: fendente, rovescio, chiusura)
+    // tutta la combo è infusa già al livello 1 (spada: fendente, rovescio, chiusura); il secondario no
     const inf = () => pg.evaluate(async () => {
       const I = await import('/src/combat/infusion.js'), cb = __T.P.weapon.combo;
       return cb.map(a => I.infused(a)).join() + ' ' + I.infused(__T.P.weapon.attacks.secondary);
     });
-    assert(await inf() === 'true,false,false false', 'livello 1: ' + await inf());
+    assert(await inf() === 'true,true,true false', 'livello 1: ' + await inf());
     // un fendente su un nemico: con il tiro favorevole brucia; dopo 3 s la bruciatura esplode in un danno e finisce
     const slash = (roll) => pg.evaluate(async roll => {
       for (const e of __T.enemies) { e.active = false; e.m.g.visible = false; }
@@ -459,15 +459,33 @@ const tests = {
       return {mid, dt: +(g.tAlive - t0).toFixed(2), hp: e.hp};
     });
     assert(after.mid && after.mid.burn && after.mid.hp === 19 && after.hp === 18 && after.dt > 2.6 && after.dt < 3.2, 'bruciatura: ' + JSON.stringify(after));
-    // livelli 3 e 5: secondo e terzo colpo
+    // livello 3: la bruciatura esplode dopo 2 s invece di 3
+    const burnT = () => pg.evaluate(async () => { const B = await import('/src/combat/status/Burning.js'); const e = window.__e; e.statuses.remove('burn'); B.burn(e); const t = e.statuses.time('burn'); e.statuses.remove('burn'); return t; });
     await pg.T(() => { const f = __T.game.favors.get('flame'); f.level = 2; });
-    c = await open(); assert(/second strike/.test(c.desc) && /40%/.test(c.desc), 'livello 3: ' + JSON.stringify(c));
+    c = await open(); assert(/sooner/.test(c.desc), 'livello 3: ' + JSON.stringify(c));
+    assert(await burnT() === 3, 'bruciatura prima del livello 3');
     await pg.click('.fcard[data-id="flame"]'); await pg.until(() => __T.game.flameLv === 3);
-    assert(await inf() === 'true,true,false false', 'livello 3: ' + await inf());
+    assert(await burnT() === 2, 'bruciatura al livello 3: ' + await burnT());
+    // livello 5: l'esplosione fa un danno anche a chi è entro 2.5 m (senza bruciarlo), non a chi è più lontano
+    const splash = () => pg.evaluate(async () => {
+      const B = await import('/src/combat/status/Burning.js');
+      for (const o of __T.enemies) { o.active = false; o.m.g.visible = false; }
+      const es = [];
+      for (const [x, z] of [[0, 8], [2, 8], [0, 12]]) { __T.spawnEnemyAt('slime', x, z); es.push(__T.enemies.find(o => o.active && !es.includes(o))); }
+      await new Promise(r => setTimeout(r, 250));
+      for (const o of __T.enemies) if (!es.includes(o)) { o.active = false; o.m.g.visible = false; }
+      es.forEach(e => { e.hp = 20; e.cd = 9; });
+      B.burn(es[0]); es[0].statuses.get('burn').t = 0.01;
+      await new Promise(r => { const t = () => !es[0].has('burn') ? r() : requestAnimationFrame(t); t(); });
+      return {hp: es.map(e => 20 - e.hp), burn: es.map(e => e.has('burn'))};
+    });
+    let sp = await splash();
+    assert(sp.hp.join() === '1,0,0', 'esplosione prima del livello 5: ' + JSON.stringify(sp));
     await pg.T(() => { const f = __T.game.favors.get('flame'); f.level = 4; });
-    c = await open(); assert(/third strike/.test(c.desc), 'livello 5: ' + JSON.stringify(c));
+    c = await open(); assert(/nearby/.test(c.desc), 'livello 5: ' + JSON.stringify(c));
     await pg.click('.fcard[data-id="flame"]'); await pg.until(() => __T.game.flameLv === 5);
-    assert(await inf() === 'true,true,true false', 'livello 5: ' + await inf());
+    sp = await splash();
+    assert(sp.hp.join() === '1,1,0' && sp.burn.join() === 'false,false,false', 'esplosione sui vicini: ' + JSON.stringify(sp));
     // al massimo: Flame Storm, brucia anche i nemici lontani
     c = await open();
     assert(c.name === 'Flame Storm', 'scheda Flame Storm: ' + JSON.stringify(c));
@@ -489,7 +507,7 @@ const tests = {
     const b = await ids();
     assert(b === 'hammer,thunder,ice', 'debug con il martello: ' + b);
   },
-  async 'favor Infuse Thunder: carica, Bolt al più vicino con magnete sui carichi, catena di 2 (4 al livello 5), paralisi, niente doppio danno, raggio al livello 4, Thunder Storm'(pg) {
+  async 'favor Infuse Thunder: carica, Bolt al più vicino con magnete sui carichi, catena di 2 (4 al livello 5), paralisi, niente doppio danno, raggio al livello 3, Thunder Storm'(pg) {
     await play(pg);
     await pg.T(() => __T.arm('sword'));
     const open = () => pg.T(() => {
@@ -499,11 +517,11 @@ const tests = {
       return {ids: [...document.querySelectorAll('#favcards .fcard')].map(c => c.dataset.id).filter(Boolean), name: c && c.querySelector('.fname').textContent, desc: c && c.querySelector('.fdesc')?.textContent};
     });
     let c = await open();
-    assert(c.ids.join() === 'thunder,heart' && c.name === 'Infuse Thunder' && /25%/.test(c.desc), 'scheda Infuse Thunder: ' + JSON.stringify(c));
+    assert(c.ids.join() === 'thunder,heart' && c.name === 'Infuse Thunder' && /20%/.test(c.desc), 'scheda Infuse Thunder: ' + JSON.stringify(c));
     await pg.click('.fcard[data-id="thunder"]');
     await pg.until(() => __T.game.thunderLv === 1);
     const inf = await pg.evaluate(async () => { const I = await import('/src/combat/infusion.js'); return __T.P.weapon.combo.map(a => I.infusions(a).join('+') || '-').join(); });
-    assert(inf === 'spark,-,-', 'livello 1: ' + inf);
+    assert(inf === 'spark,spark,spark', 'livello 1: ' + inf);
     // nemici fermi in posizione: [x, z, carico]; il primo è davanti al player e lo prende il fendente
     const run = (spots, roll, how = 'slash') => pg.evaluate(async ([spots, roll, how]) => {
       const T = await import('/src/combat/status/Thunder.js'), B = await import('/src/combat/status/Burning.js');
@@ -559,16 +577,19 @@ const tests = {
     // anche l'esplosione della bruciatura scarica lo stato
     r = await run([[0, 9, 1], [2, 9, 0]], 0.99, 'burn');
     assert(r.hp.join() === '1,1' && r.bolts === 1, 'bruciatura: ' + JSON.stringify(r));
-    // durata 6 s; al livello 4 il Bolt arriva a 18 m invece di 12
+    // durata 6 s; dal livello 3 il Bolt arriva a 18 m invece di 12
     const t = await pg.evaluate(async () => { const T = await import('/src/combat/status/Thunder.js'); const e = __T.enemies.find(o => o.active); T.charge(e); return e.statuses.time('thunder'); });
     assert(t === 6, 'durata: ' + t);
     r = await run([[0, 2.2, 1], [15, 2.2, 0]], 0.99);
     assert(r.bolts === 0, 'oltre 12 m al livello 1: ' + JSON.stringify(r));
-    await pg.T(() => { __T.game.favors.get('thunder').level = 3; });
-    c = await open(); assert(/\+50%/.test(c.desc), 'livello 4: ' + JSON.stringify(c));
-    await pg.click('.fcard[data-id="thunder"]'); await pg.until(() => __T.game.thunderLv === 4);
+    await pg.T(() => { __T.game.favors.get('thunder').level = 2; });
+    c = await open(); assert(/\+50%/.test(c.desc), 'livello 3: ' + JSON.stringify(c));
+    await pg.click('.fcard[data-id="thunder"]'); await pg.until(() => __T.game.thunderLv === 3);
     r = await run([[0, 2.2, 1], [15, 2.2, 0]], 0.99);
-    assert(r.hp.join() === '1,1' && r.bolts === 1, 'livello 4, 18 m: ' + JSON.stringify(r));
+    assert(r.hp.join() === '1,1' && r.bolts === 1, 'livello 3, 18 m: ' + JSON.stringify(r));
+    await pg.T(() => { __T.game.favors.get('thunder').level = 3; });
+    c = await open(); assert(/40%/.test(c.desc), 'livello 4: ' + JSON.stringify(c));
+    await pg.click('.fcard[data-id="thunder"]'); await pg.until(() => __T.game.thunderLv === 4);
     const line = [[0, 2.2, 1], [3, 3, 1], [6, 3.8, 1], [9, 4.6, 1], [12, 5.4, 1], [15, 6.2, 1]];
     r = await run(line, 0.99);
     assert(r.bolts === 2, 'livello 4, ancora 2 Bolt: ' + JSON.stringify(r));
@@ -635,7 +656,7 @@ const tests = {
     });
     assert(r.black && r.hidden && r.splats === 0 && r.flow && r.restored && !r.charredAgain, 'carbone: ' + JSON.stringify(r));
   },
-  async 'favor Infuse Ice: colpi infusi, Freeze che rallenta, seconda applicazione nel ghiaccio, Ice Storm al massimo'(pg) {
+  async 'favor Infuse Ice: tutta la combo infusa, Freeze che rallenta (di più al livello 3), seconda applicazione nel ghiaccio, schegge che gelano al livello 5, Ice Storm al massimo'(pg) {
     await play(pg);
     await pg.T(() => __T.arm('sword'));
     const open = () => pg.T(() => {
@@ -645,14 +666,14 @@ const tests = {
       return {ids: [...document.querySelectorAll('#favcards .fcard')].map(c => c.dataset.id).filter(Boolean), name: c.querySelector('.fname').textContent, desc: c.querySelector('.fdesc')?.textContent};
     });
     let c = await open();
-    assert(c.ids.join() === 'ice,heart' && c.name === 'Infuse Ice' && /25%/.test(c.desc), 'scheda Infuse Ice: ' + JSON.stringify(c));
+    assert(c.ids.join() === 'ice,heart' && c.name === 'Infuse Ice' && /20%/.test(c.desc), 'scheda Infuse Ice: ' + JSON.stringify(c));
     await pg.click('.fcard[data-id="ice"]');
     await pg.until(() => __T.game.iceLv === 1);
     const inf = () => pg.evaluate(async () => {
       const I = await import('/src/combat/infusion.js');
       return __T.P.weapon.combo.map(a => I.infusions(a).join('+') || '-').join();
     });
-    assert(await inf() === 'frost,-,-', 'livello 1: ' + await inf());
+    assert(await inf() === 'frost,frost,frost', 'livello 1: ' + await inf());
     // fendente su un nemico con il tiro voluto
     const slash = (roll, keep) => pg.evaluate(async ([roll, keep]) => {
       let e = window.__e;
@@ -696,14 +717,31 @@ const tests = {
       return +(g.tAlive - t0).toFixed(2);
     });
     assert(end > 5.6 && end < 6.4, 'durata del Freeze: ' + end);
-    // livelli 3 e 5, poi Ice Storm
+    // livello 3: il Freeze rallenta al 35% della velocità
     await pg.T(() => { __T.game.favors.get('ice').level = 2; });
-    c = await open(); assert(/second strike/.test(c.desc), 'livello 3: ' + JSON.stringify(c));
+    c = await open(); assert(/slowed even more/.test(c.desc), 'livello 3: ' + JSON.stringify(c));
     await pg.click('.fcard[data-id="ice"]'); await pg.until(() => __T.game.iceLv === 3);
-    assert(await inf() === 'frost,frost,-', 'livello 3: ' + await inf());
+    r = await slash(0.01);
+    assert(r.chill && r.speed === 0.35, 'Freeze al livello 3: ' + JSON.stringify(r));
+    // livello 5: il blocco che va in pezzi gela chi è entro 3 m (Freeze, o blocco se era già in Freeze); chi è lontano no
+    const shards = () => pg.evaluate(async () => {
+      const C = await import('/src/combat/status/Chilled.js');
+      for (const o of __T.enemies) { o.active = false; o.m.g.visible = false; }
+      const es = [];
+      for (const [x, z] of [[0, 8], [2, 8], [-1.5, 9.5], [0, 13]]) { __T.spawnEnemyAt('fighter', x, z); es.push(__T.enemies.find(o => o.active && !es.includes(o))); }
+      await new Promise(r => setTimeout(r, 250));
+      for (const o of __T.enemies) if (!es.includes(o)) { o.active = false; o.m.g.visible = false; }
+      es.forEach(e => { e.hp = 20; e.cd = 9; e.stun = 9; });
+      C.chill(es[0]); C.chill(es[0]); C.chill(es[2]); es[0].hp = 1;
+      __T.hurtEnemy(es[0], 0, 1);
+      return es.slice(1).map(e => e.has('frozen') ? 'frozen' : e.has('chill') ? 'chill' : '-').join();
+    });
+    assert(await shards() === '-,chill,-', 'schegge prima del livello 5: ' + await shards());
     await pg.T(() => { __T.game.favors.get('ice').level = 4; });
-    c = await open(); await pg.click('.fcard[data-id="ice"]'); await pg.until(() => __T.game.iceLv === 5);
-    assert(await inf() === 'frost,frost,frost', 'livello 5: ' + await inf());
+    c = await open(); assert(/Shattered/.test(c.desc), 'livello 5: ' + JSON.stringify(c));
+    await pg.click('.fcard[data-id="ice"]'); await pg.until(() => __T.game.iceLv === 5);
+    const s5 = await shards();
+    assert(s5 === 'chill,frozen,-', 'schegge al livello 5: ' + s5);
     c = await open();
     assert(c.name === 'Ice Storm', 'scheda Ice Storm: ' + JSON.stringify(c));
     await pg.evaluate(async () => {
@@ -1036,7 +1074,7 @@ const tests = {
     // le scosse restano più piccole della prima area
     const rr = await pg.T(() => { const a = __T.P.weapon.attacks.primary; return {r: a.radius, w1: a.waveR(1), w2: a.waveR(2)}; });
     assert(rr.w1 === rr.w2 && rr.w1 < rr.r && rr.w1 > 2.4, 'raggi: ' + JSON.stringify(rr));
-    // Infuse Flame: la seconda scossa è il terzo colpo (infusa solo dal livello 5 dell'infuse)
+    // Infuse Flame: anche la seconda scossa è infusa, già dal livello 1 dell'infuse
     const burnAt = (lv) => pg.evaluate(async lv => {
       for (const e of __T.enemies) { e.active = false; e.m.g.visible = false; }
       __T.game.flameLv = lv; const rnd = Math.random; Math.random = () => 0;
@@ -1050,8 +1088,8 @@ const tests = {
       const out = {burn: e.has('burn'), hp: e.hp}; e.statuses.remove('burn'); e.active = false; e.m.g.visible = false;
       return out;
     }, lv);
-    const f3 = await burnAt(3), f5 = await burnAt(5);
-    assert(f3.hp === 19 && !f3.burn && f5.hp === 19 && f5.burn, 'infuse sulla seconda scossa: ' + JSON.stringify([f3, f5]));
+    const f0 = await burnAt(0), f1 = await burnAt(1);
+    assert(f0.hp === 19 && !f0.burn && f1.hp === 19 && f1.burn, 'infuse sulla seconda scossa: ' + JSON.stringify([f0, f1]));
     // vicino al bordo: le scosse che cadono nel vuoto non lasciano la crepa (quelle sulla terra sì)
     const edge = await pg.evaluate(async () => {
       for (const e of __T.enemies) { e.active = false; e.m.g.visible = false; }

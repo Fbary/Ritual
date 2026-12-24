@@ -1,11 +1,15 @@
 // Ritual — stato Congelato (Ice Storm): bloccato in un blocco di ghiaccio per ICE_T secondi
 // non attacca e non para (lo scudo del Knight non regge); ucciso o spinto oltre il bordo, il ghiaccio esplode in schegge
+// (dal livello 5 di Infuse Ice le schegge gelano chi è entro SHARD_CHILL_R: Freeze, o blocco se era già in Freeze)
 import {EDGE} from '../../core.js';
 import {game} from '../../core/game.js';
 import {StatusEffect} from './StatusEffect.js';
 import {scene} from '../../render/world.js';
 import {add, strikeLight} from '../../fx/lightning.js';
 import {emitSparks} from '../../combat.js';
+import {SHARD_CHILL_R} from '../../data/tuning.js';
+import {enemies} from '../../entities/enemies/registry.js';
+import {chill} from './Chilled.js';
 const ICE_T = 8, ICE_BLINK = 3, ICE_FRICTION = 4;   // ultimi 3 s: il ghiaccio lampeggia
 const iceMat = add(new THREE.MeshBasicMaterial({color: 0x7fd0ff, opacity: 0.42}));
 const iceShardMat = add(new THREE.MeshBasicMaterial({color: 0x5fbcff}));
@@ -70,6 +74,8 @@ export class Frozen extends StatusEffect {
         Math.sin(a) * sp, 2 + Math.random() * 6, Math.cos(a) * sp, 0.6 + Math.random() * 0.5, 0.14 + Math.random() * 0.2, true);
     }
     emitSparks(e.pos.x, 1.2, e.pos.z, 10);
+    // livello 5: le schegge gelano chi è vicino
+    if ((game.iceLv || 0) >= 5) for (const o of enemies) if (o !== e && Math.hypot(o.pos.x - e.pos.x, o.pos.z - e.pos.z) < SHARD_CHILL_R) chill(o);
     strikeLight.color.setHex(0x9fdcff);
     game.shake = Math.max(game.shake, 0.28); game.hitstop = Math.max(game.hitstop, 0.08);
   }
