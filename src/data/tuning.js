@@ -148,7 +148,7 @@ export const BURN_SPLASH_R = 2.5;                           // livello 5: l'espl
 // favor Infuse Ice (game.iceLv, 0..5) e stato Freeze
 export const CHILL_T = 6;                                   // Freeze: durata
 export const CHILL_SPEED = [0.5, 0.5, 0.5, 0.35, 0.35, 0.35]; // Freeze: moltiplicatore del movimento, per livello (dal 3: più lento)
-export const SHARD_CHILL_R = 3;                             // livello 5: il blocco di ghiaccio che va in pezzi gela chi è entro questo raggio
+export const ICE_SPREAD_R = 3;                              // livello 5: chi muore in Freeze lo passa ai vicini entro questo raggio; chi muore nel blocco ci chiude i vicini
 // Infuse Thunder: colpi infusi e probabilità come le altre infuse; stato Thunder e catena di Bolt
 export const THUNDER_T = 6;                                    // durata dello stato
 export const THUNDER_R = [12, 12, 12, 18, 18, 18];              // raggio di salto del Bolt (m), per livello (dal 3: +50%)

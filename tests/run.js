@@ -656,7 +656,7 @@ const tests = {
     });
     assert(r.black && r.hidden && r.splats === 0 && r.flow && r.restored && !r.charredAgain, 'carbone: ' + JSON.stringify(r));
   },
-  async 'favor Infuse Ice: tutta la combo infusa, Freeze che rallenta (di più al livello 3), seconda applicazione nel ghiaccio, schegge che gelano al livello 5, Ice Storm al massimo'(pg) {
+  async 'favor Infuse Ice: tutta la combo infusa, Freeze che rallenta (di più al livello 3), seconda applicazione nel ghiaccio, Freeze e blocco passati ai vicini al livello 5, Ice Storm al massimo'(pg) {
     await play(pg);
     await pg.T(() => __T.arm('sword'));
     const open = () => pg.T(() => {
@@ -723,8 +723,9 @@ const tests = {
     await pg.click('.fcard[data-id="ice"]'); await pg.until(() => __T.game.iceLv === 3);
     r = await slash(0.01);
     assert(r.chill && r.speed === 0.35, 'Freeze al livello 3: ' + JSON.stringify(r));
-    // livello 5: il blocco che va in pezzi gela chi è entro 3 m (Freeze, o blocco se era già in Freeze); chi è lontano no
-    const shards = () => pg.evaluate(async () => {
+    // livello 5: chi muore in Freeze lo passa a chi è entro 3 m (solo Freeze, anche se era già gelato);
+    // chi muore nel blocco ci chiude chi è entro 3 m (gelato o no); chi è lontano no
+    const shards = (block) => pg.evaluate(async (block) => {
       const C = await import('/src/combat/status/Chilled.js');
       for (const o of __T.enemies) { o.active = false; o.m.g.visible = false; }
       const es = [];
@@ -732,16 +733,16 @@ const tests = {
       await new Promise(r => setTimeout(r, 250));
       for (const o of __T.enemies) if (!es.includes(o)) { o.active = false; o.m.g.visible = false; }
       es.forEach(e => { e.hp = 20; e.cd = 9; e.stun = 9; });
-      C.chill(es[0]); C.chill(es[0]); C.chill(es[2]); es[0].hp = 1;
+      C.chill(es[0]); if (block) C.chill(es[0]); C.chill(es[2]); es[0].hp = 1;
       __T.hurtEnemy(es[0], 0, 1);
       return es.slice(1).map(e => e.has('frozen') ? 'frozen' : e.has('chill') ? 'chill' : '-').join();
-    });
-    assert(await shards() === '-,chill,-', 'schegge prima del livello 5: ' + await shards());
+    }, block);
+    assert(await shards(false) === '-,chill,-' && await shards(true) === '-,chill,-', 'prima del livello 5 non passa nulla');
     await pg.T(() => { __T.game.favors.get('ice').level = 4; });
-    c = await open(); assert(/Shattered/.test(c.desc), 'livello 5: ' + JSON.stringify(c));
+    c = await open(); assert(/pass the chill/.test(c.desc) && /Shattered/.test(c.desc), 'livello 5: ' + JSON.stringify(c));
     await pg.click('.fcard[data-id="ice"]'); await pg.until(() => __T.game.iceLv === 5);
-    const s5 = await shards();
-    assert(s5 === 'chill,frozen,-', 'schegge al livello 5: ' + s5);
+    const s5 = [await shards(false), await shards(true)];
+    assert(s5[0] === 'chill,chill,-' && s5[1] === 'frozen,frozen,-', 'livello 5 (morto in Freeze, morto nel blocco): ' + s5);
     c = await open();
     assert(c.name === 'Ice Storm', 'scheda Ice Storm: ' + JSON.stringify(c));
     await pg.evaluate(async () => {
