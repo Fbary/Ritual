@@ -7,7 +7,7 @@ export class ShieldFavor extends Favor {
   choose() {
     if (!this.maxed) { this.level++; P.shieldMax++; }
     P.refillShield();
-    game.screenFx.flash('radial-gradient(ellipse at center,rgba(120,190,255,.12) 30%,rgba(60,150,240,.45) 100%)');
+    game.screenFx.flash('radial-gradient(ellipse at center,rgba(190,160,255,.12) 30%,rgba(130,80,235,.45) 100%)');
   }
   reset() { super.reset(); P.shieldMax = P_SHIELD_MAX; }
 }

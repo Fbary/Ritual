@@ -27,7 +27,7 @@ export const CHARGE_PER_PULSE = 0.2;     // riempimento di default (es. cuore as
 export const CENTER_TOUCH_R = 1.9;       // distanza dal centro a cui il player "tocca" il teschio carico
 const CH_R0 = 2.05, CH_R1 = 2.6;
 flat(new THREE.RingGeometry(CH_R0, CH_R1, 64, 1), lam(gc(0xa98055)), 0, 0, 0.0075);   // scanalatura vuota
-export const fillMat = new THREE.MeshLambertMaterial({color: PAL.player, emissive: 0x03203a, flatShading: true});
+export const fillMat = new THREE.MeshLambertMaterial({color: PAL.player, emissive: 0x1c0a3c, flatShading: true});
 const chargeFill = flat(new THREE.RingGeometry(CH_R0 + 0.06, CH_R1 - 0.06, 4, 1, 0, 0.01), fillMat, 0, 0, 0.009);
 export function setFill(f) {   // riempimento in senso orario partendo dall'alto dello schermo
   chargeFill.visible = f > 0.002;

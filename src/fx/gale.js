@@ -7,7 +7,7 @@ import {enemies} from '../entities/enemies/registry.js';
 import {scene} from '../render/world.js';
 const DEG = Math.PI / 180;
 export function makeGale({arc, len, t: dur, force, r0: start = 1.2}) {
-  const mat = new THREE.MeshBasicMaterial({color: 0x7fd0ff, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide});
+  const mat = new THREE.MeshBasicMaterial({color: 0xb79cff, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide});
   const half = arc / DEG;
   const mesh = new THREE.Mesh(new THREE.RingGeometry(0.78, 1, 24, 1, (-90 - half) * DEG, 2 * half * DEG), mat);
   mesh.rotation.x = -Math.PI / 2; mesh.position.y = 0.07;

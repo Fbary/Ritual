@@ -22,7 +22,7 @@ class Player extends Entity {
                         guard: 0xd9a441, blade: PAL.player, fuller: PAL.playerDark}));
     // scudo (raccolto da un Knight): tenuto davanti come il Knight, para i colpi frontali
     this.shieldHp = 0; this.shFlash = 0; this.shieldMax = P_SHIELD_MAX;
-    this.shieldMat = new THREE.MeshLambertMaterial({color: 0x6cbcf0, flatShading: true});
+    this.shieldMat = new THREE.MeshLambertMaterial({color: 0xa889f5, flatShading: true});
     this.shieldG = makeShield(this.shieldMat); this.shieldG.position.set(-0.08, 1.3, 0.52); this.shieldG.rotation.x = -0.45;
     this.shieldG.visible = false; this.m.body.add(this.shieldG);
     this.shieldBack = false;   // con un'arma a due mani lo scudo va sulla schiena

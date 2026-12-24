@@ -117,7 +117,7 @@ export function updateTops(dt) {
 }
 // ---------- Knight: tagliato a metà, le due metà volano via su angoli diversi ----------
 const SLOWMO_T = 0.45, SLOWMO_SCALE = 0.3, K_SPLIT = 0.6;   // K_SPLIT: apertura (rad) tra le traiettorie delle metà
-const waveMat = add(new THREE.MeshBasicMaterial({color: 0xbfe6ff, opacity: 0, side: THREE.DoubleSide}));
+const waveMat = add(new THREE.MeshBasicMaterial({color: 0xdccbff, opacity: 0, side: THREE.DoubleSide}));
 export const shockRing = new THREE.Mesh(new THREE.RingGeometry(0.8, 1, 48), waveMat);
 shockRing.rotation.x = -Math.PI / 2; shockRing.visible = false; scene.add(shockRing);
 game.shockT = -1;

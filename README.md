@@ -2,6 +2,9 @@
 
 Prototipo mobile: arena circolare in cima a un pilastro altissimo, ondate di nemici, si gioca in orizzontale.
 
+Grammatica dei colori (`src/data/palette.js`): viola = il giocatore e ciò che è suo (arma, energia, teschio, scudo, pulsanti, il dio, il mercante alleato);
+rosso = i nemici e i loro preavvisi; arancio, azzurro e giallo = fuoco, ghiaccio e tuono (l'azzurro anche per i fulmini che annunciano i nemici).
+
 - `index.html` — markup della pagina; carica `css/style.css`, Three.js r128 (`vendor/`) e il modulo `src/main.js`
 - `src/` — il gioco in moduli ES, diviso per sistema: ogni file importa ciò che usa ed esporta ciò che offre.
   `src/main.js` è il punto d'ingresso: importa tutti i moduli, crea i sistemi e avvia il loop.

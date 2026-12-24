@@ -215,7 +215,7 @@ export function fillCharge() {
 }
 export function resetCharge() {
   game.skullCharge = game.chargeShown = 0; game.charged = false; setFill(0);
-  skullG.scale.setScalar(1); fillMat.emissive.setHex(0x03203a);
+  skullG.scale.setScalar(1); fillMat.emissive.setHex(0x1c0a3c);
   column.visible = false; guide.visible = false;
 }
 // teschio carico toccato al centro: level up, esplosione, poi la scelta del favor

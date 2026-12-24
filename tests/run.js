@@ -582,6 +582,7 @@ const tests = {
     await pg.waitForTimeout(3000);
     s = await st();
     assert(s.zoom < 1.1 && /Heart/.test(s.card) && /15/.test(s.card) && /Hold to buy/.test(s.card) && /\bbuy\b/.test(s.btn), 'vicino al cuore: ' + JSON.stringify(s));
+    assert(await pg.T(() => getComputedStyle(document.querySelector('.mbubble')).display === 'none'), 'il fumetto copre la scheda');
     await hold(150);   // tocco: niente acquisto, niente fendente
     assert(await pg.T(() => __T.coins === 60 && __T.hp === 2 && __T.P.atkT < 0), 'il tocco compra o attacca');
     await hold(1000);

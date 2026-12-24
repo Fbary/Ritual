@@ -35,7 +35,7 @@ export const K_TURN_SNAP = 0.22, K_TURN_FAST = 16, K_TURN_BROKEN = 9;   // durat
 export const K_TRIGGER = 2.8, K_HOLD = 2.3;   // distanza d'attacco / distanza a cui si ferma mentre ricarica
 export const K_WINDUP = 0.9, K_ATK_T = 0.42, K_RECOVER = 0.7, K_CD = 2.2;
 export const K_GUARD_ARC = 90 * DEG;          // lo scudo copre tutto il davanti
-export const SHIELD_COLOR = 0x6cbcf0, SHIELD_WORN = new THREE.Color(0x52697a);
+export const SHIELD_COLOR = 0xa889f5, SHIELD_WORN = new THREE.Color(0x625a78);
 export const SHIELD_GUARD_ARC = 160 * DEG;    // scudo del player: para quasi tutto, scoperto solo un cono di 40° alle spalle
 // Archer
 export const A_HP = 2, A_SPEED = 6.2;

@@ -59,21 +59,21 @@ export class SpinFavor extends WeaponLevelFavor {
   card() { const c = super.card(); c.icon = SPIN_ICON; return c; }
 }
 // icona del giro: martello visto dall'alto al centro, con un cerchio a freccia in senso orario
-const SPIN_ICON = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 8A24 24 0 1 1 10.5 21.5" fill="none" stroke="#bfe9ff" stroke-width="5" stroke-linecap="round"/>' +
-  '<path d="M3 14l8 12 7-12z" fill="#bfe9ff"/>' +
+const SPIN_ICON = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 8A24 24 0 1 1 10.5 21.5" fill="none" stroke="#dccbff" stroke-width="5" stroke-linecap="round"/>' +
+  '<path d="M3 14l8 12 7-12z" fill="#dccbff"/>' +
   '<g transform="rotate(-30 32 32)"><rect x="30" y="22" width="4" height="26" rx="1" fill="#7a5230"/>' +
-  '<rect x="21" y="14" width="22" height="11" rx="2" fill="#c9d3da"/><rect x="24" y="14" width="3.5" height="11" fill="#3db5ff"/><rect x="36.5" y="14" width="3.5" height="11" fill="#3db5ff"/></g></svg>';
+  '<rect x="21" y="14" width="22" height="11" rx="2" fill="#c9d3da"/><rect x="24" y="14" width="3.5" height="11" fill="#8a5cf0"/><rect x="36.5" y="14" width="3.5" height="11" fill="#8a5cf0"/></g></svg>';
 // icona del colpo a terra: testa del martello che batte, con tre anelli d'urto in avanti
-const STOMP_ICON = '<svg viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="#bfe9ff" stroke-width="3.5" stroke-linecap="round">' +
+const STOMP_ICON = '<svg viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="#dccbff" stroke-width="3.5" stroke-linecap="round">' +
   '<ellipse cx="20" cy="54" rx="13" ry="4"/><ellipse cx="40" cy="54" rx="7" ry="2.5"/><ellipse cx="54" cy="54" rx="5" ry="2"/></g>' +
   '<rect x="18" y="8" width="5" height="28" rx="1" fill="#7a5230" transform="rotate(-25 20 36)"/>' +
-  '<rect x="8" y="34" width="24" height="14" rx="2" fill="#c9d3da"/><rect x="11" y="34" width="4" height="14" fill="#3db5ff"/><rect x="25" y="34" width="4" height="14" fill="#3db5ff"/></svg>';
+  '<rect x="8" y="34" width="24" height="14" rx="2" fill="#c9d3da"/><rect x="11" y="34" width="4" height="14" fill="#8a5cf0"/><rect x="25" y="34" width="4" height="14" fill="#8a5cf0"/></svg>';
 // icona della spazzata: lancia di traverso con un arco e la freccia del rinculo
-const SWEEP_ICON = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 40A26 26 0 0 1 54 40" fill="none" stroke="#bfe9ff" stroke-width="5" stroke-linecap="round"/>' +
-  '<g transform="rotate(-20 32 32)"><rect x="8" y="30" width="44" height="4" rx="1" fill="#7a5230"/><path d="M52 26l10 6-10 6z" fill="#3db5ff"/><rect x="5" y="29" width="5" height="6" rx="1" fill="#d9a441"/></g>' +
-  '<path d="M32 46v12M26 52l6 6 6-6" fill="none" stroke="#3db5ff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const SWEEP_ICON = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 40A26 26 0 0 1 54 40" fill="none" stroke="#dccbff" stroke-width="5" stroke-linecap="round"/>' +
+  '<g transform="rotate(-20 32 32)"><rect x="8" y="30" width="44" height="4" rx="1" fill="#7a5230"/><path d="M52 26l10 6-10 6z" fill="#8a5cf0"/><rect x="5" y="29" width="5" height="6" rx="1" fill="#d9a441"/></g>' +
+  '<path d="M32 46v12M26 52l6 6 6-6" fill="none" stroke="#8a5cf0" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 // icona del colpo d'elsa: spada rovesciata con il pomolo in avanti e linee di spinta
 const POMMEL_ICON = '<svg viewBox="0 0 64 64" aria-hidden="true"><g transform="rotate(-140 32 32) translate(32 32) scale(.8) translate(-32 -32)">' +
-  '<path d="M27 46V9l5-7 5 7v37z" fill="#3db5ff"/><path d="M31 9h2v35h-2z" fill="#1f86d1"/>' +
+  '<path d="M27 46V9l5-7 5 7v37z" fill="#8a5cf0"/><path d="M31 9h2v35h-2z" fill="#6a3ed0"/>' +
   '<rect x="18" y="45" width="28" height="6" rx="2" fill="#d9a441"/><rect x="29" y="51" width="6" height="10" fill="#3a2a1e"/>' +
-  '<circle cx="32" cy="62" r="5" fill="#d9a441"/></g><g stroke="#bfe9ff" stroke-width="3.5" stroke-linecap="round"><path d="M6 14l9 4M4 26h9M8 37l8-3"/></g></svg>';
+  '<circle cx="32" cy="62" r="5" fill="#d9a441"/></g><g stroke="#dccbff" stroke-width="3.5" stroke-linecap="round"><path d="M6 14l9 4M4 26h9M8 37l8-3"/></g></svg>';

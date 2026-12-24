@@ -99,7 +99,7 @@ function collectCoin(c) {
 }
 // scudo lasciato da un Knight morto con lo scudo intatto: vola a terra, fluttua 10 s, si raccoglie toccandolo
 export const shieldDrops = [];
-const dropShieldMat = new THREE.MeshLambertMaterial({color: 0x6cbcf0, emissive: 0x0a2a44, flatShading: true});
+const dropShieldMat = new THREE.MeshLambertMaterial({color: 0xa889f5, emissive: 0x241048, flatShading: true});
 export function dropShield(x, z, tx, tz) {
   let k = shieldDrops.find(d => !d.on);
   if (!k) {

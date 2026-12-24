@@ -47,7 +47,7 @@ for (const [x, z] of SPOTS) {
 const stoneA = lam(gc(0xb48a58)), stoneB = lam(gc(0xc49a66)), capMat = lam(gc(0xd8b583));
 const glowMat = new THREE.MeshLambertMaterial({color: 0xf2c230, emissive: 0x6a4a00, flatShading: true});
 const heartMat = new THREE.MeshLambertMaterial({color: 0xe8303a, emissive: 0x4a0508, flatShading: true});
-const shieldMat = new THREE.MeshLambertMaterial({color: 0x6cbcf0, emissive: 0x0a2a44, flatShading: true});
+const shieldMat = new THREE.MeshLambertMaterial({color: 0xa889f5, emissive: 0x241048, flatShading: true});
 const voxGeo = new THREE.BoxGeometry(0.2, 0.2, 0.2);
 function heartModel() {
   const g = new THREE.Group();
@@ -116,10 +116,10 @@ function poseLids(u) {
 
 // ---------- lo spirito del mercante ----------
 // figura incappucciata viola, eterea: niente gambe, la veste sfuma verso il basso e si scioglie in particelle; un'aura di particelle viola tutto intorno
-const spiritMat = new THREE.MeshLambertMaterial({color: 0x7a4ab0, emissive: 0x2a1048, flatShading: true, transparent: true, opacity: 0.88});
-const spiritDk = new THREE.MeshLambertMaterial({color: 0x4a2a70, emissive: 0x180830, flatShading: true, transparent: true, opacity: 0.88});
+const spiritMat = new THREE.MeshLambertMaterial({color: 0x5a2e8a, emissive: 0x1a0832, flatShading: true, transparent: true, opacity: 0.88});
+const spiritDk = new THREE.MeshLambertMaterial({color: 0x3a1a5a, emissive: 0x100420, flatShading: true, transparent: true, opacity: 0.88});
 // parte bassa della veste, sempre più trasparente: si fonde con le particelle della coda
-const spiritFade = [0.62, 0.32].map(o => new THREE.MeshLambertMaterial({color: 0x6a3ea0, emissive: 0x2a1048, flatShading: true, transparent: true, opacity: o, depthWrite: false}));
+const spiritFade = [0.62, 0.32].map(o => new THREE.MeshLambertMaterial({color: 0x4e2680, emissive: 0x1a0832, flatShading: true, transparent: true, opacity: o, depthWrite: false}));
 const FADE_OP = [0.62, 0.32];
 const voidMat = new THREE.MeshBasicMaterial({color: 0x120818});
 const eyeMat = new THREE.MeshBasicMaterial({color: 0xf2d4ff});
@@ -205,7 +205,7 @@ export class Merchant {
   // congedo: la campana è stata suonata
   leave() {
     if (this.phase !== 'open') return;
-    this.phase = 'leave'; this.t = 0; this.locked = false; this.near = null; this.lines = []; bubble.hidden = true;
+    this.phase = 'leave'; this.t = 0; this.locked = false; this.near = null; this.lines = []; bubble.hidden = true; bubble.classList.remove('muted');
     this.puff(this.mx, this.mz, 26); this.puff(this.bx, this.bz, 14);
     for (const p of peds) p.tag.hidden = true;
     card.hidden = true;
@@ -444,6 +444,7 @@ export class Merchant {
     }
     const p = show && this.near;
     card.hidden = !p;
+    bubble.classList.toggle('muted', !!p);   // con la scheda aperta il fumetto si nasconde (non le si sovrappone)
     if (!p) return;
     const st = this.status(p), it = ITEMS[p.item], key = p.item + st + this.price(p.item);
     if (card.dataset.key === key) return;
