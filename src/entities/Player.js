@@ -9,7 +9,8 @@ import {EDGE, R} from '../core.js';
 const TEETER_R = R - 0.3;   // dove si resta in bilico: piedi sulla pietra, busto sporto sul vuoto
 import {emitPebbles} from '../fx/debris.js';
 import {Stats} from '../combat/Stats.js';
-import {makeHumanoid, makeShield} from './models.js';
+import {makeShield} from './models.js';
+import {makeHero} from './hero.js';
 import {Entity} from './Entity.js';
 import {emitBlood} from '../fx/blood.js';
 import {INVULN, damagePlayer} from '../player-health.js';
@@ -18,8 +19,9 @@ import {shardMat} from './enemies/Knight.js';
 export const P_SHIELD_MAX = 3;   // scudo massimo di partenza (il favor Shield lo alza: P.shieldMax)
 class Player extends Entity {
   constructor() {
-    super(makeHumanoid({shirt: 0x8b9199, pants: 0x1b1c1f, skin: 0xf3b9a6, dark: 0x1b1c1f, hair: 0x15161a,
-                        guard: 0xd9a441, blade: PAL.player, fuller: PAL.playerDark}));
+    super(makeHero({shirt: 0x8b9199, shirtDark: 0x6f757d, pants: 0x1b1c1f, pantsLight: 0x34363b, skin: 0xf3b9a6, dark: 0x1b1c1f, hair: 0x15161a,
+                    leather: 0x5a4334, leatherDark: 0x3a2b22, boot: 0x2c2e33, sole: 0x141518,
+                    guard: 0xd9a441, blade: PAL.player, fuller: PAL.playerDark, accent: PAL.player, accentDark: PAL.playerDark}));
     // scudo (raccolto da un Knight): tenuto davanti come il Knight, para i colpi frontali
     this.shieldHp = 0; this.shFlash = 0; this.shieldMax = P_SHIELD_MAX;
     this.shieldMat = new THREE.MeshLambertMaterial({color: 0xa889f5, flatShading: true});
@@ -178,13 +180,14 @@ class Player extends Entity {
     return true;
   }
   // colpo subito: perde un cuore
-  hurt({kx, kz}) {
+  hurt(hit) {
+    const {kx, kz} = hit;
     this.stopAttackMotion();
     this.vel.x = kx * KB_PLAYER; this.vel.z = kz * KB_PLAYER;
     this.stun = STUN_PLAYER; this.flash = 0.12;
     emitBlood(this.pos.x, 1.6, this.pos.z, kx, kz, 7);
     game.hitstop = 0.04; game.shake = 0.14;
-    this.inv = INVULN; this.invShield = false; damagePlayer();
+    this.inv = INVULN; this.invShield = false; damagePlayer(hit);
     game.events.emit('playerHurt');
     this.knockedOffEdge(kx, kz);
   }

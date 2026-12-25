@@ -5,7 +5,8 @@ import {HEART_ROWS} from './ui/icons.js';
 import {scene} from './render/world.js';
 import {P} from './entities/Player.js';
 import {emitBlood, emitFountain} from './fx/blood.js';
-import {launchPiece} from './fx/gore.js';
+import {launchPiece, launchTop} from './fx/gore.js';
+import {HERO_HIP} from './entities/hero.js';
 import {dropCoin, dropShield} from './progression/pickups.js';
 
 // ---------- vita del player (cuori) ----------
@@ -15,14 +16,18 @@ const HEART_DROP = 0.1;           // probabilità che un Fighter ucciso lasci un
 export const HEART_LIFE = 10, HEART_BLINK = 3, HEART_PICK_R = 1.3;
 game.maxHp = MAX_HP;                // MAX_HP + livello dell'upgrade Max Health
 game.hp = MAX_HP; game.hpShown = MAX_HP;   // hpShown: cuori pieni disegnati (quelli in volo non contano ancora)
-export function damagePlayer() {
-  game.hp--; game.hpShown = Math.min(game.hpShown, game.hp);
+export function damagePlayer(hit) {
+  game.hp--; game.hpShown = Math.min(game.hp, game.hpShown);
   game.hud.renderHearts(game.hp);
-  if (game.hp <= 0) killPlayer();
+  if (game.hp <= 0) killPlayer(hit);
 }
-// morte: hitstop lungo, rallentatore dedicato, zoom sul corpo che vola via e sbatte a terra, spada che schizza lontano
+// ucciso da un colpo d'arma da taglio (spada di Fighter o Knight; non frecce, non slime): tagliato a metà all'anca
+export const cutByWeapon = hit => !!(hit && !hit.ranged && hit.attacker && hit.attacker.m && hit.attacker.m.bladeMat);
+// morte: hitstop lungo, rallentatore dedicato, zoom sul corpo che vola via e sbatte a terra, spada che schizza lontano.
+// Da un'arma da taglio (cutByWeapon) il player è diviso all'anca come un Fighter: le gambe restano lì e cadono,
+// il busto vola via (la camera lo segue) perdendo sangue dal taglio
 const DEATH_SLOW_T = 1.1, DEATH_SLOW_SCALE = 0.18, DEATH_ZOOM = 0.42, DEATH_KB = 8;
-function killPlayer() {
+function killPlayer(hit) {
   P.st = 'dead'; P.deadT = 0; game.state = 'fall';
   P.stopAttackMotion(); P.atkT = -1; P.inv = 0; P.landed = 0; P.flash = 0.05;
   const vl = Math.hypot(P.vel.x, P.vel.z);
@@ -32,6 +37,14 @@ function killPlayer() {
   emitBlood(P.pos.x, 1.6, P.pos.z, kx, kz, 34);
   emitFountain(P.pos.x, 1.7, P.pos.z, 14);
   launchPiece(P.m.sword, -kx * 0.4 + kz * 0.8, -kz * 0.4 - kx * 0.8, 0.06, false, 0.8);
+  P.cut = cutByWeapon(hit);
+  if (P.cut) {
+    launchTop(P, kx, kz, 'legs', 0.12);                 // le gambe: un passo indietro, poi crollano
+    P.m.legL.visible = P.m.legR.visible = false;          // sul player resta il busto
+    emitFountain(P.pos.x, HERO_HIP * 1.35, P.pos.z, 18);
+    emitBlood(P.pos.x, HERO_HIP * 1.35, P.pos.z, kx, kz, 20);
+    P.bleedT = 0;
+  }
   game.hitstop = 0.24; game.shake = 0.6;
   game.slowmo = DEATH_SLOW_T; game.slowScale = DEATH_SLOW_SCALE; game.camZoomTo = DEATH_ZOOM;
   game.screenFx.death();

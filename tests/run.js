@@ -775,6 +775,39 @@ const tests = {
     s = await pg.T(() => { __T.game.events.emit('waveCleared'); __T.game.events.emit('waveCleared'); return {n: __T.game.potions.count.magnet, r: __T.P.stats.get('magnet')}; });
     assert(s.n === 0 && Math.abs(s.r - 1.8) < 1e-6, 'Magnet finita: ' + JSON.stringify(s));
   },
+  async 'player: modello faccettato con gli stessi pivot, lampo su tutto il corpo, diviso all\'anca se ucciso da una spada (non da frecce), ricomposto a ogni partita'(pg) {
+    await play(pg);
+    // pivot di braccia e gambe e supporto dell'arma agli stessi punti del modello a cubi; ogni materiale del corpo lampeggia al colpo
+    const m = await pg.T(() => { const M = __T.P.m, body = new Set(), sw = new Set();
+      M.sword.traverse(o => { if (o.material) sw.add(o.material); }); __T.P.shieldG.traverse(o => { if (o.material) sw.add(o.material); });   // arma e scudo raccolto: lampi a parte
+      M.body.traverse(o => { if (o.material && !sw.has(o.material)) body.add(o.material); });
+      return {arms: [M.armL.position.y, M.armR.position.y, M.armL.position.x, M.armR.position.x], legs: [M.legL.position.y, M.legR.position.y, M.legL.position.x, M.legR.position.x],
+        hand: M.sword.position.y, headY: M.head.position.y, missing: [...body].filter(x => !M.mats.includes(x)).length, mats: M.mats.length, eyes: M.eyes.length + M.eyesX.length}; });
+    assert(m.arms.join() === '1.52,1.52,-0.43,0.43' && m.legs.join() === '0.84,0.84,-0.16,0.16' && m.hand === -0.6 && m.missing === 0 && m.eyes === 4, 'modello: ' + JSON.stringify(m));
+    // ucciso da una freccia: cade intero
+    const kill = ranged => pg.T(r => { __T.hp = 1; __T.P.inv = 0; __T.P.pos.set(0, 0, 0);
+      for (const d of __T.enemies) if (d.active) d.active = false, d.m.g.visible = false;
+      __T.spawnEnemyAt(r ? 'archer' : 'fighter', 0, 4); const e = __T.enemies.find(d => d.active);
+      __T.resolveHit(new __T.Hit(e, __T.P, 0, -1, {ranged: r}));
+      return {st: __T.P.st, cut: __T.P.cut, legs: __T.P.m.legL.visible && __T.P.m.legR.visible}; }, ranged);
+    let k = await kill(true);
+    assert(k.st === 'dead' && !k.cut && k.legs, 'freccia: ' + JSON.stringify(k));
+    await pg.until(() => __T.state === 'over', null, 8000);
+    // ucciso da un fendente: le gambe restano dove era, il busto vola via e si posa a terra
+    await play(pg);
+    assert(await pg.T(() => !__T.P.cut && __T.P.m.legL.visible && __T.P.m.legR.visible), 'nuova partita: gambe non ricomposte');
+    k = await kill(false);
+    assert(k.st === 'dead' && k.cut && !k.legs, 'spada: ' + JSON.stringify(k));
+    await pg.until(() => __T.P.landed > 0, null, 6000);
+    await pg.waitForTimeout(700);
+    const d = await pg.T(() => { const M = __T.P.m; M.body.updateMatrixWorld(true); const b = new THREE.Box3();
+      M.body.traverse(o => { if (o.isMesh && o.visible && !M.sword.children.includes(o)) { let v = true; for (let p = o; p; p = p.parent) if (!p.visible) v = false; if (v) b.expandByObject(o); } });
+      return {minY: b.min.y, maxY: b.max.y, x: __T.P.pos.x, z: __T.P.pos.z}; });
+    assert(d.minY > -0.25 && d.minY < 0.4 && d.maxY < 1.4 && Math.hypot(d.x, d.z) > 1.5, 'busto a terra: ' + JSON.stringify(d));
+    await pg.until(() => __T.state === 'over', null, 8000);
+    await play(pg);
+    assert(await pg.T(() => !__T.P.cut && __T.P.m.legL.visible && __T.P.m.body.position.y === 0), 'player non ricomposto');
+  },
   async 'favor Infuse Thunder: carica, Bolt al più vicino con magnete sui carichi, catena di 2 (4 al livello 5), paralisi, niente doppio danno, raggio al livello 3, Thunder Storm'(pg) {
     await play(pg);
     await pg.T(() => __T.arm('sword'));

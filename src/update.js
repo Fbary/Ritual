@@ -5,6 +5,7 @@ import {ease, lerpAngle} from './core/math.js';
 import {BODY_R, FRICTION, F_GONE, MERCHANT_CAM_K} from './data/tuning.js';
 import {clouds} from './render/world.js';
 import {P} from './entities/Player.js';
+import {HERO_HIP} from './entities/hero.js';
 import {strikeLight, updateStrikes} from './fx/lightning.js';
 import {CENTER_TOUCH_R} from './render/skull.js';
 import {emitBlood, updateDrops} from './fx/blood.js';
@@ -23,6 +24,7 @@ import {gameOver} from './game.js';
 import {playerAttack, updateSparks} from './combat.js';
 import {updateArrows} from './entities/enemies/Archer.js';
 import {enemies} from './entities/enemies/registry.js';
+const _hip = new THREE.Vector3(), _hipR = new THREE.Vector3();   // anca del player diviso (morte da arma)
 
 
 const _mt = new THREE.Vector3();
@@ -112,6 +114,16 @@ export function update(dt) {
     m.armR.rotation.set(-2.2 + (air ? Math.cos(P.deadT * 18) * 0.5 : 0), 0, 1.1);
     m.legL.rotation.set(air ? Math.sin(P.deadT * 16) * 0.6 : 0.15, 0, -0.35);
     m.legR.rotation.set(air ? -Math.sin(P.deadT * 16) * 0.6 : -0.1, 0, 0.3);
+    if (P.cut) {
+      // diviso all'anca: il busto ruota attorno al taglio (non ai piedi che non ha più) e a terra si appoggia al pavimento
+      _hip.set(0, HERO_HIP, 0); _hipR.copy(_hip).applyEuler(m.body.rotation);
+      m.body.position.set(_hip.x - _hipR.x, _hip.y - _hipR.y - (HERO_HIP - 0.28) * ease(t), _hip.z - _hipR.z);
+      P.bleedT -= dt;
+      if (P.deadT < 1.4 && P.bleedT <= 0) {           // perde sangue dal taglio mentre vola e appena atterrato
+        P.bleedT = 0.035; m.body.localToWorld(_hipR.set(0, HERO_HIP, 0));
+        emitBlood(_hipR.x, Math.max(0.3, _hipR.y), _hipR.z, -P.vel.x * 0.3, -P.vel.z * 0.3, 2);
+      }
+    }
     camTarget.x += (P.pos.x - camTarget.x) * (1 - Math.exp(-8 * dt));
     camTarget.z += (P.pos.z - camTarget.z) * (1 - Math.exp(-8 * dt));
     if (Math.hypot(P.pos.x, P.pos.z) > EDGE) { P.pos.y = Math.max(P.pos.y, 0); P.startFall(); }
