@@ -46,6 +46,28 @@ async function open({pad = false, coins} = {}) {
 async function play(pg) { await pg.T(() => __T.startGame()); await pg.until(() => __T.state === 'play'); await pg.T(() => { __T.arm('sword'); __T.P.pos.set(0, 0, 0); }); }   // al centro: i test di meccanica non dipendono dal punto di comparsa
 
 const tests = {
+  async 'libreria suoni: ogni suono si sente e non satura, combo valide, si suona senza errori'(pg) {
+    await pg.goto(base + '/sfx.html');
+    await pg.until(() => window.__SFX);
+    await pg.T(() => __SFX.ready);
+    const r = await pg.T(async () => {
+      const {SOUND_LIBRARY, SOUNDS} = await import('./src/data/sounds.js');
+      const bad = [];
+      for (const [id, s] of Object.entries(SOUNDS)) {
+        const st = __SFX.stats[id];
+        if (!s.name || !s.use || !st || st.peak < 0.1 || st.peak > 1) bad.push(id + ' ' + JSON.stringify(st));
+      }
+      for (const c of SOUND_LIBRARY) for (const cb of c.combos || []) for (const [k] of cb.seq) if (!c.sounds[k]) bad.push(c.id + ' combo ' + cb.name + ': ' + k);
+      return {n: Object.keys(SOUNDS).length, cards: document.querySelectorAll('.card').length, bad};
+    });
+    assert(r.n >= 50 && r.cards === r.n && !r.bad.length, 'suoni: ' + JSON.stringify(r));
+    await pg.click('.card[data-id="sword.slash1"]');
+    await pg.click('#sword .combo');
+    await pg.click('.chip[data-cat="merchant"]');
+    const vis = await pg.T(() => [...document.querySelectorAll('section')].filter(s => !s.hidden).map(s => s.id));
+    assert(vis.length === 1 && vis[0] === 'merchant', 'filtro: ' + vis);
+    await sleep(300);
+  },
   async 'avvio: menu e Start'(pg) {
     await pg.mouse.click(450, 225);                     // salta l'intro
     await pg.until(() => document.getElementById('menu').classList.contains('show'));

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2a2238">
+<title>Ritual — Sound Library</title>
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#2a2238;--bg2:#352b47;--card:#f6f1e9;--ink:#2b2433;--mute:#7d7488;--p:#8a5cf0;--pd:#6a3ed0;--pl:#dccbff;--gold:#d9a441}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:#f3eefc;font:15px/1.4 Rubik,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+header{position:sticky;top:0;z-index:5;background:rgba(42,34,56,.94);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left));border-bottom:1px solid #3e3352}
+.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto}
+.brand img{width:34px;height:34px;border-radius:8px}
+.brand h1{margin:0;font-size:20px;font-weight:800;letter-spacing:.2px}
+.brand small{display:block;color:#b9aecb;font-size:12px;font-weight:400}
+.ctl{display:flex;align-items:center;gap:8px;color:#cfc4e0;font-size:13px}
+.ctl input[type=range]{width:110px;accent-color:var(--p)}
+.tog{display:flex;align-items:center;gap:6px;cursor:pointer;user-select:none}
+.tog input{accent-color:var(--p);width:16px;height:16px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:12px 0;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:0;border-radius:999px;padding:7px 14px;font:500 14px Rubik,sans-serif;background:var(--bg2);color:#e6dcf5;cursor:pointer}
+.chip b{font-weight:500;opacity:.55;margin-left:4px}
+.chip.on{background:var(--p);color:#fff}
+main{padding:6px max(16px,env(safe-area-inset-right)) 40px max(16px,env(safe-area-inset-left));max-width:1200px;margin:0 auto}
+.note{color:#a99dbd;font-size:12.5px;margin:12px 0 0}
+section{margin-top:22px}
+section[hidden]{display:none}
+.sh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.sh h2{margin:0;font-size:18px;font-weight:800}
+.sh .n{color:#a99dbd;font-size:13px;margin-right:auto}
+.combo{border:0;border-radius:10px;padding:7px 12px 7px 10px;font:500 13px Rubik,sans-serif;background:var(--pd);color:#fff;cursor:pointer;display:flex;align-items:center;gap:6px}
+.combo svg{width:14px;height:14px}
+.combo.playing{background:var(--p);box-shadow:0 0 0 3px rgba(138,92,240,.35)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.card{background:var(--card);color:var(--ink);border-radius:14px;padding:12px;box-shadow:0 3px 0 #d8cfc1;display:flex;flex-direction:column;gap:8px;cursor:pointer;transition:transform .08s}
+.card:active{transform:translateY(2px);box-shadow:0 1px 0 #d8cfc1}
+.card.playing{box-shadow:0 3px 0 var(--pd),0 0 0 2px var(--p)}
+.row{display:flex;align-items:center;gap:10px}
+.play{flex:none;width:40px;height:40px;border-radius:50%;border:0;background:var(--p);box-shadow:0 3px 0 #5a34b0;display:grid;place-items:center;cursor:pointer;padding:0}
+.play svg{width:16px;height:16px;margin-left:2px}
+.card.playing .play{background:var(--pd)}
+.nm{min-width:0}
+.nm b{display:block;font-size:15.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nm code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--pd)}
+.use{color:var(--mute);font-size:13px;line-height:1.35;min-height:2.7em}
+.wave{position:relative;height:46px;border-radius:8px;background:#ece4d8;overflow:hidden}
+.wave canvas{width:100%;height:100%;display:block}
+.ph{position:absolute;top:0;bottom:0;left:0;width:2px;background:var(--pd);opacity:0}
+.foot{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:12.5px}
+.foot .x3{margin-left:auto;border:0;border-radius:8px;padding:4px 9px;font:500 12px Rubik,sans-serif;background:#e6dcf5;color:var(--pd);cursor:pointer}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div class="brand"><img src="icons/icon-192.png" alt=""><div><h1>Sound Library</h1><small id="sub">Ritual</small></div></div>
+    <label class="ctl">Volume <input id="vol" type="range" min="0" max="1" step="0.01" value="0.8" aria-label="Volume"></label>
+    <label class="ctl tog" title="Come nel gioco: ogni colpo cambia un poco il tono"><input id="vary" type="checkbox" checked> Variazione</label>
+  </div>
+  <nav class="chips" id="chips"></nav>
+</header>
+<main id="lib">
+  <p class="note">Tocca una scheda per ascoltare il suono. «×3» lo ripete tre volte per sentire la variazione. Su iPhone togli il silenzioso.</p>
+</main>
+<script type="module" src="src/audio/library.js"></script>
+</body>
+</html>

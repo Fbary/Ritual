@@ -2,7 +2,7 @@
 // I file del sito (pagina, script, stili) vanno sempre prima in rete: dopo ogni deploy si caricano tutti nuovi insieme,
 // senza mischiare file vecchi e nuovi. La cache serve solo quando si è offline.
 // Le risorse di altri siti (font) e la libreria three.js, che non cambiano, vengono servite subito dalla cache.
-const CACHE = 'ritual-v5';
+const CACHE = 'ritual-v6';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'vendor/three.min.js',
                'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
@@ -20,8 +20,9 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   const stable = url.origin !== location.origin || url.pathname.includes('/vendor/');
-  if (req.mode === 'navigate') {              // pagina: rete, poi cache se offline
-    e.respondWith(fetch(req).then(res => put('index.html', res)).catch(() => caches.match('index.html')));
+  if (req.mode === 'navigate') {              // pagina: rete, poi cache se offline (il gioco sotto 'index.html', le altre pagine col loro nome)
+    const page = /\/(index\.html)?$/.test(url.pathname) ? 'index.html' : req;
+    e.respondWith(fetch(req).then(res => put(page, res)).catch(() => caches.match(page)));
   } else if (!stable) {                        // script, stili, icone del sito: rete, poi cache se offline
     e.respondWith(fetch(req).then(res => put(req, res)).catch(() => caches.match(req)));
   } else {                                     // font e three.js: cache subito, aggiornamento in background

@@ -61,6 +61,11 @@ rosso = i nemici e i loro preavvisi; arancio, azzurro e giallo = fuoco, ghiaccio
     Il mercante è uno spirito viola etereo (la veste sfuma in basso e si scioglie in particelle, un'aura viola gli gira intorno) che fluttua accanto a un paletto con una campana (compaiono insieme); un fumetto dice frasi brevi a battute (`SAY`).
     Colpito, lo spirito si fa attraversare e indica la campana; un colpo alla campana lo congeda: pilastri giù, centro riaperto, si riparte con l'ondata successiva.
     Dopo `BELL_GLOW_T` la campana brilla piano. Col mercante la camera stringe e si allarga lenta (`MERCHANT_CAM_K`)
+- `src/audio/sfx.js` — effetti sonori sintetizzati in tempo reale con la Web Audio API, nessun file audio: `play('sword.slash1')`,
+  `playSeq(...)` per una sequenza, `unlock()` al primo tocco. Ogni colpo varia un poco il tono (`vary`); un compressore evita la saturazione.
+  Le ricette stanno in `src/data/sounds.js`, per categoria (strati di oscillatori o rumore, con tono che scorre, inviluppo, filtro, vibrato o arpeggio).
+- `sfx.html` (+ `src/audio/library.js`) — la libreria dei suoni: schede per categoria con forma d'onda, id e dove suonano nel gioco,
+  combo in sequenza, volume e variazione. Si apre da https://fbary.github.io/Ritual/sfx.html (anche `sfx.html#hammer` per una categoria).
 - `tests/run.js` — test di regressione automatici (`node tests/run.js`, oppure `node tests/run.js favor` per filtrare)
 - `manifest.webmanifest`, `sw.js`, `icons/` — web app installabile, a schermo intero e giocabile offline
 
