@@ -61,7 +61,9 @@ rosso = i nemici e i loro preavvisi; arancio, azzurro e giallo = fuoco, ghiaccio
     scena disegnata a risoluzione ridotta e ingrandita senza sfumare, meno colori per canale, retinatura Bayer 4×4
   - `src/progression/` — `Arming` (inizio partita: scelta dell'arma e cinematica di presa), `WaveDirector` (ritmo delle ondate), `Upgrades` (livelli salvati, acquisto), carica del teschio
     e level up, coin e oggetti a terra. `Merchant`: lo si chiama con la sua scheda tra i favor (slot di supporto, a turno con Heart e Shield, solo se le monete bastano
-    per la cosa più economica); scelta la scheda il mondo entra nel presagio (`src/fx/omen.js`: nuvole e nebbia viola, lampi viola tra le nuvole)
+    per la cosa più economica); scelta la scheda il mondo entra nel presagio (`src/fx/omen.js`: nuvole e nebbia viola, lampi viola tra le nuvole;
+    `src/fx/runes.js`: rune incise sull'anello esterno dell'arena che pulsano lente di viola durante la chiamata, restano accese fisse
+    col mercante in arena e si spengono quando se ne va)
     e lui arriva alla fine dell'ondata in corso al posto della pausa (subito, se l'ondata è già finita); il presagio svanisce con la campana;
     quattro pilastri (nord, sud, est, ovest, a `PED_DIST` dal centro), cerchi incisi a terra in partita, salgono a scatti con un Heart, uno Shield e due pozioni diverse in vendita (`stock()`)
     (`MERCHANT_PRICE`, +`MERCHANT_PRICE_STEP` a ogni visita). Due sezioni a scorrimento coprono il teschio (carico ma spento), la camera si allarga

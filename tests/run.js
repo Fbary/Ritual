@@ -433,13 +433,15 @@ const tests = {
     const r = await pg.T(() => ({max: __T.maxHp, coins: __T.coins, lv: __T.game.favors.get('heart').level, hud: document.getElementById('coins').textContent}));
     assert(r.max === 3 && r.coins === 0 && r.lv === 0 && r.hud === '0', 'nuova partita: ' + JSON.stringify(r));
   },
-  async 'favor Merchant: supporto solo con monete, presagio subito, arriva a fine ondata (subito tra le ondate), una chiamata alla volta, azzerato a ogni partita'(pg) {
+  async 'favor Merchant: supporto solo con monete, presagio subito e rune che pulsano (fisse col mercante, spente al congedo), arriva a fine ondata (subito tra le ondate), una chiamata alla volta, azzerato a ogni partita'(pg) {
     await play(pg);
     const third = () => pg.T(() => { __T.openFavor(); const F = __T.game.favors, f = F.offer[2];
       const r = {id: f.id, desc: (document.querySelector('#favcards .fcard[data-id="' + f.id + '"] .fdesc') || {}).textContent};
       F.close(); F.resumeT = 0; return r; });
     const omen = () => pg.evaluate(async () => { const O = await import('/src/fx/omen.js'); const W = await import('/src/render/world.js');
       const c = W.cloudMats[0].color; return {k: O.omenLevel(), on: O.omenOn(), purple: c.b - c.g > 0.08}; });
+    const rune = () => pg.evaluate(async () => (await import('/src/fx/runes.js')).runeLevel());
+    assert(await rune() === 0, 'rune accese prima della chiamata');
     // senza monete non esce mai: Heart e Shield a turno
     await pg.T(() => { __T.game.coins = 0; __T.game.waves.phase = 'fighting'; __T.spawnEnemyAt('fighter', 16, 0); });
     const ids = []; for (let i = 0; i < 3; i++) ids.push((await third()).id);
@@ -454,15 +456,21 @@ const tests = {
     let o = await omen();
     const s1 = await pg.T(() => ({called: __T.game.merchant.called, ph: __T.game.merchant.phase, wph: __T.game.waves.phase}));
     assert(s1.called && s1.ph === 'off' && s1.wph === 'fighting' && o.on && o.k > 0.99 && o.purple, 'presagio subito, mercante dopo: ' + JSON.stringify({s1, o}));
+    // rune sul bordo: durante la chiamata pulsano lente (salgono e scendono)
+    const rs = []; for (let i = 0; i < 12; i++) { rs.push(await rune()); await sleep(220); }
+    assert(Math.min(...rs) < 0.4 && Math.max(...rs) > 0.6 && Math.max(...rs) < 0.9, 'rune pulsanti durante la chiamata: ' + rs.map(r => r.toFixed(2)));
     assert((await third()).id !== 'merchant', 'già chiamato: la scheda non deve uscire');
     // finita l'ondata arriva al posto della pausa
     await pg.T(() => { for (const e of __T.enemies) { e.active = false; e.m.g.visible = false; } });
     await pg.until(() => __T.game.merchant.phase === 'arrive', null, 5000);
     await pg.until(() => __T.game.merchant.phase === 'open', null, 8000);
+    const ro = []; for (let i = 0; i < 4; i++) { ro.push(await rune()); await sleep(300); }
+    assert(Math.min(...ro) > 0.99, 'rune fisse col mercante in arena: ' + ro);
     await pg.T(() => __T.game.merchant.leave());
     await pg.until(() => __T.game.merchant.phase === 'off', null, 4000);
     await sleep(1800);
     o = await omen();
+    assert(await rune() === 0, 'rune ancora accese dopo il congedo');
     assert(!o.on && o.k === 0 && !o.purple && await pg.T(() => !__T.game.merchant.called && __T.game.waves.phase === 'pause'), 'congedo: ' + JSON.stringify(o));
     // chiamato tra un'ondata e l'altra: arriva subito, l'ondata successiva aspetta
     await pg.T(() => { const F = __T.game.favors; F.support = [F.get('merchant')]; __T.game.coins = 99; __T.openFavor(); });
@@ -476,6 +484,7 @@ const tests = {
     await pg.until(() => __T.state === 'play');
     o = await omen();
     assert(!o.on && o.k === 0 && await pg.T(() => !__T.game.merchant.called && __T.game.merchant.phase === 'off'), 'nuova partita: ' + JSON.stringify(o));
+    assert(await rune() === 0, 'rune accese a inizio partita');
   },
   async 'favor Infuse Flame: tutta la combo infusa, bruciatura che esplode dopo 3 s (2 s al livello 3), esplosione sui vicini al livello 5, Flame Storm al massimo'(pg) {
     await play(pg);

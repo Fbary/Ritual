@@ -87,6 +87,7 @@ import {Arming} from './progression/Arming.js';
 import {Merchant} from './progression/Merchant.js';
 import {Potions} from './progression/Potions.js';
 import {updateOmen} from './fx/omen.js';
+import {updateRunes} from './fx/runes.js';
 import {update} from './update.js';
 import {Input} from './input/Input.js';
 import {GamepadNav} from './input/GamepadNav.js';
@@ -153,7 +154,7 @@ function frame(now) {
     else if (game.hitstop > 0) { game.hitstop -= dt; game.shake = Math.max(0, game.shake - dt); placeCamera(); }
     else if (game.slowmo > 0) { game.slowmo -= dt; update(dt * game.slowScale); }
     else update(dt);
-    if (!game.favors.isOpen && game.state !== 'menu') updateOmen(dt);   // presagio del mercante: tempo reale, cambia subito alla scelta
+    if (!game.favors.isOpen && game.state !== 'menu') { updateOmen(dt); updateRunes(dt); }   // presagio del mercante: tempo reale, cambia subito alla scelta
   }
   updateYells();
   renderFrame();
