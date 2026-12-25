@@ -80,6 +80,8 @@ scene.add(pillar);
 // ---------- strato di nuvole: coltre grigia spessa, con pochi buchi, attraversata dal pilastro ----------
 const CLOUD_TOP = -55, CLOUD_BOT = -80;     // quote della coltre (l'arena sta sopra, a y = 0)
 export const clouds = new THREE.Group(); scene.add(clouds);
+export const cloudMats = [];                 // materiali dei tre sotto-strati (base: colore normale), virano col presagio del mercante
+export { CLOUD_TOP };
 {
   const holes = [];                          // pochi buchi, lontani dal pilastro
   for (let i = 0; i < 7; i++) {
@@ -103,6 +105,7 @@ export const clouds = new THREE.Group(); scene.add(clouds);
       list.push([px, pz]);
     }
     const mat = new THREE.MeshLambertMaterial({color: L.col});
+    mat.userData.base = new THREE.Color(L.col); cloudMats.push(mat);
     const im = new THREE.InstancedMesh(geo, mat, list.length);
     list.forEach(([px, pz], i) => {
       const w = L.w[0] + Math.random() * (L.w[1] - L.w[0]);

@@ -1,12 +1,13 @@
 // Ritual — regia delle ondate: pausa → comparsa dei nemici (fulmine + spawn) → combattimento → ondata superata
-// Dopo un'ondata ogni MERCHANT_EVERY la pausa è del mercante ('merchant'): si riparte quando se ne va.
+// Se il mercante è stato chiamato (sua scheda tra i favor) la pausa dopo l'ondata è sua ('merchant'): si riparte quando se ne va.
+// Chiamato tra un'ondata e l'altra, arriva subito.
 // Cosa compare e quando lo dicono i dati (data/waves.js); qui solo il ritmo.
 // A inizio partita resta ferma ('idle') finché il player non ha la sua arma: begin() fa partire il conto alla rovescia.
 import {R} from '../core.js';
 import {game} from '../core/game.js';
 import {ARCHETYPES} from '../data/archetypes.js';
 import {FIRST_WAVE_DELAY, RANDOM_WAVE, WAVES, WAVE_PAUSE} from '../data/waves.js';
-import {MERCHANT_DELAY, MERCHANT_EVERY} from '../data/tuning.js';
+import {MERCHANT_DELAY} from '../data/tuning.js';
 import {P} from '../entities/Player.js';
 import {strike} from '../fx/lightning.js';
 import {enemies, spawnEnemyAt} from '../entities/enemies/registry.js';
@@ -48,6 +49,7 @@ export class WaveDirector {
   }
   update(dt) {
     if (game.state !== 'play') return;
+    if (this.phase === 'pause' && game.merchant.called) { this.phase = 'merchant'; this.t = MERCHANT_DELAY; }   // chiamato a ondata finita
     if (this.phase === 'pause') {
       this.t -= dt;
       if (this.t <= 0) this.start();
@@ -63,9 +65,8 @@ export class WaveDirector {
       if (!this.queue.length) this.phase = 'fighting';
     } else if (this.phase === 'fighting') {
       if (!enemies.some(e => e.active && e.st === 'ground')) {
-        const cleared = this.wave;
         this.wave++; game.hud.setWave(this.wave);
-        if (cleared % MERCHANT_EVERY === 0) { this.phase = 'merchant'; this.t = MERCHANT_DELAY; }
+        if (game.merchant.called) { this.phase = 'merchant'; this.t = MERCHANT_DELAY; }
         else { this.phase = 'pause'; this.t = WAVE_PAUSE; }
         game.hud.banner('Wave cleared');
       }

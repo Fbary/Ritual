@@ -1,7 +1,7 @@
 // Ritual — God's Favor: le schede che si scelgono al level up
 // id: collega la scheda alla sua classe (src/favors/) · rumble: vibrazione alla scelta · max: livelli (assente = evento)
 // off: momentaneamente fuori dal pool (Wrath, da rifare con la nuova struttura) · element: infuse elementale (al massimo due elementi per partita)
-// weapon: potenziamento dell'arma, esce finché è potenziabile se la si impugna · support: terzo slot, uno per volta a turno (Heart, Shield) · desc: riga sotto il nome
+// weapon: potenziamento dell'arma, esce finché è potenziabile se la si impugna · support: terzo slot, uno per volta a turno (Heart, Shield, Merchant) · desc: riga sotto il nome
 import {heartSvg, shieldSvg} from '../ui/icons.js';
 export const FAVORS = [
   {id: 'ice', name: 'Infuse Ice', max: 5, element: true, rumble: [20, 30, 40], icon: '<svg viewBox="0 0 64 64" aria-hidden="true"><g stroke="#3ea6e0" stroke-width="5" stroke-linecap="round" fill="none"><path d="M32 6v52M9.5 19l45 26M9.5 45l45-26"/><path d="M25 10l7 6 7-6M25 54l7-6 7 6M8 28l9-2-3-9M56 36l-9 2 3 9M8 36l9 2-3 9M56 28l-9-2 3-9" stroke-width="4"/></g><circle cx="32" cy="32" r="5" fill="#bfeaff"/></svg>'},
@@ -16,4 +16,5 @@ export const FAVORS = [
   {id: 'spin', name: 'Spin', max: 3, weapon: 'hammer', rumble: [25, 25, 40], icon: ''},
   {id: 'heart', name: 'Heart', desc: '+1 max heart, already full.', max: 3, support: true, rumble: [20, 20, 30], icon: `<span class="ficon fheart">${heartSvg}</span>`},
   {id: 'shield', name: 'Shield', desc: '+1 max shield, fully restored.', max: 3, support: true, rumble: [20, 20, 30], icon: `<span class="ficon fshield">${shieldSvg}</span>`},
+  {id: 'merchant', name: 'Merchant', support: true, rumble: [20, 30, 20], icon: '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 5c-11 0-17 9-17 21v16c0 4-3 7-5 10h44c-2-3-5-6-5-10V26C49 14 43 5 32 5z" fill="#5a2e8a"/><path d="M32 13c-7 0-11 6-11 13v10h22V26c0-7-4-13-11-13z" fill="#1a0832"/><rect x="25" y="23" width="5" height="4" rx="1" fill="#dccbff"/><rect x="34" y="23" width="5" height="4" rx="1" fill="#dccbff"/><path d="M10 52h44l-4 4H14z" fill="#8a5cf0" opacity=".7"/><path d="M16 58h32l-5 3H21z" fill="#8a5cf0" opacity=".4"/><circle cx="50" cy="18" r="2" fill="#c4a8ff"/><circle cx="13" cy="24" r="1.6" fill="#c4a8ff"/><circle cx="55" cy="34" r="1.4" fill="#c4a8ff"/></svg>'},
 ];

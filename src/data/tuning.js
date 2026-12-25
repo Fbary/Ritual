@@ -156,7 +156,6 @@ export const THUNDER_BOLTS = [2, 2, 2, 2, 2, 4];               // Bolt massimi p
 export const THUNDER_STUN = 0.8;                               // durata della saetta: il bersaglio resta paralizzato (stun) per tutto il tempo
 
 // Mercante (progression/Merchant.js)
-export const MERCHANT_EVERY = 3;              // arriva dopo un'ondata ogni 3 (dopo la 3ª, la 6ª, ...)
 export const MERCHANT_DELAY = 1.5;            // s tra "Wave cleared" e l'arrivo
 export const PED_DIST = 14, PED_RAD = 1.1;    // pilastri del negozio: distanza dal centro, raggio
 export const PED_NEAR = 3.6;                  // entro questa distanza da un pilastro: camera stretta, scheda, si compra

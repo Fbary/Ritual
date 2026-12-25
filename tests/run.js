@@ -433,6 +433,50 @@ const tests = {
     const r = await pg.T(() => ({max: __T.maxHp, coins: __T.coins, lv: __T.game.favors.get('heart').level, hud: document.getElementById('coins').textContent}));
     assert(r.max === 3 && r.coins === 0 && r.lv === 0 && r.hud === '0', 'nuova partita: ' + JSON.stringify(r));
   },
+  async 'favor Merchant: supporto solo con monete, presagio subito, arriva a fine ondata (subito tra le ondate), una chiamata alla volta, azzerato a ogni partita'(pg) {
+    await play(pg);
+    const third = () => pg.T(() => { __T.openFavor(); const F = __T.game.favors, f = F.offer[2];
+      const r = {id: f.id, desc: (document.querySelector('#favcards .fcard[data-id="' + f.id + '"] .fdesc') || {}).textContent};
+      F.close(); F.resumeT = 0; return r; });
+    const omen = () => pg.evaluate(async () => { const O = await import('/src/fx/omen.js'); const W = await import('/src/render/world.js');
+      const c = W.cloudMats[0].color; return {k: O.omenLevel(), on: O.omenOn(), purple: c.b - c.g > 0.08}; });
+    // senza monete non esce mai: Heart e Shield a turno
+    await pg.T(() => { __T.game.coins = 0; __T.game.waves.phase = 'fighting'; __T.spawnEnemyAt('fighter', 16, 0); });
+    const ids = []; for (let i = 0; i < 3; i++) ids.push((await third()).id);
+    assert(ids.join() === 'heart,shield,heart', 'senza monete: ' + ids);
+    // con le monete per la cosa più economica esce nello slot di supporto
+    await pg.T(() => { __T.game.coins = __T.game.merchant.cheapest; });
+    await pg.T(() => __T.openFavor());
+    const c = await pg.T(() => ({id: __T.game.favors.offer[2].id, desc: document.querySelector('.fcard[data-id="merchant"] .fdesc').textContent}));
+    assert(c.id === 'merchant' && /when this wave ends/.test(c.desc), 'scheda Merchant: ' + JSON.stringify(c));
+    await pg.click('.fcard[data-id="merchant"]');
+    await sleep(1500);
+    let o = await omen();
+    const s1 = await pg.T(() => ({called: __T.game.merchant.called, ph: __T.game.merchant.phase, wph: __T.game.waves.phase}));
+    assert(s1.called && s1.ph === 'off' && s1.wph === 'fighting' && o.on && o.k > 0.99 && o.purple, 'presagio subito, mercante dopo: ' + JSON.stringify({s1, o}));
+    assert((await third()).id !== 'merchant', 'già chiamato: la scheda non deve uscire');
+    // finita l'ondata arriva al posto della pausa
+    await pg.T(() => { for (const e of __T.enemies) { e.active = false; e.m.g.visible = false; } });
+    await pg.until(() => __T.game.merchant.phase === 'arrive', null, 5000);
+    await pg.until(() => __T.game.merchant.phase === 'open', null, 8000);
+    await pg.T(() => __T.game.merchant.leave());
+    await pg.until(() => __T.game.merchant.phase === 'off', null, 4000);
+    await sleep(1800);
+    o = await omen();
+    assert(!o.on && o.k === 0 && !o.purple && await pg.T(() => !__T.game.merchant.called && __T.game.waves.phase === 'pause'), 'congedo: ' + JSON.stringify(o));
+    // chiamato tra un'ondata e l'altra: arriva subito, l'ondata successiva aspetta
+    await pg.T(() => { const F = __T.game.favors; F.support = [F.get('merchant')]; __T.game.coins = 99; __T.openFavor(); });
+    assert(/right away/.test(await pg.T(() => document.querySelector('.fcard[data-id="merchant"] .fdesc').textContent)), 'tra le ondate: subito');
+    const w = await pg.T(() => __T.game.waves.wave);
+    await pg.click('.fcard[data-id="merchant"]');
+    await pg.until(() => __T.game.merchant.phase === 'arrive', null, 5000);
+    assert(await pg.T(() => __T.game.waves.wave) === w, 'è partita un\'ondata prima del mercante');
+    // nuova partita: niente chiamata né presagio
+    await pg.T(() => __T.startGame());
+    await pg.until(() => __T.state === 'play');
+    o = await omen();
+    assert(!o.on && o.k === 0 && await pg.T(() => !__T.game.merchant.called && __T.game.merchant.phase === 'off'), 'nuova partita: ' + JSON.stringify(o));
+  },
   async 'favor Infuse Flame: tutta la combo infusa, bruciatura che esplode dopo 3 s (2 s al livello 3), esplosione sui vicini al livello 5, Flame Storm al massimo'(pg) {
     await play(pg);
     await pg.T(() => __T.arm('sword'));
@@ -573,14 +617,14 @@ const tests = {
     await pg.until(() => __T.state === 'play');
     assert(await pg.T(() => __T.P.shieldMax === 3 && __T.game.favors.get('shield').level === 0), 'nuova partita: scudo massimo non azzerato');
   },
-  async 'mercante: dopo la wave 3, pilastri, teschio coperto, camera larga e stretta, acquisto tenuto, pieno, fumetto, spirito intoccabile, campana, prezzi in salita'(pg) {
+  async 'mercante: chiamato, a fine ondata, pilastri, teschio coperto, camera larga e stretta, acquisto tenuto, pieno, fumetto, spirito intoccabile, campana, prezzi in salita'(pg) {
     await play(pg);
     const st = () => pg.T(() => { const M = __T.game.merchant;
       return {ph: M.phase, wph: __T.game.waves.phase, wave: __T.game.waves.wave, cover: M.coversSkull, mx: M.mx, mz: M.mz, zoom: __T.game.camZoom,
         s: M.peds.map(p => p.s.join()), items: M.peds.map(p => p.item).sort().join(), px: __T.P.pos.x, pz: __T.P.pos.z,
         card: document.querySelector('.mcard:not([hidden])')?.textContent || '', btn: document.getElementById('atk').className}; });
     // in piedi sul cerchio del pilastro est, ondata 3 superata: arriva il mercante (sul lato opposto) e il player viene spostato
-    await pg.T(() => { __T.game.coins = 60; __T.hp = 2; __T.P.shieldHp = 3; __T.P.pos.set(14, 0, 0); __T.game.waves.wave = 3; __T.game.waves.phase = 'fighting'; __T.game.charged = true; });
+    await pg.T(() => { __T.game.coins = 60; __T.hp = 2; __T.P.shieldHp = 3; __T.P.pos.set(14, 0, 0); __T.game.waves.wave = 3; __T.game.waves.phase = 'fighting'; __T.game.charged = true; __T.game.merchant.call(); });
     await pg.until(() => __T.game.waves.phase === 'merchant');
     await pg.until(() => __T.game.merchant.phase === 'arrive');
     const a = await st();
@@ -653,6 +697,7 @@ const tests = {
     await pg.until(() => __T.game.merchant.phase === 'off', null, 4000);
     s = await st();
     assert(!s.cover && s.s.every(v => v === '0,0,0') && s.wph === 'pause', 'congedo: ' + JSON.stringify(s));
+    assert(await pg.T(() => !__T.game.merchant.called), 'congedato ma ancora chiamato');
     await pg.until(() => __T.game.waves.phase === 'spawning' || __T.game.waves.phase === 'fighting', null, 6000);
     // seconda visita: +5
     assert(await pg.T(() => __T.game.merchant.price('heart') === 20 && __T.game.merchant.price('shield') === 15), 'prezzi della seconda visita');

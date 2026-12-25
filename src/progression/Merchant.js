@@ -1,10 +1,12 @@
-// Ritual — il mercante: dopo un'ondata ogni MERCHANT_EVERY arriva al posto della pausa.
+// Ritual — il mercante: lo si chiama con la sua scheda tra i favor (slot di supporto, solo se le monete bastano per la cosa più economica).
+// Scelta la scheda il mondo entra subito nel suo presagio (fx/omen.js); lui arriva alla fine dell'ondata in corso, al posto della pausa
+// (subito, se l'ondata è già finita). Il presagio svanisce quando suona la campana.
 // Durante la partita i quattro pilastri del negozio sono cerchi incisi a terra (nord, sud, est, ovest, a PED_DIST dal centro).
 // Arrivo: comandi fermi, due sezioni a scorrimento chiudono il centro (il teschio resta carico ma spento), la camera si allarga
 // sull'arena, il mercante compare sulla diagonale opposta al player, i pilastri emergono a scatti (chi è sopra un cerchio viene
 // spinto piano verso il centro prima che salgano) e sopra ciascuno galleggia l'oggetto in vendita (due cuori e due scudi).
 // Negozio: vicino a un pilastro la camera stringe e si apre la scheda; tenendo premuto l'attacco si compra (BUY_T).
-// Un colpo al mercante lo congeda: si dissolve, i pilastri rientrano, il centro si riapre e riparte la regia delle ondate.
+// Un colpo alla campana lo congeda: si dissolve, i pilastri rientrano, il centro si riapre e riparte la regia delle ondate.
 import {game} from '../core/game.js';
 import {angDiff} from '../core/math.js';
 import {BODY_R, BUY_T, MERCHANT_PRICE, MERCHANT_PRICE_STEP, MERCHANT_R, MERCHANT_ZOOM, BELL_OFF, BELL_GLOW_T, PED_DIST, PED_NEAR, PED_RAD} from '../data/tuning.js';
@@ -17,6 +19,7 @@ import {emitEnergy} from './skull-charge.js';
 import {showCoins} from './pickups.js';
 import {emitSparks} from '../combat.js';
 import {camera} from '../render/camera.js';
+import {resetOmen, setOmen} from '../fx/omen.js';
 
 const SPOTS = [[0, -PED_DIST], [PED_DIST, 0], [0, PED_DIST], [-PED_DIST, 0]];   // nord (in alto sullo schermo), est, sud, ovest
 const SEG = [[1.1, 0.75], [0.95, 0.75], [0.8, 0.75]], CAP = [0.95, 0.16];          // tamburi del pilastro: raggio, altezza
@@ -172,6 +175,7 @@ export const SAY = {
 export class Merchant {
   constructor() { this.peds = peds; this.lids = lids; this.reset(); }
   reset() {
+    this.called = false; resetOmen();
     this.phase = 'off'; this.t = 0; this.visit = 0; this.onDone = null; this.strikeT = -1; this.near = null; this.locked = false;
     this.lines = []; this.lineT = 0; this.saidDone = false; this.openT = 0; this.ringT = -1; this.passT = 0;
     bubble.hidden = true; BELL.g.visible = false;
@@ -184,6 +188,11 @@ export class Merchant {
   get coversSkull() { return this.lidU > 0.05; }
   get shopping() { return this.phase === 'open'; }
   price(item) { return MERCHANT_PRICE[item] + MERCHANT_PRICE_STEP * this.visit; }
+  get cheapest() { return Math.min(...Object.keys(MERCHANT_PRICE).map(i => this.price(i))); }
+  // la sua scheda può uscire: non è già chiamato né qui, e le monete bastano almeno per la cosa più economica
+  get canCall() { return !this.called && !this.active && game.coins >= this.cheapest; }
+  // scelta la scheda: presagio subito, lui arriva a fine ondata (vedi WaveDirector)
+  call() { this.called = true; setOmen(true); }
   // arriva: done viene chiamato quando se ne va
   arrive(done) {
     this.phase = 'arrive'; this.t = 0; this.riseT = null; this.onDone = done; this.locked = true; this.strikeT = -1; this.near = null;
@@ -207,6 +216,7 @@ export class Merchant {
   // congedo: la campana è stata suonata
   leave() {
     if (this.phase !== 'open') return;
+    setOmen(false);   // la campana scaccia il presagio
     this.phase = 'leave'; this.t = 0; this.locked = false; this.near = null; this.lines = []; bubble.hidden = true; bubble.classList.remove('muted');
     this.puff(this.mx, this.mz, 26); this.puff(this.bx, this.bz, 14);
     for (const p of peds) p.tag.hidden = true;
@@ -343,7 +353,7 @@ export class Merchant {
       for (const p of peds) posePed(p);
       this.lidU = Math.max(0, 1 - (t - 0.8) / 0.6); poseLids(this.lidU);
       if (t > 1.45) {
-        this.phase = 'off'; this.visit++; this.lidU = 0; poseLids(0); game.camZoomTo = 1;
+        this.phase = 'off'; this.called = false; this.visit++; this.lidU = 0; poseLids(0); game.camZoomTo = 1;
         for (const p of peds) for (const k in p.items) p.items[k].visible = false;
         const cb = this.onDone; this.onDone = null; if (cb) cb();
       }

@@ -9,16 +9,17 @@ import {HeartFavor} from './HeartFavor.js';
 import {FlameFavor} from './FlameFavor.js';
 import {ThunderFavor} from './ThunderFavor.js';
 import {ShieldFavor} from './ShieldFavor.js';
+import {MerchantFavor} from './MerchantFavor.js';
 import {HammerFavor, PommelFavor, SpearFavor, SpinFavor, SweepFavor, SwordFavor} from './SwordFavor.js';
 import {P} from '../entities/Player.js';
 const FAVOR_DELAY = 0.35;          // secondi reali tra il level up e l'apertura (si vede l'esplosione)
 const FAVOR_RESUME = 0.6;          // ritorno al gioco: il tempo riparte da fermo e risale a 1 in modo morbido
 // Ogni scelta: due schede che ciclano (a turno quelle proposte da più tempo) fra i potenziamenti dell'arma impugnata
 // (attacco principale e secondario, finché non sono al massimo) e gli elementi; preso il secondo elemento il terzo non esce più.
-// Il terzo slot è il supporto, a turno Heart e Shield. Al massimo di tutto restano Storm, Storm, supporto (Full Heal / Full Shield).
+// Il terzo slot è il supporto, a turno Heart, Shield e Merchant (quest'ultimo solo se disponibile: vedi MerchantFavor). Al massimo di tutto restano Storm, Storm, supporto (Full Heal / Full Shield).
 const FAVOR_CHOICES = 2;           // schede che ciclano; poi il supporto
 const MAX_ELEMENTS = 2;            // elementi diversi per partita
-const FAVOR_CLASSES = {ice: IceFavor, wrath: WrathFavor, heart: HeartFavor, shield: ShieldFavor, flame: FlameFavor, thunder: ThunderFavor, sword: SwordFavor, pommel: PommelFavor, spear: SpearFavor, sweep: SweepFavor, hammer: HammerFavor, spin: SpinFavor};
+const FAVOR_CLASSES = {ice: IceFavor, wrath: WrathFavor, heart: HeartFavor, shield: ShieldFavor, merchant: MerchantFavor, flame: FlameFavor, thunder: ThunderFavor, sword: SwordFavor, pommel: PommelFavor, spear: SpearFavor, sweep: SweepFavor, hammer: HammerFavor, spin: SpinFavor};
 export class FavorManager {
   constructor() {
     this.all = FAVORS.map(d => new FAVOR_CLASSES[d.id](d));
@@ -54,7 +55,7 @@ export class FavorManager {
       game.favorPanel.show({kind: 'weapon', title: 'Choose your weapon', sub: 'The ritual is ready. Claim the weapon you will fight with.', cards: this.offer});
     } else {
       this.turn++;
-      this.offer = [...this.cycle(this.candidates(), FAVOR_CHOICES), ...this.cycle(this.support, 1)];
+      this.offer = [...this.cycle(this.candidates(), FAVOR_CHOICES), ...this.cycle(this.support.filter(f => f.available), 1)];
       for (const f of this.offer) this.seen.set(f, this.turn);
       game.favorPanel.show({kind: 'favor', title: "God's Favor", sub: 'The god rewards you for filling the ritual with the energy of the fallen. Choose one.', cards: this.offer.map(f => f.card())});
     }
