@@ -69,6 +69,7 @@ export class WaveDirector {
         if (game.merchant.called) { this.phase = 'merchant'; this.t = MERCHANT_DELAY; }
         else { this.phase = 'pause'; this.t = WAVE_PAUSE; }
         game.hud.banner('Wave cleared');
+        game.events.emit('waveCleared');
       }
     } else if (this.phase === 'merchant') {
       if (this.t > 0 && (this.t -= dt) <= 0) game.merchant.arrive(() => { this.phase = 'pause'; this.t = WAVE_PAUSE; });

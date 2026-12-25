@@ -130,6 +130,7 @@ export function update(dt) {
   // --- nemici ---
   game.waves.update(dt);
   game.merchant.update(dt);
+  game.potions.update(dt);
   updateStrikes(dt);
   updateFx(dt);
   updatePickups(dt);

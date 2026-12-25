@@ -47,7 +47,7 @@ export function reset() {
   for (const t of tops) { t.on = false; t.w.visible = false; }
   for (const k of sparks) { k.life = 0; k.m.visible = false; }
   game.skullGlow = 0;
-  game.waves.reset(); game.merchant.reset();
+  game.waves.reset(); game.merchant.reset(); game.potions.reset();
   camTarget.set(0, 0.6, 0);
   game.gameOver.hide(); game.hud.setWave(1);
   game.pLevel = 1; game.hud.setLevel(1);

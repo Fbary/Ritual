@@ -220,3 +220,21 @@ body.unarmed .atk{display:none}
 body.inmenu .mbubble,body.isover .mbubble,.mbubble.muted{display:none}
 .atk.bell svg{opacity:0}
 .atk.bell::after{content:'';position:absolute;width:52px;height:52px;background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cpath fill='%23fff' d='M7 1h2v1h1v1h1v1h1v5h1v2h1v1H2v-1h1V9h1V4h1V3h1V2h1zM6 13h4v1H9v1H7v-1H6z'/%3E%3C/svg%3E")}
+/* pozioni attive: una pillola per pozione sotto cuori e scudi (boccetta, cariche rimaste, unità) */
+.potions{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.potions[hidden]{display:none}
+.pot{display:flex;align-items:center;gap:6px;width:118px;box-sizing:border-box;padding:2px 11px 2px 5px;border-radius:999px;background:rgba(26,16,44,.62);
+  box-shadow:inset 0 0 0 1.5px rgba(196,168,255,.55);color:#fff;font:800 17px Rubik,sans-serif;text-shadow:0 1px 0 #0006;transition:box-shadow .2s}
+.pot svg{width:30px;height:35px;flex:none;display:block}
+.pot small{font:500 11px Rubik,sans-serif;opacity:.75;margin-left:-2px}
+.pot.low{box-shadow:inset 0 0 0 1.5px #fff,0 0 10px rgba(255,255,255,.5);animation:potlow 1s ease-in-out infinite}
+.pot.bump{animation:potbump .25s ease-out}
+.pot.low.bump{animation:potbump .25s ease-out,potlow 1s ease-in-out .25s infinite}
+.pot.end{animation:potend .3s ease-in forwards}
+@keyframes potbump{40%{transform:scale(1.14)}}
+@keyframes potlow{50%{box-shadow:inset 0 0 0 1.5px #fff,0 0 3px rgba(255,255,255,.2)}}
+@keyframes potend{to{transform:scale(.3);opacity:0}}
+.flypot{position:fixed;left:0;top:0;width:30px;height:35px;z-index:3;pointer-events:none;transform-origin:0 0;transition:transform .5s cubic-bezier(.4,0,.8,.6)}
+.flypot svg{width:100%;height:100%;display:block}
+.mic.mpot{width:24px;height:28px}
+

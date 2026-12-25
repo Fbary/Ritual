@@ -631,7 +631,7 @@ const tests = {
     assert(a.wave === 4 && a.cover, 'arrivo: ' + JSON.stringify(a));
     await pg.until(() => __T.game.merchant.phase === 'open');
     let s = await st();
-    assert(s.s.every(v => v === '1,1,1') && s.items === 'heart,heart,shield,shield' && s.mx < 0 && Math.hypot(s.mx, s.mz) > 9, 'negozio: ' + JSON.stringify(s));
+    assert(s.s.every(v => v === '1,1,1') && s.items === 'heart,magnet,shield,strength' && s.mx < 0 && Math.hypot(s.mx, s.mz) > 9, 'negozio: ' + JSON.stringify(s));
     assert(await pg.T(() => document.querySelector('.mbubble').textContent === 'Take what you need.'), 'fumetto di benvenuto');
     assert(Math.hypot(s.px - 14, s.pz) >= 1.1 + 0.75 - 0.01, 'il player è rimasto sul pilastro: ' + JSON.stringify(s));
     // teschio carico ma coperto: al centro niente level up; camera larga lontano dai pilastri
@@ -657,28 +657,27 @@ const tests = {
     await hold(1000);
     let b = await pg.T(i => ({c: __T.coins, hp: __T.hp, sold: __T.game.merchant.peds[i].sold}), hi);
     assert(b.c === 45 && b.hp === 3 && b.sold, 'cuore comprato: ' + JSON.stringify(b));
-    // altro cuore con la vita piena: Full, non si compra
-    const hi2 = await goTo('heart');
+    // scudo già pieno: Full, non si compra
+    const si = await goTo('shield');
     await pg.waitForTimeout(500);
     s = await st();
-    assert(/Full/.test(s.card) && /nobuy/.test(s.btn), 'cuore pieno: ' + JSON.stringify(s));
+    assert(/Full/.test(s.card) && /nobuy/.test(s.btn), 'scudo pieno: ' + JSON.stringify(s));
     await hold(1000);
-    assert(await pg.T(i => __T.coins === 45 && !__T.game.merchant.peds[i].sold, hi2), 'comprato con la vita piena');
+    assert(await pg.T(i => __T.coins === 45 && !__T.game.merchant.peds[i].sold, si), 'comprato con lo scudo pieno');
     // scudo: 10 monete, riempie lo scudo
     await pg.T(() => { __T.P.shieldHp = 1; __T.game.hud.renderShields(); });
-    await goTo('shield');
-    await pg.waitForTimeout(500);
+    await pg.waitForTimeout(300);
     await hold(1000);
     b = await pg.T(() => ({c: __T.coins, sh: __T.P.shieldHp}));
     assert(b.c === 35 && b.sh === 3, 'scudo comprato: ' + JSON.stringify(b));
     // pochi soldi: prezzo non pagabile
-    await pg.T(() => { __T.game.coins = 5; __T.P.shieldHp = 0; });
-    await goTo('shield');
+    await pg.T(() => { __T.game.coins = 5; });
+    await goTo('strength');
     await pg.waitForTimeout(500);
     s = await st();
-    assert(/Not enough coins/.test(s.card), 'senza monete: ' + JSON.stringify(s));
+    assert(/Strength Potion/.test(s.card) && /Not enough coins/.test(s.card), 'senza monete: ' + JSON.stringify(s));
     await hold(1000);
-    assert(await pg.T(() => __T.coins === 5 && __T.P.shieldHp === 0), 'comprato senza monete');
+    assert(await pg.T(() => __T.coins === 5 && !__T.game.potions.has('strength')), 'comprato senza monete');
     await pg.until(() => ['Ready?', 'Ring the bell.'].includes(document.querySelector('.mbubble').textContent), null, 6000);
     // colpire lo spirito: il colpo passa attraverso e lui indica la campana
     await pg.T(() => { const M = __T.game.merchant; const r = Math.hypot(M.mx, M.mz); __T.P.pos.set(M.mx * (1 - 1.8 / r), 0, M.mz * (1 - 1.8 / r)); __T.P.yaw = Math.atan2(M.mx, M.mz); });
@@ -705,6 +704,76 @@ const tests = {
     await pg.T(() => __T.startGame());
     await pg.until(() => __T.state === 'play');
     assert(await pg.T(() => __T.game.merchant.visit === 0 && __T.game.merchant.phase === 'off'), 'nuova partita: mercante non azzerato');
+  },
+  async 'pozioni: rotazione (Elemental solo con un elemento), comprate al pilastro, pillole nell\'HUD, Strength doppio danno e Elemental sicura (una carica per attacco), Magnet raggio e richiamo a fine ondata, azzerate a ogni partita'(pg) {
+    await play(pg);
+    // rotazione: sempre un cuore, uno scudo e due pozioni diverse; Elemental solo se si ha un elemento
+    const r = await pg.T(() => { const M = __T.game.merchant, set = () => [...new Set(Array.from({length: 60}, () => M.stock().sort().join()))].sort();
+      const a = set(); __T.game.flameLv = 1; const b = set(); __T.game.flameLv = 0; return {a, b}; });
+    assert(r.a.join('|') === 'heart,magnet,shield,strength', 'senza elementi: ' + JSON.stringify(r.a));
+    assert(r.b.join('|') === 'elemental,heart,magnet,shield|elemental,heart,shield,strength|heart,magnet,shield,strength', 'con un elemento: ' + JSON.stringify(r.b));
+    // al pilastro: boccetta sopra, scheda, 20 monete; comprata vola nell'HUD (pillola con 20 hits)
+    await pg.T(() => { __T.game.coins = 60; __T.game.waves.phase = 'pause'; __T.game.merchant.call(); });
+    await pg.until(() => __T.game.merchant.phase === 'open', null, 15000);
+    const pi = await pg.T(() => { const p = __T.game.merchant.peds.find(q => q.item === 'strength'); const r = Math.hypot(p.x, p.z);
+      __T.P.pos.set(p.x - p.x / r * 2.2, 0, p.z - p.z / r * 2.2); return __T.game.merchant.peds.indexOf(p); });
+    await pg.waitForTimeout(800);
+    let s = await pg.T(i => ({vis: __T.game.merchant.peds[i].items.strength.visible, card: document.querySelector('.mcard:not([hidden])')?.textContent || '',
+      icon: !!document.querySelector('.mcard .mpot svg'), hud: document.getElementById('potions').hidden}), pi);
+    assert(s.vis && /Strength Potion/.test(s.card) && /double damage/.test(s.card) && /20/.test(s.card) && s.icon && s.hud, 'pilastro della pozione: ' + JSON.stringify(s));
+    await pg.T(() => __T.game.input.pressStart('key'));
+    await pg.until(() => !!document.querySelector('.flypot'), null, 2500);   // comprata: la boccetta vola verso l'HUD
+    await pg.T(() => __T.game.input.pressEnd('key'));
+    await pg.waitForTimeout(700);
+    s = await pg.T(() => ({c: __T.coins, n: __T.game.potions.count.strength, hud: document.getElementById('potions').hidden,
+      pills: [...document.querySelectorAll('#potions .pot')].map(p => p.dataset.id + ':' + p.textContent + (p.classList.contains('low') ? ':low' : '')), fly: !!document.querySelector('.flypot')}));
+    assert(s.c === 40 && s.n === 20 && !s.hud && s.pills.join() === 'strength:20hits' && !s.fly, 'Strength comprata: ' + JSON.stringify(s));
+    // nuova partita: pozioni azzerate
+    await play(pg);
+    assert(await pg.T(() => __T.game.potions.count.strength === 0 && document.getElementById('potions').hidden), 'pozioni non azzerate');
+    // Strength: danno doppio a tutti quelli colpiti dall'attacco, una carica sola per attacco
+    const hit = () => pg.T(() => { const P = __T.P, a = P.weapon.attacks.primary; a.swing = (a.swing || 0) + 1; __T.game.atkId++;
+      const es = __T.enemies.filter(e => e.active); for (const e of es) { e.pos.set(es.indexOf(e) ? 0.9 : -0.3, 0, 2); e.vel.set(0, 0, 0); e.hitId = -9; e.stun = 9; }
+      P.pos.set(0, 0, 0); P.yaw = 0; __T.playerHits(); return {hp: es.map(e => e.hp), burn: es.map(e => e.has('burn')), st: __T.game.potions.count.strength, el: __T.game.potions.count.elemental}; });
+    await pg.T(() => { for (const d of __T.enemies) if (d.active) d.active = false, d.m.g.visible = false; __T.spawnEnemyAt('fighter', -0.3, 2); __T.spawnEnemyAt('fighter', 0.9, 2);
+      for (const e of __T.enemies) if (e.active) e.hp = 9; __T.game.potions.add('strength'); });
+    let h = await hit();
+    assert(h.hp.join() === '7,7' && h.st === 19, 'Strength, primo attacco: ' + JSON.stringify(h));
+    h = await hit();
+    assert(h.hp.join() === '5,5' && h.st === 18, 'Strength, secondo attacco: ' + JSON.stringify(h));
+    assert(await pg.T(() => document.querySelector('#potions .pot b').textContent === '18'), 'pillola non aggiornata');
+    await pg.T(() => { __T.game.potions.count.strength = 3; __T.game.potions.changed('strength'); });
+    assert(await pg.T(() => document.querySelector('#potions .pot').classList.contains('low')), 'ultime cariche: pillola non accesa');
+    await pg.T(() => { __T.game.potions.count.strength = 1; });
+    h = await hit();
+    assert(h.hp.join() === '3,3' && h.st === 0, 'ultima carica: ' + JSON.stringify(h));
+    h = await hit();
+    assert(h.hp.join() === '2,2', 'Strength finita, danno ancora doppio: ' + JSON.stringify(h));
+    await pg.waitForTimeout(500);
+    assert(await pg.T(() => document.getElementById('potions').hidden), 'pillola finita ancora a schermo');
+    // Elemental: con Infuse Flame al livello 1 (20%) ogni attacco a segno brucia di sicuro
+    await pg.T(() => { __T.game.flameLv = 1; __T._rnd = Math.random; Math.random = () => 0.99; for (const e of __T.enemies) if (e.active) e.hp = 9; });
+    h = await hit();
+    assert(h.burn.join() === 'false,false', 'senza pozione con tiro sfavorevole: ' + JSON.stringify(h));
+    await pg.T(() => { for (const e of __T.enemies) if (e.active) e.statuses.clear(); __T.game.potions.add('elemental'); });
+    h = await hit();
+    await pg.T(() => { Math.random = __T._rnd; });
+    assert(h.burn.join() === 'true,true' && h.el === 19 && h.hp.join() === '7,7', 'Elemental: ' + JSON.stringify(h));
+    // Magnet: raggio triplo e cerchio dorato; a fine ondata tutto il loot vola al player; 3 ondate
+    s = await pg.T(() => { const P = __T.P, r0 = P.stats.get('magnet'); for (const d of __T.enemies) if (d.active) d.active = false, d.m.g.visible = false;
+      P.pos.set(0, 0, 0); __T.game.potions.add('magnet'); return {r0, r1: P.stats.get('magnet')}; });
+    assert(Math.abs(s.r1 - s.r0 * 3) < 1e-6, 'raggio della Magnet: ' + JSON.stringify(s));
+    await pg.T(() => { __T.game.coins = 0; });
+    await pg.evaluate(() => import('./src/progression/pickups.js').then(m => m.dropCoin(12, 0, 12, 0)));
+    await pg.waitForTimeout(1500);
+    s = await pg.T(() => ({c: __T.coins}));
+    assert(s.c === 0, 'moneta lontana raccolta senza richiamo: ' + JSON.stringify(s));
+    await pg.T(() => __T.game.events.emit('waveCleared'));
+    await pg.waitForTimeout(1500);
+    s = await pg.T(() => ({c: __T.coins, n: __T.game.potions.count.magnet}));
+    assert(s.c === 1 && s.n === 2, 'richiamo a fine ondata: ' + JSON.stringify(s));
+    s = await pg.T(() => { __T.game.events.emit('waveCleared'); __T.game.events.emit('waveCleared'); return {n: __T.game.potions.count.magnet, r: __T.P.stats.get('magnet')}; });
+    assert(s.n === 0 && Math.abs(s.r - 1.8) < 1e-6, 'Magnet finita: ' + JSON.stringify(s));
   },
   async 'favor Infuse Thunder: carica, Bolt al più vicino con magnete sui carichi, catena di 2 (4 al livello 5), paralisi, niente doppio danno, raggio al livello 3, Thunder Storm'(pg) {
     await play(pg);

@@ -16,11 +16,15 @@ const COIN_FLIGHT = 0.5, COIN_ARC = 2.4;
 const COIN_LIFE = 10, COIN_BLINK = 3;
 // magnete: raggio attorno al player entro cui i coin a terra vengono attirati e assorbiti
 const MAGNET_ACC = 60, MAGNET_MAX = 22, COIN_GRAB_R = 0.5;
+// richiamo (Magnet Potion a fine ondata): per vacT secondi tutto il loot raccoglibile vola al player, da qualsiasi distanza
+let vacT = 0;
+export function vacuumLoot(t) { vacT = Math.max(vacT, t); }
+const inMagnet = d => vacT > 0 || d < P.stats.get('magnet');
 // magnete anche su cuori e scudi a terra (solo se raccoglibili: ok)
 function magPull(k, dt, ok) {
   if (!ok || P.st !== 'ground') { k.mag = false; return; }
   const dx = P.pos.x - k.x, dz = P.pos.z - k.z, d = Math.hypot(dx, dz) || 0.001;
-  if (!k.mag && d < P.stats.get('magnet')) { k.mag = true; k.v = 2; }
+  if (!k.mag && inMagnet(d)) { k.mag = true; k.v = 2; }
   if (!k.mag) return;
   k.v = Math.min(MAGNET_MAX, k.v + MAGNET_ACC * dt);
   const step = Math.min(d, k.v * dt);
@@ -53,6 +57,7 @@ export function dropCoin(x, z, tx, tz) {
   c.g.position.set(x, 1.4, z); c.g.visible = true; c.spin.scale.setScalar(1); c.sh.visible = false;
 }
 export function updateCoins(dt) {
+  vacT = Math.max(0, vacT - dt);
   for (const c of coinItems) {
     if (!c.on) continue;
     c.t += dt;
@@ -88,7 +93,7 @@ export function updateCoins(dt) {
     c.spin.rotation.y = Math.sin(c.life * 2.5 + c.x) * 0.7;   // oscilla restando quasi di faccia
     c.g.visible = left > COIN_BLINK || Math.floor(c.life * (left < 1 ? 14 : 8)) % 2 === 0;
     if (left <= 0) { c.on = false; c.g.visible = false; continue; }
-    if (P.st === 'ground' && Math.hypot(P.pos.x - c.x, P.pos.z - c.z) < P.stats.get('magnet')) { c.mag = true; c.v = 2; }
+    if (P.st === 'ground' && inMagnet(Math.hypot(P.pos.x - c.x, P.pos.z - c.z))) { c.mag = true; c.v = 2; }
   }
 }
 function collectCoin(c) {

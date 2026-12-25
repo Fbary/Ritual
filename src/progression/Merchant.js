@@ -14,7 +14,8 @@ import {gc, lam, scene} from '../render/world.js';
 import {makeShield} from '../entities/models.js';
 import {emitPuff} from '../fx/fire.js';
 import {P} from '../entities/Player.js';
-import {HEART_ROWS, heartSvg, shieldSvg} from '../ui/icons.js';
+import {HEART_ROWS, heartSvg, potionIconSvg, potionSvg, shieldSvg} from '../ui/icons.js';
+import {POTIONS} from '../data/potions.js';
 import {emitEnergy} from './skull-charge.js';
 import {showCoins} from './pickups.js';
 import {emitSparks} from '../combat.js';
@@ -28,6 +29,8 @@ const ITEMS = {
   heart: {name: 'Heart', desc: 'Restore one heart.', svg: heartSvg, cls: 'mheart'},
   shield: {name: 'Shield', desc: 'Fully restore your shield.', svg: shieldSvg, cls: 'mshield'},
 };
+for (const [id, d] of Object.entries(POTIONS)) ITEMS[id] = {name: d.name, desc: d.desc, svg: potionSvg(id), cls: 'mpot', potion: true};
+const POTION_IDS = Object.keys(POTIONS);
 const LID_R = 3.0, LID_H = 0.14, LID_OUT = 3.4;                                    // sezioni che coprono il teschio
 // chiuse affiorano appena (cima a LID_TOP, il resto è sotto il pavimento): le aree dei colpi e gli effetti a terra restano sopra
 const LID_TOP = 0.014;   // sopra i decal del teschio (fino a 0.011), sotto ombre dei pickup (0.02) e aree dei colpi (0.05)
@@ -63,6 +66,24 @@ function heartModel() {
   g.scale.setScalar(1.25); return g;
 }
 function shieldModel() { const s = makeShield(shieldMat); s.scale.setScalar(1.05); return s; }
+// boccetta: vetro viola scuro col bordo chiaro, tappo, e l'icona della pozione dentro (sempre rivolta alla camera)
+const glassMat = new THREE.MeshLambertMaterial({color: 0x2a1458, emissive: 0x120628, transparent: true, opacity: 0.88, depthWrite: false});
+const rimMat = new THREE.MeshBasicMaterial({color: 0xdccbff, side: THREE.BackSide});
+const corkMat = new THREE.MeshLambertMaterial({color: 0xb98a4a, flatShading: true});
+function potionModel(id) {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.46, 16, 12), glassMat); body.castShadow = true; g.add(body);
+  const rim = new THREE.Mesh(new THREE.SphereGeometry(0.5, 16, 12), rimMat); g.add(rim);
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.34, 10), glassMat); neck.position.y = 0.52; g.add(neck);
+  const neckRim = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.19, 0.34, 10), rimMat); neckRim.position.y = 0.52; g.add(neckRim);
+  const cork = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.14, 8), corkMat); cork.position.y = 0.74; g.add(cork);
+  const cv = document.createElement('canvas'); cv.width = cv.height = 128;
+  const tex = new THREE.CanvasTexture(cv), img = new Image();
+  img.onload = () => { cv.getContext('2d').drawImage(img, 0, 0, 128, 128); tex.needsUpdate = true; };
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(potionIconSvg(id));
+  const icon = new THREE.Sprite(new THREE.SpriteMaterial({map: tex, depthWrite: false})); icon.scale.setScalar(0.78); icon.renderOrder = 2; g.add(icon);
+  g.scale.setScalar(2); g.position.y = -0.2; return g;
+}
 const tagLayer = document.createElement('div'); tagLayer.className = 'mtags'; document.body.appendChild(tagLayer);
 const card = document.createElement('div'); card.className = 'mcard'; card.hidden = true; tagLayer.appendChild(card);   // scheda dell'oggetto vicino (in alto al centro)
 const peds = SPOTS.map(([x, z]) => {
@@ -77,6 +98,7 @@ const peds = SPOTS.map(([x, z]) => {
   glow.rotation.x = -Math.PI / 2; glow.rotation.z = Math.PI / 8; cap.add(glow); glow.position.y = CAP[1] / 2 + 0.005;
   const hold = new THREE.Group(); g.add(hold);
   const items = {heart: heartModel(), shield: shieldModel()};
+  for (const id of POTION_IDS) items[id] = potionModel(id);
   for (const k in items) { items[k].visible = false; hold.add(items[k]); }
   const tag = document.createElement('div'); tag.className = 'mtag'; tag.hidden = true; tagLayer.appendChild(tag);
   return {x, z, g, segs, cap, glow, hold, items, tag, item: null, sold: false, s: [0, 0, 0], pop: 0};
@@ -193,11 +215,17 @@ export class Merchant {
   get canCall() { return !this.called && !this.active && game.coins >= this.cheapest; }
   // scelta la scheda: presagio subito, lui arriva a fine ondata (vedi WaveDirector)
   call() { this.called = true; setOmen(true); }
+  // merce della visita: un cuore, uno scudo e due pozioni diverse (fra quelle in vendita adesso), in posizioni a caso
+  stock() {
+    const pots = POTION_IDS.filter(id => POTIONS[id].ok()).sort(() => Math.random() - 0.5).slice(0, 2);
+    const items = ['heart', 'shield', ...pots];
+    while (items.length < 4) items.push(items.length % 2 ? 'shield' : 'heart');
+    return items.sort(() => Math.random() - 0.5);
+  }
   // arriva: done viene chiamato quando se ne va
   arrive(done) {
     this.phase = 'arrive'; this.t = 0; this.riseT = null; this.onDone = done; this.locked = true; this.strikeT = -1; this.near = null;
-    // due cuori e due scudi in posizioni a caso
-    const items = ['heart', 'heart', 'shield', 'shield'].sort(() => Math.random() - 0.5);
+    const items = this.stock();
     peds.forEach((p, i) => { p.item = items[i]; p.sold = false; p.pop = 0; for (const k in p.items) p.items[k].visible = false; });
     // sulla diagonale opposta al player (vicino al centro: una diagonale a caso)
     const away = Math.hypot(P.pos.x, P.pos.z) > 2 ? Math.atan2(-P.pos.x, -P.pos.z) : Math.random() * Math.PI * 2;
@@ -282,7 +310,7 @@ export class Merchant {
   }
   status(p) {
     if (p.sold) return 'sold';
-    if (p.item === 'heart' ? game.hp >= game.maxHp : P.shieldHp >= P.shieldMax) return 'full';
+    if (!ITEMS[p.item].potion && (p.item === 'heart' ? game.hp >= game.maxHp : P.shieldHp >= P.shieldMax)) return 'full';
     return game.coins >= this.price(p.item) ? 'ok' : 'poor';
   }
   // l'attacco va al negozio? (vicino a un pilastro: tenere premuto compra, niente fendente)
@@ -291,7 +319,8 @@ export class Merchant {
     if (!p || this.status(p) !== 'ok') return false;
     game.coins -= this.price(p.item); showCoins(); game.hud.coinPop(); this.payFx();
     if (p.item === 'heart') { game.hp = Math.min(game.maxHp, game.hp + 1); game.hud.flyHeart({x: p.x, z: p.z}); }
-    else P.refillShield();
+    else if (p.item === 'shield') P.refillShield();
+    else { game.potions.add(p.item); game.potions.fly(p.item, p.x, p.hold.position.y, p.z); }
     p.sold = true; p.pop = 1;
     emitSparks(p.x, p.hold.position.y, p.z, 12); emitEnergy(p.x, p.z, 16, 0.6, 5, 'gold');
     game.events.emit('merchantBuy', {item: p.item});

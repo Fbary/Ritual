@@ -15,6 +15,8 @@ const PALS = {
   spirit: {geo: new THREE.IcosahedronGeometry(0.6, 0), cols: [0xeadcff, 0xa979e6, 0x5a2e8a].map(c => new THREE.Color(c)), rise: 0.8, shrink: 0.4, vy: 0.8},
   // aura e coda dello spirito: cubetti viola saturi, piccoli
   wisp: {geo: new THREE.BoxGeometry(1, 1, 1), cols: [0xcfa6ff, 0x9a5ad8, 0x4a2278].map(c => new THREE.Color(c)), rise: 0.3, shrink: 0.7, vy: 0.3},
+  // Strength Potion: bagliori argentei attorno al player
+  steel: {geo: new THREE.BoxGeometry(1, 1, 1), cols: [0xffffff, 0xe4e0ee, 0xa49eb8].map(c => new THREE.Color(c)), rise: 0.7, shrink: 0.75, vy: 0.7, flick: true},
   spark: {geo: new THREE.BoxGeometry(0.28, 0.28, 1.8), cols: [0xffffff, 0xfff4a0, 0xe8d458].map(c => new THREE.Color(c)), rise: 0, shrink: 0.6, vy: 0.4, flick: true},
 };
 const flames = [];

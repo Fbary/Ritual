@@ -57,12 +57,17 @@ rosso = i nemici e i loro preavvisi; arancio, azzurro e giallo = fuoco, ghiaccio
     e level up, coin e oggetti a terra. `Merchant`: lo si chiama con la sua scheda tra i favor (slot di supporto, a turno con Heart e Shield, solo se le monete bastano
     per la cosa più economica); scelta la scheda il mondo entra nel presagio (`src/fx/omen.js`: nuvole e nebbia viola, lampi viola tra le nuvole)
     e lui arriva alla fine dell'ondata in corso al posto della pausa (subito, se l'ondata è già finita); il presagio svanisce con la campana;
-    quattro pilastri (nord, sud, est, ovest, a `PED_DIST` dal centro), cerchi incisi a terra in partita, salgono a scatti con 2 Heart e 2 Shield in vendita
+    quattro pilastri (nord, sud, est, ovest, a `PED_DIST` dal centro), cerchi incisi a terra in partita, salgono a scatti con un Heart, uno Shield e due pozioni diverse in vendita (`stock()`)
     (`MERCHANT_PRICE`, +`MERCHANT_PRICE_STEP` a ogni visita). Due sezioni a scorrimento coprono il teschio (carico ma spento), la camera si allarga
     (`MERCHANT_ZOOM`) e stringe entro `PED_NEAR` da un pilastro, dove si apre la scheda e il pulsante d'attacco compra tenendolo `BUY_T`.
     Il mercante è uno spirito viola etereo (la veste sfuma in basso e si scioglie in particelle, un'aura viola gli gira intorno) che fluttua accanto a un paletto con una campana (compaiono insieme); un fumetto dice frasi brevi a battute (`SAY`).
     Colpito, lo spirito si fa attraversare e indica la campana; un colpo alla campana lo congeda: pilastri giù, centro riaperto, si riparte con l'ondata successiva.
     Dopo `BELL_GLOW_T` la campana brilla piano. Col mercante la camera stringe e si allarga lenta (`MERCHANT_CAM_K`)
+    `Potions` (`src/data/potions.js`, costanti in `tuning.js`): pozioni a cariche, non a tempo. Strength: i prossimi 20 attacchi a segno fanno danno doppio;
+    Elemental (in vendita solo se si ha un elemento): i prossimi 20 attacchi a segno applicano gli elementi presi al 100%; ogni attacco consuma una carica
+    sola, anche se colpisce più nemici (scosse del martello, colpi della raffica e giavellotto contano a parte). Magnet: per 3 ondate il raggio di raccolta
+    triplica (cerchio dorato a terra) e a fine ondata tutto il loot a terra vola al player. Le cariche si sommano; si azzerano a ogni partita.
+    Nell'HUD una pillola per pozione sotto cuori e scudi (boccetta con l'icona, cariche, unità), che si accende alle ultime cariche.
 - `src/audio/sfx.js` — effetti sonori sintetizzati in tempo reale con la Web Audio API, nessun file audio: `play('sword.slash1')`,
   `playSeq(...)` per una sequenza, `unlock()` al primo tocco. Ogni colpo varia un poco il tono (`vary`); un compressore evita la saturazione.
   Le ricette stanno in `src/data/sounds.js`, per categoria (strati di oscillatori o rumore, con tono che scorre, inviluppo, filtro, vibrato o arpeggio).

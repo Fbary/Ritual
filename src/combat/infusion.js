@@ -24,5 +24,5 @@ export function infused(attack, key = 'fire') { return on(ELEMENTS.find(e => e.k
 export function infusions(attack) { return ELEMENTS.filter(el => on(el, attack)).map(el => el.key); }
 // ogni colpo andato a segno di una mossa infusa: un tiro per elemento (resolveHit emette enemyHit)
 game.events.on('enemyHit', hit => {
-  for (const el of ELEMENTS) if (on(el, hit.src) && Math.random() < INFUSE_CHANCE[el.lv()]) el.apply(hit.target);
+  for (const el of ELEMENTS) if (on(el, hit.src) && (hit.sure || Math.random() < INFUSE_CHANCE[el.lv()])) el.apply(hit.target);
 });

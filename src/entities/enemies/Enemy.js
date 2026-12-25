@@ -64,7 +64,7 @@ export class Enemy extends Entity {
   hurt(hit) {
     const d = this, {kx, kz, kb = 1} = hit;
     game.events.emit('enemyDamage', {enemy: d, hit});   // prima del danno: scarica lo stato Thunder (combat/status/Thunder.js)
-    d.hp--;
+    d.hp -= hit.dmg || 1;
     if (d.hp <= 0) {
       d.setDeadEyes(true);   // prima di staccare testa / busto: le copie hanno già le X
       const fz = d.statuses.get('frozen'); if (fz) fz.shatter(d, kx, kz);
