@@ -110,9 +110,9 @@ export const COMBO_KB = 0.55;                 // spinta dei colpi che hanno anco
 export const WIDE_RANGE = 1.2, WIDE_ARC = 1.3; // colpo potenziato: portata e apertura dell'arco
 export const BACK_T = 0.32, BACK_HIT_AT = 0.1; // rovescio (secondo colpo)
 export const FIN_T = 0.46, FIN_HIT_AT = 0.2, FIN_CD = 0.85;   // chiusura (terzo colpo): fendente dall'alto, cooldown più lungo
-export const FIN_RANGE = 1.3, FIN_ARC = 0.75, FIN_KB = 1.7, FIN_LUNGE = 8;
-export const FIN_BIG_RANGE = 1.15, FIN_BIG_KB = 2.1; // chiusura potenziata
-export const GALE_LEN = 9, GALE_T = 0.35, GALE_ARC = 40 * DEG, GALE_FORCE = 1.5;   // onda d'urto della chiusura al massimo
+export const FIN_RANGE = 1.3, FIN_ARC = 0.75, FIN_KB = 0.8, FIN_LUNGE = 8;   // spinta contenuta: i primari fanno danno, a spingere via c'è il secondario
+export const FIN_BIG_RANGE = 1.15, FIN_BIG_KB = 0.9; // chiusura potenziata
+export const GALE_LEN = 9, GALE_T = 0.35, GALE_ARC = 40 * DEG, GALE_FORCE = 0.8;   // onda d'urto della chiusura al massimo
 // colpo d'elsa potenziato (favor Pommel, 3 livelli)
 export const LONG_DASH = 1.5;                 // livello 1: scatto più lungo (durata × questo)
 export const HEAVY_IMPACT = 1.6;              // livello 2: spinta all'impatto

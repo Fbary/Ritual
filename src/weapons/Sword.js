@@ -22,7 +22,7 @@ import {Weapon} from './Weapon.js';
 // Lo stesso attacco fa da primo colpo (fendente), secondo (rovescio) e terzo (chiusura dall'alto), secondo idx.
 // Quanti colpi ci sono e quanto sono forti lo decide il livello del favor Sword (weapon.lv, 0..5):
 //   1 fendente ampio · 2 + rovescio · 3 rovescio ampio · 4 + chiusura · 5 chiusura più ampia con onda d'urto.
-// I colpi con un seguito spingono poco (il nemico resta a portata); la chiusura spinge molto.
+// I colpi con un seguito spingono poco (il nemico resta a portata); anche la chiusura spinge poco (meno di un fendente singolo): i primari fanno danno, a spingere via c'è il secondario.
 const KINDS = ['slash', 'backslash', 'finisher'];
 const SPEC = [
   {t: ATK_T, hitAt: HIT_AT, pose: slashPose},
