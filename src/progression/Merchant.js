@@ -12,6 +12,7 @@ import {angDiff} from '../core/math.js';
 import {BODY_R, BUY_T, MERCHANT_PRICE, MERCHANT_PRICE_STEP, MERCHANT_R, MERCHANT_ZOOM, BELL_OFF, BELL_GLOW_T, PED_DIST, PED_NEAR, PED_RAD} from '../data/tuning.js';
 import {gc, lam, scene} from '../render/world.js';
 import {makeShield} from '../entities/models.js';
+import {cboxGeo, prismGeo, wedgeGeo} from '../entities/hero.js';
 import {emitPuff} from '../fx/fire.js';
 import {P} from '../entities/Player.js';
 import {HEART_ROWS, heartSvg, potionIconSvg, potionSvg, shieldSvg} from '../ui/icons.js';
@@ -142,30 +143,59 @@ function poseLids(u) {
 }
 
 // ---------- lo spirito del mercante ----------
-// figura incappucciata viola, eterea: niente gambe, la veste sfuma verso il basso e si scioglie in particelle; un'aura di particelle viola tutto intorno
-const spiritMat = new THREE.MeshLambertMaterial({color: 0x5a2e8a, emissive: 0x1a0832, flatShading: true, transparent: true, opacity: 0.88});
-const spiritDk = new THREE.MeshLambertMaterial({color: 0x3a1a5a, emissive: 0x100420, flatShading: true, transparent: true, opacity: 0.88});
-// parte bassa della veste, sempre più trasparente: si fonde con le particelle della coda
-const spiritFade = [0.62, 0.32].map(o => new THREE.MeshLambertMaterial({color: 0x4e2680, emissive: 0x1a0832, flatShading: true, transparent: true, opacity: o, depthWrite: false}));
-const FADE_OP = [0.62, 0.32];
+// viandante incappucciato viola, etereo, nello stile faccettato dei personaggi (hero.js): veste a prismi che si stringe e sfuma
+// in tre fasce sempre più trasparenti con l'orlo a brandelli, niente gambe (la coda si scioglie in particelle); cappuccio profondo
+// a punta col volto nel buio e due occhi chiari, mantellina con fermaglio, fusciacca dorata, borse di cuoio e una moneta d'oro al collo;
+// maniche a campana e mani grandi spettrali. Un'aura di particelle viola tutto intorno.
+const ghost = (color, emissive, opacity, depthWrite = true) => new THREE.MeshLambertMaterial({color, emissive, transparent: true, opacity, depthWrite});
+const spiritMat = ghost(0x5a2e8a, 0x1a0832, 0.88), spiritDk = ghost(0x3a1a5a, 0x100420, 0.88);
+const spiritFade = [0.7, 0.42, 0.2].map(o => ghost(0x4e2680, 0x1a0832, o, false));   // veste bassa e brandelli: si fondono con la coda
+const handMat = ghost(0xcdb8f0, 0x2a1250, 0.85);
+const GHOSTS = [spiritMat, spiritDk, ...spiritFade, handMat].map(m => [m, m.opacity]);   // opacità piene (dimezzate mentre lo si attraversa)
 const voidMat = new THREE.MeshBasicMaterial({color: 0x120818});
 const eyeMat = new THREE.MeshBasicMaterial({color: 0xf2d4ff});
+const sashMat = lam(0xd9a441), coinMat = lam(0xe8b830), pouchMat = lam(0x5a3a24);
 const M = {g: new THREE.Group(), body: new THREE.Group()};
 {
   M.g.add(M.body);
-  const box = (w, h, d, mat, x, y, z, parent = M.body) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; };
-  // veste che si stringe verso il basso (niente gambe: la coda sfuma)
-  box(0.86, 0.6, 0.6, spiritMat, 0, 1.2, 0);
-  box(0.72, 0.4, 0.5, spiritFade[0], 0, 0.72, 0).castShadow = false;
-  box(0.52, 0.3, 0.38, spiritFade[1], 0, 0.38, 0).castShadow = false;
+  const put = (geo, mat, x, y, z, parent = M.body, shadow = true) => {
+    const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = shadow; parent.add(m); return m;
+  };
+  // veste: busto largo sulle spalle, poi si stringe e sfuma
+  put(prismGeo(0.36, 0.44, 0.5, 8, 1.12, 0.82), spiritMat, 0, 1.28, 0);
+  put(prismGeo(0.44, 0.36, 0.3, 8, 1.12, 0.82), spiritMat, 0, 0.88, 0);
+  put(prismGeo(0.36, 0.26, 0.3, 8, 1.1, 0.82), spiritFade[0], 0, 0.58, 0, M.body, false);
+  put(prismGeo(0.26, 0.16, 0.26, 8, 1.05, 0.82), spiritFade[1], 0, 0.3, 0, M.body, false);
+  for (let i = 0; i < 8; i++) {   // brandelli dell'orlo
+    const a = (i + 0.5) / 8 * Math.PI * 2, h = 0.22 + (i % 3) * 0.08;
+    put(prismGeo(0.06, 0, h, 4, 1.4, 0.6), spiritFade[2], Math.sin(a) * 0.315, 0.15 - h / 2, Math.cos(a) * 0.246, M.body, false).rotation.y = a;
+  }
+  put(prismGeo(0.46, 0.46, 0.08, 8, 1.1, 0.82), sashMat, 0, 1.0, 0);                       // fusciacca
+  put(prismGeo(0.5, 0.56, 0.2, 8, 1.1, 0.9), spiritDk, 0, 1.5, 0);                          // mantellina
+  put(prismGeo(0.07, 0.07, 0.06, 6), coinMat, 0, 1.53, 0.46).rotation.x = Math.PI / 2;      // fermaglio
   // cappuccio con il volto in ombra e due occhi chiari
-  box(0.7, 0.66, 0.66, spiritMat, 0, 1.82, -0.02);
-  box(0.5, 0.44, 0.08, voidMat, 0, 1.78, 0.3);
-  M.eyes = [box(0.09, 0.07, 0.03, eyeMat, -0.11, 1.82, 0.345), box(0.09, 0.07, 0.03, eyeMat, 0.11, 1.82, 0.345)];
-  box(0.4, 0.2, 0.36, spiritDk, 0, 2.18, -0.12);   // punta del cappuccio
-  // maniche
-  M.armL = new THREE.Group(); M.armL.position.set(-0.52, 1.45, 0); M.body.add(M.armL); box(0.24, 0.62, 0.26, spiritMat, 0, -0.28, 0, M.armL);
-  M.armR = new THREE.Group(); M.armR.position.set(0.52, 1.45, 0); M.body.add(M.armR); box(0.24, 0.62, 0.26, spiritMat, 0, -0.28, 0, M.armR);
+  const hood = new THREE.Group(); hood.position.y = 1.86; M.body.add(hood);
+  put(prismGeo(0.3, 0.38, 0.58, 8, 1, 1.05), spiritMat, 0, 0, -0.02, hood);
+  put(prismGeo(0.28, 0.3, 0.1, 8, 1, 1.05), spiritDk, 0, -0.27, 0, hood);
+  put(cboxGeo(0.48, 0.42, 0.42, 0.1), voidMat, 0, -0.04, 0.3, hood);
+  put(wedgeGeo(0.6, 0.12, 0.14, 0.4, 0.04), spiritMat, 0, 0.2, 0.31, hood);                 // bordo sulla fronte
+  M.eyes = [-1, 1].map(s => { const e = put(new THREE.BoxGeometry(0.1, 0.06, 0.02), eyeMat, s * 0.11, -0.02, 0.36, hood); e.rotation.z = s * 0.25; return e; });
+  put(prismGeo(0, 0.17, 0.5, 6), spiritMat, 0, 0.22, -0.32, hood).rotation.x = -1.95;      // punta che ricade
+  // borse alla cintura e moneta d'oro al collo
+  put(cboxGeo(0.18, 0.2, 0.2, 0.12), pouchMat, -0.32, 0.9, 0.28); put(new THREE.BoxGeometry(0.16, 0.04, 0.13), sashMat, -0.32, 1.0, 0.28);
+  put(cboxGeo(0.14, 0.16, 0.16, 0.1), pouchMat, 0.36, 0.9, 0.24);
+  for (const s of [-1, 1]) put(new THREE.BoxGeometry(0.03, 0.34, 0.02), pouchMat, s * 0.09, 1.38, 0.38).rotation.z = -s * 0.35;
+  put(prismGeo(0.1, 0.1, 0.04, 8), coinMat, 0, 1.2, 0.4).rotation.x = Math.PI / 2;
+  // maniche a campana con mani grandi
+  const arm = x => {
+    const p = new THREE.Group(); p.position.set(x, 1.45, 0); M.body.add(p);
+    put(prismGeo(0.13, 0.12, 0.2, 6), spiritMat, 0, -0.06, 0, p);
+    put(prismGeo(0.12, 0.2, 0.42, 6), spiritMat, 0, -0.34, 0, p);
+    put(prismGeo(0.2, 0.2, 0.05, 6), sashMat, 0, -0.57, 0, p);
+    put(cboxGeo(0.2, 0.18, 0.2, 0.2), handMat, 0, -0.68, 0, p);
+    return p;
+  };
+  M.armL = arm(-0.52); M.armR = arm(0.52);
   M.g.visible = false; scene.add(M.g);
 }
 // paletto con la campana: compare con lo spirito, accanto a lui. Si suona con un attacco
@@ -395,8 +425,7 @@ export class Merchant {
       M.armL.rotation.x = -0.3 + Math.sin(t * 1.8 + 1) * 0.12; M.armR.rotation.x = -0.3 - Math.sin(t * 1.8 + 1) * 0.12;
       if (this.passT > 0) { this.passT -= dt; M.body.position.x = Math.sin(this.passT * 60) * 0.12 * (this.passT / 0.5); } else M.body.position.x = 0;
       const fade = this.passT > 0 ? 0.5 : 1;
-      spiritMat.opacity = spiritDk.opacity = 0.88 * fade;
-      spiritFade.forEach((m, i) => { m.opacity = FADE_OP[i] * fade; });
+      for (const [m, o] of GHOSTS) m.opacity = o * fade;
       this.wisps(dt, M.body.position.y);
     }
     if (BELL.g.visible) this.solid(this.bx, this.bz, 0.2 + BODY_R);

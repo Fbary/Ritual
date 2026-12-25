@@ -68,7 +68,9 @@ rosso = i nemici e i loro preavvisi; arancio, azzurro e giallo = fuoco, ghiaccio
     quattro pilastri (nord, sud, est, ovest, a `PED_DIST` dal centro), cerchi incisi a terra in partita, salgono a scatti con un Heart, uno Shield e due pozioni diverse in vendita (`stock()`)
     (`MERCHANT_PRICE`, +`MERCHANT_PRICE_STEP` a ogni visita). Due sezioni a scorrimento coprono il teschio (carico ma spento), la camera si allarga
     (`MERCHANT_ZOOM`) e stringe entro `PED_NEAR` da un pilastro, dove si apre la scheda e il pulsante d'attacco compra tenendolo `BUY_T`.
-    Il mercante è uno spirito viola etereo (la veste sfuma in basso e si scioglie in particelle, un'aura viola gli gira intorno) che fluttua accanto a un paletto con una campana (compaiono insieme); un fumetto dice frasi brevi a battute (`SAY`).
+    Il mercante è uno spirito viola etereo nello stile faccettato dei personaggi: viandante incappucciato col volto nel buio e due occhi chiari,
+    mantellina, fusciacca dorata, borse e una moneta d'oro al collo, maniche a campana e mani grandi spettrali (la veste sfuma in basso
+    a brandelli e si scioglie in particelle, un'aura viola gli gira intorno) che fluttua accanto a un paletto con una campana (compaiono insieme); un fumetto dice frasi brevi a battute (`SAY`).
     Colpito, lo spirito si fa attraversare e indica la campana; un colpo alla campana lo congeda: pilastri giù, centro riaperto, si riparte con l'ondata successiva.
     Dopo `BELL_GLOW_T` la campana brilla piano. Col mercante la camera stringe e si allarga lenta (`MERCHANT_CAM_K`)
     `Potions` (`src/data/potions.js`, costanti in `tuning.js`): pozioni a cariche, non a tempo. Strength: i prossimi 20 attacchi a segno fanno danno doppio;
