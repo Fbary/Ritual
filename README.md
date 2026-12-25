@@ -14,12 +14,14 @@ rosso = i nemici e i loro preavvisi; arancio, azzurro e giallo = fuoco, ghiaccio
     e i drop reagiscono agli eventi invece di essere chiamati a mano
   - `src/input/` — `Input` (stick virtuale, tastiera, mouse, gamepad), `GamepadNav` (menu col pad), `Haptics` (vibrazione e rumble)
   - `src/ui/` — `Hud`, `MenuScreen` (Start Ritual, God's Champions, God's Requests, Exit), `ListPanel` (liste scorrevoli del menu), `UpgradesPanel` (nascosto), `FavorPanel`, `GameOverScreen`, `ScreenFx`, icone pixel-art
-  - `src/entities/` — `Entity` (base di tutti i personaggi), `Player`, modelli a cubi; `enemies/`: `Enemy` e un file per
+  - `src/entities/` — `Entity` (base di tutti i personaggi), `Player`, modelli (`models.js`: slime, scudo, armi, pose; `foes.js`: Fighter, Archer, Knight); `enemies/`: `Enemy` e un file per
     archetipo (`Fighter`, `Archer`, `Knight`, `Slime`) che ridefinisce IA, stile di morte e parate
     Il player ha un modello suo (`hero.js`): low poly faccettato (prismi, scatole smussate, cunei), avambracci sottili, mani grandi,
     ginocchiere, stivali, spallaccio viola; stessi pivot del modello a cubi, quindi stesse animazioni e armi.
     Ucciso da un'arma da taglio (`cutByWeapon` in `player-health.js`: spada di Fighter o Knight, non frecce) è diviso all'anca:
     le gambe restano e cadono, il busto vola via perdendo sangue e si posa a terra.
+    Fighter, Archer e Knight (`foes.js`) sono nello stesso stile, con gli stessi pivot: brigante col cappuccio e la maschera,
+    arciere biondo col gilet di cuoio e la faretra, cavaliere in armatura con elmo a secchio e pennacchio azzurro.
   - `src/weapons/` — armi del player: `Weapon` (due mosse — primaria al tocco, secondaria tenendo premuto —, cooldown,
     statistiche di base, aspetto pronta/in ricarica) e `Attack` (una mossa: tempi, colpo, posa, movimento proprio, effetti).
     `Sword`: fendente (`SwordSlash`) e colpo d'elsa (`PommelBash`, scatto in avanti che spinge). Il favor Sword (5 livelli, `Sword.lv`) la potenzia:
@@ -70,7 +72,7 @@ rosso = i nemici e i loro preavvisi; arancio, azzurro e giallo = fuoco, ghiaccio
     `Potions` (`src/data/potions.js`, costanti in `tuning.js`): pozioni a cariche, non a tempo. Strength: i prossimi 20 attacchi a segno fanno danno doppio;
     Elemental (in vendita solo se si ha un elemento): i prossimi 20 attacchi a segno applicano gli elementi presi al 100%; ogni attacco consuma una carica
     sola, anche se colpisce più nemici (scosse del martello, colpi della raffica e giavellotto contano a parte). Magnet: per 3 ondate il raggio di raccolta
-    triplica (cerchio dorato a terra) e a fine ondata tutto il loot a terra vola al player. Le cariche si sommano; si azzerano a ogni partita.
+    è 6 volte più ampio e a fine ondata tutto il loot a terra vola al player. Le cariche si sommano; si azzerano a ogni partita.
     Nell'HUD una pillola per pozione sotto cuori e scudi (boccetta con l'icona, cariche, unità), che si accende alle ultime cariche.
 - `src/audio/sfx.js` — effetti sonori sintetizzati in tempo reale con la Web Audio API, nessun file audio: `play('sword.slash1')`,
   `playSeq(...)` per una sequenza, `unlock()` al primo tocco. Ogni colpo varia un poco il tono (`vary`); un compressore evita la saturazione.

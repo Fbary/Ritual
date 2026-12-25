@@ -173,7 +173,7 @@ export const MERCHANT_PRICE_STEP = 5;         // in più a ogni visita successiv
 // i colpi della raffica e il giavellotto contano come attacchi a parte. Comprando la stessa pozione le cariche si sommano.
 export const STRENGTH_HITS = 20, STRENGTH_MULT = 2;     // Strength: i prossimi 20 attacchi a segno fanno il doppio del danno
 export const ELEMENTAL_HITS = 20;                       // Elemental: i prossimi 20 attacchi a segno applicano gli elementi presi al 100%
-export const MAGNET_WAVES = 3, MAGNET_POTION_MULT = 3;  // Magnet: per 3 ondate il loot si attira da 3 volte più lontano
+export const MAGNET_WAVES = 3, MAGNET_POTION_MULT = 6;  // Magnet: per 3 ondate il loot si attira da 6 volte più lontano
 export const LOOT_VACUUM_T = 2.5;                       // Magnet: a fine ondata per questi secondi tutto il loot a terra vola al player
 export const POTION_LOW = {hits: 3, waves: 1};          // ultime cariche: la pillola nell'HUD si accende
 

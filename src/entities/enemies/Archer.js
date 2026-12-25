@@ -6,7 +6,7 @@ import {angDiff, ease, lerpAngle} from '../../core/math.js';
 import {AIM_LEN, ARROW_DEFLECT, ARROW_HIT_R, ARROW_SPEED, A_AIM, A_CD, A_FAR, A_LOCK, A_LOOSE, A_NEAR, A_RANGE, A_SPEED, DEFLECT_ARC, DEFLECT_SWING, FRICTION} from '../../data/tuning.js';
 import {Hit, resolveHit} from '../../combat/Hit.js';
 import {lam, scene} from '../../render/world.js';
-import {makeHumanoid} from '../models.js';
+import {makeFoe} from '../foes.js';
 import {P} from '../Player.js';
 import {emitBlood} from '../../fx/blood.js';
 import {launchHead} from '../../fx/gore.js';
@@ -16,7 +16,7 @@ import {enemies} from './registry.js';
 export class Archer extends Enemy {
   constructor() {
     // stessi colori del Fighter, senza cappuccio, capelli biondi, arco marrone
-    super('archer', makeHumanoid({shirt: 0x86c96a, pants: 0x2d5a2b, skin: 0xd6dde3, dark: 0x22302a, hair: 0xe8c45a, bow: true}));
+    super('archer', makeFoe('archer'));
     // linea di mira a terra durante l'anticipation
     this.aim = new THREE.Group();
     const lm = new THREE.Mesh(new THREE.PlaneGeometry(0.18, AIM_LEN), new THREE.MeshBasicMaterial({color: PAL.danger, transparent: true, opacity: 0, depthWrite: false}));

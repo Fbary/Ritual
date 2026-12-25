@@ -759,10 +759,10 @@ const tests = {
     h = await hit();
     await pg.T(() => { Math.random = __T._rnd; });
     assert(h.burn.join() === 'true,true' && h.el === 19 && h.hp.join() === '7,7', 'Elemental: ' + JSON.stringify(h));
-    // Magnet: raggio triplo e cerchio dorato; a fine ondata tutto il loot vola al player; 3 ondate
+    // Magnet: raggio x6 (senza cerchio a terra); a fine ondata tutto il loot vola al player; 3 ondate
     s = await pg.T(() => { const P = __T.P, r0 = P.stats.get('magnet'); for (const d of __T.enemies) if (d.active) d.active = false, d.m.g.visible = false;
       P.pos.set(0, 0, 0); __T.game.potions.add('magnet'); return {r0, r1: P.stats.get('magnet')}; });
-    assert(Math.abs(s.r1 - s.r0 * 3) < 1e-6, 'raggio della Magnet: ' + JSON.stringify(s));
+    assert(Math.abs(s.r1 - s.r0 * 6) < 1e-6, 'raggio della Magnet: ' + JSON.stringify(s));
     await pg.T(() => { __T.game.coins = 0; });
     await pg.evaluate(() => import('./src/progression/pickups.js').then(m => m.dropCoin(12, 0, 12, 0)));
     await pg.waitForTimeout(1500);

@@ -7,15 +7,15 @@ import {scene} from '../render/world.js';
 
 export const HERO_HIP = 0.84, HERO_SHOULDER = 1.52;
 // normali per faccia: ogni faccia piatta (Lambert r128 non ha flatShading), look a poligoni
-const flat = g => { g = g.toNonIndexed(); g.computeVertexNormals(); return g; };
+export const flat = g => { g = g.toNonIndexed(); g.computeVertexNormals(); return g; };
 // prisma a n lati con una faccia piatta davanti, rastremato (rt in alto, rb in basso); sx/sz lo allungano in larghezza/profondità
-function prismGeo(rt, rb, h, n, sx = 1, sz = 1) {
+export function prismGeo(rt, rb, h, n, sx = 1, sz = 1) {
   const g = new THREE.CylinderGeometry(rt, rb, h, n, 1); g.rotateY(Math.PI / n); g.scale(sx, 1, sz); return flat(g);
 }
 // scatola smussata: ottagono schiacciato (spigoli verticali tagliati), rastremata (wt in alto, wb in basso)
-const cboxGeo = (wt, wb, h, d) => prismGeo(0.5, 0.5 * wb / wt, h, 8, wt / 0.924, d / 0.924);
+export const cboxGeo = (wt, wb, h, d) => prismGeo(0.5, 0.5 * wb / wt, h, 8, wt / 0.924, d / 0.924);
 // cuneo: la faccia alta si stringe in profondità (top) e si sposta (shift); punta del piede, ciocche
-function wedgeGeo(w, h, d, top = 0.5, shift = 0) {
+export function wedgeGeo(w, h, d, top = 0.5, shift = 0) {
   const g = new THREE.BoxGeometry(w, h, d), p = g.attributes.position;
   for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) p.setZ(i, p.getZ(i) * top + shift);
   return flat(g);

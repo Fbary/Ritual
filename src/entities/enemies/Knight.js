@@ -7,7 +7,8 @@ import {angDiff, ease, lerpAngle} from '../../core/math.js';
 import {ATK_ARC, ATK_RANGE, ATK_T, FRICTION, F_WINDUP_FAST, HIT_AT, K_ATK_T, K_CD, K_GUARD_ARC, K_HOLD, K_RECOVER, K_SHIELD_HP, K_SPEED, K_SPEED_BROKEN, K_TRIGGER, K_TURN_BROKEN, K_TURN_FAST, K_TURN_SNAP, K_TURN_STEP, K_WINDUP, LUNGE, PARRY_KB, PARRY_STAGGER, SHIELD_COLOR, SHIELD_WORN} from '../../data/tuning.js';
 import {Hit, resolveHit} from '../../combat/Hit.js';
 import {lam} from '../../render/world.js';
-import {makeHumanoid, makeShield, slashPose} from '../models.js';
+import {makeShield, slashPose} from '../models.js';
+import {makeFoe} from '../foes.js';
 import {P} from '../Player.js';
 import {emitBlood} from '../../fx/blood.js';
 import {splitKnight} from '../../fx/gore.js';
@@ -17,8 +18,7 @@ export const shardMat = new THREE.MeshLambertMaterial({color: SHIELD_COLOR, flat
 export class Knight extends Enemy {
   constructor() {
     // armatura argentata, elmo chiuso con pennacchio azzurro, spada e grande scudo azzurrino
-    super('knight', makeHumanoid({shirt: 0xb8c0c8, pants: 0x6e7781, skin: 0xd6dde3, dark: 0x2a3038, helm: 0xc9d0d7, plume: 0x4fb8ff,
-                                  guard: 0x9aa4ad, blade: 0xeef2f5, fuller: 0xc3ccd3}));
+    super('knight', makeFoe('knight'));
     // scudo agganciato al busto, sempre davanti
     this.shieldMat = lam(SHIELD_COLOR);
     const sg = makeShield(this.shieldMat); sg.position.set(-0.08, 1.3, 0.52); this.m.body.add(sg);

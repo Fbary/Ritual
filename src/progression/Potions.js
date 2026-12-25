@@ -11,16 +11,11 @@ import {potionSvg} from '../ui/icons.js';
 import {P} from '../entities/Player.js';
 import {emitSparks} from '../combat.js';
 import {emitPuff} from '../fx/fire.js';
-import {scene} from '../render/world.js';
 import {camera} from '../render/camera.js';
 import {vacuumLoot} from './pickups.js';
 
 const ORDER = ['strength', 'elemental', 'magnet'];
 const ELEMENT_FX = [['fire', () => game.flameLv], ['frost', () => game.iceLv], ['spark', () => game.thunderLv]];
-// cerchio dorato a terra: il raggio di raccolta della Magnet
-const ringMat = new THREE.MeshBasicMaterial({color: 0xf2c64a, transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide});
-const ring = new THREE.Mesh(new THREE.RingGeometry(0.94, 1, 48), ringMat);
-ring.rotation.x = -Math.PI / 2; ring.position.y = 0.04; ring.visible = false; scene.add(ring);
 
 // stessa esecuzione dello stesso colpo (scosse del martello e colpi della raffica sono esecuzioni a sé)
 const sameAttack = (a, src) => a && a.src === src && a.swing === src.swing && a.idx === src.hitIdx && a.n === src.n;
@@ -34,7 +29,7 @@ export class Potions {
   }
   reset() {
     for (const id of ORDER) { this.count[id] = 0; this.last[id] = null; }
-    P.stats.remove('potion-magnet'); ring.visible = false;
+    P.stats.remove('potion-magnet');
     this.render();
   }
   has(id) { return this.count[id] > 0; }
@@ -101,8 +96,6 @@ export class Potions {
   // ---------- segni sul personaggio ----------
   update(dt) {
     const ground = P.st === 'ground' && game.state === 'play';
-    ring.visible = ground && this.has('magnet');
-    if (ring.visible) { const r = P.stats.get('magnet'); ring.scale.set(r, r, 1); ring.position.x = P.pos.x; ring.position.z = P.pos.z; }
     if (!ground || (this.fxT -= dt) > 0) return;
     this.fxT = 0.09;
     const a = Math.random() * Math.PI * 2, x = P.pos.x + Math.sin(a) * 0.55, z = P.pos.z + Math.cos(a) * 0.55, y = 0.6 + Math.random() * 1.3;

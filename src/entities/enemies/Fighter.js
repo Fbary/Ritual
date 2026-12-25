@@ -5,7 +5,8 @@ import {game} from '../../core/game.js';
 import {ease, lerpAngle} from '../../core/math.js';
 import {ACTIVE_T, ATK_ARC, ATK_RANGE, ATK_T, FRICTION, F_CD, F_ORBIT, F_RECOVER, F_RETREAT, F_SPEED, F_TRIGGER, F_WINDUP, F_WINDUP_FAST, HIT_AT, LUNGE} from '../../data/tuning.js';
 import {Hit, resolveHit} from '../../combat/Hit.js';
-import {makeHumanoid, slashPose} from '../models.js';
+import {slashPose} from '../models.js';
+import {makeFoe} from '../foes.js';
 import {P} from '../Player.js';
 import {emitBlood} from '../../fx/blood.js';
 import {CUT_Y, launchTop} from '../../fx/gore.js';
@@ -15,8 +16,7 @@ const starGeo = new THREE.OctahedronGeometry(0.16, 0), starMat = new THREE.MeshB
 export class Fighter extends Enemy {
   constructor() {
     // gambe verde scuro, busto verde chiaro, cappuccio verde, spada bianca
-    super('fighter', makeHumanoid({shirt: 0x86c96a, pants: 0x2d5a2b, skin: 0xd6dde3, dark: 0x22302a, hood: 0x4f8f3f,
-                                   guard: 0x8d969e, blade: 0xeef2f5, fuller: 0xc3ccd3}));
+    super('fighter', makeFoe('fighter'));
     // stelline dello stordimento: girano sopra la testa
     this.stars = new THREE.Group(); this.stars.position.y = 2.45; this.stars.visible = false;
     for (let k = 0; k < 4; k++) {
