@@ -7,6 +7,7 @@ import {drops} from './fx/blood.js';
 import {heads, shockRing, tops} from './fx/gore.js';
 import {absorbs, energy, lvlRing, resetCharge} from './progression/skull-charge.js';
 import {clearIceBits} from './combat/status/Frozen.js';
+import {clearFrost} from './fx/frost.js';
 import {MAX_HP, pendingDrops, pickups} from './player-health.js';
 import {coinItems, shieldDrops, showCoins} from './progression/pickups.js';
 import {camTarget, showMenu, startGame} from './render/camera.js';
@@ -40,7 +41,7 @@ export function reset() {
   game.hud.clearFlying();
   P.weapon.reset(P); game.arming.reset(); game.tAlive = 0; kills = 0; game.atkCd = 0; game.atkBuf = 0; P.pop = 1;
   for (const e of enemies) { e.active = false; e.m.g.visible = false; e.sweep.mat.opacity = 0; if (e.aim) e.aim.visible = false; e.statuses.clear(); if (e.ice) e.ice.visible = false; }
-  game.screenFx.clearWind(); clearIceBits();
+  game.screenFx.clearWind(); clearIceBits(); clearFrost();
   P.statuses.clear();
   for (const a of arrows) { a.on = false; a.g.visible = false; }
   resetOrbs();

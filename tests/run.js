@@ -1267,6 +1267,23 @@ const tests = {
       return __T.P.weapon.combo.map(a => I.infusions(a).join('+') || '-').join();
     });
     assert(await inf() === 'frost,frost,frost', 'livello 1: ' + await inf());
+    // il gelo sul fendente: scia che percorre l'area nel verso dello swing (fendente: angolo che scende) e cristalli che spuntano al suo passaggio
+    const fx = await pg.evaluate(async () => {
+      for (const o of __T.enemies) { o.active = false; o.m.g.visible = false; }
+      const F = __T.game.frostFx, P = __T.P; P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = 0; __T.game.atkCd = 0;
+      const W = P.weapon; W.attack = () => W.combo[0]; P.startAttack('primary'); delete W.attack;
+      const seen = {leads: [], maxOn: 0, early: -1, broke: false};
+      await new Promise(r => { const t = () => {
+        const tr = F.trails.find(k => k.on), on = F.crystals.filter(c => c.on && c.g.visible).length;
+        if (tr) { seen.leads.push(tr.mat.uniforms.lead.value); if (seen.early < 0) seen.early = on; seen.dir = tr.mat.uniforms.dir.value; }
+        seen.maxOn = Math.max(seen.maxOn, on);
+        if (seen.leads.length && !tr && !F.crystals.some(c => c.on)) r(); else requestAnimationFrame(t);
+      }; t(); });
+      seen.total = F.crystals.length; seen.down = seen.leads.every((v, i) => !i || v <= seen.leads[i - 1] + 1e-6);
+      return seen;
+    });
+    assert(fx.leads.length > 1 && fx.down && fx.dir === -1 && fx.leads[0] > fx.leads.at(-1) && fx.leads.at(-1) < 0, 'scia del fendente: ' + JSON.stringify(fx));
+    assert(fx.maxOn >= 8 && fx.early < fx.maxOn, 'cristalli che spuntano al passaggio della scia: ' + JSON.stringify(fx));
     // fendente su un nemico con il tiro voluto
     const slash = (roll, keep) => pg.evaluate(async ([roll, keep]) => {
       let e = window.__e;

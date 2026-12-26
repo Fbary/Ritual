@@ -14,11 +14,12 @@ const iceMat = add(new THREE.MeshBasicMaterial({color: 0x7fd0ff, opacity: 0.42})
 const iceShardMat = add(new THREE.MeshBasicMaterial({color: 0x5fbcff}));
 const iceGeo = new THREE.BoxGeometry(1, 1, 1);
 const iceBits = [];   // schegge e raffiche (cubetti additivi)
-function iceBit(x, y, z, vx, vy, vz, life, s, grav) {
+export function iceBit(x, y, z, vx, vy, vz, life, s, grav) {
   let k = iceBits.find(b => b.life <= 0);
   if (!k) { k = {m: new THREE.Mesh(iceGeo, iceShardMat), v: new THREE.Vector3(), life: 0}; scene.add(k.m); iceBits.push(k); }
   k.m.position.set(x, y, z); k.v.set(vx, vy, vz); k.life = k.max = life; k.s = s; k.grav = grav; k.m.visible = true;
   k.m.rotation.set(Math.random() * 3, Math.random() * 3, 0);
+  k.m.scale.setScalar(s);   // già della sua misura nel primo frame (anche se nasce dopo updateIceBits)
 }
 function makeIce(e) {   // blocchi di ghiaccio attorno al corpo (in coordinate del mondo, non scalati col modello)
   const g = new THREE.Group(), slime = !!e.blob;

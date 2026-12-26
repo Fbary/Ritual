@@ -20,6 +20,7 @@ import {angDiff} from '../core/math.js';
 import {enemies} from '../entities/enemies/registry.js';
 import {infusions} from '../combat/infusion.js';
 import {emitPuff, flameArc, flameRect} from '../fx/fire.js';
+import {crystal, crystalRect} from '../fx/frost.js';
 import {Attack} from './Attack.js';
 import {Weapon} from './Weapon.js';
 
@@ -72,7 +73,10 @@ class SpearThrust extends Attack {
     const len = this.reach, w = p.stats.get('atkWidth'), kb = this.weapon.steps > 1 ? SPEAR_COMBO_KB : 1;
     const s = this.cur = p.has('wrath') ? this.stabW : this.stab;
     showSweep(p, s); s.mat.opacity = 0.85; s.g.scale.set(w, 1, len * 0.4); this.grow = 0; this.len = len;
-    for (const el of infusions(this)) flameRect(p, len, w, 16, el);   // favor Infuse Flame / Ice
+    for (const el of infusions(this)) {   // favor Infuse: particelle sul contorno (gelo: anche cristalli che spuntano verso la punta)
+      flameRect(p, len, w, el === 'frost' ? 8 : 16, el);
+      if (el === 'frost') crystalRect(p, len, w);
+    }
     let hit = false;
     for (const d of enemies) {
       if (!d.active || d.st !== 'ground' || d.hitId === game.atkId || !inRect(p, d, len, w)) continue;
@@ -202,7 +206,11 @@ class SpearFlurry extends Attack {
   stop(p) { this.weapon.chainBroken = true; }
   jab(p, last) {
     showSweep(p, this.sweep); this.sweep.mat.opacity = 0.8;
-    for (const el of infusions(this)) flameArc(p.pos.x, p.pos.z, p.yaw, FLURRY_RANGE, FLURRY_ARC, 4, el);
+    for (const el of infusions(this)) {
+      flameArc(p.pos.x, p.pos.z, p.yaw, FLURRY_RANGE, FLURRY_ARC, 4, el);
+      if (el === 'frost') { const a = p.yaw + (Math.random() * 2 - 1) * FLURRY_ARC, ox = Math.sin(a), oz = Math.cos(a), rr = FLURRY_RANGE * 0.9;   // un cristallo per affondo
+        crystal(p.pos.x + ox * rr, p.pos.z + oz * rr, 0, 0.6, ox, oz); }
+    }
     if ((this.n + 1) % FLURRY_TICK_EVERY) return;   // affondo solo visivo
     game.atkId++;   // ogni colpo di danno è a sé: lo stesso nemico può essere colpito più volte
     const kb = last && this.weapon.steps < 3 ? 1 : FLURRY_KB;

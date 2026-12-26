@@ -15,6 +15,7 @@ import {makeRam, updateRam} from '../fx/ram.js';
 import {makeGale} from '../fx/gale.js';
 import {infusions} from '../combat/infusion.js';
 import {flameArc} from '../fx/fire.js';
+import {frostSwing} from '../fx/frost.js';
 import {Attack} from './Attack.js';
 import {Weapon} from './Weapon.js';
 
@@ -65,7 +66,12 @@ class SwordSlash extends Attack {
     const rng = p.stats.get('atkRange') * this.rangeMul, arc = p.stats.get('atkArc') * this.arcMul;
     const s = this.sweepFor(p.has('wrath') ? 0xff3a24 : PAL.player, Math.round(arc / DEG));
     showSweep(p, s); s.g.scale.setScalar(rng / ATK_RANGE);
-    for (const el of infusions(this)) flameArc(p.pos.x, p.pos.z, p.yaw, rng, arc, Math.round(10 + arc / DEG / 6), el);   // favor Infuse Flame / Ice: particelle sul bordo
+    // favor Infuse: fuoco e tuono, particelle sul bordo · gelo, scia che percorre l'area nel verso dello swing e cristalli che spuntano al suo passaggio
+    // (fendente: da sinistra a destra del player, angolo che scende; rovescio: al contrario; chiusura dall'alto: dal player verso il bordo)
+    for (const el of infusions(this)) {
+      if (el === 'frost') frostSwing(p, rng, arc, [-1, 1, 'radial'][this.idx]);
+      else flameArc(p.pos.x, p.pos.z, p.yaw, rng, arc, Math.round(10 + arc / DEG / 6), el);
+    }
     let hit = false;
     for (const d of enemies) {
       if (!d.active || d.st !== 'ground' || d.hitId === game.atkId || !inArc(p, d, rng, arc)) continue;

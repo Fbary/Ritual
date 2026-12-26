@@ -14,6 +14,7 @@ import {updateDebris} from './fx/debris.js';
 import {CUT_GONE, updateHeads, updateShock, updateTops} from './fx/gore.js';
 import {levelUp, startAbsorb, updateAbsorbs, updateCharge, updateEnergy} from './progression/skull-charge.js';
 import {updateIceBits} from './combat/status/Frozen.js';
+import {updateFrost} from './fx/frost.js';
 import {updateFlameStorm, updateFlames} from './fx/fire.js';
 import {updateChar} from './fx/char.js';
 import {updateBolts} from './fx/bolt.js';
@@ -152,7 +153,7 @@ export function update(dt) {
   updateCoins(dt);
   updateShieldDrops(dt);
   updateSparks(dt);
-  updateIceBits(dt);
+  updateIceBits(dt); updateFrost(dt);
   updateFlames(dt); updateFlameStorm(dt); updateChar(dt); updateBolts(dt); updateThunderStorm(dt);
   if (strikeLight.intensity < 0.05) strikeLight.color.setHex(0xbfe6ff);
   P.statuses.update(dt);   // furia
