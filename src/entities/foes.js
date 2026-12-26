@@ -176,11 +176,11 @@ export function makeFoe(kind) {
     for (const [x, z, h] of [[-0.06, 0.03, 0.2], [0.05, -0.03, 0.26], [0.0, 0.05, 0.16]]) put(q, prismGeo(0, 0.05, h, 4), str, x, 0.4 + h / 2, z);
     Object.assign(out, {bow, nock, nockMat});
   } else if (mage) {
-    // sfera che si forma tra le mani durante il lancio (davanti al petto, cresce col cast)
+    // sfera che si forma tra le mani durante il lancio: nucleo rosso, alone bianco (davanti al petto, cresce col cast)
     const orb = new THREE.Group(); orb.position.set(0, 1.28, 0.66); orb.visible = false; body.add(orb);
     const orbMat = new THREE.MeshBasicMaterial({color: w.core});
-    const orbGlow = new THREE.MeshBasicMaterial({color: w.glow, transparent: true, opacity: 0.45, depthWrite: false});
-    orb.add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.2, 0), orbMat));
+    const orbGlow = new THREE.MeshBasicMaterial({color: w.glow, transparent: true, opacity: 0.35, depthWrite: false});
+    orb.add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.22, 0), orbMat));
     orb.add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.34, 1), orbGlow));
     Object.assign(out, {orb, orbMat, orbGlow});
   } else {
@@ -204,8 +204,8 @@ const BRIGAND = {top: 0x86c96a, topDk: 0x5f9a4c, bottom: 0x2d5a2b, skin: 0xd6dde
 export const FOE_COLORS = {
   fighter: {...BRIGAND, hood: 0x4f8f3f, mask: 0x2f4a2a},
   archer: {...BRIGAND, hair: 0xe8c45a, band: 0x8a3a2a, vest: 0x7a5636},
-  sorcerer: {top: 0x24357a, topDk: 0x1a2760, bottom: 0x1e2d6c, trim: 0x7f9cf0, hood: 0x17235a, shade: 0x0d1433, gem: 0x9fc0ff,
-    skin: 0xd6dde3, dark: 0x0e1430, belt: 0x2a2048, buckle: 0x9fc0ff, knee: 0x1a2760, wrap: 0x1a2760, boot: 0x141a38, sole: 0x0c0f20, glove: 0xd6dde3},
+  sorcerer: {top: 0xece6da, topDk: 0xd3cbbd, bottom: 0xe4ddd0, trim: 0xc8232b, hood: 0xf3eee5, shade: 0x4a2c2a, gem: 0xff2a2a,
+    skin: 0xd6dde3, dark: 0x2a1414, belt: 0x8e1a20, buckle: 0xe8c48a, knee: 0xd3cbbd, wrap: 0xd3cbbd, boot: 0x6a2a24, sole: 0x3a1614, glove: 0xd6dde3},
   knight: {top: 0xb8c0c8, topDk: 0x8e979f, bottom: 0x6e7781, dark: 0x2a3038, helm: 0xc9d0d7, trim: 0x9aa4ad, slit: 0x1b1f24, plume: 0x4fb8ff,
     belt: 0x4a3a28, buckle: 0xd0a24a, sole: 0x3a4048, skin: 0xd6dde3},
 };
@@ -213,5 +213,5 @@ export const FOE_WEAPONS = {
   fighter: {guard: 0x8d969e, blade: 0xeef2f5, fuller: 0xc3ccd3},
   archer: {wood: 0x8a5228},
   knight: {guard: 0x9aa4ad, blade: 0xeef2f5, fuller: 0xc3ccd3},
-  sorcerer: {core: 0xcfdcff, glow: 0x3358ff},
+  sorcerer: {core: 0xff2a2a, glow: 0xffffff},   // nucleo rosso (nemico), alone di luce bianca
 };

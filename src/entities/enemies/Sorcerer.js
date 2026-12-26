@@ -1,4 +1,4 @@
-// Ritual — Sorcerer: ranged magico, blu scuro. Sempre in cast: piantato prepara una sfera d'energia tra le mani (linea di mira
+// Ritual — Sorcerer: ranged magico, bianco e rosso (sacerdote della luce, nemico del campione dell'oscurità). Sempre in cast: piantato prepara una sfera d'energia tra le mani (linea di mira
 // come l'arciere), la scaglia, fa qualche passo per riposizionarsi allontanandosi, e ricomincia.
 // Lo protegge uno scudo a bolla: il primo colpo (qualunque: anche spinta, giavellotto, freccia o sfera respinta) lo dissolve
 // senza danno e lui si teletrasporta lontano dal player; la bolla si riforma dopo SO_SHIELD_T. Congelato, la bolla non lo salva.
@@ -18,7 +18,8 @@ import {Enemy} from './Enemy.js';
 import {enemies} from './registry.js';
 
 const MODEL_S = 1.35;   // scala del modello (la bolla è figlia del modello)
-const BUBBLE = 0x3a5cff, BUBBLE_EDGE = 0x9fb8ff;
+const BUBBLE = 0xfffaf6, BUBBLE_EDGE = 0xffd2ca;   // bolla di luce bianca, spigoli appena rosati
+const ORB_CORE = 0xff2a2a, ORB_GLOW = 0xffffff;     // sfera: nucleo rosso, alone bianco
 export class Sorcerer extends Enemy {
   constructor() {
     super('sorcerer', makeFoe('sorcerer'));
@@ -30,8 +31,8 @@ export class Sorcerer extends Enemy {
     // scudo a bolla: sfera sfaccettata traslucida con gli spigoli chiari
     const r = SO_SHIELD_R / MODEL_S, geo = new THREE.IcosahedronGeometry(r, 1);
     const b = this.bubble = new THREE.Group(); b.position.y = 1.2; this.m.g.add(b);
-    this.bubbleMat = new THREE.MeshBasicMaterial({color: BUBBLE, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide});
-    this.edgeMat = new THREE.LineBasicMaterial({color: BUBBLE_EDGE, transparent: true, opacity: 0.55, depthWrite: false});
+    this.bubbleMat = new THREE.MeshBasicMaterial({color: BUBBLE, transparent: true, opacity: 0.26, depthWrite: false, side: THREE.DoubleSide});
+    this.edgeMat = new THREE.LineBasicMaterial({color: BUBBLE_EDGE, transparent: true, opacity: 0.5, depthWrite: false});
     b.add(new THREE.Mesh(geo, this.bubbleMat));
     b.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), this.edgeMat));
     b.renderOrder = 2;
@@ -132,7 +133,7 @@ export class Sorcerer extends Enemy {
     const blink = casting && e.aiT < 0.35 && Math.floor(e.aiT / 0.06) % 2 === 0;
     if (casting) {
       m.orb.scale.setScalar(0.25 + 0.75 * u + Math.sin(game.tAlive * 30) * 0.04);
-      m.orbMat.color.setHex(blink ? PAL.danger : 0xcfdcff); m.orbGlow.opacity = 0.3 + 0.35 * u;
+      m.orbGlow.color.setHex(blink ? PAL.danger : ORB_GLOW); m.orbGlow.opacity = 0.2 + 0.25 * u;   // preavviso: l'alone lampeggia rosso
     }
     e.aim.visible = casting;
     if (casting) {
@@ -153,12 +154,12 @@ export class Sorcerer extends Enemy {
     e.bubble.visible = k > 0.02;
     e.bubble.scale.setScalar(Math.max(0.01, k * pulse));
     const flick = e.shield && k < 0.95 && Math.random() < 0.4 ? 0.4 : 1;
-    e.bubbleMat.opacity = 0.16 * flick; e.edgeMat.opacity = 0.55 * flick;
+    e.bubbleMat.opacity = 0.26 * flick; e.edgeMat.opacity = 0.5 * flick;
     if (e.tpT > 0) { e.tpT = Math.max(0, e.tpT - dt); e.m.g.scale.set(MODEL_S * (1 - e.tpT * 1.2), MODEL_S * (1 + e.tpT * 2), MODEL_S * (1 - e.tpT * 1.2)); }
     else e.m.g.scale.setScalar(MODEL_S);
   }
 }
-// nuvola di particelle blu (teletrasporto, bolla che scoppia o si riforma)
+// nuvola di particelle bianche e rosse (teletrasporto, bolla che scoppia o si riforma)
 function arcaneBurst(x, z, n) {
   for (let i = 0; i < n; i++) {
     const a = Math.random() * Math.PI * 2, r = Math.random() * 0.8, sp = 1 + Math.random() * 2;
@@ -170,8 +171,8 @@ function arcaneBurst(x, z, n) {
 export const orbs = [];
 function makeOrb() {
   const g = new THREE.Group();
-  const coreMat = new THREE.MeshBasicMaterial({color: 0xcfdcff}), glowMat = new THREE.MeshBasicMaterial({color: 0x3358ff, transparent: true, opacity: 0.7, depthWrite: false});   // non additivo: sulla sabbia chiara sbiancherebbe
-  g.add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.24, 0), coreMat));
+  const coreMat = new THREE.MeshBasicMaterial({color: ORB_CORE}), glowMat = new THREE.MeshBasicMaterial({color: ORB_GLOW, transparent: true, opacity: 0.4, depthWrite: false});   // non additivo: sulla sabbia chiara sbiancherebbe
+  g.add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.28, 0), coreMat));
   const glow = new THREE.Mesh(new THREE.IcosahedronGeometry(0.46, 1), glowMat); g.add(glow);
   g.visible = false; scene.add(g);
   return {g, glow, coreMat, glowMat, v: new THREE.Vector3(), on: false};
@@ -186,7 +187,7 @@ function shootOrb(e) {
   Object.assign(o, {on: true, t: 0, deflected: false, owner: e, x0: p.x, z0: p.z, puffT: 0});
   o.v.set(dx * ORB_SPEED, 0, dz * ORB_SPEED);
   o.g.position.set(p.x, 1.6, p.z); o.g.visible = true;
-  o.coreMat.color.setHex(0xcfdcff); o.glowMat.color.setHex(0x3358ff);
+  o.coreMat.color.setHex(ORB_CORE); o.glowMat.color.setHex(ORB_GLOW);
   e.m.orb.visible = false;
 }
 // respinta dal player: torna al mittente (verso dove si trova ora: tra lancio e respinta lui si è spostato), più veloce,

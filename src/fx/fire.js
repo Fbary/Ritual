@@ -17,8 +17,8 @@ const PALS = {
   wisp: {geo: new THREE.BoxGeometry(1, 1, 1), cols: [0xcfa6ff, 0x9a5ad8, 0x4a2278].map(c => new THREE.Color(c)), rise: 0.3, shrink: 0.7, vy: 0.3},
   // Strength Potion: bagliori argentei attorno al player
   steel: {geo: new THREE.BoxGeometry(1, 1, 1), cols: [0xffffff, 0xe4e0ee, 0xa49eb8].map(c => new THREE.Color(c)), rise: 0.7, shrink: 0.75, vy: 0.7, flick: true},
-  // Sorcerer: cubetti blu (scia della sfera, teletrasporto, bolla che scoppia)
-  arcane: {geo: new THREE.BoxGeometry(1, 1, 1), cols: [0xdfe7ff, 0x5a7cff, 0x1a2a8a].map(c => new THREE.Color(c)), rise: 1, shrink: 0.7, vy: 0.8},
+  // Sorcerer: cubetti bianchi e rossi (scia della sfera, teletrasporto, bolla che scoppia o si riforma)
+  arcane: {geo: new THREE.BoxGeometry(1, 1, 1), cols: [0xffffff, 0xffd2c8, 0xe0262a].map(c => new THREE.Color(c)), rise: 1, shrink: 0.7, vy: 0.8},
   spark: {geo: new THREE.BoxGeometry(0.28, 0.28, 1.8), cols: [0xffffff, 0xfff4a0, 0xe8d458].map(c => new THREE.Color(c)), rise: 0, shrink: 0.6, vy: 0.4, flick: true},
 };
 const flames = [];

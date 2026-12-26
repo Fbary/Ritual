@@ -206,7 +206,7 @@ const tests = {
           P.pos.set(0, 0, 0); P.inv = 5;
           if (seen[seen.length - 1] !== s.ai) seen.push(s.ai);
           if (s.ai === 'cast' && s.aiT < 0.5 && out.castOrb == null) { out.castOrb = s.m.orb.visible; out.aim = s.aim.visible; out.castSpeed = Math.hypot(s.vel.x, s.vel.z); }
-          if (s.ai === 'loose' && out.orbs == null) { out.orbs = S.orbs.filter(o => o.on).length; out.dLoose = d(); }
+          if (s.ai === 'loose' && out.orbs == null) { out.orbs = S.orbs.filter(o => o.on).length; const k = 5 / d(); s.pos.x *= k; s.pos.z *= k; out.dLoose = d(); }   // vicino al player: nei passi deve allontanarsi
           if (s.ai === 'step' && out.dLoose != null) out.dStep = d();
           if (s.ai === 'cast' && out.dStep != null) { out.seen = seen.join(','); return res(out); }
           if (performance.now() - t0 > 25000) return res({timeout: seen.join(',')});

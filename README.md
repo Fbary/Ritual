@@ -24,7 +24,8 @@ rosso = i nemici e i loro preavvisi; arancio, azzurro e giallo = fuoco, ghiaccio
     arciere biondo col gilet di cuoio e la faretra, cavaliere in armatura con elmo a secchio e pennacchio azzurro.
     Freccia respinta (da qualunque attacco o dal giavellotto): con `ARROW_REFLECT_BACK` torna indietro al mittente invertita di 180°,
     sulla stessa traiettoria fino al punto da cui è partita, qualunque sia l'angolo d'impatto (spento: rimbalzo a specchio sull'arco del colpo).
-    Sorcerer (`Sorcerer.js`, blu scuro: tunica lunga, mantellina, cappello a punta, maniche a campana): ranged magico, sempre in cast.
+    Sorcerer (`Sorcerer.js`, bianco e rosso come la grammatica nemica — sacerdote della luce contro il campione dell'oscurità: tunica lunga,
+    mantellina, cappello a punta, maniche a campana; bolla di luce bianca con gli spigoli rossi; sfera col nucleo rosso e l'alone bianco): ranged magico, sempre in cast.
     Piantato prepara una sfera d'energia tra le mani (`SO_CAST`, linea di mira rossa come l'arciere, mira bloccata negli ultimi `SO_LOCK`),
     la scaglia (lenta, `ORB_SPEED`), poi fa qualche passo (`SO_STEP_T`) allontanandosi se il player è più vicino di `SO_NEAR` e ricomincia.
     Scudo a bolla (`SO_SHIELD_R`): il primo colpo di qualunque tipo (anche colpo d'elsa, imparabili, freccia o sfera respinta) non fa danno,
