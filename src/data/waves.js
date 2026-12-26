@@ -3,7 +3,7 @@
 // degli archetipi (data/archetypes.js), rispettando il tetto waveMax di ciascuno.
 // spawns: archetipi in ordine di comparsa · delay: attesa tra due comparse (min, max, secondi)
 export const WAVES = [
-  {spawns: ['fighter', 'fighter', 'slime'], delay: [0.2, 0.6]},
+  {spawns: ['fighter', 'fighter', 'slime', 'sorcerer'], delay: [0.2, 0.6]},   // (prova) sorcerer subito
   {spawns: ['fighter', 'archer', 'archer', 'archer'], delay: [0.2, 0.6]},
   {spawns: ['archer', 'archer', 'knight'], delay: [0.2, 0.6]},
 ];

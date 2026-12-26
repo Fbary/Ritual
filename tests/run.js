@@ -93,11 +93,11 @@ const tests = {
     assert(s1.sw && s1.ph === 'pause' && s1.atk !== 'none', 'dopo la presa: ' + JSON.stringify(s1));
     await pg.until(() => __T.enemies.some(e => e.active), null, 30000);
   },
-  async 'wave 1: fighter, fighter, slime'(pg) {
+  async 'wave 1: fighter, fighter, slime, sorcerer'(pg) {
     await play(pg);
-    await pg.until(() => __T.enemies.filter(e => e.active).length >= 3, null, 30000);
+    await pg.until(() => __T.enemies.filter(e => e.active).length >= 4, null, 30000);
     const t = await pg.T(() => __T.enemies.filter(e => e.active).map(e => e.type).sort().join(','));
-    assert(t === 'fighter,fighter,slime', 'composizione: ' + t);
+    assert(t === 'fighter,fighter,slime,sorcerer', 'composizione: ' + t);
   },
   async 'morte di ogni archetipo'(pg) {
     await play(pg);
