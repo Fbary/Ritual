@@ -667,7 +667,7 @@ const tests = {
     assert(a.wave === 4 && a.cover, 'arrivo: ' + JSON.stringify(a));
     await pg.until(() => __T.game.merchant.phase === 'open');
     let s = await st();
-    assert(s.s.every(v => v === '1,1,1') && s.items === 'heart,magnet,shield,strength' && s.mx < 0 && Math.hypot(s.mx, s.mz) > 9, 'negozio: ' + JSON.stringify(s));
+    assert(s.s.every(v => v === '1,1,1') && s.items === 'heart,magnet,shield,strength' && s.mx < 0 && Math.abs(Math.hypot(s.mx, s.mz) - 7.5) < 0.01 && Math.abs(Math.abs(s.mx) - Math.abs(s.mz)) < 0.01, 'negozio: ' + JSON.stringify(s));
     assert(await pg.T(() => document.querySelector('.mbubble').textContent === 'Take what you need.'), 'fumetto di benvenuto');
     assert(Math.hypot(s.px - 14, s.pz) >= 1.1 + 0.75 - 0.01, 'il player è rimasto sul pilastro: ' + JSON.stringify(s));
     // teschio carico ma coperto: al centro niente level up; camera larga lontano dai pilastri

@@ -70,6 +70,7 @@ rosso = i nemici e i loro preavvisi; arancio, azzurro e giallo = fuoco, ghiaccio
     quattro pilastri (nord, sud, est, ovest, a `PED_DIST` dal centro), cerchi incisi a terra in partita, salgono a scatti con un Heart, uno Shield e due pozioni diverse in vendita (`stock()`)
     (`MERCHANT_PRICE`, +`MERCHANT_PRICE_STEP` a ogni visita). Due sezioni a scorrimento coprono il teschio (carico ma spento), la camera si allarga
     (`MERCHANT_ZOOM`) e stringe entro `PED_NEAR` da un pilastro, dove si apre la scheda e il pulsante d'attacco compra tenendolo `BUY_T`.
+    Lo spirito compare sul cerchio interno inciso a terra (`MERCHANT_R`), in uno dei quattro punti diagonali: il più lontano dal player.
     Il mercante è uno spirito viola etereo nello stile faccettato dei personaggi: viandante incappucciato col volto nel buio e due occhi chiari,
     mantellina, fusciacca dorata, borse e una moneta d'oro al collo, maniche a campana e mani grandi spettrali (la veste sfuma in basso
     a brandelli e si scioglie in particelle, un'aura viola gli gira intorno) che fluttua accanto alla campana (compaiono insieme): un palo da tempietto su base di pietra, con fasce di ferro e un nastro viola, una campana vera

@@ -3,7 +3,7 @@
 // (subito, se l'ondata è già finita). Il presagio svanisce quando suona la campana.
 // Durante la partita i quattro pilastri del negozio sono cerchi incisi a terra (nord, sud, est, ovest, a PED_DIST dal centro).
 // Arrivo: comandi fermi, due sezioni a scorrimento chiudono il centro (il teschio resta carico ma spento), la camera si allarga
-// sull'arena, il mercante compare sulla diagonale opposta al player, i pilastri emergono a scatti (chi è sopra un cerchio viene
+// sull'arena, il mercante compare sul cerchio interno, nel punto diagonale più lontano dal player, i pilastri emergono a scatti (chi è sopra un cerchio viene
 // spinto piano verso il centro prima che salgano) e sopra ciascuno galleggia l'oggetto in vendita (due cuori e due scudi).
 // Negozio: vicino a un pilastro la camera stringe e si apre la scheda; tenendo premuto l'attacco si compra (BUY_T).
 // Un colpo alla campana lo congeda: si dissolve, i pilastri rientrano, il centro si riapre e riparte la regia delle ondate.

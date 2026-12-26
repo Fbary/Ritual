@@ -159,7 +159,7 @@ export const THUNDER_STUN = 0.8;                               // durata della s
 export const MERCHANT_DELAY = 1.5;            // s tra "Wave cleared" e l'arrivo
 export const PED_DIST = 14, PED_RAD = 1.1;    // pilastri del negozio: distanza dal centro, raggio
 export const PED_NEAR = 3.6;                  // entro questa distanza da un pilastro: camera stretta, scheda, si compra
-export const MERCHANT_R = 10;                 // distanza dal centro dello spirito del mercante (sulla diagonale opposta al player)
+export const MERCHANT_R = 7.5;                // lo spirito compare sul cerchio interno (anello inciso a 7.5), sulla diagonale più lontana dal player
 export const BELL_OFF = 3.0;                  // la campana (si suona con un attacco per congedarlo) accanto allo spirito
 export const BELL_GLOW_T = 20;                // s dopo i quali la campana brilla piano
 export const MERCHANT_ZOOM = 1.55;            // camera larga sull'arena durante il negozio
