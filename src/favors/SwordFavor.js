@@ -20,8 +20,8 @@ export class SwordFavor extends WeaponLevelFavor {
 export class PommelFavor extends WeaponLevelFavor {
   get field() { return 'bashLv'; }
   get steps() {
-    return [['Long Dash', 'Hold: the pommel dash travels farther.'], ['Heavy Impact', 'Hold: foes hit by the dash fly farther.'],
-            ['Guard Arc', 'Hold: a wide front arc that reflects arrows.']];
+    return [['Long Dash', 'The pommel dash travels farther.'], ['Heavy Impact', 'Foes hit by the dash fly farther.'],
+            ['Guard Arc', 'A wide front arc that reflects arrows.']];
   }
   card() { const c = super.card(); c.icon = POMMEL_ICON; return c; }
 }
@@ -36,8 +36,8 @@ export class SpearFavor extends WeaponLevelFavor {
 export class SweepFavor extends WeaponLevelFavor {
   get field() { return 'sweepLv'; }
   get steps() {
-    return [['Long Recoil', 'Hold: you leap back farther.'], ['Back Ram', 'Hold: your recoil knocks back foes behind you.'],
-            ['Sweeping Gale', 'Hold: the sweep surges forward as a wave.']];
+    return [['Long Recoil', 'You leap back farther.'], ['Back Ram', 'Your recoil knocks back foes behind you.'],
+            ['Sweeping Gale', 'The sweep surges forward as a wave.']];
   }
   card() { const c = super.card(); c.icon = SWEEP_ICON; return c; }
 }
@@ -53,8 +53,8 @@ export class HammerFavor extends WeaponLevelFavor {
 export class SpinFavor extends WeaponLevelFavor {
   get field() { return 'spinLv'; }
   get steps() {
-    return [['Wide Spin', 'Hold: your spin reaches farther.'], ['Double Spin', 'Hold: you spin twice in a row.'],
-            ['Triple Spin', 'Hold: you spin three times in a row.']];
+    return [['Wide Spin', 'Your spin reaches farther.'], ['Double Spin', 'You spin twice in a row.'],
+            ['Triple Spin', 'You spin three times in a row.']];
   }
   card() { const c = super.card(); c.icon = SPIN_ICON; return c; }
 }

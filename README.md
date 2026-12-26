@@ -13,7 +13,8 @@ rosso = i nemici e i loro preavvisi; arancio, azzurro e giallo = fuoco, ghiaccio
   - `src/core/events.js` — bus degli eventi (`game.events`): uccisioni, colpi, level up, favor... la vibrazione, il punteggio
     e i drop reagiscono agli eventi invece di essere chiamati a mano
   - `src/input/` — `Input` (stick virtuale, tastiera, mouse, gamepad), `GamepadNav` (menu col pad), `Haptics` (vibrazione e rumble)
-  - `src/ui/` — `Hud`, `MenuScreen` (Start Ritual, God's Champions, God's Requests, Exit), `ListPanel` (liste scorrevoli del menu), `UpgradesPanel` (nascosto), `FavorPanel`, `GameOverScreen`, `ScreenFx`, icone pixel-art
+  - `src/ui/` — `Hud`, `MenuScreen` (Start Ritual, God's Champions, God's Requests, Exit), `ListPanel` (liste scorrevoli del menu), `UpgradesPanel` (nascosto), `FavorPanel` (le schede arma hanno in cima una fascia: viola "Primary · Tap" per la mossa al tocco,
+    scura "Secondary · Hold" per quella tenuta, con il bordo dello stesso colore; `move` in `data/favors.js`), `GameOverScreen`, `ScreenFx`, icone pixel-art
   - `src/entities/` — `Entity` (base di tutti i personaggi), `Player`, modelli (`models.js`: slime, scudo, armi, pose; `foes.js`: Fighter, Archer, Knight, Sorcerer); `enemies/`: `Enemy` e un file per
     archetipo (`Fighter`, `Archer`, `Knight`, `Slime`, `Sorcerer`) che ridefinisce IA, stile di morte e parate
     Il player ha un modello suo (`hero.js`): low poly faccettato (prismi, scatole smussate, cunei), avambracci sottili, mani grandi,

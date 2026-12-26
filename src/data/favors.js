@@ -1,6 +1,7 @@
 // Ritual — God's Favor: le schede che si scelgono al level up
 // id: collega la scheda alla sua classe (src/favors/) · rumble: vibrazione alla scelta · max: livelli (assente = evento)
 // off: momentaneamente fuori dal pool (Wrath, da rifare con la nuova struttura) · element: infuse elementale (al massimo due elementi per partita)
+// move: quale mossa dell'arma potenzia ('primary' al tocco, 'secondary' tenendo premuto: fascia colorata in cima alla scheda)
 // weapon: potenziamento dell'arma, esce finché è potenziabile se la si impugna · support: terzo slot, uno per volta a turno (Heart, Shield, Merchant) · desc: riga sotto il nome
 import {heartSvg, shieldSvg} from '../ui/icons.js';
 export const FAVORS = [
@@ -8,12 +9,12 @@ export const FAVORS = [
   {id: 'wrath', off: true, name: 'Wrath', desc: 'Fury: immortal, wider unblockable slashes.', rumble: [30, 30, 60], icon: '<svg viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="wg"><stop offset=".35" stop-color="#ff3a24" stop-opacity=".75"/><stop offset="1" stop-color="#ff3a24" stop-opacity="0"/></radialGradient></defs><circle cx="32" cy="32" r="31" fill="url(#wg)"/><g fill="#e8262c"><path d="M14 22l-6-4 3 8zM50 22l6-4-3 8zM20 10l-2-7 5 6zM44 10l2-7-5 6zM32 5l-2-5h4z"/><path d="M9 40l-6 3 7 1zM55 40l6 3-7 1z"/></g><path d="M32 11c-11 0-18 7-18 17 0 6 3 10 6 12v6h24v-6c3-2 6-6 6-12 0-10-7-17-18-17z" fill="#f3ead9"/><path d="M23 46v6h18v-6z" fill="#f3ead9"/><path d="M28 46v6M32 46v6M36 46v6" stroke="#8a2a20" stroke-width="2"/><path d="M20 28l9 1-1 7h-6zM44 28l-9 1 1 7h6z" fill="#3a0a0a"/><circle cx="25.5" cy="31.5" r="2.8" fill="#ff3a24"/><circle cx="38.5" cy="31.5" r="2.8" fill="#ff3a24"/><circle cx="25.5" cy="31.5" r="1.2" fill="#ffd27a"/><circle cx="38.5" cy="31.5" r="1.2" fill="#ffd27a"/><path d="M32 37l-2.5 4h5z" fill="#3a0a0a"/></svg>'},
   {id: 'thunder', name: 'Infuse Thunder', max: 5, element: true, rumble: [20, 30, 40], icon: '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M37 4L13 36h15l-5 24 28-34H35z" fill="#f2d43c" stroke="#b8961a" stroke-width="3" stroke-linejoin="round"/><path d="M34 12L21 31h10l-3 13" fill="none" stroke="#fff8c8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>'},
   {id: 'flame', name: 'Infuse Flame', max: 5, element: true, rumble: [20, 30, 40], icon: '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4c4 10 16 16 16 32a16 16 0 0 1-32 0c0-8 4-12 7-16 0 6 3 9 6 10-2-10 1-19 3-26z" fill="#e8401c"/><path d="M32 26c3 6 9 9 9 17a9 9 0 0 1-18 0c0-4 2-7 4-9 0 3 2 5 3 5-1-5 0-9 2-13z" fill="#ff9a2a"/><path d="M32 42c2 2 4 4 4 7a4 4 0 0 1-8 0c0-3 2-5 4-7z" fill="#ffe27a"/></svg>'},
-  {id: 'sword', name: 'Sword', max: 5, weapon: 'sword', rumble: [25, 25, 40], icon: ''},   // icona dell'arma: la mette SwordFavor (data/weapons.js qui creerebbe un import circolare)
-  {id: 'pommel', name: 'Pommel', max: 3, weapon: 'sword', rumble: [25, 25, 40], icon: ''},
-  {id: 'spear', name: 'Spear', max: 5, weapon: 'spear', rumble: [25, 25, 40], icon: ''},
-  {id: 'sweep', name: 'Sweep', max: 3, weapon: 'spear', rumble: [25, 25, 40], icon: ''},
-  {id: 'hammer', name: 'Hammer', max: 5, weapon: 'hammer', rumble: [25, 25, 40], icon: ''},
-  {id: 'spin', name: 'Spin', max: 3, weapon: 'hammer', rumble: [25, 25, 40], icon: ''},
+  {id: 'sword', name: 'Sword', max: 5, weapon: 'sword', move: 'primary', rumble: [25, 25, 40], icon: ''},   // icona dell'arma: la mette SwordFavor (data/weapons.js qui creerebbe un import circolare)
+  {id: 'pommel', name: 'Pommel', max: 3, weapon: 'sword', move: 'secondary', rumble: [25, 25, 40], icon: ''},
+  {id: 'spear', name: 'Spear', max: 5, weapon: 'spear', move: 'primary', rumble: [25, 25, 40], icon: ''},
+  {id: 'sweep', name: 'Sweep', max: 3, weapon: 'spear', move: 'secondary', rumble: [25, 25, 40], icon: ''},
+  {id: 'hammer', name: 'Hammer', max: 5, weapon: 'hammer', move: 'primary', rumble: [25, 25, 40], icon: ''},
+  {id: 'spin', name: 'Spin', max: 3, weapon: 'hammer', move: 'secondary', rumble: [25, 25, 40], icon: ''},
   {id: 'heart', name: 'Heart', desc: '+1 max heart, already full.', max: 3, support: true, rumble: [20, 20, 30], icon: `<span class="ficon fheart">${heartSvg}</span>`},
   {id: 'shield', name: 'Shield', desc: '+1 max shield, fully restored.', max: 3, support: true, rumble: [20, 20, 30], icon: `<span class="ficon fshield">${shieldSvg}</span>`},
   {id: 'merchant', name: 'Merchant', support: true, rumble: [20, 30, 20], icon: '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 5c-11 0-17 9-17 21v16c0 4-3 7-5 10h44c-2-3-5-6-5-10V26C49 14 43 5 32 5z" fill="#5a2e8a"/><path d="M32 13c-7 0-11 6-11 13v10h22V26c0-7-4-13-11-13z" fill="#1a0832"/><rect x="25" y="23" width="5" height="4" rx="1" fill="#dccbff"/><rect x="34" y="23" width="5" height="4" rx="1" fill="#dccbff"/><path d="M10 52h44l-4 4H14z" fill="#8a5cf0" opacity=".7"/><path d="M16 58h32l-5 3H21z" fill="#8a5cf0" opacity=".4"/><circle cx="50" cy="18" r="2" fill="#c4a8ff"/><circle cx="13" cy="24" r="1.6" fill="#c4a8ff"/><circle cx="55" cy="34" r="1.4" fill="#c4a8ff"/></svg>'},

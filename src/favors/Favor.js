@@ -7,7 +7,7 @@ export class Favor {
   get maxedCard() { return false; }                      // al massimo diventa un'altra scheda (es. Flame Storm)
   get available() { return true; }                     // può uscire adesso (es. Merchant: servono monete)
   get spent() { return this.maxed && !this.maxedCard; }   // al massimo e senza altra scheda: non esce più
-  card() { return {id: this.id, name: this.name, desc: this.desc, icon: this.icon, level: this.level, max: this.max}; }
+  card() { return {id: this.id, name: this.name, desc: this.desc, icon: this.icon, level: this.level, max: this.max, move: this.move}; }
   choose() { if (this.max && !this.maxed) this.level++; this.apply(); }
   apply() {}
   reset() { this.level = 0; }

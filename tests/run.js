@@ -311,6 +311,20 @@ const tests = {
     assert(r.hurt, 'la sfera non ha colpito il player: ' + JSON.stringify(r));
     assert(r.shield, 'la bolla del sorcerer è scoppiata senza essere colpita');
   },
+  async 'favor arma: fascia PRIMARY · TAP sul primario, SECONDARY · HOLD sul secondario, niente fascia sugli altri'(pg) {
+    await play(pg);
+    const r = await pg.T(() => { const F = __T.game.favors;
+      for (let i = 0; i < 8; i++) { __T.openFavor(); const ids = F.offer.map(f => f.id); if (ids.includes('sword') && ids.includes('pommel')) break; __T.game.favorPanel.hide(); }
+      const q = id => document.querySelector(`.fcard[data-id="${id}"]`), b = id => q(id)?.querySelector('.fband')?.textContent || null;
+      const other = [...document.querySelectorAll('#favcards .fcard:not(.empty)')].find(c => !['sword', 'pommel'].includes(c.dataset.id));
+      return {sw: b('sword'), po: b('pommel'), swc: q('sword')?.className, poc: q('pommel')?.className, other: other ? !other.querySelector('.fband') : null,
+        desc: q('pommel')?.querySelector('.fdesc')?.textContent};
+    });
+    assert(r.sw === 'Primary · Tap' && /primary/.test(r.swc), 'primario: ' + JSON.stringify(r));
+    assert(r.po === 'Secondary · Hold' && /secondary/.test(r.poc), 'secondario: ' + JSON.stringify(r));
+    assert(r.other !== false, 'fascia su un favor che non è dell\'arma');
+    assert(r.desc && !/^Hold:/.test(r.desc), 'descrizione ancora con "Hold:" (lo dice la fascia): ' + r.desc);
+  },
   async 'knight: scudo para, congelato no'(pg) {
     await play(pg);
     const a = await pg.T(() => {
