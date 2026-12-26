@@ -19,6 +19,8 @@ export class Slime extends Enemy {
     const F = this;
     F.yaw = Math.atan2(camOff.x, camOff.z);     // guarda sempre verso la camera
     F.m.jel.position.set(0, 0, 0); F.m.jel.scale.set(1, 1, 1); F.land = 0; F.m.eyes.forEach(o => { o.visible = true; });
+    for (const d of F.m.drips) { d.ext = 1; d.hang = 0; }
+    F.animDrips(0, 1, 0, 0);
   }
   // si spappola: schizzi di gelatina, resta la macchia
   die(kx, kz) {
@@ -34,12 +36,26 @@ export class Slime extends Enemy {
     const e = this;
     if (e.ai === 'jump') e.vel.set(0, 0, 0);
     e.m.jel.position.set(0, 0, 0); e.m.jel.scale.set(1, 1, 1); e.ai = 'recover';
+    e.animDrips(0, 1, 0, 0);   // nel ghiaccio: colature a riposo
   }
   // a terra: si affloscia
   deadPose() {
     const e = this;
     const u = Math.min(1, e.deadT / 0.15);
     e.m.jel.position.y = 0; e.m.jel.scale.set(1 + 0.9 * u, 1 - 0.85 * u, 1 + 0.9 * u);
+    e.animDrips(1 / 60, 1.4, 0, 0);   // afflosciato: le colature si allargano e si fermano
+  }
+  // colature alla base: si allungano e si ritirano piano, sfasate; in carica si spandono, in volo si ritirano e pendono,
+  // all'atterraggio schizzano in fuori e tornano. ext: lunghezza (1 = a riposo), hang: inclinazione verso il basso (rad)
+  animDrips(dt, ext, hang, wob) {
+    const t = game.tAlive, f = rate => dt > 0 ? 1 - Math.exp(-rate * dt) : 1;
+    for (const d of this.m.drips) {
+      const goal = ext * (1 + wob * Math.sin(t * 2.6 + d.ph));
+      d.ext += (goal - d.ext) * f(goal > d.ext ? 30 : 10); d.hang += (hang - d.hang) * f(14);   // si allungano di scatto, rientrano piano
+      d.pv.scale.set(1, 1, Math.max(0.2, d.ext)); d.pv.rotation.x = d.hang;
+      const r = d.r * (1 - 0.25 * Math.min(1, hang));   // in volo: attaccate più sotto il corpo
+      d.pv.position.set(Math.sin(d.a) * r, 0.03, Math.cos(d.a) * r);
+    }
   }
   step(dt) {
     const e = this;
@@ -100,6 +116,11 @@ export class Slime extends Enemy {
     if (e.land > 0) { const k = e.land / 0.3; sy *= 1 - 0.4 * k; sxz *= 1 + 0.3 * k; }
     if (e.stun > 0) { sy *= 0.8; sxz *= 1.12; }
     m.jel.position.y = hy; m.jel.scale.set(sxz, sy, sxz);
+    let dExt = 1, dHang = 0;   // colature
+    if (e.ai === 'charge') dExt = 1 + 0.7 * (1 - Math.max(0, e.aiT) / S_WINDUP);
+    else if (e.ai === 'jump') { dExt = 0.45; dHang = 0.9; }
+    if (e.land > 0) dExt = 1 + 1.3 * (e.land / 0.3);
+    e.animDrips(dt, dExt, dHang, e.ai === 'jump' ? 0 : 0.2);
     // sempre rivolto alla camera; si gira solo un po' verso destra/sinistra (direzione di marcia o del player)
     const camYaw = Math.atan2(camOff.x, camOff.z), rx = Math.cos(camYaw), rz = -Math.sin(camYaw);
     let side;

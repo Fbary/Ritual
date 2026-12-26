@@ -2,35 +2,47 @@
 import {DEG} from '../core.js';
 import {ease} from '../core/math.js';
 import {lam, scene} from '../render/world.js';
+import {flat, prismGeo} from './hero.js';
 
-export const SLIME_COLOR = 0x8fa77f, SLIME_EYE = 0x1c2618;   // verde desaturato, occhi scuri
-export const gooMat = new THREE.MeshLambertMaterial({color: 0x7c9670, flatShading: true});
+export const SLIME_COLOR = 0x9cc184, SLIME_EYE = 0x1c2618;   // gelatina verde chiaro, occhi scuri
+export const gooMat = new THREE.MeshLambertMaterial({color: 0x7fa068, flatShading: true});
+// Slime nello stile faccettato dei personaggi: goccia di gelatina traslucida a spicchi con un nucleo scuro che si vede dentro
+// e qualche bollicina, una pozza più scura a terra con tre colature (si animano da sole: Slime.animDrips), occhi col riflesso
+// e sopracciglia storte. jel si schiaccia e salta; drips: le colature, ognuna un perno sull'orlo con la lingua verso l'esterno (+z)
 export function makeSlime() {
   const g = new THREE.Group(), body = new THREE.Group(), jel = new THREE.Group(); g.add(body); body.add(jel);
-  const mat = new THREE.MeshLambertMaterial({color: SLIME_COLOR, flatShading: true});
-  // cupola morbida: base larga e piatta, nessuna punta; solo un'ondulazione leggera per l'aspetto "informe"
-  const geo = new THREE.IcosahedronGeometry(0.62, 2);
-  const pos = geo.attributes.position, v = new THREE.Vector3();
-  for (let i = 0; i < pos.count; i++) {
-    v.fromBufferAttribute(pos, i);
-    const n = 1 + 0.045 * Math.sin(v.x * 6.1 + v.z * 2.7) + 0.035 * Math.cos(v.z * 5.3 - v.x * 1.9);
-    v.x *= n * 1.12; v.z *= n * 1.12;
-    v.y = v.y < 0 ? v.y * 0.3 : v.y * 0.92 * n;
-    v.y += 0.2;
-    pos.setXYZ(i, v.x, v.y, v.z);
-  }
-  geo.computeVertexNormals();
-  const blob = new THREE.Mesh(geo, mat); blob.castShadow = true; jel.add(blob);
-  const bump = new THREE.Mesh(new THREE.IcosahedronGeometry(0.2, 1), mat); bump.scale.y = 0.7; bump.position.set(0.3, 0.68, -0.2); jel.add(bump);
-  const drip = new THREE.Mesh(new THREE.IcosahedronGeometry(0.15, 1), mat); drip.scale.y = 0.6; drip.position.set(-0.6, 0.06, 0.12); jel.add(drip);
-  // occhi grandi sulla parte alta del lato rivolto alla camera, sporgenti: sempre visibili dalla 3/4
-  const eyeMat = new THREE.MeshLambertMaterial({color: SLIME_EYE});
-  const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.2, 0.08), eyeMat);
-  eyeL.position.set(-0.18, 0.62, 0.5); eyeL.rotation.x = -0.55; jel.add(eyeL);
-  const eyeR = eyeL.clone(); eyeR.position.x = 0.18; jel.add(eyeR);
+  const shell = new THREE.MeshLambertMaterial({color: SLIME_COLOR, transparent: true, opacity: 0.72});
+  const rim = new THREE.MeshLambertMaterial({color: 0x6f9460}), core = new THREE.MeshLambertMaterial({color: 0x3f5f38});
+  const bub = new THREE.MeshLambertMaterial({color: 0xd8f0c4, transparent: true, opacity: 0.8});
+  const eyeMat = new THREE.MeshLambertMaterial({color: SLIME_EYE}), browMat = new THREE.MeshLambertMaterial({color: SLIME_EYE});
+  const hi = new THREE.MeshBasicMaterial({color: 0xeef6e6});
+  const put = (geo, mat, x, y, z, parent = jel) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; };
+  // cupola: mezza sfera a 10 spicchi e 4 anelli, una faccia piatta davanti
+  const dome = new THREE.SphereGeometry(0.62, 10, 4, 0, Math.PI * 2, 0, Math.PI / 2);
+  dome.rotateY(Math.PI / 10); dome.scale(1.12, 1.08, 1.12);
+  put(flat(dome), shell, 0, 0.03, 0);
+  put(prismGeo(0.72, 0.78, 0.06, 10), rim, 0, 0.03, 0).castShadow = false;                    // pozza a terra
+  put(flat(new THREE.IcosahedronGeometry(0.26, 0)), core, 0.04, 0.38, -0.08);                  // nucleo
+  for (const [x, y, z, sz] of [[-0.25, 0.5, -0.1, 0.07], [0.22, 0.6, 0.05, 0.05], [0.12, 0.25, 0.3, 0.06], [-0.1, 0.5, -0.2, 0.045]])
+    put(new THREE.BoxGeometry(sz, sz, sz), bub, x, y, z).rotation.set(0.6, 0.7, 0);
+  // colature: lingue basse attaccate all'orlo (a, r: angolo e raggio dell'attacco, w: larghezza)
+  const drips = [[0.75, 0.62, 0.2], [-0.85, 0.64, 0.17], [2.9, 0.66, 0.15]].map(([a, r, w], i) => {   // due davanti ai lati, una dietro
+    const pv = new THREE.Group(); pv.position.set(Math.sin(a) * r, 0.03, Math.cos(a) * r); pv.rotation.y = a; jel.add(pv);
+    const len = w * 1.3, m = put(prismGeo(w * 0.75, w, 0.06, 8, 1, 1.3), rim, 0, 0, len / 2, pv); m.castShadow = false;
+    return {pv, a, r, ext: 1, hang: 0, ph: i * 2.1};
+  });
+  // occhi col riflesso (come il player) e sopracciglia storte; tutti spariscono alla morte
+  const eyes = [-1, 1].map(s => {
+    const e = new THREE.Group(); e.position.set(s * 0.19, 0.46, 0.56); e.rotation.x = -0.6; jel.add(e);
+    put(new THREE.BoxGeometry(0.15, 0.24, 0.06), eyeMat, 0, 0, 0, e);
+    put(new THREE.BoxGeometry(0.057, 0.057, 0.02), hi, -0.027, 0.062, 0.035, e);
+    return e;
+  });
+  for (const s of [-1, 1]) { const b = put(new THREE.BoxGeometry(0.17, 0.045, 0.04), browMat, s * 0.19, 0.62, 0.48); b.rotation.set(-0.7, 0, s * 0.35); eyes.push(b); }
   const d = () => new THREE.Object3D();
   g.scale.setScalar(1.35); scene.add(g);
-  return {g, body, jel, eyeMat, eyes: [eyeL, eyeR], head: d(), legL: d(), legR: d(), armL: d(), armR: d(), sword: d(), mats: [mat]};   // occhi fuori da mats: il flash da colpo non copre il lampeggio
+  // occhi fuori da mats: il flash da colpo non copre il lampeggio
+  return {g, body, jel, drips, eyeMat, eyes, head: d(), legL: d(), legR: d(), armL: d(), armR: d(), sword: d(), mats: [shell, rim, core, bub, browMat]};
 }
 // scudo a "goccia": sopra squadrato, sotto a punta (tavola azzurra su una sagoma di bordo più grande)
 let shieldRim;

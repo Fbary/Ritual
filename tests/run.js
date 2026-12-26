@@ -114,6 +114,33 @@ const tests = {
     }
     assert(await pg.T(() => __T.kills) === 4, 'kills != 4');
   },
+  async 'slime: gelatina faccettata, colature che ondeggiano, si spandono in carica, si ritirano e pendono in volo, schizzano all\'atterraggio'(pg) {
+    await play(pg);
+    const r = await pg.evaluate(async () => {
+      for (const o of __T.enemies) { o.active = false; o.m.g.visible = false; }
+      __T.hp = 99; __T.P.pos.set(0, 0, 0); __T.spawnEnemyAt('slime', 0, 5);
+      const e = __T.enemies.find(o => o.active && o.type === 'slime'), D = e.m.drips;
+      const ext = () => D.map(d => d.ext), hang = () => Math.min(...D.map(d => d.hang));
+      const frame = () => new Promise(r => requestAnimationFrame(r));
+      const until = async (f, ms = 6000) => { const t0 = performance.now(); while (!f() && performance.now() - t0 < ms) await frame(); return f(); };
+      const out = {n: D.length, shellT: e.m.mats[0].transparent, mats: e.m.mats.length};
+      // a riposo: ondeggiano, sfasate tra loro
+      await new Promise(r => setTimeout(r, 400)); const w = []; for (let i = 0; i < 30; i++) { w.push(ext()); await frame(); }
+      out.wob = Math.max(...w.flat()) - Math.min(...w.flat()); out.phase = new Set(w[0].map(x => x.toFixed(2))).size;
+      // carica, volo, atterraggio
+      out.charge = await until(() => e.ai === 'charge' && e.aiT < 0.12) ? Math.min(...ext()) : -1;
+      out.fly = await until(() => e.ai === 'jump' && e.jt > 0.12) ? {ext: Math.max(...ext()), hang: hang()} : null;
+      out.land = -1; if (await until(() => e.land > 0)) while (e.land > 0) { out.land = Math.max(out.land, Math.min(...ext())); await frame(); }
+      await until(() => e.land <= 0); await new Promise(r => setTimeout(r, 400)); out.after = Math.max(...ext());
+      return out;
+    });
+    assert(r.n === 3 && r.shellT && r.mats === 5, 'modello: ' + JSON.stringify(r));
+    assert(r.wob > 0.15 && r.phase > 1, 'colature ferme o all\'unisono: ' + JSON.stringify(r));
+    assert(r.charge > 1.3, 'in carica non si spandono: ' + JSON.stringify(r));
+    assert(r.fly && r.fly.ext < 0.7 && r.fly.hang > 0.6, 'in volo non si ritirano/pendono: ' + JSON.stringify(r));
+    assert(r.land > 1.6, 'all\'atterraggio non schizzano: ' + JSON.stringify(r));
+    assert(r.after < 1.35, 'non tornano a riposo: ' + JSON.stringify(r));
+  },
   async 'knight: scudo para, congelato no'(pg) {
     await play(pg);
     const a = await pg.T(() => {
