@@ -172,8 +172,8 @@ export const orbs = [];
 function makeOrb() {
   const g = new THREE.Group();
   const coreMat = new THREE.MeshBasicMaterial({color: ORB_CORE}), glowMat = new THREE.MeshBasicMaterial({color: ORB_GLOW, transparent: true, opacity: 0.4, depthWrite: false});   // non additivo: sulla sabbia chiara sbiancherebbe
-  g.add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.28, 0), coreMat));
-  const glow = new THREE.Mesh(new THREE.IcosahedronGeometry(0.46, 1), glowMat); g.add(glow);
+  g.add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.42, 0), coreMat));
+  const glow = new THREE.Mesh(new THREE.IcosahedronGeometry(0.72, 1), glowMat); g.add(glow);
   g.visible = false; scene.add(g);
   return {g, glow, coreMat, glowMat, v: new THREE.Vector3(), on: false};
 }
@@ -203,7 +203,7 @@ export function turnOrb(o, dir = toOwner(o)) {
 }
 function orbBurst(o) {
   const p = o.g.position, pal = o.deflected ? 'wisp' : 'arcane';
-  for (let i = 0; i < 12; i++) { const a = Math.random() * Math.PI * 2, sp = 1 + Math.random() * 3; emitPuff(pal, p.x, p.y, p.z, Math.sin(a) * sp, Math.random() * 2, Math.cos(a) * sp, 0.4, 0.2); }
+  for (let i = 0; i < 18; i++) { const a = Math.random() * Math.PI * 2, sp = 1.5 + Math.random() * 3.5; emitPuff(pal, p.x, p.y, p.z, Math.sin(a) * sp, Math.random() * 2.5, Math.cos(a) * sp, 0.45, 0.28); }
   o.on = false; o.g.visible = false;
 }
 export function updateOrbs(dt) {
@@ -212,13 +212,17 @@ export function updateOrbs(dt) {
     o.t += dt;
     const p = o.g.position;
     p.addScaledVector(o.v, dt);
-    o.glow.scale.setScalar(1 + Math.sin(o.t * 24) * 0.12); o.g.rotation.y += dt * 6;
-    if ((o.puffT -= dt) <= 0) {   // scia di particelle
-      o.puffT = 0.035;
-      emitPuff(o.deflected ? 'wisp' : 'arcane', p.x + (Math.random() - 0.5) * 0.2, p.y + (Math.random() - 0.5) * 0.2, p.z + (Math.random() - 0.5) * 0.2, 0, 0.3, 0, 0.35, 0.16);
-    }
     if (Math.hypot(p.x, p.z) > R + 1 || o.t > 10) { o.on = false; o.g.visible = false; continue; }
     const sp = Math.hypot(o.v.x, o.v.z) || 1, vx = o.v.x / sp, vz = o.v.z / sp;
+    o.glow.scale.setScalar(1 + Math.sin(o.t * 24) * 0.12); o.g.rotation.y += dt * 6;
+    if ((o.puffT -= dt) <= 0) {   // scia di particelle lungo il percorso: restano quasi ferme dove passa e si spengono piano
+      o.puffT = 0.018;
+      for (let i = 0; i < 2; i++) {
+        const a = Math.random() * Math.PI * 2, r = Math.random() * 0.4;
+        emitPuff(o.deflected ? 'wisp' : 'orbTrail', p.x - vx * 0.35 + Math.sin(a) * r, p.y + (Math.random() - 0.5) * 0.5, p.z - vz * 0.35 + Math.cos(a) * r,
+          Math.sin(a) * 0.4 - vx * 0.6, 0.15, Math.cos(a) * 0.4 - vz * 0.6, 0.75, 0.26);
+      }
+    }
     if (!o.deflected) {
       if (P.st === 'ground' && P.inv <= 0 && Math.hypot(P.pos.x - p.x, P.pos.z - p.z) < ORB_HIT_R) {
         resolveHit(new Hit(o.owner, P, vx, vz, {ranged: true}));

@@ -65,7 +65,7 @@ export const SO_SHIELD_T = 6;                 // s prima che lo scudo si riformi
 export const SO_SHIELD_R = 1.7;               // raggio della bolla
 export const SO_TP_DIST = [11, 16];           // distanza dal player del punto in cui si teletrasporta (min, max)
 export const SO_TP_RECOVER = 0.6;             // dopo il teletrasporto, prima di tornare a lanciare
-export const ORB_SPEED = 8.5, ORB_HIT_R = 0.85, ORB_DEFLECT = 2.4;   // sfera: velocità, raggio d'impatto, moltiplicatore se respinta
+export const ORB_SPEED = 8.5, ORB_HIT_R = 1.05, ORB_DEFLECT = 2.4;   // sfera: velocità, raggio d'impatto, moltiplicatore se respinta
 // Slime: si avvicina lento, in range si ferma e carica, poi salta addosso al player
 export const S_TURN = 0.5;   // rotazione massima (rad) verso destra/sinistra rispetto alla camera
 export const S_HP = 1, S_SPEED = 2.6, S_RANGE = 4.2, S_WINDUP = 1.5, S_JUMP_T = 0.32, S_JUMP_H = 1.6, S_JUMP_OVER = 1.2,

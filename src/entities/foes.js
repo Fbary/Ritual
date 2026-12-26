@@ -177,11 +177,11 @@ export function makeFoe(kind) {
     Object.assign(out, {bow, nock, nockMat});
   } else if (mage) {
     // sfera che si forma tra le mani durante il lancio: nucleo rosso, alone bianco (davanti al petto, cresce col cast)
-    const orb = new THREE.Group(); orb.position.set(0, 1.28, 0.66); orb.visible = false; body.add(orb);
+    const orb = new THREE.Group(); orb.position.set(0, 1.3, 0.8); orb.visible = false; body.add(orb);
     const orbMat = new THREE.MeshBasicMaterial({color: w.core});
     const orbGlow = new THREE.MeshBasicMaterial({color: w.glow, transparent: true, opacity: 0.35, depthWrite: false});
-    orb.add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.22, 0), orbMat));
-    orb.add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.34, 1), orbGlow));
+    orb.add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.34, 0), orbMat));
+    orb.add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.56, 1), orbGlow));
     Object.assign(out, {orb, orbMat, orbGlow});
   } else {
     // spada in mano (destra): "sword" è il polso (sword.rotation.x la inclina avanti), la lama prosegue l'asse del braccio
