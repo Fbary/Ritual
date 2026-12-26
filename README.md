@@ -74,7 +74,7 @@ rosso = i nemici e i loro preavvisi; arancio, azzurro e giallo = fuoco, ghiaccio
     `HeartFavor`: +1 cuore massimo per livello, al massimo diventa Full Heal; `ShieldFavor`: +1 scudo massimo per livello (`P.shieldMax`) e scudo pieno, al massimo diventa Full Shield; `SwordFavor`, `PommelFavor`, `SpearFavor`, `SweepFavor`, `HammerFavor`, `SpinFavor`; ogni scheda ha una riga di descrizione `desc`); `FavorManager` propone
     sempre tre schede: due che ciclano (a turno quelle proposte da più tempo) fra i potenziamenti dell'arma impugnata, principale e secondario finché non sono al massimo, e gli elementi (`element`: preso il secondo, il terzo non esce più), e una di supporto (`support`: Heart e Shield a turno); al massimo di tutto restano Storm, Storm, supporto;
     azzera i livelli a ogni partita e gestisce pausa e ripresa. Coin e cuori massimi valgono solo dentro la partita (si parte sempre con 3 cuori)
-  - `src/render/retro.js` — effetto retrò in post dosato da 0 a 1 (fisso a `RETRO` = 0.4; lo slider "Retro" nell'HUD è nascosto con `hidden`):
+  - `src/render/retro.js` — effetto retrò in post dosato da 0 a 1 (fisso a `RETRO` = 0.3; lo slider "Retro" nell'HUD è nascosto con `hidden`):
     scena disegnata a risoluzione ridotta e ingrandita senza sfumare, meno colori per canale, retinatura Bayer 4×4
   - `src/progression/` — `Arming` (inizio partita: scelta dell'arma e cinematica di presa), `WaveDirector` (ritmo delle ondate), `Upgrades` (livelli salvati, acquisto), carica del teschio
     e level up, coin e oggetti a terra. `Merchant`: lo si chiama con la sua scheda tra i favor (slot di supporto, a turno con Heart e Shield, solo se le monete bastano

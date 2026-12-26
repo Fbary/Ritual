@@ -5,7 +5,7 @@
 import {camera} from './camera.js';
 import {renderer, scene} from './world.js';
 
-export const RETRO = 0.4;    // dose dell'effetto
+export const RETRO = 0.3;    // dose dell'effetto
 const MAX_PX = 8;          // a 1: un pixel della scena = 8 pixel dello schermo
 const MIN_BITS = 4;        // a 1: 16 livelli per canale (a 0: 256)
 

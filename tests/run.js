@@ -550,10 +550,10 @@ const tests = {
     await pg.T(() => { __T.P.statuses.remove('wrath'); __T.P.shieldHp = 0; __T.P.inv = 0; __T.hurtPlayer(1, 0); });
     assert(await pg.T(() => (window.__fx || []).length) > 0, 'nessun rumble');
   },
-  async 'retro: fisso a 0.4, slider nascosto che dosa l\'effetto in tempo reale'(pg) {
+  async 'retro: fisso a 0.3, slider nascosto che dosa l\'effetto in tempo reale'(pg) {
     await play(pg);
     const set = v => pg.T(v => { const i = document.getElementById('retro'); i.value = v; i.dispatchEvent(new Event('input')); }, v);
-    assert(await pg.T(() => __T.retro.amount) === 0.4, 'non parte da 0.4');
+    assert(await pg.T(() => __T.retro.amount) === 0.3, 'non parte da 0.3');
     assert(await pg.T(() => getComputedStyle(document.querySelector('.retro')).display) === 'none', 'slider visibile');
     await set(0.5); await sleep(150);
     const a = await pg.T(() => ({w: __T.retro.size.w, cw: document.querySelector('canvas').width}));
