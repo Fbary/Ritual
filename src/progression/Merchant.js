@@ -87,6 +87,7 @@ function potionModel(id) {
 }
 const tagLayer = document.createElement('div'); tagLayer.className = 'mtags'; document.body.appendChild(tagLayer);
 const card = document.createElement('div'); card.className = 'mcard'; card.hidden = true; tagLayer.appendChild(card);   // scheda dell'oggetto vicino (in alto al centro)
+const CHG_SEG = 40, CHG_R0 = 1.15, CHG_R1 = 1.45, TOP_Y = SEG.reduce((a, q) => a + q[1], 0) + CAP[1];   // anello della carica, cima del pilastro
 const peds = SPOTS.map(([x, z]) => {
   const g = new THREE.Group(); g.position.set(x, 0, z); g.visible = false; scene.add(g);
   const segs = SEG.map(([r, h], i) => {
@@ -102,7 +103,20 @@ const peds = SPOTS.map(([x, z]) => {
   for (const id of POTION_IDS) items[id] = potionModel(id);
   for (const k in items) { items[k].visible = false; hold.add(items[k]); }
   const tag = document.createElement('div'); tag.className = 'mtag'; tag.hidden = true; tagLayer.appendChild(tag);
-  return {x, z, g, segs, cap, glow, hold, items, tag, item: null, sold: false, s: [0, 0, 0], pop: 0};
+  // carica dell'acquisto, nel mondo (la stessa cosa dell'anello sul pulsante, che col dito sopra non si vede): un anello sospeso
+  // intorno alla cima del pilastro che si riempie dall'alto in senso orario come quello del pulsante (dalla camera si vede tutto:
+  // sta sopra la testa del player e fuori dall'oggetto); a carica piena lampeggia e si allarga
+  const halo = new THREE.Group(); halo.position.y = TOP_Y + 0.06; halo.visible = false; g.add(halo);
+  const track = new THREE.Mesh(new THREE.RingGeometry(CHG_R0, CHG_R1, CHG_SEG, 1),
+    new THREE.MeshBasicMaterial({color: 0x2a1c10, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide}));
+  const fill = new THREE.Mesh(new THREE.RingGeometry(CHG_R0, CHG_R1, CHG_SEG, 1, Math.PI / 2, Math.PI * 2),
+    new THREE.MeshBasicMaterial({color: 0xffd040, transparent: true, depthWrite: false, side: THREE.DoubleSide}));
+  for (const m of [track, fill]) { m.rotation.x = -Math.PI / 2; m.renderOrder = 3; halo.add(m); }
+  fill.scale.x = -1;   // specchiato: dall'alto in senso orario
+  const wave = new THREE.Mesh(new THREE.RingGeometry(CHG_R0, CHG_R1, CHG_SEG, 1),
+    new THREE.MeshBasicMaterial({color: 0xffe070, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide}));
+  wave.rotation.x = -Math.PI / 2; wave.renderOrder = 3; halo.add(wave);
+  return {x, z, g, segs, cap, glow, hold, items, tag, halo, track, fill, wave, chg: 0, burst: 0, deny: 0, item: null, sold: false, s: [0, 0, 0], pop: 0};
 });
 const TOP = SEG.reduce((a, s) => a + s[1], 0) + CAP[1];
 // posa dei tamburi: s[j] = avanzamento dello scatto j (0 sotto terra, 1 fuori)
@@ -261,7 +275,7 @@ export class Merchant {
     bubble.hidden = true; BELL.g.visible = false;
     this.lidU = 0; poseLids(0);
     card.hidden = true;
-    for (const p of peds) { p.s = [0, 0, 0]; p.item = null; p.sold = false; p.tag.hidden = true; posePed(p); for (const k in p.items) p.items[k].visible = false; }
+    for (const p of peds) { p.s = [0, 0, 0]; p.item = null; p.sold = false; p.chg = p.burst = p.deny = 0; p.tag.hidden = true; posePed(p); for (const k in p.items) p.items[k].visible = false; }
     M.g.visible = false; this.mx = 0; this.mz = 0;
   }
   get active() { return this.phase !== 'off'; }
@@ -381,7 +395,7 @@ export class Merchant {
     if (p.item === 'heart') { game.hp = Math.min(game.maxHp, game.hp + 1); game.hud.flyHeart({x: p.x, z: p.z}); }
     else if (p.item === 'shield') P.refillShield();
     else { game.potions.add(p.item); game.potions.fly(p.item, p.x, p.hold.position.y, p.z); }
-    p.sold = true; p.pop = 1;
+    p.sold = true; p.pop = 1; p.burst = 1; p.chg = 0;
     emitSparks(p.x, p.hold.position.y, p.z, 12); emitEnergy(p.x, p.z, 16, 0.6, 5, 'gold');
     game.events.emit('merchantBuy', {item: p.item});
     return true;
@@ -476,10 +490,33 @@ export class Merchant {
       const sc = p.sold ? (p.pop = Math.max(0, p.pop - dt * 4)) * 1.6 : easeOut(p.pop);
       it.scale.setScalar(Math.max(0.001, sc) * (p.item === 'heart' ? 1.25 : 1.05));
       it.position.y = Math.sin(t * 2.4 + p.x) * 0.12;
-      it.rotation.y = Math.sin(t * 1.3 + p.z) * 0.6;
+      it.rotation.y = Math.sin(t * 1.3 + p.z) * 0.6 + (p.spin || 0);
       p.glow.visible = !p.sold;
+      this.chargeFx(p, dt, it);
     }
     this.renderTags();
+  }
+  // la carica dell'acquisto sul pilastro: segue la pressione tenuta (h.t / BUY_T), lasciata prima si svuota in fretta.
+  // Tenuta su un oggetto che non si può comprare: l'anello pulsa di rosso
+  chargeFx(p, dt, it) {
+    const h = game.input.held, on = this.phase === 'open' && this.near === p && h && h.buy && !h.fired && !p.sold;
+    const ok = on && this.status(p) === 'ok';
+    if (ok) p.chg = Math.min(1, h.t / BUY_T); else p.chg = Math.max(0, p.chg - dt * 5);
+    p.deny = on && !ok ? Math.min(1, p.deny + dt * 6) : Math.max(0, p.deny - dt * 4);
+    const red = p.deny > 0 && p.chg === 0, n = red ? CHG_SEG : Math.round(p.chg * CHG_SEG);
+    p.fill.visible = n > 0; p.fill.geometry.setDrawRange(0, n * 6);
+    p.fill.material.color.setHex(red ? 0xe8303a : 0xffd040);
+    p.fill.material.opacity = red ? p.deny * (0.45 + 0.3 * Math.sin(this.t * 18)) : 0.75 + 0.25 * p.chg;
+    p.track.material.opacity = 0.4 * Math.max(Math.min(1, p.chg * 6), red ? p.deny : 0);   // il binario scuro dove la luce scorrerà
+    if (p.burst > 0) {   // carica piena (l'oggetto è comprato): l'anello lampeggia e si allarga svanendo
+      p.burst = Math.max(0, p.burst - dt / 0.45);
+      const u = 1 - p.burst; p.wave.scale.setScalar(1 + u * 0.9); p.wave.material.opacity = p.burst;
+    } else p.wave.material.opacity = 0;
+    p.halo.visible = p.fill.visible || p.burst > 0 || p.track.material.opacity > 0.01;
+    if (it && p.chg > 0) {   // l'oggetto si solleva, si gonfia e gira più svelto mentre si carica
+      p.spin = (p.spin || 0) + dt * p.chg * 14; it.position.y += 0.35 * p.chg;
+      it.scale.multiplyScalar(1 + 0.12 * p.chg);
+    }
   }
   // monete che volano dal contatore al mercante
   payFx() {
@@ -554,3 +591,5 @@ export class Merchant {
   }
 }
 export {peds as merchantPeds};
+// stato della carica di un pilastro (per i test)
+export const pedCharge = i => { const p = peds[i]; return {chg: p.chg, burst: p.burst, deny: p.deny, shown: p.halo.visible, arc: p.fill.visible ? p.fill.geometry.drawRange.count / 6 : 0, red: p.fill.material.color.getHex() === 0xe8303a}; };

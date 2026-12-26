@@ -690,7 +690,22 @@ const tests = {
     assert(await pg.T(() => getComputedStyle(document.querySelector('.mbubble')).display === 'none'), 'il fumetto copre la scheda');
     await hold(150);   // tocco: niente acquisto, niente fendente
     assert(await pg.T(() => __T.coins === 60 && __T.hp === 2 && __T.P.atkT < 0), 'il tocco compra o attacca');
-    await hold(1000);
+    // la carica si vede anche sul pilastro: un anello sospeso intorno alla cima si riempie; a piena carica lampeggia e si allarga
+    const chg = i => pg.evaluate(async i => (await import('/src/progression/Merchant.js')).pedCharge(i), hi);
+    await pg.T(() => __T.game.input.pressStart('key'));
+    await pg.waitForTimeout(60);
+    const mid = await pg.evaluate(async i => { __T.game.input.held.t = 0.05; await new Promise(r => requestAnimationFrame(r));
+      return (await import('/src/progression/Merchant.js')).pedCharge(i); }, hi);
+    assert(mid.chg > 0.1 && mid.chg < 0.75 && mid.shown && mid.arc > 4 && mid.arc < 30 && !mid.red, 'carica a metà sul pilastro: ' + JSON.stringify(mid));
+    await pg.T(() => __T.game.input.pressEnd('key'));
+    await pg.waitForTimeout(400);
+    const off = await chg();
+    assert(off.chg === 0 && off.arc === 0 && !off.shown, 'lasciato: la carica non si svuota: ' + JSON.stringify(off));
+    await pg.T(() => __T.game.input.pressStart('key'));
+    await pg.waitForTimeout(600);
+    const done = await chg();
+    await pg.T(() => __T.game.input.pressEnd('key'));
+    assert(done.burst > 0 && done.shown, 'acquisto: niente onda sul pilastro: ' + JSON.stringify(done));
     let b = await pg.T(i => ({c: __T.coins, hp: __T.hp, sold: __T.game.merchant.peds[i].sold}), hi);
     assert(b.c === 45 && b.hp === 3 && b.sold, 'cuore comprato: ' + JSON.stringify(b));
     // scudo già pieno: Full, non si compra
@@ -698,6 +713,10 @@ const tests = {
     await pg.waitForTimeout(500);
     s = await st();
     assert(/Full/.test(s.card) && /nobuy/.test(s.btn), 'scudo pieno: ' + JSON.stringify(s));
+    await pg.T(() => __T.game.input.pressStart('key')); await pg.waitForTimeout(300);
+    const dn = await pg.evaluate(async i => (await import('/src/progression/Merchant.js')).pedCharge(i), si);
+    await pg.T(() => __T.game.input.pressEnd('key'));
+    assert(dn.deny > 0.5 && dn.chg === 0 && dn.red && dn.arc === 40, 'tenuto su uno scudo pieno: niente rosso: ' + JSON.stringify(dn));
     await hold(1000);
     assert(await pg.T(i => __T.coins === 45 && !__T.game.merchant.peds[i].sold, si), 'comprato con lo scudo pieno');
     // scudo: 10 monete, riempie lo scudo
