@@ -5,30 +5,40 @@ import {game} from '../../core/game.js';
 import {lerpAngle} from '../../core/math.js';
 import {FRICTION, S_CD, S_HIT_R, S_JUMP_H, S_JUMP_MAX, S_JUMP_OVER, S_JUMP_T, S_RANGE, S_RECOVER, S_SPEED, S_TURN, S_WINDUP} from '../../data/tuning.js';
 import {Hit, resolveHit} from '../../combat/Hit.js';
-import {SLIME_EYE, gooMat, makeSlime} from '../models.js';
+import {SLIME_EYE, makeSlime} from '../models.js';
 import {P} from '../Player.js';
-import {emitBlood, emitFountain} from '../../fx/blood.js';
+import {gooBurst, gooGlob, gooSplat} from '../../fx/goo.js';
 import {camOff} from '../../render/camera.js';
 import {Enemy} from './Enemy.js';
+const _v = new THREE.Vector3();
 export class Slime extends Enemy {
   constructor() {
     super('slime', makeSlime());
     this.blob = true;   // basso e largo (forma del ghiaccio)
+    this.splatColor = 0x5f8a48;   // la macchia che resta (e che il teschio assorbe) è di gelatina, non di sangue
   }
   onSpawn() {
     const F = this;
     F.yaw = Math.atan2(camOff.x, camOff.z);     // guarda sempre verso la camera
     F.m.jel.position.set(0, 0, 0); F.m.jel.scale.set(1, 1, 1); F.land = 0; F.m.eyes.forEach(o => { o.visible = true; });
-    for (const d of F.m.drips) { d.ext = 1; d.hang = 0; }
+    for (const d of F.m.drips) { d.ext = 1; d.hang = 0; d.pv.visible = true; }
+    F.trail = 0;
     F.animDrips(0, 1, 0, 0);
   }
-  // si spappola: schizzi di gelatina, resta la macchia
+  // si spappola: le tre colature si staccano e volano via come gocce che si spiaccicano intorno, separate (una verso il colpo,
+  // le altre ai lati), sotto il corpo che si affloscia resta una pozza; un lampo di scintille verdi additive
   die(kx, kz) {
     const d = this;
     d.vel.set(0, 0, 0); d.flash = 0.12; d.splatAt = [d.pos.x, d.pos.z];
-    emitBlood(d.pos.x, 0.7, d.pos.z, kx, kz, 20, gooMat);
     d.m.eyes.forEach(o => { o.visible = false; });   // gli occhi sono la sua vita: spariscono subito
-    emitFountain(d.pos.x, 0.6, d.pos.z, 8);
+    const base = kx || kz ? Math.atan2(kx, kz) : Math.random() * Math.PI * 2;
+    d.m.g.updateMatrixWorld(true);
+    d.m.drips.forEach((q, i) => {
+      q.pv.getWorldPosition(_v); q.pv.visible = false;
+      const a = base + (i - 1) * 2.1 + (Math.random() - 0.5) * 0.6, L = 2.2 + Math.random() * 1.2;
+      gooGlob(_v.x, 0.55, _v.z, d.pos.x + Math.sin(a) * L, d.pos.z + Math.cos(a) * L, 0.6 + Math.random() * 0.2, 0.36 + Math.random() * 0.14, 1.1 + Math.random() * 0.7);
+    });
+    gooBurst(d.pos.x, 0.6, d.pos.z, 22, 4.5);   // la pozza sotto il corpo è la macchia che il teschio assorbe (splatColor)
     d.kill(false);
   }
   onFreeze() {
@@ -42,8 +52,7 @@ export class Slime extends Enemy {
   deadPose() {
     const e = this;
     const u = Math.min(1, e.deadT / 0.15);
-    e.m.jel.position.y = 0; e.m.jel.scale.set(1 + 0.9 * u, 1 - 0.85 * u, 1 + 0.9 * u);
-    e.animDrips(1 / 60, 1.4, 0, 0);   // afflosciato: le colature si allargano e si fermano
+    e.m.jel.position.y = 0; e.m.jel.scale.set(1 + 0.45 * u, 1 - 0.8 * u, 1 + 0.45 * u);   // le colature sono volate via (die)
   }
   // colature alla base: si allungano e si ritirano piano, sfasate; in carica si spandono, in volo si ritirano e pendono,
   // all'atterraggio schizzano in fuori e tornano. ext: lunghezza (1 = a riposo), hang: inclinazione verso il basso (rad)
@@ -97,7 +106,7 @@ export class Slime extends Enemy {
       if (u >= 1) {
         e.ai = 'recover'; e.aiT = S_RECOVER; e.cd = S_CD; e.land = 0.3;
         e.vel.x = e.jx * 2; e.vel.z = e.jz * 2; game.shake = Math.max(game.shake, 0.08);
-        emitBlood(e.pos.x, 0.2, e.pos.z, e.jx, e.jz, 5, gooMat);
+        gooSplat(e.pos.x + e.jx * 0.3, e.pos.z + e.jz * 0.3, 0.75, 0.4, 0.9);   // spiaccicato a terra
       }
     } else if (e.ai === 'recover') {
       brake(6);
@@ -112,6 +121,15 @@ export class Slime extends Enemy {
       hy = hop * 0.35 * amt;
       sy = 1 + (hop - 0.45) * 0.3 * amt + Math.sin(game.tAlive * 4 + e.side) * 0.04;
       sxz = 1 / Math.sqrt(sy);
+    }
+    // scia: a ogni saltello che tocca terra (dopo un tratto) una macchiolina dietro, che svanisce presto
+    if ((e.ai === 'approach' || e.ai === 'recover') && sp > 0.4 && e.stun <= 0) {
+      e.trail = (e.trail || 0) + sp * dt;
+      const hopN = Math.floor(e.walk / Math.PI), touch = hopN !== e.hopN; e.hopN = hopN;   // un saltello tocca terra
+      if (e.trail > 0.8 && touch) {
+        e.trail = 0;
+        gooSplat(e.pos.x - e.vel.x / sp * 0.55, e.pos.z - e.vel.z / sp * 0.55, 0.3 + Math.random() * 0.08, 0.6, 1.0);
+      }
     }
     if (e.land > 0) { const k = e.land / 0.3; sy *= 1 - 0.4 * k; sxz *= 1 + 0.3 * k; }
     if (e.stun > 0) { sy *= 0.8; sxz *= 1.12; }

@@ -1,4 +1,5 @@
 // Ritual — stato della partita, reset, fine partita, ritorno al menu, attacco premuto
+import {resetGoo} from './fx/goo.js';
 import {game} from './core/game.js';
 import {scene} from './render/world.js';
 import {P} from './entities/Player.js';
@@ -27,7 +28,7 @@ export function reset() {
   P.m.body.rotation.set(0, 0, 0); P.m.body.position.set(0, 0, 0); P.m.armR.rotation.y = 0; P.m.g.visible = true;
   for (const l of [P.m.armL, P.m.armR, P.m.legL, P.m.legR]) l.rotation.set(0, 0, 0);
   P.m.sword.visible = true; P.m.legL.visible = P.m.legR.visible = true; P.cut = false; P.landed = 0; game.camZoom = game.camZoomTo = 1; game.slowmo = 0; game.screenFx.clearDeath();
-  resetFire(); resetChar(); resetBolts(); resetThunderStorm();
+  resetFire(); resetGoo(); resetChar(); resetBolts(); resetThunderStorm();
   game.maxHp = MAX_HP; game.favors.resetLevels();   // si parte sempre con 3 cuori e nessun favor
   game.coins = 0; showCoins();
   P.inv = 0; P.deadT = 0; game.hp = game.hpShown = game.maxHp; game.hud.renderHearts();

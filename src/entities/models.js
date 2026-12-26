@@ -5,7 +5,6 @@ import {lam, scene} from '../render/world.js';
 import {flat, prismGeo} from './hero.js';
 
 export const SLIME_COLOR = 0x9cc184, SLIME_EYE = 0x1c2618;   // gelatina verde chiaro, occhi scuri
-export const gooMat = new THREE.MeshLambertMaterial({color: 0x7fa068, flatShading: true});
 // Slime nello stile faccettato dei personaggi: goccia di gelatina traslucida a spicchi con un nucleo scuro che si vede dentro
 // e qualche bollicina, una pozza più scura a terra con tre colature (si animano da sole: Slime.animDrips), occhi col riflesso
 // e sopracciglia storte. jel si schiaccia e salta; drips: le colature, ognuna un perno sull'orlo con la lingua verso l'esterno (+z)

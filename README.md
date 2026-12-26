@@ -24,6 +24,9 @@ rosso = i nemici e i loro preavvisi; arancio, azzurro e giallo = fuoco, ghiaccio
     arciere biondo col gilet di cuoio e la faretra, cavaliere in armatura con elmo a secchio e pennacchio azzurro.
     Lo Slime è una goccia di gelatina faccettata e traslucida col nucleo scuro dentro; le tre colature alla base si animano da sole
     (`Slime.animDrips`): ondeggiano sfasate, si spandono in carica, si ritirano e pendono in volo, schizzano in fuori all'atterraggio.
+    Gelatina a terra (`src/fx/goo.js`): mentre saltella lascia una scia di macchioline che svaniscono, all'atterraggio del salto una macchia;
+    alla morte le tre colature si staccano e volano via come gocce che si spiaccicano intorno, separate, con un lampo di scintille verdi
+    additive, e la macchia che resta sotto (quella che il teschio assorbe) è di gelatina (`splatColor`).
   - `src/weapons/` — armi del player: `Weapon` (due mosse — primaria al tocco, secondaria tenendo premuto —, cooldown,
     statistiche di base, aspetto pronta/in ricarica) e `Attack` (una mossa: tempi, colpo, posa, movimento proprio, effetti).
     `Sword`: fendente (`SwordSlash`) e colpo d'elsa (`PommelBash`, scatto in avanti che spinge). Il favor Sword (5 livelli, `Sword.lv`) la potenzia:

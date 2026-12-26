@@ -114,16 +114,18 @@ const tests = {
     }
     assert(await pg.T(() => __T.kills) === 4, 'kills != 4');
   },
-  async 'slime: gelatina faccettata, colature che ondeggiano, si spandono in carica, si ritirano e pendono in volo, schizzano all\'atterraggio'(pg) {
+  async 'slime: gelatina faccettata, colature che ondeggiano, si spandono in carica, si ritirano e pendono in volo, schizzano all\'atterraggio; scia di macchie, alla morte tre gocce che si spiaccicano intorno'(pg) {
     await play(pg);
     const r = await pg.evaluate(async () => {
       for (const o of __T.enemies) { o.active = false; o.m.g.visible = false; }
-      __T.hp = 99; __T.P.pos.set(0, 0, 0); __T.spawnEnemyAt('slime', 0, 5);
+      __T.hp = 99; __T.P.pos.set(0, 0, 0); __T.spawnEnemyAt('slime', 0, 9);
       const e = __T.enemies.find(o => o.active && o.type === 'slime'), D = e.m.drips;
       const ext = () => D.map(d => d.ext), hang = () => Math.min(...D.map(d => d.hang));
       const frame = () => new Promise(r => requestAnimationFrame(r));
       const until = async (f, ms = 6000) => { const t0 = performance.now(); while (!f() && performance.now() - t0 < ms) await frame(); return f(); };
       const out = {n: D.length, shellT: e.m.mats[0].transparent, mats: e.m.mats.length};
+      const G = await import('/src/fx/goo.js'); let trail = 0;
+      const smp = setInterval(() => { if (e.ai === 'approach') trail = Math.max(trail, G.gooState().splats.filter(q => q.r < 0.45).length); }, 40);
       // a riposo: ondeggiano, sfasate tra loro
       await new Promise(r => setTimeout(r, 400)); const w = []; for (let i = 0; i < 30; i++) { w.push(ext()); await frame(); }
       out.wob = Math.max(...w.flat()) - Math.min(...w.flat()); out.phase = new Set(w[0].map(x => x.toFixed(2))).size;
@@ -131,7 +133,18 @@ const tests = {
       out.charge = await until(() => e.ai === 'charge' && e.aiT < 0.12) ? Math.min(...ext()) : -1;
       out.fly = await until(() => e.ai === 'jump' && e.jt > 0.12) ? {ext: Math.max(...ext()), hang: hang()} : null;
       out.land = -1; if (await until(() => e.land > 0)) while (e.land > 0) { out.land = Math.max(out.land, Math.min(...ext())); await frame(); }
+      out.landSplat = G.gooState().splats.some(q => q.r > 0.7 && Math.hypot(q.x - e.pos.x, q.z - e.pos.z) < 1);
       await until(() => e.land <= 0); await new Promise(r => setTimeout(r, 400)); out.after = Math.max(...ext());
+      clearInterval(smp); out.trail = trail;
+      // morte: le colature spariscono e volano via come tre gocce, che si spiaccicano intorno separate; scintille additive
+      G.resetGoo(); e.hp = 1; __T.hurtEnemy(e, 0, -1);
+      const g0 = G.gooState(); out.die = {globs: g0.globs, sparks: g0.sparks, add: g0.additive, drips: D.filter(d => d.pv.visible).length};
+      await new Promise(r => setTimeout(r, 700));
+      const sp = G.gooState().splats, x0 = e.pos.x, z0 = e.pos.z, far = sp.filter(q => q.r >= 0.55 && q.r < 0.85 && Math.hypot(q.x - x0, q.z - z0) > 1.2); out.die.all = sp.map(q => [q.r.toFixed(2), Math.hypot(q.x - x0, q.z - z0).toFixed(2)]);
+      let sep = 99; for (const a of far) for (const b of far) if (a !== b) sep = Math.min(sep, Math.hypot(a.x - b.x, a.z - b.z));
+      out.die.far = far.length; out.die.sep = sep; 
+      const {absorbs} = await import('/src/progression/skull-charge.js');
+      out.die.stain = absorbs.filter(a => a.on).map(a => a.splatMat.color.getHex());
       return out;
     });
     assert(r.n === 3 && r.shellT && r.mats === 5, 'modello: ' + JSON.stringify(r));
@@ -140,6 +153,12 @@ const tests = {
     assert(r.fly && r.fly.ext < 0.7 && r.fly.hang > 0.6, 'in volo non si ritirano/pendono: ' + JSON.stringify(r));
     assert(r.land > 1.6, 'all\'atterraggio non schizzano: ' + JSON.stringify(r));
     assert(r.after < 1.35, 'non tornano a riposo: ' + JSON.stringify(r));
+    assert(r.trail >= 1, 'nessuna scia mentre avanza: ' + JSON.stringify(r));
+    assert(r.landSplat, 'all\'atterraggio nessuna macchia: ' + JSON.stringify(r));
+    const d = r.die;
+    assert(d.globs === 3 && d.drips === 0 && d.sparks >= 10 && d.add, 'morte: gocce/scintille: ' + JSON.stringify(d));
+    assert(d.far === 3 && d.sep > 1.5, 'morte: macchie intorno: ' + JSON.stringify(d));
+    assert(d.stain.length && d.stain.every(c => c === 0x5f8a48), 'macchia assorbita non di gelatina: ' + JSON.stringify(d));
   },
   async 'knight: scudo para, congelato no'(pg) {
     await play(pg);

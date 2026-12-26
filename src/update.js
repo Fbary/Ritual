@@ -9,6 +9,7 @@ import {HERO_HIP} from './entities/hero.js';
 import {strikeLight, updateStrikes} from './fx/lightning.js';
 import {CENTER_TOUCH_R} from './render/skull.js';
 import {emitBlood, updateDrops} from './fx/blood.js';
+import {updateGoo} from './fx/goo.js';
 import {updateDebris} from './fx/debris.js';
 import {CUT_GONE, updateHeads, updateShock, updateTops} from './fx/gore.js';
 import {levelUp, startAbsorb, updateAbsorbs, updateCharge, updateEnergy} from './progression/skull-charge.js';
@@ -45,7 +46,7 @@ function m_shieldPose() {
   P.shFlash -= 1 / 60;
   P.shieldMat.emissive.setScalar(P.shFlash > 0 ? 0.85 : 0);
 }
-function updateFx(dt) { updateDebris(dt); updateDrops(dt); updateHeads(dt); updateTops(dt); updateShock(dt); updateAbsorbs(dt); updateEnergy(dt); updateCharge(dt); }
+function updateFx(dt) { updateDebris(dt); updateDrops(dt); updateGoo(dt); updateHeads(dt); updateTops(dt); updateShock(dt); updateAbsorbs(dt); updateEnergy(dt); updateCharge(dt); }
 export function update(dt) {
   const mv = game.input.move();
   let ix = mv.x, iz = mv.z;

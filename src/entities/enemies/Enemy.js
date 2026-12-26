@@ -146,11 +146,11 @@ export class Enemy extends Entity {
     }
     if (e.splatAt && !e.splat) {   // decapitato: la macchia nasce subito dove ha ricevuto il colpo
       e.splat = true;
-      startAbsorb(e.splatAt[0], e.splatAt[1], false, game.charged, e.arch.charge);
+      startAbsorb(e.splatAt[0], e.splatAt[1], false, game.charged, e.arch.charge, e.splatColor);
     }
     if (!e.splat && e.deadT >= 0.35) {
       e.splat = true;
-      startAbsorb(e.pos.x - Math.sin(e.yaw) * 1.3, e.pos.z - Math.cos(e.yaw) * 1.3, false, game.charged, e.arch.charge);  // teschio carico: la macchia resta e svanisce
+      startAbsorb(e.pos.x - Math.sin(e.yaw) * 1.3, e.pos.z - Math.cos(e.yaw) * 1.3, false, game.charged, e.arch.charge, e.splatColor);  // teschio carico: la macchia resta e svanisce
     }
     if (Math.hypot(e.pos.x, e.pos.z) > EDGE) { e.st = 'fall'; e.tFall = 0; e.vel.y = 1; e.spin.set(0, 0, 0); }
   }

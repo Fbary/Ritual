@@ -62,7 +62,7 @@ function makeSplatGeo() {
   }
   return shape;
 }
-export function startAbsorb(x, z, noSplat, noFlow, charge = CHARGE_PER_PULSE) {
+export function startAbsorb(x, z, noSplat, noFlow, charge = CHARGE_PER_PULSE, color = 0x9e0f16) {
   let A = absorbs.find(a => !a.on);
   if (!A) {
     A = {splat: new THREE.Group(), quads: []};
@@ -82,6 +82,7 @@ export function startAbsorb(x, z, noSplat, noFlow, charge = CHARGE_PER_PULSE) {
     absorbs.push(A);
   }
   A.on = true; A.t = noSplat ? SPLAT_HOLD : 0; A.s = 0; A.v = 0; A.hit = false; A.noSplat = !!noSplat; A.noFlow = !!noFlow; A.charge = charge;
+  A.splatMat.color.setHex(color);   // sangue, o gelatina per lo slime
   A.splat.position.set(x, 0.015, z); A.splat.rotation.z = Math.random() * 6; A.splat.scale.setScalar(0.01); A.splat.visible = true;
   A.path = buildPath(x, z);
 }
