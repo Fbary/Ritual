@@ -51,6 +51,7 @@ export const ARROW_DEFLECT = 3;               // moltiplicatore di velocità del
 export const ARROW_HIT_R = 0.8;
 export const DEFLECT_ARC = 75 * DEG;
 export const DEFLECT_SWING = 0.4;             // quanto il verso dello swing piega il rimbalzo (0 = specchio puro)
+export const ARROW_REFLECT_BACK = true;         // (prova) respinta: la freccia torna indietro al mittente, invertita di 180° qualunque sia l'angolo d'impatto
 // Slime: si avvicina lento, in range si ferma e carica, poi salta addosso al player
 export const S_TURN = 0.5;   // rotazione massima (rad) verso destra/sinistra rispetto alla camera
 export const S_HP = 1, S_SPEED = 2.6, S_RANGE = 4.2, S_WINDUP = 1.5, S_JUMP_T = 0.32, S_JUMP_H = 1.6, S_JUMP_OVER = 1.2,

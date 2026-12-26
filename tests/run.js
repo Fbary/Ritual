@@ -160,6 +160,38 @@ const tests = {
     assert(d.far === 3 && d.sep > 1.5, 'morte: macchie intorno: ' + JSON.stringify(d));
     assert(d.stain.length && d.stain.every(c => c === 0x5f8a48), 'macchia assorbita non di gelatina: ' + JSON.stringify(d));
   },
+  async 'archer: freccia respinta torna indietro al mittente (180°), anche con un colpo obliquo'(pg) {
+    await play(pg);
+    await pg.T(() => { for (const d of __T.enemies) if (d.active) d.active = false, d.m.g.visible = false; __T.game.waves.phase = 'pause'; __T.game.waves.t = 999;
+      __T.P.pos.set(0, 0, 0); __T.P.vel.set(0, 0, 0); __T.spawnEnemyAt('archer', 6, 8); });
+    const r = await pg.evaluate(async () => {
+      const A = await import('/src/entities/enemies/Archer.js'), P = __T.P;
+      return await new Promise(res => {
+        const t0 = performance.now(); let a = null, inc = null;
+        const tick = () => {
+          P.pos.set(0, 0, 0); P.inv = 5;
+          if (!a) {
+            const k = A.arrows.find(q => q.on && !q.deflected && !q.fall);
+            if (k && Math.hypot(k.g.position.x, k.g.position.z) < 3.4) {
+              a = k; inc = [k.v.x, k.v.z];
+              // colpo di striscio: la spada guarda 55° di lato rispetto alla freccia
+              P.yaw = Math.atan2(k.g.position.x, k.g.position.z) + 55 * Math.PI / 180; __T.game.atkCd = 0; P.startAttack('primary');
+            }
+          } else if (a.deflected) {
+            const l0 = Math.hypot(...inc), l1 = Math.hypot(a.v.x, a.v.z), dot = (inc[0] * a.v.x + inc[1] * a.v.z) / (l0 * l1);
+            const px = a.g.position.x, pz = a.g.position.z, ux = a.v.x / l1, uz = a.v.z / l1;
+            const miss = Math.abs((a.x0 - px) * uz - (a.z0 - pz) * ux), ahead = (a.x0 - px) * ux + (a.z0 - pz) * uz;
+            return res({dot, miss, ahead, fast: l1 / l0});
+          }
+          if (performance.now() - t0 > 20000) return res('timeout');
+          requestAnimationFrame(tick);
+        };
+        tick();
+      });
+    });
+    assert(r !== 'timeout', 'nessuna freccia respinta');
+    assert(r.dot < -0.9999 && r.miss < 0.05 && r.ahead > 0 && r.fast > 2, 'la freccia non torna indietro sulla sua traiettoria: ' + JSON.stringify(r));
+  },
   async 'knight: scudo para, congelato no'(pg) {
     await play(pg);
     const a = await pg.T(() => {

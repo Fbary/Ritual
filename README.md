@@ -22,6 +22,8 @@ rosso = i nemici e i loro preavvisi; arancio, azzurro e giallo = fuoco, ghiaccio
     le gambe restano e cadono, il busto vola via perdendo sangue e si posa a terra.
     Fighter, Archer e Knight (`foes.js`) sono nello stesso stile, con gli stessi pivot: brigante col cappuccio e la maschera,
     arciere biondo col gilet di cuoio e la faretra, cavaliere in armatura con elmo a secchio e pennacchio azzurro.
+    Freccia respinta (da qualunque attacco o dal giavellotto): con `ARROW_REFLECT_BACK` torna indietro al mittente invertita di 180°,
+    sulla stessa traiettoria fino al punto da cui è partita, qualunque sia l'angolo d'impatto (spento: rimbalzo a specchio sull'arco del colpo).
     Lo Slime è una goccia di gelatina faccettata e traslucida col nucleo scuro dentro; le tre colature alla base si animano da sole
     (`Slime.animDrips`): ondeggiano sfasate, si spandono in carica, si ritirano e pendono in volo, schizzano in fuori all'atterraggio.
     Gelatina a terra (`src/fx/goo.js`): mentre saltella lascia una scia di macchioline che svaniscono, all'atterraggio del salto una macchia;

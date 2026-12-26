@@ -3,7 +3,7 @@ import {DANGER_GLOW, PAL} from '../../data/palette.js';
 import {EDGE, GRAV, R} from '../../core.js';
 import {game} from '../../core/game.js';
 import {angDiff, ease, lerpAngle} from '../../core/math.js';
-import {AIM_LEN, ARROW_DEFLECT, ARROW_HIT_R, ARROW_SPEED, A_AIM, A_CD, A_FAR, A_LOCK, A_LOOSE, A_NEAR, A_RANGE, A_SPEED, DEFLECT_ARC, DEFLECT_SWING, FRICTION} from '../../data/tuning.js';
+import {AIM_LEN, ARROW_DEFLECT, ARROW_HIT_R, ARROW_SPEED, A_AIM, A_CD, A_FAR, A_LOCK, A_LOOSE, A_NEAR, A_RANGE, A_SPEED, DEFLECT_ARC, DEFLECT_SWING, ARROW_REFLECT_BACK, FRICTION} from '../../data/tuning.js';
 import {Hit, resolveHit} from '../../combat/Hit.js';
 import {lam, scene} from '../../render/world.js';
 import {makeFoe} from '../foes.js';
@@ -142,7 +142,7 @@ function shootArrow(e) {
   const x = e.pos.x + lx * c + lz * s, z = e.pos.z - lx * s + lz * c;
   let dx = (e.tx ?? P.pos.x) - x, dz = (e.tz ?? P.pos.z) - z;
   const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
-  Object.assign(a, {on: true, t: 0, fall: false, deflected: false, owner: e});
+  Object.assign(a, {on: true, t: 0, fall: false, deflected: false, owner: e, x0: x, z0: z});   // x0, z0: da dove è partita
   a.v.set(dx * ARROW_SPEED, 0, dz * ARROW_SPEED);
   a.g.position.set(x, 1.9, z); a.g.rotation.set(0, Math.atan2(dx, dz), 0); a.g.visible = true;
   a.shaftMat.color.setHex(ARROW_SHAFT); a.fletchMat.color.setHex(0xffffff);
@@ -156,6 +156,7 @@ export function deflectArrows(range = P.stats.get('atkRange') + 0.6, arc = DEFLE
     if (!a.on || a.fall || a.deflected) continue;
     const dx = a.g.position.x - P.pos.x, dz = a.g.position.z - P.pos.z, d = Math.hypot(dx, dz);
     if (d > range || angDiff(P.yaw, Math.atan2(dx, dz)) > arc) continue;
+    if (ARROW_REFLECT_BACK) { turnArrow(a, backDir(a)); continue; }
     // rimbalzo a specchio sull'arco del fendente: la superficie è la curva attorno al player,
     // quindi la normale nel punto d'impatto è radiale (dal player verso la freccia)
     const nx = dx / (d || 1), nz = dz / (d || 1), vn = a.v.x * nx + a.v.z * nz;
@@ -169,6 +170,8 @@ export function deflectArrows(range = P.stats.get('atkRange') + 0.6, arc = DEFLE
     turnArrow(a, Math.atan2(rx, rz));
   }
 }
+// direzione di ritorno: esattamente all'indietro sulla sua traiettoria, verso il punto da cui è partita
+export const backDir = a => Math.atan2(-a.v.x, -a.v.z);
 // freccia respinta: diventa del player (azzurra), riparte molto più veloce nella direzione dir
 export function turnArrow(a, dir) {
   a.deflected = true; a.t = 0;

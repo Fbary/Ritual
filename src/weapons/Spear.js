@@ -5,7 +5,7 @@ import {game} from '../core/game.js';
 import {ease} from '../core/math.js';
 import {PAL} from '../data/palette.js';
 import {DEG, R} from '../core.js';
-import {ACTIVE_T, ATK_CD, ATK_RANGE, ATK_T, FLURRY_ARC, FLURRY_JABS, FLURRY_KB, FLURRY_LONG_JABS, FLURRY_LONG_T, FLURRY_RANGE, FLURRY_STEP, FLURRY_T,
+import {ARROW_REFLECT_BACK, ACTIVE_T, ATK_CD, ATK_RANGE, ATK_T, FLURRY_ARC, FLURRY_JABS, FLURRY_KB, FLURRY_LONG_JABS, FLURRY_LONG_T, FLURRY_RANGE, FLURRY_STEP, FLURRY_T,
         FLURRY_TICK_EVERY, HIT_AT, JAV_ARROW_R, JAV_HOME_ARC, JAV_KB, JAV_LIFE, JAV_R, JAV_SPEED, LUNGE, RECOIL_AT, RECOIL_T, RECOIL_V, SPEAR_AIM, SPEAR_COMBO_KB, SPEAR_LONG, SPEAR_RANGE, SPEAR_WIDTH,
         RECOIL_RAM_ARC, RECOIL_RAM_FORCE, RECOIL_RAM_RANGE, RECOIL_STRONG_T, RECOIL_STRONG_V,
         SWEEP_ARC, SWEEP_GALE_FORCE, SWEEP_GALE_LEN, SWEEP_GALE_T, SWEEP_HIT_AT, SWEEP_HIT_END, SWEEP_RANGE, SWEEP_T, THROW_AT, THROW_CD, THROW_T} from '../data/tuning.js';
@@ -14,7 +14,7 @@ import {makeGale} from '../fx/gale.js';
 import {Hit, resolveHit} from '../combat/Hit.js';
 import {emitSparks, inArc, knockDir, showSweep} from '../combat.js';
 import {makeSpear, makeStab, makeSweep, spearSweepPose, thrustPose} from '../entities/models.js';
-import {arrows, deflectArrows, turnArrow} from '../entities/enemies/Archer.js';
+import {arrows, backDir, deflectArrows, turnArrow} from '../entities/enemies/Archer.js';
 import {scene} from '../render/world.js';
 import {angDiff} from '../core/math.js';
 import {enemies} from '../entities/enemies/registry.js';
@@ -290,7 +290,7 @@ class SpearThrow extends Attack {
     }
     for (const a of arrows) {
       if (!a.on || a.fall || a.deflected || !near(a.g.position.x, a.g.position.z, JAV_ARROW_R)) continue;
-      turnArrow(a, Math.atan2(j.dx, j.dz));
+      turnArrow(a, ARROW_REFLECT_BACK ? backDir(a) : Math.atan2(j.dx, j.dz));
     }
     if (hit) { game.hitstop = Math.max(game.hitstop, 0.07); game.shake = Math.max(game.shake, 0.3); game.events.emit('hitLanded'); }
     if (stop) emitSparks(pos.x, pos.y, pos.z, 12);
