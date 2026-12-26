@@ -198,23 +198,51 @@ const M = {g: new THREE.Group(), body: new THREE.Group()};
   M.armL = arm(-0.52); M.armR = arm(0.52);
   M.g.visible = false; scene.add(M.g);
 }
-// paletto con la campana: compare con lo spirito, accanto a lui. Si suona con un attacco
-const wood = lam(0x7a4a26), woodDk = lam(0x4a2c16);
+// palo da tempietto con la campana: compare con lo spirito, accanto a lui. Si suona con un attacco.
+// Base di pietra a gradini, palo faccettato con fasce di ferro, braccio con la saetta, nastro viola annodato;
+// in cima una gemma viola che pulsa per richiamare l'occhio. Tutto scalato di BELL_SCALE
+const wood = lam(0x7a4a26), woodDk = lam(0x4a2c16), iron = lam(0x3a3e44), stone = lam(0x9a8a72), stoneDk = lam(0x7a6c58),
+  ribbon = lam(0x8a5cf0), goldTrim = lam(0xd9a441);
 const bellMat = new THREE.MeshLambertMaterial({color: 0xe8b830, emissive: 0x3a2400, flatShading: true});
-const BELL = {g: new THREE.Group(), swing: new THREE.Group()};
+const gemMat = new THREE.MeshLambertMaterial({color: 0x9a6cf5, emissive: 0x3a1880, flatShading: true});
+const gemGlowMat = new THREE.MeshBasicMaterial({color: 0x7a3cff, transparent: true, opacity: 0, depthWrite: false});
+const BELL = {g: new THREE.Group(), swing: new THREE.Group(), gem: null, glow: null, t: 0};
+export const BELL_SCALE = 1.2, BELL_ARM = 0.7;   // il gancio della campana sul braccio (x locale, verso lo spirito)
 {
-  const box = (w, h, d, mat, x, y, z, parent = BELL.g) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; };
-  box(0.2, 2.6, 0.2, wood, 0, 1.3, 0);          // paletto
-  box(0.34, 0.14, 0.34, woodDk, 0, 0.07, 0);     // base
-  box(0.9, 0.14, 0.16, wood, 0.38, 2.5, 0);      // braccio
-  BELL.swing.position.set(0.7, 2.43, 0); BELL.g.add(BELL.swing);
-  box(0.04, 0.3, 0.04, woodDk, 0, -0.15, 0, BELL.swing);   // corda
-  const bell = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.34, 0.46, 8), bellMat);
-  bell.position.y = -0.52; bell.castShadow = true; BELL.swing.add(bell);
-  const lip = new THREE.Mesh(new THREE.CylinderGeometry(0.37, 0.37, 0.06, 8), bellMat); lip.position.y = -0.76; BELL.swing.add(lip);
-  box(0.09, 0.14, 0.09, woodDk, 0, -0.84, 0, BELL.swing);  // batacchio
+  const put = (geo, mat, x, y, z, parent = BELL.g) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; };
+  const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+  put(cboxGeo(0.62, 0.7, 0.14, 0.62), stoneDk, 0, 0.07, 0); put(cboxGeo(0.44, 0.5, 0.14, 0.44), stone, 0, 0.21, 0);
+  put(prismGeo(0.1, 0.12, 2.5, 6), wood, 0, 1.5, 0);
+  for (const y of [0.42, 1.2, 2.2]) put(prismGeo(0.125, 0.125, 0.06, 6), iron, 0, y, 0);
+  put(cboxGeo(0.98, 0.98, 0.12, 0.14), wood, 0.45, 2.55, 0);                         // braccio
+  put(box(0.07, 0.6, 0.08), woodDk, 0.2, 2.28, 0).rotation.z = 0.8;                    // saetta di rinforzo
+  put(box(0.06, 0.06, 0.18), iron, BELL_ARM, 2.49, 0);                                // gancio
+  put(prismGeo(0.13, 0.13, 0.08, 6), ribbon, 0, 1.75, 0);                             // nastro annodato, con due code
+  for (const [x, rz, h] of [[0.08, -0.35, 0.42], [0.14, -0.15, 0.32]]) put(box(0.07, h, 0.02), ribbon, x, 1.55, 0.12).rotation.z = rz;
+  // pinnacolo: collarino d'oro e gemma viola faccettata
+  put(prismGeo(0.14, 0.11, 0.07, 6), goldTrim, 0, 2.78, 0); put(prismGeo(0.09, 0.14, 0.05, 6), goldTrim, 0, 2.84, 0);
+  BELL.gem = put(new THREE.OctahedronGeometry(0.15, 0), gemMat, 0, 3.0, 0); BELL.gem.scale.set(0.85, 1.35, 0.85); BELL.gem.rotation.y = 0.4;
+  BELL.glow = put(new THREE.OctahedronGeometry(0.15, 0), gemGlowMat, 0, 3.0, 0); BELL.glow.castShadow = false; BELL.glow.rotation.y = 0.4;
+  // la campana: profilo a tornio (labbro svasato, fianco, spalla), anello in cima, batacchio a palla
+  BELL.swing.position.set(BELL_ARM, 2.43, 0); BELL.g.add(BELL.swing);
+  put(box(0.035, 0.2, 0.035), iron, 0, -0.08, 0, BELL.swing);
+  const pts = [[0, -0.06], [0.26, -0.17], [0.33, -0.22], [0.355, -0.2], [0.32, -0.16], [0.24, -0.06], [0.2, 0.08], [0.18, 0.22], [0.13, 0.29], [0, 0.3]]
+    .map(([x, y]) => new THREE.Vector2(x, y));   // dal basso verso l'alto: le facce guardano fuori
+  const lathe = new THREE.LatheGeometry(pts, 8); lathe.rotateY(Math.PI / 8);
+  put(lathe, bellMat, 0, -0.52, 0, BELL.swing);
+  put(new THREE.TorusGeometry(0.06, 0.022, 4, 6), bellMat, 0, -0.19, 0, BELL.swing);
+  put(prismGeo(0.035, 0.035, 0.16, 6), iron, 0, -0.7, 0, BELL.swing);
+  put(new THREE.IcosahedronGeometry(0.06, 0), iron, 0, -0.8, 0, BELL.swing);
   BELL.g.visible = false; scene.add(BELL.g);
 }
+// la gemma pulsa sempre mentre il paletto è in scena: si gonfia, si accende e un alone viola le cresce intorno
+function pulseGem(dt) {
+  const k = 0.5 - 0.5 * Math.cos((BELL.t += dt) * Math.PI * 2 / 1.3);
+  BELL.gem.scale.set(0.85, 1.35, 0.85).multiplyScalar(1 + 0.25 * k);
+  gemMat.emissive.setRGB(0.12 + 0.22 * k, 0.04 + 0.08 * k, 0.3 + 0.5 * k);
+  BELL.glow.scale.set(1.4, 2.0, 1.4).multiplyScalar(1 + 0.6 * k); gemGlowMat.opacity = 0.04 + 0.4 * k;
+}
+export const bellGem = () => ({level: gemGlowMat.opacity, scale: BELL.gem.scale.x / 0.85});
 // fumetto sopra lo spirito: frasi brevissime, anche spezzate in due battute
 const bubble = document.createElement('div'); bubble.className = 'mbubble'; bubble.hidden = true; document.body.appendChild(bubble);
 const LINE_T = 1.9;   // s per battuta
@@ -266,7 +294,9 @@ export class Merchant {
     const tx = Math.cos(diag), tz = -Math.sin(diag);
     this.bx = this.mx + tx * BELL_OFF; this.bz = this.mz + tz * BELL_OFF;
     BELL.g.position.set(this.bx, 0, this.bz); BELL.g.rotation.y = Math.atan2(this.mx - this.bx, this.mz - this.bz) - Math.PI / 2;   // il braccio verso lo spirito
-    BELL.g.visible = false; BELL.g.scale.setScalar(0.01); BELL.swing.rotation.set(0, 0, 0); bellMat.emissive.setHex(0x3a2400);
+    BELL.g.visible = false; BELL.g.scale.setScalar(0.01); BELL.swing.rotation.set(0, 0, 0); bellMat.emissive.setHex(0x3a2400); BELL.t = 0;
+    // dove pende la campana (per le scintille del colpo)
+    this.hx = this.bx + (this.mx - this.bx) / BELL_OFF * BELL_ARM * BELL_SCALE; this.hz = this.bz + (this.mz - this.bz) / BELL_OFF * BELL_ARM * BELL_SCALE;
     this.lines = []; this.lineT = 0; this.saidDone = false; this.openT = 0; this.ringT = -1; this.passT = 0; bubble.hidden = true;
     game.hud.banner('The Merchant has come');
     game.atkBuf = 0; game.input.cancelPress();
@@ -323,7 +353,7 @@ export class Merchant {
   }
   ring() {
     this.ringT = 0; this.locked = true; this.lines = []; bubble.hidden = true;
-    emitSparks(this.bx, 1.9, this.bz, 14); emitEnergy(this.bx, this.bz, 22, 0.6, 5, 'gold');
+    emitSparks(this.hx, 2.3, this.hz, 14); emitEnergy(this.hx, this.hz, 22, 0.6, 5, 'gold');
     game.shake = Math.max(game.shake, 0.18);
     game.events.emit('merchantBell');
   }
@@ -375,7 +405,7 @@ export class Merchant {
       if (t > 0.45) {   // il mercante compare
         if (!M.g.visible) { M.g.visible = true; BELL.g.visible = true; this.puff(this.mx, this.mz, 22); this.puff(this.bx, this.bz, 12); }
         const k = easeOut((t - 0.45) / 0.35);
-        M.g.scale.setScalar(1.25 * k); BELL.g.scale.setScalar(Math.max(0.01, k));
+        M.g.scale.setScalar(1.25 * k); BELL.g.scale.setScalar(BELL_SCALE * Math.max(0.01, k));
       }
       if (clear || t > 1.2) this.riseT = this.riseT ?? t;
       if (this.riseT != null && t >= Math.max(0.8, this.riseT)) {
@@ -404,7 +434,7 @@ export class Merchant {
       bellMat.emissive.setRGB(0.23 + 0.5 * glow, 0.14 + 0.36 * glow, 0.05 * glow);
     } else if (this.phase === 'leave') {
       const k = Math.max(0.01, 1 - t / 0.3);
-      M.g.scale.setScalar(1.25 * k); BELL.g.scale.setScalar(k);
+      M.g.scale.setScalar(1.25 * k); BELL.g.scale.setScalar(BELL_SCALE * k);
       if (t > 0.3) { M.g.visible = false; BELL.g.visible = false; }
       for (const p of peds) p.pop = Math.max(0, 1 - t / 0.2);
       const u = t - 0.2;
@@ -428,7 +458,7 @@ export class Merchant {
       for (const [m, o] of GHOSTS) m.opacity = o * fade;
       this.wisps(dt, M.body.position.y);
     }
-    if (BELL.g.visible) this.solid(this.bx, this.bz, 0.2 + BODY_R);
+    if (BELL.g.visible) { this.solid(this.bx, this.bz, 0.35 + BODY_R); pulseGem(dt); }
     // fumetto: una battuta per volta, sopra lo spirito
     if (this.lines.length) {
       this.lineT += dt;

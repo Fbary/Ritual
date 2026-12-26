@@ -722,6 +722,13 @@ const tests = {
     await pg.until(() => document.querySelector('.mbubble').textContent === 'Not me.', null, 3000);
     await pg.until(() => document.querySelector('.mbubble').textContent === 'The bell.', null, 4000);
     assert(await pg.T(() => __T.game.merchant.phase === 'open'), 'colpito lo spirito: se ne è andato');
+    // la campana è più grande (×1.2) e la gemma in cima pulsa: alone e dimensione salgono e scendono
+    const gem = () => pg.evaluate(async () => (await import('/src/progression/Merchant.js')).bellGem());
+    let gl = [];
+    for (let i = 0; i < 16; i++) { gl.push(await gem()); await pg.waitForTimeout(100); }
+    const gLv = gl.map(g => g.level), gSc = gl.map(g => g.scale);
+    assert(Math.min(...gLv) < 0.2 && Math.max(...gLv) > 0.4 && Math.max(...gSc) - Math.min(...gSc) > 0.1, 'gemma che pulsa: ' + JSON.stringify(gl.slice(0, 6)));
+    assert(await pg.T(() => { const M = __T.game.merchant; return Math.abs(Math.hypot(M.bx - M.mx, M.bz - M.mz) - 3.0) < 0.01; }), 'campana a BELL_OFF');
     // un colpo alla campana la suona: lo spirito se ne va, pilastri giù, centro riaperto, si riparte con la pausa e l'ondata 4
     await pg.T(() => { const M = __T.game.merchant; const dx = M.bx - M.mx, dz = M.bz - M.mz, d = Math.hypot(dx, dz); __T.P.pos.set(M.bx + dx / d * 1.6, 0, M.bz + dz / d * 1.6); __T.P.yaw = Math.atan2(-dx, -dz); });
     await pg.waitForTimeout(300);
