@@ -93,11 +93,38 @@ const tests = {
     assert(s1.sw && s1.ph === 'pause' && s1.atk !== 'none', 'dopo la presa: ' + JSON.stringify(s1));
     await pg.until(() => __T.enemies.some(e => e.active), null, 30000);
   },
-  async 'wave 1: fighter, fighter, slime, sorcerer'(pg) {
+  async 'wave 1: fighter, fighter, slime (poi rinforzi: fighter, slime)'(pg) {
     await play(pg);
-    await pg.until(() => __T.enemies.filter(e => e.active).length >= 4, null, 30000);
+    await pg.until(() => __T.enemies.filter(e => e.active).length >= 3, null, 30000);
     const t = await pg.T(() => __T.enemies.filter(e => e.active).map(e => e.type).sort().join(','));
-    assert(t === 'fighter,fighter,slime,sorcerer', 'composizione: ' + t);
+    assert(t === 'fighter,fighter,slime', 'composizione: ' + t);
+  },
+  async 'ondate: in campo al massimo max nemici, gli altri arrivano come rinforzi (fulmine) dentro la stessa ondata'(pg) {
+    await play(pg);
+    const W = () => pg.T(() => { const w = __T.game.waves; return {ph: w.phase, wave: w.wave, q: w.queue.length, n: __T.enemies.filter(e => e.active && e.st === 'ground').length}; });
+    await pg.until(() => __T.enemies.filter(e => e.active && e.st === 'ground').length >= 3, null, 30000);
+    await pg.T(() => { __T.P.inv = 999; });
+    await pg.waitForTimeout(2500);
+    let w = await W();
+    assert(w.wave === 1 && w.ph === 'spawning' && w.n === 3 && w.q === 2, 'campo pieno: ' + JSON.stringify(w));
+    const killAll = () => pg.T(() => { __T.P.inv = 999; for (const e of __T.enemies) if (e.active && e.st === 'ground') { e.hp = 1; __T.hurtEnemy(e, 0, 1); } });
+    await killAll();
+    w = await W();
+    assert(w.wave === 1 && w.n === 0 && w.q === 2, 'dopo le uccisioni: ' + JSON.stringify(w));
+    // rinforzi: arrivano dopo un attimo, sempre nell'ondata 1
+    await pg.until(() => __T.game.waves.queue.length === 0, null, 15000);
+    await pg.until(() => __T.enemies.filter(e => e.active && e.st === 'ground').length === 2, null, 15000);
+    w = await W();
+    const types = await pg.T(() => __T.enemies.filter(e => e.active && e.st === 'ground').map(e => e.type).sort().join(','));
+    assert(w.wave === 1 && w.ph === 'fighting' && types === 'fighter,slime', 'rinforzi: ' + JSON.stringify(w) + ' ' + types);
+    await killAll();
+    await pg.until(() => __T.game.waves.wave === 2, null, 8000);
+    // ondate casuali: un nemico in più a ogni ondata (fino al tetto), e più nemici in campo insieme ogni tot ondate
+    const r = await pg.T(() => { const w = __T.game.waves, n = w.waves.length;
+      return [1, 4, 30].map(k => { const d = w.def(n + k); return [d.spawns.length, d.max]; }); });
+    assert(JSON.stringify(r) === '[[9,5],[12,6],[16,7]]', 'ondate casuali: ' + JSON.stringify(r));
+    const pool = await pg.T(() => [...new Set(Array.from({length: 40}, () => __T.game.waves.def(99).spawns).flat())].sort().join(','));
+    assert(pool === 'archer,fighter,knight,slime,sorcerer', 'pool delle ondate casuali: ' + pool);
   },
   async 'morte di ogni archetipo'(pg) {
     await play(pg);

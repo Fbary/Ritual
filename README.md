@@ -76,7 +76,9 @@ rosso = i nemici e i loro preavvisi; arancio, azzurro e giallo = fuoco, ghiaccio
     azzera i livelli a ogni partita e gestisce pausa e ripresa. Coin e cuori massimi valgono solo dentro la partita (si parte sempre con 3 cuori)
   - `src/render/retro.js` — effetto retrò in post dosato da 0 a 1 (fisso a `RETRO` = 0.3; lo slider "Retro" nell'HUD è nascosto con `hidden`):
     scena disegnata a risoluzione ridotta e ingrandita senza sfumare, meno colori per canale, retinatura Bayer 4×4
-  - `src/progression/` — `Arming` (inizio partita: scelta dell'arma e cinematica di presa), `WaveDirector` (ritmo delle ondate), `Upgrades` (livelli salvati, acquisto), carica del teschio
+  - `src/progression/` — `Arming` (inizio partita: scelta dell'arma e cinematica di presa), `WaveDirector` (ritmo delle ondate: un'ondata può avere molti nemici, ma in campo
+    ce ne sono al massimo `max` insieme; quando ne muore uno, dopo `reinforce` arriva un rinforzo col suo fulmine, sempre nella stessa ondata;
+    le ondate fisse crescono da 5 a 8 nemici, quelle casuali partono da 9 e ne aggiungono uno a ogni ondata fino a 16, con più nemici in campo ogni 3 ondate), `Upgrades` (livelli salvati, acquisto), carica del teschio
     e level up, coin e oggetti a terra. `Merchant`: lo si chiama con la sua scheda tra i favor (slot di supporto, a turno con Heart e Shield, solo se le monete bastano
     per la cosa più economica); scelta la scheda il mondo entra nel presagio (`src/fx/omen.js`: nuvole e nebbia viola, lampi viola tra le nuvole;
     `src/fx/runes.js`: rune incise sull'anello esterno dell'arena che pulsano lente di viola durante la chiamata, restano accese fisse
