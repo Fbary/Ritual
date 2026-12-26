@@ -108,6 +108,11 @@ rosso = i nemici e i loro preavvisi; arancio, azzurro e giallo = fuoco, ghiaccio
   Le ricette stanno in `src/data/sounds.js`, per categoria (strati di oscillatori o rumore, con tono che scorre, inviluppo, filtro, vibrato o arpeggio).
 - `sfx.html` (+ `src/audio/library.js`) — la libreria dei suoni: schede per categoria con forma d'onda, id e dove suonano nel gioco,
   combo in sequenza, volume e variazione. Si apre da https://fbary.github.io/Ritual/sfx.html (anche `sfx.html#hammer` per una categoria).
+  Revisione: su ogni scheda «Carica mp3» mette un sample al posto del suono sintetizzato (si ascolta e si vede la forma d'onda) e «Validato»
+  approva la scheda così com'è (sample se caricato, altrimenti il sintetizzato); un sample nuovo toglie la spunta. Spunte e sample restano
+  nel browser (IndexedDB `ritual-sfx-review`). «Esporta validati» scarica uno .zip (`src/audio/zip.js`, senza compressione) con
+  `manifest.json` (`{id, source: 'synth' | 'sample', file}` delle sole schede validate) e `samples/<id>.mp3`: è il pacchetto dell'import nel gioco,
+  che considera solo le schede validate.
 - `tests/run.js` — test di regressione automatici (`node tests/run.js`, oppure `node tests/run.js favor` per filtrare)
 - `manifest.webmanifest`, `sw.js`, `icons/` — web app installabile, a schermo intero e giocabile offline
 
