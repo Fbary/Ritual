@@ -21,6 +21,23 @@ flat(new THREE.CircleGeometry(0.42, 6), skullDark, -0.55, -0.25, 0.01);      // 
 flat(new THREE.CircleGeometry(0.42, 6), skullDark, 0.55, -0.25, 0.01);
 flat(new THREE.CircleGeometry(0.22, 3), skullDark, 0, 0.42, 0.01, -Math.PI / 2); // naso (triangolo)
 for (const x of [-0.4, 0, 0.4]) flat(new THREE.PlaneGeometry(0.09, 0.55), skullDark, x, 1.2, 0.011); // denti
+// ---------- pozzetto: il cerchio del teschio sembra appena incassato nel pavimento ----------
+// parete interna in ombra subito dentro l'anello inciso a r = 3 (world.js); più chiara sul lato che guarda il sole
+// (la parete opposta al sole è illuminata). Le sezioni del mercante escono da qui (Merchant.js, ritagliate a PIT_R).
+export const PIT_R = 2.66;
+{
+  const geo = new THREE.RingGeometry(PIT_R, 2.83, 72, 1), col = [], pos = geo.attributes.position;
+  const sun = new THREE.Vector2(7, 9).normalize(), lit = new THREE.Color(gc(0x9a774b)), dark = new THREE.Color(gc(0x6e5233)), c = new THREE.Color();
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i), l = Math.hypot(x, y) || 1;
+    // geometria ruotata di -90° su x: (x, y) del ring → (x, -z) del mondo
+    const k = 0.5 - 0.5 * (x / l * sun.x - y / l * sun.y);   // 1 sulla parete opposta al sole
+    c.copy(dark).lerp(lit, k); col.push(c.r, c.g, c.b);
+  }
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  flat(geo, new THREE.MeshLambertMaterial({vertexColors: true, flatShading: true}), 0, 0, 0.0068);
+  flat(new THREE.RingGeometry(PIT_R - 0.05, PIT_R, 72, 1), lam(gc(0x5e4429)), 0, 0, 0.0069);   // fessura alla base della parete
+}
 game.skullGlow = 0;
 // anello di carica attorno al teschio: progress bar radiale, si riempie a ogni pulse
 export const CHARGE_PER_PULSE = 0.2;     // riempimento di default (es. cuore assorbito)

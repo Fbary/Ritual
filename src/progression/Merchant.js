@@ -12,6 +12,7 @@ import {angDiff} from '../core/math.js';
 import {BODY_R, BUY_T, MERCHANT_PRICE, MERCHANT_PRICE_STEP, MERCHANT_R, MERCHANT_ZOOM, BELL_OFF, BELL_GLOW_T, PED_DIST, PED_NEAR, PED_RAD} from '../data/tuning.js';
 import {gc, lam, scene} from '../render/world.js';
 import {makeShield} from '../entities/models.js';
+import {PIT_R} from '../render/skull.js';
 import {cboxGeo, prismGeo, wedgeGeo} from '../entities/hero.js';
 import {emitPuff} from '../fx/fire.js';
 import {P} from '../entities/Player.js';
@@ -32,10 +33,11 @@ const ITEMS = {
 };
 for (const [id, d] of Object.entries(POTIONS)) ITEMS[id] = {name: d.name, desc: d.desc, svg: potionSvg(id), cls: 'mpot', potion: true};
 const POTION_IDS = Object.keys(POTIONS);
-const LID_R = 3.0, LID_H = 0.14, LID_OUT = 3.4;                                    // sezioni che coprono il teschio
+const LID_R = 3.0, LID_H = 0.14;                                                      // sezioni che coprono il teschio (ritagliate a PIT_R)
 // chiuse affiorano appena (cima a LID_TOP, il resto è sotto il pavimento): le aree dei colpi e gli effetti a terra restano sopra
 const LID_TOP = 0.014;   // sopra i decal del teschio (fino a 0.011), sotto ombre dei pickup (0.02) e aree dei colpi (0.05)
 const easeOut = u => 1 - Math.pow(1 - Math.min(1, Math.max(0, u)), 3);
+const easeInOut = u => { u = Math.min(1, Math.max(0, u)); return u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; };
 
 // ---------- cerchi incisi (sempre a terra) ----------
 const groove = lam(gc(0x9c7448)), grooveLt = lam(gc(0xb88f5c));
@@ -135,11 +137,25 @@ function posePed(p) {
 }
 
 // ---------- sezioni a scorrimento sul teschio ----------
-const lidMat = lam(gc(0xb08654)), lidEdge = lam(gc(0x8f6d45));
+// Il cerchio del teschio è un pozzetto appena incassato (src/render/skull.js: parete interna in ombra fino a PIT_R).
+// Le due sezioni escono da sotto la parete, come porte scorrevoli nascoste nello spessore del pavimento:
+// sono ritagliate a PIT_R (lo shader scarta ciò che sta fuori), quindi si vedono solo dentro il cerchio.
+const lidMat = clipToPit(lam(gc(0xb08654))), lidEdge = clipToPit(lam(gc(0x8f6d45)));
+function clipToPit(m) {
+  m.onBeforeCompile = sh => {
+    sh.uniforms.pitR = {value: PIT_R};
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vPitXZ;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvPitXZ = (modelMatrix * vec4(transformed, 1.0)).xz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vPitXZ;\nuniform float pitR;')
+      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (length(vPitXZ) > pitR) discard;');
+  };
+  return m;
+}
 const lids = [1, -1].map(side => {
   const g = new THREE.Group(); g.visible = false; scene.add(g);
-  const half = new THREE.Mesh(new THREE.CylinderGeometry(LID_R, LID_R, LID_H, 24, 1, false, side > 0 ? 0 : Math.PI, Math.PI), lidMat);
-  half.castShadow = true; half.receiveShadow = true; g.add(half);
+  // niente ombra: l'ombra della parte nascosta cadrebbe sul pavimento fuori dal cerchio
+  const half = new THREE.Mesh(new THREE.CylinderGeometry(LID_R, LID_R, LID_H, 32, 1, false, side > 0 ? 0 : Math.PI, Math.PI), lidMat);
+  half.receiveShadow = true; g.add(half);
   const face = new THREE.Mesh(new THREE.BoxGeometry(0.06, LID_H, LID_R * 2), lidEdge); face.position.x = side * 0.03; g.add(face);
   for (const r of [1.2, 2.2]) {   // scanalature sulla faccia superiore
     const ring = new THREE.Mesh(new THREE.RingGeometry(r - 0.07, r + 0.07, 16, 1, side > 0 ? -Math.PI / 2 : Math.PI / 2, Math.PI), lidEdge);
@@ -147,12 +163,12 @@ const lids = [1, -1].map(side => {
   }
   return {g, side};
 });
-// u: 0 aperte (sotto terra, di lato) → 0.35 salite → 1 chiuse al centro
+// u: 0 aperte (nascoste sotto la parete del pozzetto) → 1 chiuse al centro; scorrono in piano, senza salire
 function poseLids(u) {
-  const rise = easeOut(u / 0.35), slide = easeOut((u - 0.35) / 0.65);
+  const slide = easeInOut(u);
   for (const l of lids) {
     l.g.visible = u > 0.001;
-    l.g.position.set(l.side * LID_OUT * (1 - slide), -LID_H / 2 - 0.05 + (LID_TOP + 0.05) * rise, 0);
+    l.g.position.set(l.side * PIT_R * (1 - slide), LID_TOP - LID_H / 2, 0);
   }
 }
 

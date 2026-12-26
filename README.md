@@ -86,7 +86,9 @@ rosso = i nemici e i loro preavvisi; arancio, azzurro e giallo = fuoco, ghiaccio
     col mercante in arena e si spengono quando se ne va)
     e lui arriva alla fine dell'ondata in corso al posto della pausa (subito, se l'ondata è già finita); il presagio svanisce con la campana;
     quattro pilastri (nord, sud, est, ovest, a `PED_DIST` dal centro), cerchi incisi a terra in partita, salgono a scatti con un Heart, uno Shield e due pozioni diverse in vendita (`stock()`)
-    (`MERCHANT_PRICE`, +`MERCHANT_PRICE_STEP` a ogni visita). Due sezioni a scorrimento coprono il teschio (carico ma spento), la camera si allarga
+    (`MERCHANT_PRICE`, +`MERCHANT_PRICE_STEP` a ogni visita). Due sezioni a scorrimento coprono il teschio (carico ma spento): il cerchio del teschio
+    è un pozzetto appena incassato (parete interna in ombra, `PIT_R` in `render/skull.js`) e le sezioni escono da sotto la parete come porte
+    scorrevoli nello spessore del pavimento, ritagliate dallo shader al cerchio (si vedono solo dentro); la camera si allarga
     (`MERCHANT_ZOOM`) e stringe entro `PED_NEAR` da un pilastro, dove si apre la scheda e il pulsante d'attacco compra tenendolo `BUY_T`.
     La carica si vede anche nel mondo (col dito sul pulsante l'anello della UI si perde): un anello sospeso intorno alla cima del pilastro
     si riempie dall'alto in senso orario come quello del pulsante, l'oggetto si solleva e gira più svelto; a carica piena l'anello lampeggia
