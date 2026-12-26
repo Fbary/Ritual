@@ -24,6 +24,7 @@ import {camTarget, placeCamera} from './render/camera.js';
 import {gameOver} from './game.js';
 import {playerAttack, updateSparks} from './combat.js';
 import {updateArrows} from './entities/enemies/Archer.js';
+import {updateOrbs} from './entities/enemies/Sorcerer.js';
 import {enemies} from './entities/enemies/registry.js';
 const _hip = new THREE.Vector3(), _hipR = new THREE.Vector3();   // anca del player diviso (morte da arma)
 
@@ -157,7 +158,7 @@ export function update(dt) {
   P.statuses.update(dt);   // furia
   P.weapon.update(P, dt);   // effetti dell'arma (scie, fronte d'urto, lama che brilla)
   game.arming.updateFx(dt);
-  updateArrows(dt);
+  updateArrows(dt); updateOrbs(dt);
   for (const e of enemies) {
     if (!e.active) continue;
     if (e.st === 'ground') {

@@ -13,6 +13,7 @@ import {launchHead} from '../../fx/gore.js';
 import {emitSparks} from '../../combat.js';
 import {Enemy} from './Enemy.js';
 import {enemies} from './registry.js';
+import {deflectOrbs} from './Sorcerer.js';
 export class Archer extends Enemy {
   constructor() {
     // stessi colori del Fighter, senza cappuccio, capelli biondi, arco marrone
@@ -152,6 +153,7 @@ function shootArrow(e) {
 // il fendente del player intercetta le frecce in volo e le rilancia, molto più veloci
 // (range / arc: dove intercetta; di base la portata dell'arma)
 export function deflectArrows(range = P.stats.get('atkRange') + 0.6, arc = DEFLECT_ARC) {
+  deflectOrbs(range, arc);   // le sfere del Sorcerer si respingono allo stesso modo
   for (const a of arrows) {
     if (!a.on || a.fall || a.deflected) continue;
     const dx = a.g.position.x - P.pos.x, dz = a.g.position.z - P.pos.z, d = Math.hypot(dx, dz);

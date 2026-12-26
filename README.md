@@ -14,8 +14,8 @@ rosso = i nemici e i loro preavvisi; arancio, azzurro e giallo = fuoco, ghiaccio
     e i drop reagiscono agli eventi invece di essere chiamati a mano
   - `src/input/` — `Input` (stick virtuale, tastiera, mouse, gamepad), `GamepadNav` (menu col pad), `Haptics` (vibrazione e rumble)
   - `src/ui/` — `Hud`, `MenuScreen` (Start Ritual, God's Champions, God's Requests, Exit), `ListPanel` (liste scorrevoli del menu), `UpgradesPanel` (nascosto), `FavorPanel`, `GameOverScreen`, `ScreenFx`, icone pixel-art
-  - `src/entities/` — `Entity` (base di tutti i personaggi), `Player`, modelli (`models.js`: slime, scudo, armi, pose; `foes.js`: Fighter, Archer, Knight); `enemies/`: `Enemy` e un file per
-    archetipo (`Fighter`, `Archer`, `Knight`, `Slime`) che ridefinisce IA, stile di morte e parate
+  - `src/entities/` — `Entity` (base di tutti i personaggi), `Player`, modelli (`models.js`: slime, scudo, armi, pose; `foes.js`: Fighter, Archer, Knight, Sorcerer); `enemies/`: `Enemy` e un file per
+    archetipo (`Fighter`, `Archer`, `Knight`, `Slime`, `Sorcerer`) che ridefinisce IA, stile di morte e parate
     Il player ha un modello suo (`hero.js`): low poly faccettato (prismi, scatole smussate, cunei), avambracci sottili, mani grandi,
     ginocchiere, stivali, spallaccio viola; stessi pivot del modello a cubi, quindi stesse animazioni e armi.
     Ucciso da un'arma da taglio (`cutByWeapon` in `player-health.js`: spada di Fighter o Knight, non frecce) è diviso all'anca:
@@ -24,6 +24,12 @@ rosso = i nemici e i loro preavvisi; arancio, azzurro e giallo = fuoco, ghiaccio
     arciere biondo col gilet di cuoio e la faretra, cavaliere in armatura con elmo a secchio e pennacchio azzurro.
     Freccia respinta (da qualunque attacco o dal giavellotto): con `ARROW_REFLECT_BACK` torna indietro al mittente invertita di 180°,
     sulla stessa traiettoria fino al punto da cui è partita, qualunque sia l'angolo d'impatto (spento: rimbalzo a specchio sull'arco del colpo).
+    Sorcerer (`Sorcerer.js`, blu scuro: tunica lunga, mantellina, cappello a punta, maniche a campana): ranged magico, sempre in cast.
+    Piantato prepara una sfera d'energia tra le mani (`SO_CAST`, linea di mira rossa come l'arciere, mira bloccata negli ultimi `SO_LOCK`),
+    la scaglia (lenta, `ORB_SPEED`), poi fa qualche passo (`SO_STEP_T`) allontanandosi se il player è più vicino di `SO_NEAR` e ricomincia.
+    Scudo a bolla (`SO_SHIELD_R`): il primo colpo di qualunque tipo (anche colpo d'elsa, imparabili, freccia o sfera respinta) non fa danno,
+    la bolla scoppia e lui si teletrasporta lontano dal player (`SO_TP_DIST`); la bolla si riforma dopo `SO_SHIELD_T`. Congelato, la bolla non lo protegge.
+    La sfera si respinge come le frecce (stesse mosse, giavellotto compreso): con `ARROW_REFLECT_BACK` torna verso il mittente, viola, più veloce.
     Lo Slime è una goccia di gelatina faccettata e traslucida col nucleo scuro dentro; le tre colature alla base si animano da sole
     (`Slime.animDrips`): ondeggiano sfasate, si spandono in carica, si ritirano e pendono in volo, schizzano in fuori all'atterraggio.
     Gelatina a terra (`src/fx/goo.js`): mentre saltella lascia una scia di macchioline che svaniscono, all'atterraggio del salto una macchia;

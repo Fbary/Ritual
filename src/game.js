@@ -12,6 +12,7 @@ import {coinItems, shieldDrops, showCoins} from './progression/pickups.js';
 import {camTarget, showMenu, startGame} from './render/camera.js';
 import {sparks} from './combat.js';
 import {arrows} from './entities/enemies/Archer.js';
+import {resetOrbs} from './entities/enemies/Sorcerer.js';
 import {enemies} from './entities/enemies/registry.js';
 import {resetFire} from './fx/fire.js';
 import {resetChar} from './fx/char.js';
@@ -42,6 +43,7 @@ export function reset() {
   game.screenFx.clearWind(); clearIceBits();
   P.statuses.clear();
   for (const a of arrows) { a.on = false; a.g.visible = false; }
+  resetOrbs();
   for (const A of absorbs) { A.on = false; A.splat.visible = false; for (const q of A.quads) q.visible = false; }
   for (const d of drops) { d.life = 0; d.m.visible = false; }
   pendingDrops.length = 0; game.shockT = -1; shockRing.visible = false; game.slowmo = 0;

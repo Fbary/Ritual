@@ -192,6 +192,88 @@ const tests = {
     assert(r !== 'timeout', 'nessuna freccia respinta');
     assert(r.dot < -0.9999 && r.miss < 0.05 && r.ahead > 0 && r.fast > 2, 'la freccia non torna indietro sulla sua traiettoria: ' + JSON.stringify(r));
   },
+  async 'sorcerer: cast → sfera → passi indietro; la bolla para, si dissolve e lo teletrasporta lontano; poi si riforma'(pg) {
+    await play(pg);
+    await pg.T(() => { for (const d of __T.enemies) if (d.active) d.active = false, d.m.g.visible = false; __T.game.waves.phase = 'pause'; __T.game.waves.t = 999;
+      __T.P.pos.set(0, 0, 0); __T.P.vel.set(0, 0, 0); __T.spawnEnemyAt('sorcerer', 0, -5); });
+    // ciclo: cast (fermo, sfera tra le mani, linea di mira) → lancio → passi che lo allontanano → di nuovo cast
+    const c = await pg.evaluate(async () => {
+      const S = await import('/src/entities/enemies/Sorcerer.js'), P = __T.P, s = __T.enemies.find(e => e.active && e.type === 'sorcerer');
+      return await new Promise(res => {
+        const t0 = performance.now(), seen = [], out = {};
+        const d = () => Math.hypot(s.pos.x - P.pos.x, s.pos.z - P.pos.z);
+        const tick = () => {
+          P.pos.set(0, 0, 0); P.inv = 5;
+          if (seen[seen.length - 1] !== s.ai) seen.push(s.ai);
+          if (s.ai === 'cast' && s.aiT < 0.5 && out.castOrb == null) { out.castOrb = s.m.orb.visible; out.aim = s.aim.visible; out.castSpeed = Math.hypot(s.vel.x, s.vel.z); }
+          if (s.ai === 'loose' && out.orbs == null) { out.orbs = S.orbs.filter(o => o.on).length; out.dLoose = d(); }
+          if (s.ai === 'step' && out.dLoose != null) out.dStep = d();
+          if (s.ai === 'cast' && out.dStep != null) { out.seen = seen.join(','); return res(out); }
+          if (performance.now() - t0 > 25000) return res({timeout: seen.join(',')});
+          requestAnimationFrame(tick);
+        };
+        tick();
+      });
+    });
+    assert(!c.timeout, 'ciclo incompleto: ' + c.timeout);
+    assert(c.castOrb && c.aim && c.castSpeed < 0.5, 'in cast non è fermo con sfera e linea di mira: ' + JSON.stringify(c));
+    assert(c.orbs === 1, 'nessuna sfera lanciata');
+    assert(c.dStep > c.dLoose + 0.5, 'nei passi non si allontana: ' + JSON.stringify(c));
+    assert(/cast,loose,step,cast/.test(c.seen), 'sequenza sbagliata: ' + c.seen);
+    // primo colpo: niente danno, bolla dissolta, teletrasporto lontano dal player
+    const h = await pg.T(() => {
+      const s = __T.enemies.find(e => e.active && e.type === 'sorcerer'), x = s.pos.x, z = s.pos.z;
+      __T.P.yaw = Math.atan2(x, z); s.pos.set(Math.sin(__T.P.yaw) * 1.4, 0, Math.cos(__T.P.yaw) * 1.4); const x0 = s.pos.x, z0 = s.pos.z;
+      __T.playerHits();
+      return {hp: s.hp, max: s.arch.hp, shield: s.shield, active: s.active, ai: s.ai, jump: Math.hypot(s.pos.x - x0, s.pos.z - z0), far: Math.hypot(s.pos.x, s.pos.z), r: Math.hypot(s.pos.x, s.pos.z)};
+    });
+    assert(h.active && h.hp === h.max && !h.shield, 'la bolla non ha parato il colpo: ' + JSON.stringify(h));
+    assert(h.ai === 'appear' && h.jump > 5 && h.far >= 10, 'non si è teletrasportato lontano: ' + JSON.stringify(h));
+    // la bolla si riforma dopo SO_SHIELD_T
+    const r = await pg.evaluate(async () => {
+      const s = __T.enemies.find(e => e.active && e.type === 'sorcerer');
+      s.shieldT = 0.15;
+      await new Promise(res => { const t0 = performance.now(); const k = () => (s.shield || performance.now() - t0 > 5000) ? res() : requestAnimationFrame(k); k(); });
+      await new Promise(res => setTimeout(res, 500));
+      return {shield: s.shield, vis: s.bubble.visible, k: s.shieldK};
+    });
+    assert(r.shield && r.vis && r.k > 0.5, 'la bolla non si è riformata: ' + JSON.stringify(r));
+    // senza bolla il colpo va a segno (1 hp: muore)
+    const k = await pg.T(() => {
+      const s = __T.enemies.find(e => e.active && e.type === 'sorcerer');
+      __T.game.atkId++; s.shield = false; s.shieldT = 99; __T.P.yaw = Math.atan2(s.pos.x, s.pos.z); s.pos.set(Math.sin(__T.P.yaw) * 1.4, 0, Math.cos(__T.P.yaw) * 1.4);
+      __T.playerHits();
+      return {hp: s.hp, st: s.st};
+    });
+    assert(k.hp <= 0, 'senza bolla il colpo non lo ferisce: ' + JSON.stringify(k));
+  },
+  async 'sorcerer: la sfera colpisce il player; respinta torna indietro e scoppia la bolla'(pg) {
+    await play(pg);
+    await pg.T(() => { for (const d of __T.enemies) if (d.active) d.active = false, d.m.g.visible = false; __T.game.waves.phase = 'pause'; __T.game.waves.t = 999;
+      __T.P.pos.set(0, 0, 0); __T.P.vel.set(0, 0, 0); __T.hp = 99; __T.spawnEnemyAt('sorcerer', 3, 9); });
+    const r = await pg.evaluate(async () => {
+      const S = await import('/src/entities/enemies/Sorcerer.js'), P = __T.P, s = __T.enemies.find(e => e.active && e.type === 'sorcerer');
+      const wait = f => new Promise(res => { const t0 = performance.now(); const k = () => { P.pos.set(0, 0, 0); const v = f(); if (v || performance.now() - t0 > 25000) res(v); else requestAnimationFrame(k); }; k(); });
+      // 1) non respinta: arriva al player e lo colpisce
+      const hp0 = __T.game.hp ?? null; let hits = 0; const off = () => {};
+      P.inv = 0; const o1 = await wait(() => S.orbs.find(o => o.on));
+      if (!o1) return 'no orb';
+      const hit = await wait(() => !o1.on ? 'gone' : null);
+      const hurt = P.inv > 0;
+      // 2) respinta: torna verso il sorcerer e scoppia la bolla (nessun danno)
+      P.inv = 99;
+      const o2 = await wait(() => S.orbs.find(o => o.on && !o.deflected && Math.hypot(o.g.position.x, o.g.position.z) < 3));
+      if (!o2) return 'no orb 2';
+      P.yaw = Math.atan2(o2.g.position.x, o2.g.position.z); S.deflectOrbs(4);
+      const defl = o2.deflected, purple = o2.glowMat.color.getHex();
+      await wait(() => !o2.on || !s.shield);
+      return {hurt, defl, purple, shield: s.shield, hp: s.hp, ai: s.ai};
+    });
+    assert(typeof r === 'object', 'sfera non lanciata: ' + r);
+    assert(r.hurt, 'la sfera non ha colpito il player');
+    assert(r.defl && r.purple === 0x8a5cf0, 'sfera non respinta (o non diventata viola): ' + JSON.stringify(r));
+    assert(!r.shield && r.hp === 1, 'la sfera respinta non ha scoppiato la bolla: ' + JSON.stringify(r));
+  },
   async 'knight: scudo para, congelato no'(pg) {
     await play(pg);
     const a = await pg.T(() => {

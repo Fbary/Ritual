@@ -15,6 +15,7 @@ import {Hit, resolveHit} from '../combat/Hit.js';
 import {emitSparks, inArc, knockDir, showSweep} from '../combat.js';
 import {makeSpear, makeStab, makeSweep, spearSweepPose, thrustPose} from '../entities/models.js';
 import {arrows, backDir, deflectArrows, turnArrow} from '../entities/enemies/Archer.js';
+import {orbs, turnOrb} from '../entities/enemies/Sorcerer.js';
 import {scene} from '../render/world.js';
 import {angDiff} from '../core/math.js';
 import {enemies} from '../entities/enemies/registry.js';
@@ -291,6 +292,10 @@ class SpearThrow extends Attack {
     for (const a of arrows) {
       if (!a.on || a.fall || a.deflected || !near(a.g.position.x, a.g.position.z, JAV_ARROW_R)) continue;
       turnArrow(a, ARROW_REFLECT_BACK ? backDir(a) : Math.atan2(j.dx, j.dz));
+    }
+    for (const o of orbs) {
+      if (!o.on || o.deflected || !near(o.g.position.x, o.g.position.z, JAV_ARROW_R)) continue;
+      turnOrb(o, ARROW_REFLECT_BACK ? undefined : Math.atan2(j.dx, j.dz));   // undefined: verso il mittente
     }
     if (hit) { game.hitstop = Math.max(game.hitstop, 0.07); game.shake = Math.max(game.shake, 0.3); game.events.emit('hitLanded'); }
     if (stop) emitSparks(pos.x, pos.y, pos.z, 12);

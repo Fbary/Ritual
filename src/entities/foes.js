@@ -6,7 +6,7 @@ import {lam, scene} from '../render/world.js';
 import {cboxGeo, flat, prismGeo, wedgeGeo} from './hero.js';
 
 const BOX = (w, h, d) => new THREE.BoxGeometry(w, h, d);
-// kind: 'fighter' | 'archer' | 'knight' (colori in FOE_COLORS, armi in FOE_WEAPONS)
+// kind: 'fighter' | 'archer' | 'knight' | 'sorcerer' (colori in FOE_COLORS, armi in FOE_WEAPONS)
 export function makeFoe(kind) {
   const c = FOE_COLORS[kind], w = FOE_WEAPONS[kind], mats = [];
   const M = {}; for (const k in c) { M[k] = lam(c[k]); mats.push(M[k]); }   // materiali del corpo: lampo da colpo e tinte degli stati
@@ -15,7 +15,7 @@ export function makeFoe(kind) {
   };
   const pivot = (parent, x, y) => { const o = new THREE.Object3D(); o.position.set(x, y, 0); parent.add(o); return o; };
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
-  const SH = 1.52, HIP = 0.84, armor = kind === 'knight';
+  const SH = 1.52, HIP = 0.84, armor = kind === 'knight', mage = kind === 'sorcerer';
 
   // ---------- busto ----------
   const chestH = 0.48, chestY = SH - 0.06 - chestH / 2, beltY = chestY - chestH / 2 - 0.05;
@@ -27,6 +27,14 @@ export function makeFoe(kind) {
     put(body, cboxGeo(0.34, 0.22, 0.34, 0.06), M.trim, 0, chestY + 0.02, 0.2);                 // costola della corazza
     for (const s of [-1, 1]) put(body, cboxGeo(0.24, 0.2, 0.22, 0.06), M.topDk, s * 0.15, beltY - 0.18, 0.15);   // falde
     put(body, cboxGeo(0.36, 0.34, 0.1, 0.34), M.topDk, 0, SH - 0.02);                           // gorgiera
+  } else if (mage) {   // tunica lunga fino ai piedi (le gambe si muovono sotto), mantellina con orlo chiaro, amuleto
+    put(body, prismGeo(0.33, 0.52, beltY - 0.12, 8, 1, 0.85), M.bottom, 0, (beltY + 0.12) / 2 - 0.02);
+    put(body, prismGeo(0.53, 0.53, 0.06, 8, 1, 0.85), M.trim, 0, 0.12);                          // orlo
+    put(body, BOX(0.1, beltY - 0.2, 0.03), M.trim, 0, (beltY + 0.2) / 2, 0.29).rotation.x = -0.14;   // banda sul davanti
+    put(body, cboxGeo(0.86, 0.62, 0.2, 0.5), M.topDk, 0, SH - 0.05);                             // mantellina
+    put(body, cboxGeo(0.88, 0.88, 0.04, 0.52), M.trim, 0, SH - 0.15);
+    put(body, BOX(0.03, 0.2, 0.02), M.trim, 0, chestY + 0.1, 0.19);
+    put(body, new THREE.OctahedronGeometry(0.07, 0), M.gem, 0, chestY - 0.02, 0.2);              // amuleto
   } else {
     put(body, cboxGeo(0.58, 0.66, 0.26, 0.38), M.topDk, 0, beltY - 0.17);                        // gonnellino della tunica
     if (kind === 'archer') {   // gilet di cuoio aperto sul davanti (si vede la tunica in mezzo)
@@ -67,6 +75,16 @@ export function makeFoe(kind) {
     for (const x of [-0.24, 0.24]) put(head, BOX(0.07, 0.24, 0.2), M.hair, x, 0.02, -0.02);
     put(head, prismGeo(0.09, 0.03, 0.44, 6), M.hair, 0, 0.08, -0.36).rotation.x = 0.5;
     put(head, prismGeo(0.07, 0.07, 0.06, 6), M.band, 0, 0.24, -0.28).rotation.x = 0.5;
+  } else if (mage) {   // cappuccio profondo e cappello a punta piegato all'indietro, con la fascia chiara; volto in ombra
+    face();
+    put(head, prismGeo(0.31, 0.3, 0.42, 8, 1, 0.98), M.hood, 0, 0.02, -0.05);
+    for (const sd of [-1, 1]) put(head, prismGeo(0.08, 0.1, 0.48, 6, 1, 2.4), M.hood, sd * 0.27, -0.04, -0.02);
+    put(head, prismGeo(0.46, 0.46, 0.05, 10), M.hood, 0, 0.24, -0.02);                               // tesa
+    put(head, prismGeo(0.29, 0.29, 0.07, 8), M.trim, 0, 0.29, -0.02);                                // fascia
+    const hat = new THREE.Group(); hat.position.set(0, 0.3, -0.03); head.add(hat);
+    put(hat, prismGeo(0.16, 0.28, 0.36, 8), M.hood, 0, 0.18);
+    const tip = put(hat, prismGeo(0, 0.16, 0.34, 8), M.hood, 0, 0.42, -0.06); tip.rotation.x = -0.6;  // punta piegata
+    put(head, cboxGeo(0.44, 0.4, 0.14, 0.06), M.shade, 0, 0.14, 0.24);                               // ombra della tesa sulla fronte
   } else {   // elmo a secchio, visiera a T, cresta di penne azzurre (niente occhi: la visiera è il volto)
     put(head, prismGeo(0.31, 0.3, 0.56, 8), M.helm, 0, 0.02);
     put(head, prismGeo(0.27, 0.31, 0.06, 8), M.trim, 0, 0.32);
@@ -81,7 +99,13 @@ export function makeFoe(kind) {
   // ---------- braccia ----------
   const arm = (x, side) => {
     const p = pivot(body, x, SH);
-    if (armor) {
+    if (mage) {   // maniche a campana, mani nude
+      put(p, prismGeo(0.12, 0.13, 0.22, 6), M.top, 0, -0.06);
+      put(p, prismGeo(0.12, 0.2, 0.34, 6), M.top, 0, -0.3);
+      put(p, prismGeo(0.2, 0.2, 0.05, 6), M.trim, 0, -0.48);
+      put(p, prismGeo(0.06, 0.07, 0.14, 6), M.skin, 0, -0.52);
+      put(p, cboxGeo(0.15, 0.15, 0.14, 0.15), M.skin, 0, -0.62);
+    } else if (armor) {
       put(p, prismGeo(0.15, 0.13, 0.22, 6), M.top, 0, -0.04);
       put(p, prismGeo(0.24, 0.17, 0.14, 6, 1, 0.9), M.helm, side * 0.03, 0.04).rotation.z = -side * 0.3;   // spallacci
       put(p, prismGeo(0.2, 0.22, 0.06, 6, 1, 0.9), M.trim, side * 0.05, -0.05).rotation.z = -side * 0.3;
@@ -151,6 +175,14 @@ export function makeFoe(kind) {
     put(q, prismGeo(0.17, 0.17, 0.08, 6, 1, 0.8), M.belt, 0, 0.36); put(q, prismGeo(0.14, 0.14, 0.06, 6, 1, 0.8), M.belt, 0, -0.2);
     for (const [x, z, h] of [[-0.06, 0.03, 0.2], [0.05, -0.03, 0.26], [0.0, 0.05, 0.16]]) put(q, prismGeo(0, 0.05, h, 4), str, x, 0.4 + h / 2, z);
     Object.assign(out, {bow, nock, nockMat});
+  } else if (mage) {
+    // sfera che si forma tra le mani durante il lancio (davanti al petto, cresce col cast)
+    const orb = new THREE.Group(); orb.position.set(0, 1.28, 0.66); orb.visible = false; body.add(orb);
+    const orbMat = new THREE.MeshBasicMaterial({color: w.core});
+    const orbGlow = new THREE.MeshBasicMaterial({color: w.glow, transparent: true, opacity: 0.45, depthWrite: false});
+    orb.add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.2, 0), orbMat));
+    orb.add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.34, 1), orbGlow));
+    Object.assign(out, {orb, orbMat, orbGlow});
   } else {
     // spada in mano (destra): "sword" è il polso (sword.rotation.x la inclina avanti), la lama prosegue l'asse del braccio
     const sword = new THREE.Group(); sword.position.y = -0.6; armR.add(sword);
@@ -172,6 +204,8 @@ const BRIGAND = {top: 0x86c96a, topDk: 0x5f9a4c, bottom: 0x2d5a2b, skin: 0xd6dde
 export const FOE_COLORS = {
   fighter: {...BRIGAND, hood: 0x4f8f3f, mask: 0x2f4a2a},
   archer: {...BRIGAND, hair: 0xe8c45a, band: 0x8a3a2a, vest: 0x7a5636},
+  sorcerer: {top: 0x24357a, topDk: 0x1a2760, bottom: 0x1e2d6c, trim: 0x7f9cf0, hood: 0x17235a, shade: 0x0d1433, gem: 0x9fc0ff,
+    skin: 0xd6dde3, dark: 0x0e1430, belt: 0x2a2048, buckle: 0x9fc0ff, knee: 0x1a2760, wrap: 0x1a2760, boot: 0x141a38, sole: 0x0c0f20, glove: 0xd6dde3},
   knight: {top: 0xb8c0c8, topDk: 0x8e979f, bottom: 0x6e7781, dark: 0x2a3038, helm: 0xc9d0d7, trim: 0x9aa4ad, slit: 0x1b1f24, plume: 0x4fb8ff,
     belt: 0x4a3a28, buckle: 0xd0a24a, sole: 0x3a4048, skin: 0xd6dde3},
 };
@@ -179,4 +213,5 @@ export const FOE_WEAPONS = {
   fighter: {guard: 0x8d969e, blade: 0xeef2f5, fuller: 0xc3ccd3},
   archer: {wood: 0x8a5228},
   knight: {guard: 0x9aa4ad, blade: 0xeef2f5, fuller: 0xc3ccd3},
+  sorcerer: {core: 0xcfdcff, glow: 0x3358ff},
 };

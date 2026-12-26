@@ -52,6 +52,20 @@ export const ARROW_HIT_R = 0.8;
 export const DEFLECT_ARC = 75 * DEG;
 export const DEFLECT_SWING = 0.4;             // quanto il verso dello swing piega il rimbalzo (0 = specchio puro)
 export const ARROW_REFLECT_BACK = true;         // (prova) respinta: la freccia torna indietro al mittente, invertita di 180° qualunque sia l'angolo d'impatto
+// Sorcerer: ranged magico. Sempre in cast: prepara la sfera (SO_CAST), la scaglia, fa qualche passo per allontanarsi (SO_STEP_T), ricomincia.
+// Lo scudo a bolla para il primo colpo: si dissolve e lui si teletrasporta lontano dal player; torna dopo SO_SHIELD_T
+export const SO_HP = 1, SO_SPEED = 3.4;
+export const SO_NEAR = 7, SO_FAR = 14;        // nei passi tra un lancio e l'altro: si allontana se più vicino di SO_NEAR, si avvicina oltre SO_FAR
+export const SO_RANGE = 20;                   // oltre questa distanza non lancia (si avvicina)
+export const SO_CAST = 1.6;                   // preparazione della sfera
+export const SO_LOCK = 0.3;                   // negli ultimi istanti la mira si blocca
+export const SO_LOOSE = 0.35;                 // dopo il lancio
+export const SO_STEP_T = [0.7, 1.1];          // passi per riposizionarsi (min, max)
+export const SO_SHIELD_T = 6;                 // s prima che lo scudo si riformi
+export const SO_SHIELD_R = 1.7;               // raggio della bolla
+export const SO_TP_DIST = [11, 16];           // distanza dal player del punto in cui si teletrasporta (min, max)
+export const SO_TP_RECOVER = 0.6;             // dopo il teletrasporto, prima di tornare a lanciare
+export const ORB_SPEED = 8.5, ORB_HIT_R = 0.85, ORB_DEFLECT = 2.4;   // sfera: velocità, raggio d'impatto, moltiplicatore se respinta
 // Slime: si avvicina lento, in range si ferma e carica, poi salta addosso al player
 export const S_TURN = 0.5;   // rotazione massima (rad) verso destra/sinistra rispetto alla camera
 export const S_HP = 1, S_SPEED = 2.6, S_RANGE = 4.2, S_WINDUP = 1.5, S_JUMP_T = 0.32, S_JUMP_H = 1.6, S_JUMP_OVER = 1.2,
