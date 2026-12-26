@@ -247,32 +247,28 @@ const tests = {
     });
     assert(k.hp <= 0, 'senza bolla il colpo non lo ferisce: ' + JSON.stringify(k));
   },
-  async 'sorcerer: la sfera colpisce il player; respinta torna indietro e scoppia la bolla'(pg) {
+  async 'sorcerer: la sfera colpisce il player e le armi non la respingono'(pg) {
     await play(pg);
     await pg.T(() => { for (const d of __T.enemies) if (d.active) d.active = false, d.m.g.visible = false; __T.game.waves.phase = 'pause'; __T.game.waves.t = 999;
       __T.P.pos.set(0, 0, 0); __T.P.vel.set(0, 0, 0); __T.hp = 99; __T.spawnEnemyAt('sorcerer', 3, 9); });
     const r = await pg.evaluate(async () => {
       const S = await import('/src/entities/enemies/Sorcerer.js'), P = __T.P, s = __T.enemies.find(e => e.active && e.type === 'sorcerer');
       const wait = f => new Promise(res => { const t0 = performance.now(); const k = () => { P.pos.set(0, 0, 0); const v = f(); if (v || performance.now() - t0 > 25000) res(v); else requestAnimationFrame(k); }; k(); });
-      // 1) non respinta: arriva al player e lo colpisce
-      const hp0 = __T.game.hp ?? null; let hits = 0; const off = () => {};
-      P.inv = 0; const o1 = await wait(() => S.orbs.find(o => o.on));
-      if (!o1) return 'no orb';
-      const hit = await wait(() => !o1.on ? 'gone' : null);
-      const hurt = P.inv > 0;
-      // 2) respinta: torna verso il sorcerer e scoppia la bolla (nessun danno)
-      P.inv = 99;
-      const o2 = await wait(() => S.orbs.find(o => o.on && !o.deflected && Math.hypot(o.g.position.x, o.g.position.z) < 3));
-      if (!o2) return 'no orb 2';
-      P.yaw = Math.atan2(o2.g.position.x, o2.g.position.z); S.deflectOrbs(4);
-      const defl = o2.deflected, purple = o2.glowMat.color.getHex();
-      await wait(() => !o2.on || !s.shield);
-      return {hurt, defl, purple, shield: s.shield, hp: s.hp, ai: s.ai};
+      P.inv = 0;
+      // fendente rivolto alla sfera quando è a portata: non la respinge, prosegue e colpisce il player
+      const o = await wait(() => S.orbs.find(q => q.on && Math.hypot(q.g.position.x, q.g.position.z) < 2.6));
+      if (!o) return 'no orb';
+      const v0 = [o.v.x, o.v.z];
+      P.yaw = Math.atan2(o.g.position.x, o.g.position.z); __T.game.atkCd = 0; P.startAttack('primary');
+      for (let i = 0; i < 4; i++) await new Promise(res => requestAnimationFrame(res));
+      const same = !o.deflected && (o.v.x * v0[0] + o.v.z * v0[1]) > 0;
+      await wait(() => !o.on);
+      return {same, deflected: o.deflected, hurt: P.inv > 0, shield: s.shield};
     });
     assert(typeof r === 'object', 'sfera non lanciata: ' + r);
-    assert(r.hurt, 'la sfera non ha colpito il player');
-    assert(r.defl && r.purple === 0x8a5cf0, 'sfera non respinta (o non diventata viola): ' + JSON.stringify(r));
-    assert(!r.shield && r.hp === 1, 'la sfera respinta non ha scoppiato la bolla: ' + JSON.stringify(r));
+    assert(r.same && !r.deflected, 'un attacco con l\'arma ha respinto la sfera: ' + JSON.stringify(r));
+    assert(r.hurt, 'la sfera non ha colpito il player: ' + JSON.stringify(r));
+    assert(r.shield, 'la bolla del sorcerer è scoppiata senza essere colpita');
   },
   async 'knight: scudo para, congelato no'(pg) {
     await play(pg);

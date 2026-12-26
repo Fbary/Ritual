@@ -28,9 +28,10 @@ rosso = i nemici e i loro preavvisi; arancio, azzurro e giallo = fuoco, ghiaccio
     mantellina, cappello a punta, maniche a campana; bolla di luce bianca con gli spigoli rossi; sfera col nucleo rosso e l'alone bianco): ranged magico, sempre in cast.
     Piantato prepara una sfera d'energia tra le mani (`SO_CAST`, linea di mira rossa come l'arciere, mira bloccata negli ultimi `SO_LOCK`),
     la scaglia (lenta, `ORB_SPEED`), poi fa qualche passo (`SO_STEP_T`) allontanandosi se il player è più vicino di `SO_NEAR` e ricomincia.
-    Scudo a bolla (`SO_SHIELD_R`): il primo colpo di qualunque tipo (anche colpo d'elsa, imparabili, freccia o sfera respinta) non fa danno,
+    Scudo a bolla (`SO_SHIELD_R`): il primo colpo di qualunque tipo (anche colpo d'elsa, imparabili, freccia respinta) non fa danno,
     la bolla scoppia e lui si teletrasporta lontano dal player (`SO_TP_DIST`); la bolla si riforma dopo `SO_SHIELD_T`. Congelato, la bolla non lo protegge.
-    La sfera si respinge come le frecce (stesse mosse, giavellotto compreso): con `ARROW_REFLECT_BACK` torna verso il mittente, viola, più veloce.
+    La sfera non si respinge: nessun attacco fisico delle armi (fendenti, colpo d'elsa, giavellotto…) riflette l'energia, si schiva e basta.
+    (`turnOrb` resta per eventuali poteri magici: rimandata torna al mittente, viola, più veloce.)
     Lo Slime è una goccia di gelatina faccettata e traslucida col nucleo scuro dentro; le tre colature alla base si animano da sole
     (`Slime.animDrips`): ondeggiano sfasate, si spandono in carica, si ritirano e pendono in volo, schizzano in fuori all'atterraggio.
     Gelatina a terra (`src/fx/goo.js`): mentre saltella lascia una scia di macchioline che svaniscono, all'atterraggio del salto una macchia;

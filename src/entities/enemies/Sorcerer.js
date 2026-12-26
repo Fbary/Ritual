@@ -5,8 +5,8 @@
 import {DANGER_GLOW, PAL} from '../../data/palette.js';
 import {EDGE, R} from '../../core.js';
 import {game} from '../../core/game.js';
-import {angDiff, ease, lerpAngle} from '../../core/math.js';
-import {AIM_LEN, ARROW_REFLECT_BACK, DEFLECT_ARC, FRICTION, ORB_DEFLECT, ORB_HIT_R, ORB_SPEED, SO_CAST, SO_FAR, SO_LOCK, SO_LOOSE, SO_NEAR,
+import {ease, lerpAngle} from '../../core/math.js';
+import {AIM_LEN, FRICTION, ORB_DEFLECT, ORB_HIT_R, ORB_SPEED, SO_CAST, SO_FAR, SO_LOCK, SO_LOOSE, SO_NEAR,
   SO_RANGE, SO_SHIELD_R, SO_SHIELD_T, SO_SPEED, SO_STEP_T, SO_TP_DIST, SO_TP_RECOVER} from '../../data/tuning.js';
 import {Hit, resolveHit} from '../../combat/Hit.js';
 import {scene} from '../../render/world.js';
@@ -190,17 +190,9 @@ function shootOrb(e) {
   o.coreMat.color.setHex(ORB_CORE); o.glowMat.color.setHex(ORB_GLOW);
   e.m.orb.visible = false;
 }
-// respinta dal player: torna al mittente (verso dove si trova ora: tra lancio e respinta lui si è spostato), più veloce,
-// e diventa del player (viola). Senza ARROW_REFLECT_BACK va dove guarda il player, come le frecce
+// Le armi del player non respingono le sfere (nessun attacco fisico riflette l'energia): turnOrb resta per eventuali poteri
+// magici futuri. Rimandata: torna al mittente (verso dove si trova ora), più veloce, viola, e colpisce i nemici
 const toOwner = o => { const w = o.owner; return w && w.active && w.st === 'ground' ? Math.atan2(w.pos.x - o.g.position.x, w.pos.z - o.g.position.z) : Math.atan2(-o.v.x, -o.v.z); };
-export function deflectOrbs(range, arc = DEFLECT_ARC) {
-  for (const o of orbs) {
-    if (!o.on || o.deflected) continue;
-    const dx = o.g.position.x - P.pos.x, dz = o.g.position.z - P.pos.z, d = Math.hypot(dx, dz);
-    if (d > range || angDiff(P.yaw, Math.atan2(dx, dz)) > arc) continue;
-    turnOrb(o, ARROW_REFLECT_BACK ? toOwner(o) : Math.atan2(dx, dz));
-  }
-}
 export function turnOrb(o, dir = toOwner(o)) {
   o.deflected = true; o.t = 0;
   o.v.set(Math.sin(dir) * ORB_SPEED * ORB_DEFLECT, 0, Math.cos(dir) * ORB_SPEED * ORB_DEFLECT);
