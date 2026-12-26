@@ -43,7 +43,11 @@ async function open({pad = false, coins} = {}) {
   return pg;
 }
 // partita già armata (salta la scelta e la cinematica dell'arma), prima ondata col suo ritardo solito
-async function play(pg) { await pg.T(() => __T.startGame()); await pg.until(() => __T.state === 'play'); await pg.T(() => { __T.arm('sword'); __T.P.pos.set(0, 0, 0); }); }   // al centro: i test di meccanica non dipendono dal punto di comparsa
+// calm: ondate in pausa (i test di meccanica spengono e creano nemici a mano: i rinforzi delle ondate non devono entrare in mezzo)
+async function play(pg, calm = false) {
+  await pg.T(() => __T.startGame()); await pg.until(() => __T.state === 'play');
+  await pg.T(calm => { __T.arm('sword'); __T.P.pos.set(0, 0, 0); if (calm) { __T.game.waves.phase = 'pause'; __T.game.waves.t = 1e9; } }, calm);
+}   // al centro: i test di meccanica non dipendono dal punto di comparsa
 
 const tests = {
   async 'libreria suoni: ogni suono si sente e non satura, combo valide, si suona senza errori'(pg) {
@@ -482,7 +486,7 @@ const tests = {
     assert(r.hp === r.max && r.z > 4, JSON.stringify(r));
   },
   async 'lancia: affondo lungo e stretto, spazzata che spinge, fa rinculare e respinge le frecce'(pg) {
-    await play(pg);
+    await play(pg, true);
     await pg.T(() => __T.arm('spear'));
     const v = await pg.T(() => ({kind: __T.P.weapon.id, spear: __T.P.weapon.mesh.visible, sword: __T.P.m.swordMesh.visible}));
     assert(v.kind === 'spear' && v.spear && !v.sword, 'lancia non impugnata: ' + JSON.stringify(v));
@@ -740,7 +744,7 @@ const tests = {
     assert(await rune() === 0, 'rune accese a inizio partita');
   },
   async 'favor Infuse Flame: tutta la combo infusa, bruciatura che esplode dopo 3 s (2 s al livello 3), esplosione sui vicini al livello 5, Flame Storm al massimo'(pg) {
-    await play(pg);
+    await play(pg, true);
     await pg.T(() => __T.arm('sword'));
     // solo il fuoco nel pool (spada al massimo: nessuna scheda dell'arma)
     const open = () => pg.T(() => {
@@ -1064,7 +1068,7 @@ const tests = {
     assert(s.n === 0 && Math.abs(s.r - 1.8) < 1e-6, 'Magnet finita: ' + JSON.stringify(s));
   },
   async 'player: modello faccettato con gli stessi pivot, lampo su tutto il corpo, diviso all\'anca se ucciso da una spada (non da frecce), ricomposto a ogni partita'(pg) {
-    await play(pg);
+    await play(pg, true);
     // pivot di braccia e gambe e supporto dell'arma agli stessi punti del modello a cubi; ogni materiale del corpo lampeggia al colpo
     const m = await pg.T(() => { const M = __T.P.m, body = new Set(), sw = new Set();
       M.sword.traverse(o => { if (o.material) sw.add(o.material); }); __T.P.shieldG.traverse(o => { if (o.material) sw.add(o.material); });   // arma e scudo raccolto: lampi a parte
@@ -1082,7 +1086,7 @@ const tests = {
     assert(k.st === 'dead' && !k.cut && k.legs, 'freccia: ' + JSON.stringify(k));
     await pg.until(() => __T.state === 'over', null, 8000);
     // ucciso da un fendente: le gambe restano dove era, il busto vola via e si posa a terra
-    await play(pg);
+    await play(pg, true);
     assert(await pg.T(() => !__T.P.cut && __T.P.m.legL.visible && __T.P.m.legR.visible), 'nuova partita: gambe non ricomposte');
     k = await kill(false);
     assert(k.st === 'dead' && k.cut && !k.legs, 'spada: ' + JSON.stringify(k));
@@ -1093,11 +1097,11 @@ const tests = {
       return {minY: b.min.y, maxY: b.max.y, x: __T.P.pos.x, z: __T.P.pos.z}; });
     assert(d.minY > -0.25 && d.minY < 0.4 && d.maxY < 1.4 && Math.hypot(d.x, d.z) > 1.5, 'busto a terra: ' + JSON.stringify(d));
     await pg.until(() => __T.state === 'over', null, 8000);
-    await play(pg);
+    await play(pg, true);
     assert(await pg.T(() => !__T.P.cut && __T.P.m.legL.visible && __T.P.m.body.position.y === 0), 'player non ricomposto');
   },
   async 'favor Infuse Thunder: carica, Bolt al più vicino con magnete sui carichi, catena di 2 (4 al livello 5), paralisi, niente doppio danno, raggio al livello 3, Thunder Storm'(pg) {
-    await play(pg);
+    await play(pg, true);
     await pg.T(() => __T.arm('sword'));
     const open = () => pg.T(() => {
       const F = __T.game.favors; F.get('sword').level = 5; F.get('pommel').level = 3; __T.P.weapon.lv = 5;
@@ -1200,7 +1204,7 @@ const tests = {
     await pg.until(() => window.__st.every(e => e.has('thunder')));
   },
   async 'nuova partita: torna la posa senz arma; arciere ucciso dalla bruciatura mentre mira: niente linea a terra'(pg) {
-    await play(pg);
+    await play(pg, true);
     // con il martello, poi game over e nuova partita: di nuovo la spada di partenza (non impugnata), braccio sinistro libero
     await pg.T(() => __T.arm('hammer'));
     await sleep(300);
@@ -1224,7 +1228,7 @@ const tests = {
     assert(a.st !== 'ground' && !a.aim, 'linea di mira dopo la morte: ' + JSON.stringify(a));
   },
   async 'morte per bruciatura: corpo annerito, mucchietto di carbone, niente sangue'(pg) {
-    await play(pg);
+    await play(pg, true);
     const r = await pg.evaluate(async () => {
       const B = await import('/src/combat/status/Burning.js'), S = await import('/src/progression/skull-charge.js');
       for (const e of __T.enemies) { e.active = false; e.m.g.visible = false; }
@@ -1246,7 +1250,7 @@ const tests = {
     assert(r.black && r.hidden && r.splats === 0 && r.flow && r.restored && !r.charredAgain, 'carbone: ' + JSON.stringify(r));
   },
   async 'favor Infuse Ice: tutta la combo infusa, Freeze che rallenta (di più al livello 3), seconda applicazione nel ghiaccio, Freeze e blocco passati ai vicini al livello 5, Ice Storm al massimo'(pg) {
-    await play(pg);
+    await play(pg, true);
     await pg.T(() => __T.arm('sword'));
     const open = () => pg.T(() => {
       const F = __T.game.favors; F.get('sword').level = 5; F.get('pommel').level = 3; __T.P.weapon.lv = 5;
@@ -1302,7 +1306,8 @@ const tests = {
       await new Promise(r => setTimeout(r, 250));
       const C = await import('/src/combat/status/Chilled.js'); C.chill(e);
       const g = __T.game, t0 = g.tAlive;
-      await new Promise(r => { const t = () => !e.has('chill') ? r() : requestAnimationFrame(t); t(); });
+      // il tempo di gioco (tAlive) scorre solo col player a terra: niente colpi dello slime durante la misura
+      await new Promise(r => { const t = () => { __T.P.inv = 5; e.cd = 9; !e.has('chill') ? r() : requestAnimationFrame(t); }; t(); });
       return +(g.tAlive - t0).toFixed(2);
     });
     assert(end > 5.6 && end < 6.4, 'durata del Freeze: ' + end);
@@ -1344,7 +1349,7 @@ const tests = {
     await pg.until(() => window.__st.every(e => e.has('frozen')));
   },
   async 'spada potenziata: 5 livelli dal favor, combo a tre colpi, tenuto a metà combo, onda d\'urto'(pg) {
-    await play(pg);
+    await play(pg, true);
     const b = await pg.locator('#atk').boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
     await pg.mouse.move(x, y);
     const tap = async () => { await pg.mouse.down(); await sleep(30); await pg.mouse.up(); };
@@ -1412,7 +1417,7 @@ const tests = {
     assert(cdB < 0.6, 'il colpo d\'elsa ha aspettato il cooldown');
   },
   async 'colpo d\'elsa potenziato: scatto più lungo, impatto più forte, arco che respinge le frecce'(pg) {
-    await play(pg);
+    await play(pg, true);
     const dash = () => pg.evaluate(async () => {
       const P = __T.P; P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = 0; __T.game.atkCd = 0; P.startAttack('secondary');
       await new Promise(r => { const t = () => P.atkT < 0 ? r() : requestAnimationFrame(t); t(); });
@@ -1470,7 +1475,7 @@ const tests = {
     assert(defl.d === true && defl.arc, 'arco del colpo d\'elsa: ' + JSON.stringify(defl));
   },
   async 'lancia potenziata: affondo lungo, raffica, giavellotto che respinge le frecce e trapassa'(pg) {
-    await play(pg);
+    await play(pg, true);
     await pg.T(() => __T.arm('spear'));
     const choose = async (name) => {
       await pg.T(() => { const F = __T.game.favors; F.pool = []; F.support = [F.get('heart')]; __T.openFavor(); });   // solo le schede dell'arma (e Heart)
@@ -1571,7 +1576,7 @@ const tests = {
     assert(r.kind === 'javelin' && r.d === true, 'giavellotto e frecce: ' + JSON.stringify(r));
   },
   async 'spazzata potenziata: rinculo più lungo, rinculo che travolge, onda in avanti'(pg) {
-    await play(pg);
+    await play(pg, true);
     await pg.T(() => __T.arm('spear'));
     const sweep = () => pg.evaluate(async () => {
       const P = __T.P; P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = 0; __T.game.atkCd = 0; P.startAttack('secondary');
@@ -1613,7 +1618,7 @@ const tests = {
     assert(f.v > 20 && f.hp === 9, 'onda della spazzata: ' + JSON.stringify(f));
   },
   async 'favor Hammer: area più grande, scosse in avanti in sequenza e più grandi, infuse sulle scosse'(pg) {
-    await play(pg);
+    await play(pg, true);
     await pg.T(() => __T.arm('hammer'));
     const choose = async (name) => {
       await pg.T(() => { const F = __T.game.favors; F.pool = []; F.support = [F.get('heart')]; __T.openFavor(); });   // solo le schede dell'arma (e Heart)
@@ -1630,13 +1635,14 @@ const tests = {
       for (const o of __T.enemies) if (o !== e) { o.active = false; o.m.g.visible = false; }
       const P = __T.P; P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = 0; __T.game.atkCd = 0;
       e.pos.set(0, 0, z); e.vel.set(0, 0, 0); e.hp = 20; e.cd = 9;
-      P.startAttack('primary');
-      // tempo di gioco (atkT, impatto a 0.38; l'ultima scossa arriva prima della fine della mossa): non risente del carico
+      P.startAttack('primary'); const t0 = __T.game.tAlive;
+      // tempo di gioco (impatto a 0.38 dall'inizio della mossa): non risente del carico
       let dt = -1;
       await new Promise(r => { const t = () => {
         e.pos.set(0, 0, z);   // fermo: si misura solo l'area
-        if (e.hp < 20 && dt < 0) dt = P.atkT - 0.38;
-        if (P.atkT < 0) r(); else requestAnimationFrame(t);
+        if (e.hp < 20 && dt < 0) dt = __T.game.tAlive - t0 - 0.38;   // tempo di gioco dall'impatto (anche a mossa finita)
+        // le scosse possono arrivare anche a mossa finita (Hammer.update): si aspetta che siano partite tutte
+        if (P.atkT < 0 && !P.weapon.attacks.primary.waves.length) r(); else requestAnimationFrame(t);
       }; t(); });
       e.active = false; e.m.g.visible = false;
       return dt;
@@ -1673,7 +1679,8 @@ const tests = {
       const P = __T.P; P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = 0; __T.game.atkCd = 0;
       e.pos.set(0, 0, 13); e.vel.set(0, 0, 0); e.hp = 20; e.cd = 9;
       P.startAttack('primary');
-      await new Promise(r => { const t = () => { e.pos.set(0, 0, 13); P.atkT < 0 ? r() : requestAnimationFrame(t); }; t(); });
+      const atk = P.weapon.attacks.primary;   // si aspettano anche le scosse in ritardo (arrivano anche a mossa finita)
+      await new Promise(r => { const t = () => { e.pos.set(0, 0, 13); (P.atkT < 0 && !atk.waves.length) ? r() : requestAnimationFrame(t); }; t(); });
       Math.random = rnd; __T.game.flameLv = 0;
       const out = {burn: e.has('burn'), hp: e.hp}; e.statuses.remove('burn'); e.active = false; e.m.g.visible = false;
       return out;
@@ -1691,7 +1698,7 @@ const tests = {
     assert(edge.join() === 'true,true,false', 'crepe sul bordo: ' + edge);
   },
   async 'favor Spin: giro più ampio, due e tre giri di fila con una pressione'(pg) {
-    await play(pg);
+    await play(pg, true);
     await pg.T(() => __T.arm('hammer'));
     const choose = async (name) => {
       await pg.T(() => { const F = __T.game.favors; F.pool = []; F.support = [F.get('heart')]; __T.openFavor(); });   // solo le schede dell'arma (e Heart)
