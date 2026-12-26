@@ -243,9 +243,23 @@ const tests = {
       const s = __T.enemies.find(e => e.active && e.type === 'sorcerer');
       __T.game.atkId++; s.shield = false; s.shieldT = 99; __T.P.yaw = Math.atan2(s.pos.x, s.pos.z); s.pos.set(Math.sin(__T.P.yaw) * 1.4, 0, Math.cos(__T.P.yaw) * 1.4);
       __T.playerHits();
-      return {hp: s.hp, st: s.st};
+      const lower = s.m.body.children.filter(c => c.userData.lower), top = s.m.body.children.filter(c => !c.userData.lower && c !== s.m.legL && c !== s.m.legR);
+      return {hp: s.hp, st: s.st, cut: s.cut, fount: s.fount > 0, splat: !!s.splatAt, hat: s.m.hat.visible,
+        lowerOn: lower.length >= 3 && lower.every(c => c.visible), legsOn: s.m.legL.visible, topOff: top.every(c => !c.visible)};
     });
-    assert(k.hp <= 0, 'senza bolla il colpo non lo ferisce: ' + JSON.stringify(k));
+    assert(k.hp <= 0 && k.st === 'dead', 'senza bolla il colpo non lo uccide: ' + JSON.stringify(k));
+    // dismember: tagliato a metà (gonna e gambe restano, il busto vola via), cappello staccato, sangue e macchia a terra
+    assert(k.cut && k.fount && k.splat, 'non è tagliato a metà col sangue: ' + JSON.stringify(k));
+    assert(k.lowerOn && k.legsOn && k.topOff, 'sul posto non restano solo gonna e gambe: ' + JSON.stringify(k));
+    assert(!k.hat, 'il cappello non è volato via');
+    const fly = await pg.evaluate(async () => {
+      const G = await import('/src/fx/gore.js');
+      const h = G.heads.find(o => o.on && o.flat), t = G.tops.find(o => o.on);
+      const y0 = h && h.g.position.y;
+      await new Promise(res => setTimeout(res, 250));
+      return {hat: !!h, up: h && h.v.y, rose: h && h.g.position.y > 0.5, top: !!t};
+    });
+    assert(fly.hat && fly.top, 'cappello o busto non lanciati: ' + JSON.stringify(fly));
   },
   async 'sorcerer: la sfera colpisce il player e le armi non la respingono'(pg) {
     await play(pg);

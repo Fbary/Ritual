@@ -13,7 +13,8 @@ const HEAD_R = 0.31, HEAD_LIFE = 4;
 export const _q = new THREE.Quaternion(), _ax = new THREE.Vector3();
 export function launchHead(e, kx, kz) { launchPiece(e.m.head, kx, kz, HEAD_R, true); }
 // stacca un pezzo del modello (copia in scena) e lo lancia come oggetto fisico. r: raggio d'appoggio a terra
-export function launchPiece(src, kx, kz, r, bleed, speed = 1) {
+// flat: a terra non rotola ma si adagia dritto e scivola (es. il cappello del Sorcerer). Restituisce il pezzo (per ritoccarne la spinta)
+export function launchPiece(src, kx, kz, r, bleed, speed = 1, flat = false) {
   let h = heads.find(o => !o.on);
   if (!h) { h = {on: false, v: new THREE.Vector3(), w: new THREE.Vector3(), g: null}; heads.push(h); }
   if (h.g) scene.remove(h.g);
@@ -24,8 +25,10 @@ export function launchPiece(src, kx, kz, r, bleed, speed = 1) {
   const sp = (4.5 + Math.random() * 1.5) * speed;
   h.v.set(kx * sp + (Math.random() - 0.5) * 1.5, 7 + Math.random() * 2, kz * sp + (Math.random() - 0.5) * 1.5);
   h.w.set((Math.random() - 0.5) * 18, (Math.random() - 0.5) * 10, (Math.random() - 0.5) * 18);
-  h.on = true; h.t = 0; h.trail = 0;
+  h.on = true; h.t = 0; h.trail = 0; h.flat = flat;
+  if (flat) h.rest = new THREE.Quaternion().setFromAxisAngle(_ax.set(0, 1, 0), Math.random() * Math.PI * 2);
   src.visible = false;
+  return h;
 }
 const _ws = new THREE.Vector3();
 export function updateHeads(dt) {
@@ -45,7 +48,8 @@ export function updateHeads(dt) {
       const f = Math.exp(-2.2 * dt); h.v.x *= f; h.v.z *= f;
       // rotolamento: ruota attorno all'asse orizzontale perpendicolare al moto
       const sp = Math.hypot(h.v.x, h.v.z);
-      if (sp > 0.05) { _ax.set(h.v.z / sp, 0, -h.v.x / sp); _q.setFromAxisAngle(_ax, sp * dt / h.r); h.g.quaternion.premultiply(_q); }
+      if (h.flat) h.g.quaternion.slerp(h.rest, 1 - Math.exp(-14 * dt));   // si adagia dritto sulla tesa
+      else if (sp > 0.05) { _ax.set(h.v.z / sp, 0, -h.v.x / sp); _q.setFromAxisAngle(_ax, sp * dt / h.r); h.g.quaternion.premultiply(_q); }
     } else {
       const wl = h.w.length();
       if (wl > 0.01) { _ax.copy(h.w).divideScalar(wl); _q.setFromAxisAngle(_ax, wl * dt); h.g.quaternion.premultiply(_q); }
@@ -61,6 +65,7 @@ export function updateHeads(dt) {
 export const tops = [];
 export const CUT_Y = 0.84, CUT_GONE = 2.3;   // CUT_GONE: gambe e busto restano in scena insieme          // altezza del taglio (anca), in coordinate del modello
 // part: 'top' = busto (senza gambe), 'legs' = solo gambe. speed: moltiplicatore della spinta
+// Le gambe (e i pezzi del corpo con userData.lower, es. la gonna del Sorcerer) restano; il resto vola via
 export function launchTop(e, kx, kz, part = 'top', speed = 1) {
   let t = tops.find(o => !o.on);
   if (!t) {
@@ -68,7 +73,7 @@ export function launchTop(e, kx, kz, part = 'top', speed = 1) {
     t.w.add(t.tip); scene.add(t.w); tops.push(t);
   }
   if (t.g) t.tip.remove(t.g);
-  const body = e.m.body, legs = [body.children.indexOf(e.m.legL), body.children.indexOf(e.m.legR)];
+  const body = e.m.body, legs = body.children.map((c, i) => (c === e.m.legL || c === e.m.legR || c.userData.lower) ? i : -1).filter(i => i >= 0);
   t.g = e.m.g.clone(); t.tip.add(t.g);
   const cb = t.g.children[0].children;
   if (part === 'legs') cb.forEach((c, i) => { if (!legs.includes(i)) c.visible = false; });

@@ -30,6 +30,8 @@ rosso = i nemici e i loro preavvisi; arancio, azzurro e giallo = fuoco, ghiaccio
     la scaglia (lenta, `ORB_SPEED`), poi fa qualche passo (`SO_STEP_T`) allontanandosi se il player è più vicino di `SO_NEAR` e ricomincia.
     Scudo a bolla (`SO_SHIELD_R`): il primo colpo di qualunque tipo (anche colpo d'elsa, imparabili, freccia respinta) non fa danno,
     la bolla scoppia e lui si teletrasporta lontano dal player (`SO_TP_DIST`); la bolla si riforma dopo `SO_SHIELD_T`. Congelato, la bolla non lo protegge.
+    Ucciso: tagliato a metà come il Fighter (la gonna della tunica, `userData.lower`, resta con le gambe; il busto vola via), il cappello
+    (`m.hat`) schizza in alto girando e ricade dritto sulla tesa (`launchPiece(..., flat)`), sangue dal taglio e macchia a terra.
     La sfera non si respinge: nessun attacco fisico delle armi (fendenti, colpo d'elsa, giavellotto…) riflette l'energia, si schiva e basta.
     (`turnOrb` resta per eventuali poteri magici: rimandata torna al mittente, viola, più veloce.)
     Lo Slime è una goccia di gelatina faccettata e traslucida col nucleo scuro dentro; le tre colature alla base si animano da sole

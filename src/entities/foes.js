@@ -16,21 +16,25 @@ export function makeFoe(kind) {
   const pivot = (parent, x, y) => { const o = new THREE.Object3D(); o.position.set(x, y, 0); parent.add(o); return o; };
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
   const SH = 1.52, HIP = 0.84, armor = kind === 'knight', mage = kind === 'sorcerer';
+  let hatG = null;   // cappello del sorcerer (staccabile)
 
   // ---------- busto ----------
   const chestH = 0.48, chestY = SH - 0.06 - chestH / 2, beltY = chestY - chestH / 2 - 0.05;
   put(body, cboxGeo(armor ? 0.7 : 0.62, armor ? 0.52 : 0.5, chestH, armor ? 0.4 : 0.36), M.top, 0, chestY);
   put(body, cboxGeo(0.52, 0.52, 0.1, 0.34), M.belt, 0, beltY);
   put(body, BOX(0.11, 0.09, 0.04), M.buckle, 0, beltY, 0.18);
-  put(body, cboxGeo(0.52, 0.48, beltY - 0.05 - (HIP + 0.16), 0.32), M.bottom, 0, (beltY - 0.05 + HIP + 0.16) / 2);
+  const hips = put(body, cboxGeo(0.52, 0.48, beltY - 0.05 - (HIP + 0.16), 0.32), M.bottom, 0, (beltY - 0.05 + HIP + 0.16) / 2);
+  // userData.lower: pezzi del corpo che restano con le gambe quando è tagliato a metà (fx/gore.js launchTop)
+  if (mage) hips.userData.lower = true;
   if (armor) {
     put(body, cboxGeo(0.34, 0.22, 0.34, 0.06), M.trim, 0, chestY + 0.02, 0.2);                 // costola della corazza
     for (const s of [-1, 1]) put(body, cboxGeo(0.24, 0.2, 0.22, 0.06), M.topDk, s * 0.15, beltY - 0.18, 0.15);   // falde
     put(body, cboxGeo(0.36, 0.34, 0.1, 0.34), M.topDk, 0, SH - 0.02);                           // gorgiera
   } else if (mage) {   // tunica lunga fino ai piedi (le gambe si muovono sotto), mantellina con orlo chiaro, amuleto
-    put(body, prismGeo(0.33, 0.52, beltY - 0.12, 8, 1, 0.85), M.bottom, 0, (beltY + 0.12) / 2 - 0.02);
-    put(body, prismGeo(0.53, 0.53, 0.06, 8, 1, 0.85), M.trim, 0, 0.12);                          // orlo
-    put(body, BOX(0.1, beltY - 0.2, 0.03), M.trim, 0, (beltY + 0.2) / 2, 0.29).rotation.x = -0.14;   // banda sul davanti
+    // gonna della tunica (resta con le gambe se tagliato a metà)
+    put(body, prismGeo(0.33, 0.52, beltY - 0.12, 8, 1, 0.85), M.bottom, 0, (beltY + 0.12) / 2 - 0.02).userData.lower = true;
+    put(body, prismGeo(0.53, 0.53, 0.06, 8, 1, 0.85), M.trim, 0, 0.12).userData.lower = true;      // orlo
+    const band = put(body, BOX(0.1, beltY - 0.2, 0.03), M.trim, 0, (beltY + 0.2) / 2, 0.29); band.rotation.x = -0.14; band.userData.lower = true;   // banda sul davanti
     put(body, cboxGeo(0.86, 0.62, 0.2, 0.5), M.topDk, 0, SH - 0.05);                             // mantellina
     put(body, cboxGeo(0.88, 0.88, 0.04, 0.52), M.trim, 0, SH - 0.15);
     put(body, BOX(0.03, 0.2, 0.02), M.trim, 0, chestY + 0.1, 0.19);
@@ -79,11 +83,12 @@ export function makeFoe(kind) {
     face();
     put(head, prismGeo(0.31, 0.3, 0.42, 8, 1, 0.98), M.hood, 0, 0.02, -0.05);
     for (const sd of [-1, 1]) put(head, prismGeo(0.08, 0.1, 0.48, 6, 1, 2.4), M.hood, sd * 0.27, -0.04, -0.02);
-    put(head, prismGeo(0.46, 0.46, 0.05, 10), M.hood, 0, 0.24, -0.02);                               // tesa
-    put(head, prismGeo(0.29, 0.29, 0.07, 8), M.trim, 0, 0.29, -0.02);                                // fascia
-    const hat = new THREE.Group(); hat.position.set(0, 0.3, -0.03); head.add(hat);
-    put(hat, prismGeo(0.16, 0.28, 0.36, 8), M.hood, 0, 0.18);
-    const tip = put(hat, prismGeo(0, 0.16, 0.34, 8), M.hood, 0, 0.42, -0.06); tip.rotation.x = -0.6;  // punta piegata
+    // cappello: un gruppo solo (tesa, fascia, cono, punta) che alla morte vola via (Sorcerer.die)
+    const hat = new THREE.Group(); hat.position.set(0, 0.24, -0.02); head.add(hat); hatG = hat;
+    put(hat, prismGeo(0.46, 0.46, 0.05, 10), M.hood, 0, 0, 0);                                        // tesa
+    put(hat, prismGeo(0.29, 0.29, 0.07, 8), M.trim, 0, 0.05, 0);                                      // fascia
+    put(hat, prismGeo(0.16, 0.28, 0.36, 8), M.hood, 0, 0.24, -0.01);
+    const tip = put(hat, prismGeo(0, 0.16, 0.34, 8), M.hood, 0, 0.48, -0.07); tip.rotation.x = -0.6;  // punta piegata
     put(head, cboxGeo(0.44, 0.4, 0.14, 0.06), M.shade, 0, 0.14, 0.24);                               // ombra della tesa sulla fronte
   } else {   // elmo a secchio, visiera a T, cresta di penne azzurre (niente occhi: la visiera è il volto)
     put(head, prismGeo(0.31, 0.3, 0.56, 8), M.helm, 0, 0.02);
@@ -150,6 +155,7 @@ export function makeFoe(kind) {
   };
   const legL = leg(-0.16), legR = leg(0.16);
   const out = {g, body, head, legL, legR, armL, armR, eyes, eyesX, mats};
+  if (hatG) out.hat = hatG;
 
   if (kind === 'archer') {
     // arco in mano (sinistra): flettenti verso l'avanti, corda dietro. bow.rotation.x = "polso"

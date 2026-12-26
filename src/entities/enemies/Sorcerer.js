@@ -15,6 +15,8 @@ import {P} from '../Player.js';
 import {emitPuff} from '../../fx/fire.js';
 import {emitSparks} from '../../combat.js';
 import {Enemy} from './Enemy.js';
+import {CUT_Y, launchPiece, launchTop} from '../../fx/gore.js';
+import {emitBlood} from '../../fx/blood.js';
 import {enemies} from './registry.js';
 
 const MODEL_S = 1.35;   // scala del modello (la bolla è figlia del modello)
@@ -42,7 +44,7 @@ export class Sorcerer extends Enemy {
   onSpawn() {
     const e = this;
     e.ai = 'spawn'; e.shield = true; e.shieldT = 0; e.shieldK = 1; e.tpT = 0; e.m.orb.visible = false;
-    e.bubble.visible = true; e.bubble.scale.setScalar(1); e.m.g.scale.setScalar(MODEL_S);
+    e.bubble.visible = true; e.bubble.scale.setScalar(1); e.m.g.scale.setScalar(MODEL_S); e.m.hat.visible = true;
   }
   hideAim() { this.aim.visible = false; this.m.orb.visible = false; }
   onHurt() { this.ai = 'step'; this.aiT = 0.8; this.hideAim(); }
@@ -81,7 +83,20 @@ export class Sorcerer extends Enemy {
     e.yaw = Math.atan2(P.pos.x - e.pos.x, P.pos.z - e.pos.z);
     arcaneBurst(e.pos.x, e.pos.z, 16);
   }
-  die(kx, kz) { arcaneBurst(this.pos.x, this.pos.z, 14); this.hideAim(); this.bubble.visible = false; super.die(kx, kz); }
+  // ultimo colpo: tagliato a metà come il Fighter (la gonna della tunica resta con le gambe, il busto vola via),
+  // il cappello schizza in alto e ricade dritto sulla tesa; sangue e macchia a terra come gli altri
+  die(kx, kz) {
+    const d = this;
+    d.hideAim(); d.bubble.visible = false;
+    d.vel.set(0, 0, 0); d.flash = 0.14; d.atkT = -1;
+    const hat = launchPiece(d.m.hat, kx, kz, 0.05, false, 0.55, true);
+    hat.v.y += 3; hat.w.multiplyScalar(0.7);
+    emitBlood(d.pos.x, 1.3, d.pos.z, kx, kz, 14);
+    d.fount = 0.45; d.fountY = CUT_Y; d.splatAt = [d.pos.x, d.pos.z]; d.cut = true;
+    game.hitstop = Math.max(game.hitstop, 0.1); game.shake = Math.max(game.shake, 0.3);
+    d.kill(false);
+    launchTop(d, kx, kz);
+  }
   step(dt) {
     const e = this, m = e.m;
     e.aiT -= dt;
