@@ -1761,7 +1761,7 @@ const tests = {
     });
     assert(defl.d === true && defl.arc, 'arco del colpo d\'elsa: ' + JSON.stringify(defl));
   },
-  async 'lancia potenziata: affondo lungo, raffica, giavellotto che respinge le frecce e trapassa'(pg) {
+  async 'lancia potenziata: affondo lungo, raffica, spazzata con danno da fermo, al livello 5 rinculo che travolge e onda'(pg) {
     await play(pg, true);
     await pg.T(() => __T.arm('spear'));
     const choose = async (name) => {
@@ -1804,63 +1804,39 @@ const tests = {
     assert(fl.jabs === 4 && h2 === 20 - 1 - 2, 'raffica (affondo + 2 colpi di danno): ' + JSON.stringify(fl) + ' hp ' + h2);
     await choose('Long Flurry');
     assert(await pg.T(() => __T.P.weapon.attacks.flurry.jabs) === 6, 'raffica lunga');
-    // livello 4: giavellotto, si ferma al primo nemico e respinge le frecce
-    await choose('Javelin');
-    const combo = async () => pg.evaluate(async () => {
-      const P = __T.P, g = __T.game; g.atkCd = 0; P.startAttack('primary');
-      const wait = f => new Promise(r => { const t = () => f() ? r() : requestAnimationFrame(t); t(); });
-      await wait(() => P.atkT > 0.2); g.input.onAttack('primary');
-      await wait(() => P.attack.kind === 'flurry' && P.weapon.chainOpen(P)); g.input.onAttack('primary');
-      await wait(() => P.attack.kind === 'javelin');
-      await wait(() => !P.weapon.attacks.javelin.jav.on && P.atkT < 0);
-    });
-    await clear(); await place([[0, 9], [0, 13]]);
-    await combo();
-    let h = await hps();
-    assert(h[0] < 20 && h[1] === 20, 'giavellotto senza trapasso: ' + h);
-    await choose('Piercing Javelin');
-    await clear(); await place([[0, 9], [0, 13]]);
-    await combo();
-    h = await hps();
-    assert(h[0] < 20 && h[1] < 20, 'giavellotto che trapassa: ' + h);
-    // mira assistita leggera: un nemico lontano 12° fuori linea viene comunque raggiunto
-    await clear(); await place([[Math.sin(12 * Math.PI / 180) * 13, Math.cos(12 * Math.PI / 180) * 13]]);
-    await combo();
-    assert((await hps())[0] < 20, 'giavellotto senza mira assistita');
-    const straight = await pg.T(() => { const j = __T.P.weapon.attacks.javelin.jav; return Math.abs(j.g.rotation.y - __T.P.yaw) < 1e-6; });
-    assert(straight, 'il giavellotto deve partire nella direzione del player e volare dritto');
-    // le frecce colpite dal giavellotto vengono respinte
-    const r = await pg.evaluate(async () => {
-      const A = await import('/src/entities/enemies/Archer.js'), {Spear} = await import('/src/weapons/Spear.js');
-      for (const e of __T.enemies) { e.active = false; e.m.g.visible = false; }
-      __T.P.pos.set(0, 0, 0); __T.spawnEnemyAt('archer', 0, 14);
-      const archer = __T.enemies.find(e => e.active);
-      return await new Promise(res => {
-        const t0 = performance.now();
-        const tick = () => {
-          __T.P.inv = 5;
-          for (const e of __T.enemies) if (e.active && e !== archer) { e.active = false; e.m.g.visible = false; }   // le ondate: la mira del lancio non deve scattare su altri
-          const a = A.arrows.find(a => a.on && !a.deflected && !a.fall);
-          if (a && Math.hypot(a.g.position.x, a.g.position.z) < 9) {
-            const P = __T.P; P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = Math.atan2(a.g.position.x, a.g.position.z);
-            __T.game.atkCd = 0; P.weapon.chainIdx = 1; P.weapon.chainT = 0.2; P.startAttack('primary');
-            // distanza fissa sulla linea del lancio (la mira assistita può aver girato il player; sotto carico i frame saltano)
-            a.g.position.x = Math.sin(P.yaw) * 6; a.g.position.z = Math.cos(P.yaw) * 6;
-            const sp = a.v.length(); a.v.set(-Math.sin(P.yaw) * sp, 0, -Math.cos(P.yaw) * sp);
-            const kind = P.attack.kind, j = P.weapon.attacks.javelin.jav;
-            const done = () => {
-              for (const e of __T.enemies) if (e.active && e !== archer) { e.active = false; e.m.g.visible = false; }
-              (P.atkT < 0 && !j.on) ? res({kind, d: A.arrows.some(x => x.deflected)}) : requestAnimationFrame(done);
-            };
-            return requestAnimationFrame(done);
-          }
-          if (performance.now() - t0 > 20000) return res('timeout');
-          requestAnimationFrame(tick);
-        };
-        tick();
-      });
-    });
-    assert(r.kind === 'javelin' && r.d === true, 'giavellotto e frecce: ' + JSON.stringify(r));
+    // terzo colpo della combo (chainIdx 1: viene dopo la raffica), dal centro; i nemici restano dove sono, se ne misura la spinta
+    const strike = (spots) => pg.evaluate(async spots => {
+      const P = __T.P, g = __T.game, W = P.weapon;
+      const es = window.__mine, hold = () => es.forEach((e, i) => e.pos.set(spots[i][0], 0, spots[i][1]));
+      P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = 0; P.inv = 9; g.atkCd = 0;
+      W.chainIdx = 1; W.chainT = 1; W.chainBroken = false; P.startAttack('primary');
+      const kind = P.attack.kind, sp = es.map(() => 0); let moved = 0;
+      await new Promise(r => { const t = () => {
+        es.forEach((e, i) => { sp[i] = Math.max(sp[i], Math.hypot(e.vel.x, e.vel.z)); e.vel.set(0, 0, 0); }); hold();
+        moved = Math.max(moved, Math.hypot(P.pos.x, P.pos.z));
+        (P.atkT < 0 && W.attacks.sweepStrike.gale.t < 0) ? r() : requestAnimationFrame(t); }; t(); });
+      return {kind, hp: es.map(e => e.hp), shove: sp.map(v => +v.toFixed(1)), moved: +moved.toFixed(2), back: +P.pos.z.toFixed(2)};
+    }, spots);
+    // livello 4: spazzata con danno nell'arco davanti (anche di lato), niente dietro né oltre la portata; il player non si sposta
+    await choose('Sweeping Strike');
+    let pts = [[2.2, 2.2], [-2.6, 1], [0, -2.5], [0, 6]];
+    await clear(); await place(pts);
+    let s = await strike(pts);
+    assert(s.kind === 'sweepStrike' && s.hp[0] < 20 && s.hp[1] < 20 && s.hp[2] === 20 && s.hp[3] === 20, 'spazzata della combo: ' + JSON.stringify(s));
+    assert(s.moved < 0.3, 'la spazzata della combo non sposta il player: ' + JSON.stringify(s));
+    // livello 5: rinculo lungo all'indietro, chi è dietro viene travolto (spinto, senza danno), l'onda spinge chi è oltre la portata
+    await choose('Recoil Strike');
+    pts = [[0, 2.5], [0, -2.6], [0, 7]];
+    await clear(); await place(pts);
+    s = await strike(pts);
+    assert(s.hp[0] < 20 && s.back < -0.8, 'spazzata con rinculo (fermato dallo slime che travolge): ' + JSON.stringify(s));
+    await clear(); await place([]); const free = await strike([]);   // senza nessuno dietro il rinculo va fino in fondo
+    assert(free.back < -2.4, 'rinculo lungo: ' + JSON.stringify(free));
+    assert(s.hp[1] === 20 && s.shove[1] > 3, 'il rinculo travolge chi è dietro: ' + JSON.stringify(s));
+    assert(s.hp[2] === 20 && s.shove[2] > 10, 'l\'onda spinge chi è davanti oltre la portata: ' + JSON.stringify(s));
+    // il favor Sweep non cambia la spazzata della combo, e viceversa: il secondario resta solo spinta
+    const sec = await pg.T(() => { const W = __T.P.weapon; return {lv: W.attacks.secondary.lv, combo: W.attacks.secondary.combo}; });
+    assert(sec.lv === 0 && !sec.combo, 'secondario: ' + JSON.stringify(sec));
   },
   async 'spazzata potenziata: rinculo più lungo, rinculo che travolge, onda in avanti'(pg) {
     await play(pg, true);

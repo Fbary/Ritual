@@ -29,8 +29,8 @@ export class SpearFavor extends WeaponLevelFavor {
   get field() { return 'lv'; }
   get steps() {
     return [['Long Thrust', 'Your thrust reaches farther.'], ['Flurry', 'Tap again: a burst of rapid jabs.'],
-            ['Long Flurry', 'The flurry lasts longer.'], ['Javelin', 'Third tap: hurl a spear of energy.'],
-            ['Piercing Javelin', 'The javelin pierces through enemies.']];
+            ['Long Flurry', 'The flurry lasts longer.'], ['Sweeping Strike', 'Third tap: a wide sweep that hits all around.'],
+            ['Recoil Strike', 'The sweep leaps you back, rams foes behind and surges forward.']];
   }
 }
 export class SweepFavor extends WeaponLevelFavor {

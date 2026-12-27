@@ -50,8 +50,10 @@ rosso = i nemici e i loro preavvisi; arancio, azzurro e giallo = fuoco, ghiaccio
     Il favor Pommel (3 livelli, `Sword.bashLv`) potenzia il colpo d'elsa: scatto più lungo, impatto più forte, arco ampio davanti che respinge le frecce.
     `Spear`: affondo (`SpearThrust`, rettangolo lungo e stretto davanti) e spazzata (`SpearSweep`, arco che spinge mentre il player rincula).
     Il favor Spear (5 livelli, `Spear.lv`) la potenzia: affondo lungo, raffica (`SpearFlurry`, affondi rapidissimi in un arco stretto:
-    area di danno che colpisce ogni `FLURRY_TICK_EVERY` affondi, 4 affondi = 2 colpi), raffica lunga (6 = 3), giavellotto d'energia (`SpearThrow`,
-    colpisce il primo nemico, respinge le frecce, al lancio il player si gira verso il nemico entro `JAV_HOME_ARC`, poi il volo è dritto), giavellotto che trapassa.
+    area di danno che colpisce ogni `FLURRY_TICK_EVERY` affondi, 4 affondi = 2 colpi), raffica lunga (6 = 3), spazzata con danno come terzo colpo
+    (`SpearSweep` con `combo`, kind `sweepStrike`: stesso arco della spazzata, il player resta fermo, infusa), e al livello 5 la spazzata della combo
+    con tutto il livello 3 del favor Sweep (rinculo lungo, ariete sulla schiena, onda). Il giavellotto d'energia (`SpearThrow`: colpisce il primo
+    nemico, respinge le frecce, mira assistita entro `JAV_HOME_ARC`, al livello 5 trapassa) non è in uso: era il terzo colpo, tenuto per dopo.
     Il favor Sweep (3 livelli, `Spear.sweepLv`) potenzia la spazzata: rinculo più lungo, rinculo che travolge e spinge i nemici alle spalle
     (ariete sulla schiena), onda che avanza in avanti (`fx/gale.js`, la stessa folata del finale della spada).
     La combo (tocco dopo `COMBO_AT`, finestra `COMBO_GRACE`, tenuto che la chiude con la secondaria) sta in `Weapon`: ogni arma dichiara
