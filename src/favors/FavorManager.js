@@ -10,7 +10,7 @@ import {FlameFavor} from './FlameFavor.js';
 import {ThunderFavor} from './ThunderFavor.js';
 import {ShieldFavor} from './ShieldFavor.js';
 import {MerchantFavor} from './MerchantFavor.js';
-import {HammerFavor, PommelFavor, SpearFavor, SpinFavor, SweepFavor, SwordFavor} from './SwordFavor.js';
+import {HammerFavor, JavelinFavor, PommelFavor, SpearFavor, SpinFavor, SwordFavor} from './SwordFavor.js';
 import {P} from '../entities/Player.js';
 const FAVOR_DELAY = 0.35;          // secondi reali tra il level up e l'apertura (si vede l'esplosione)
 const FAVOR_RESUME = 0.6;          // ritorno al gioco: il tempo riparte da fermo e risale a 1 in modo morbido
@@ -19,7 +19,7 @@ const FAVOR_RESUME = 0.6;          // ritorno al gioco: il tempo riparte da ferm
 // Il terzo slot è il supporto, a turno Heart, Shield e Merchant (quest'ultimo solo se disponibile: vedi MerchantFavor). Al massimo di tutto restano Storm, Storm, supporto (Full Heal / Full Shield).
 const FAVOR_CHOICES = 2;           // schede che ciclano; poi il supporto
 const MAX_ELEMENTS = 2;            // elementi diversi per partita
-const FAVOR_CLASSES = {ice: IceFavor, wrath: WrathFavor, heart: HeartFavor, shield: ShieldFavor, merchant: MerchantFavor, flame: FlameFavor, thunder: ThunderFavor, sword: SwordFavor, pommel: PommelFavor, spear: SpearFavor, sweep: SweepFavor, hammer: HammerFavor, spin: SpinFavor};
+const FAVOR_CLASSES = {ice: IceFavor, wrath: WrathFavor, heart: HeartFavor, shield: ShieldFavor, merchant: MerchantFavor, flame: FlameFavor, thunder: ThunderFavor, sword: SwordFavor, pommel: PommelFavor, spear: SpearFavor, javelin: JavelinFavor, hammer: HammerFavor, spin: SpinFavor};
 export class FavorManager {
   constructor() {
     this.all = FAVORS.map(d => new FAVOR_CLASSES[d.id](d));

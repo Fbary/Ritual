@@ -54,11 +54,11 @@ export const SOUND_LIBRARY = [
       {w: 'sine', f: [700, 250], t: 0.08, a: 0.005, v: 0.15}]},
     flurry: {name: 'Flurry', use: 'Secondo colpo: raffica di affondi (favor Spear 2)', vary: 0.06, gain: 1.8, layers:
       rep(4, 0.065, {w: 'noise', t: 0.06, a: 0.004, v: 0.7, filt: {type: 'bandpass', f: [3000, 1500], q: 2.5}})},
-    javelin: {name: 'Energy javelin', use: 'Giavellotto d\'energia (non in uso: era il terzo colpo, tenuto per dopo)', vary: 0.05, gain: 1.6, layers: [
+    javelin: {name: 'Energy javelin', use: 'Secondario (tenuto): giavellotto d\'energia che spinge via', vary: 0.05, gain: 1.6, layers: [
       {w: 'sawtooth', f: [220, 1400], t: 0.28, a: 0.01, v: 0.25, filt: {type: 'lowpass', f: [1200, 4000], q: 4}},
       {w: 'sine', f: [440, 1760], t: 0.25, a: 0.01, v: 0.2, vib: {rate: 30, depth: 40}},
       {w: 'noise', t: 0.3, a: 0.02, v: 0.3, filt: {type: 'bandpass', f: [1000, 5000], q: 1}}]},
-    sweep: {name: 'Sweep', use: 'Spazzata: spinge via e fa rinculare (anche terzo colpo della combo, favor Spear 4)', vary: 0.07, gain: 1.4, layers: [
+    sweep: {name: 'Sweep', use: 'Terzo colpo della combo: spazzata con danno (favor Spear 4)', vary: 0.07, gain: 1.4, layers: [
       {w: 'noise', t: 0.32, a: 0.08, v: 0.9, filt: {type: 'bandpass', f: [350, 1400], q: 1}},
       {w: 'sine', f: [110, 70], t: 0.3, a: 0.05, v: 0.2}]},
   }, combos: [{name: 'Combo completa', seq: [['thrust', 0], ['flurry', 0.3], ['sweep', 0.72]]}]},

@@ -39,7 +39,9 @@ async function open({pad = false, coins} = {}) {
   await pg.goto(base + '/index.html?test');
   await pg.waitForFunction(() => window.__T, null, {timeout: 15000});
   pg.T = (fn, arg) => pg.evaluate(fn, arg);
-  pg.until = async (fn, arg, timeout = 15000) => { await pg.waitForFunction(fn, arg, {timeout, polling: 50}); };
+  pg.until = async (fn, arg, timeout = 15000) => {   // in caso di timeout dice quale condizione aspettava
+    try { await pg.waitForFunction(fn, arg, {timeout, polling: 50}); } catch (e) { e.message += ' — aspettava: ' + String(fn).slice(0, 160); throw e; }
+  };
   return pg;
 }
 // partita già armata (salta la scelta e la cinematica dell'arma), prima ondata col suo ritardo solito
@@ -478,8 +480,8 @@ const tests = {
           while (P.atkT >= 0 || g.swingTrails.some(t => t.on && t.pal === el)) {
             await new Promise(res => requestAnimationFrame(res));
             trail = trail || g.swingTrails.find(t => t.on && t.pal === el && !before.has(t));
-            const mats = new Map(); for (const m of I.fxPool.ghosts) mats.set(m.material, (mats.get(m.material) || 0) + 1);   // materiale condiviso = segmento di saetta (fx/bolt.js), non una particella
-            for (const m of I.fxPool.ghosts) if (m.visible && mats.get(m.material) === 1 && seen.get(m) !== m.rotation.x) { puffs++; seen.set(m, m.rotation.x); }
+            // solo le particelle dell'elemento (fx/fire.js: userData.pal); niente saette, spiriti del mercante e altro nello stesso pool
+            for (const m of I.fxPool.ghosts) if (m.visible && m.userData.pal === el && seen.get(m) !== m.rotation.x) { puffs++; seen.set(m, m.rotation.x); }
             arcs = Math.max(arcs, I.arcPool.ghosts.filter(m => m.visible).length);
             crystals = Math.max(crystals, g.frostFx.crystals.filter(c => c.on).length);
           }
@@ -690,7 +692,7 @@ const tests = {
     const r = await pg.T(() => { const e = __T.enemies.find(e => e.active); return {hp: e.hp, max: e.arch.hp, z: e.pos.z}; });
     assert(r.hp === r.max && r.z > 4, JSON.stringify(r));
   },
-  async 'lancia: affondo lungo e stretto, spazzata che spinge, fa rinculare e respinge le frecce'(pg) {
+  async 'lancia: affondo lungo e stretto, giavellotto (secondario) che spinge senza danno, da fermo, e respinge le frecce'(pg) {
     await play(pg, true);
     await pg.T(() => __T.arm('spear'));
     const v = await pg.T(() => ({kind: __T.P.weapon.id, spear: __T.P.weapon.mesh.visible, sword: __T.P.m.swordMesh.visible}));
@@ -704,30 +706,44 @@ const tests = {
       return {far: h[0] - far.hp, side: h[1] - side.hp};
     });
     assert(a.far === 1 && a.side === 0, 'affondo: ' + JSON.stringify(a));
-    const r = await pg.T(() => {
-      const P = __T.P, e = __T.enemies.find(e => e.active && Math.abs(e.pos.x) < 1);
-      for (const d of __T.enemies) if (d.active && d !== e) d.active = false, d.m.g.visible = false;
-      P.pos.set(0, 0, 0); P.yaw = 0; P.vel.set(0, 0, 0); e.pos.set(0, 0, 2.2); e.vel.set(0, 0, 0); e.cd = 9; e.stun = 0;
-      __T.game.atkCd = 0; P.startAttack('secondary');
-      return {kind: P.attack.kind, hp: e.hp};
+    // secondario: giavellotto da fermo, il primo nemico sulla linea viene spinto via senza danno, chi è dietro di lui no
+    const r = await pg.evaluate(async () => {
+      for (const d of __T.enemies) { d.active = false; d.m.g.visible = false; }
+      __T.spawnEnemyAt('slime', 0, 5); __T.spawnEnemyAt('slime', 0, 8);
+      await new Promise(r => setTimeout(r, 250));
+      const es = __T.enemies.filter(e => e.active), P = __T.P;
+      const sh = es.map(() => 0);   // spinte del giavellotto (il secondo può comunque essere urtato dal primo che vola)
+      es.forEach((e, i) => { e.pos.set(0, 0, 5 + i * 3); e.vel.set(0, 0, 0); e.cd = 9; e.hp = 9; const f = e.shove.bind(e); e.shove = (...a) => { sh[i]++; return f(...a); }; });
+      P.pos.set(0, 0, 0); P.yaw = 0; P.vel.set(0, 0, 0); P.inv = 9; __T.game.atkCd = 0; P.startAttack('secondary');
+      const kind = P.attack.kind, v = es.map(() => 0); let moved = 0;
+      await new Promise(r => { const t = () => { es.forEach((e, i) => { v[i] = Math.max(v[i], Math.hypot(e.vel.x, e.vel.z)); }); moved = Math.max(moved, Math.hypot(P.pos.x, P.pos.z));
+        (P.atkT < 0 && !P.weapon.attacks.secondary.jav.on) ? r() : requestAnimationFrame(t); }; t(); });
+      es.forEach(e => delete e.shove);
+      return {kind, v: v.map(x => +x.toFixed(1)), sh, hp: es.map(e => e.hp), moved: +moved.toFixed(2), stun: es.map(e => e.has('stunned'))};
     });
-    assert(r.kind === 'sweep', 'secondario: ' + r.kind);
-    await pg.until(() => __T.P.atkT < 0);
-    const s = await pg.T(() => { const e = __T.enemies.find(e => e.active); return {hp: e.hp, z: e.pos.z, pz: __T.P.pos.z}; });
-    assert(s.hp === r.hp && s.z > 4.5 && s.pz < -1.4, 'spazzata: ' + JSON.stringify(s));
-    // la spazzata respinge le frecce come il fendente (arco più largo)
-    await pg.T(() => { for (const d of __T.enemies) if (d.active) d.active = false, d.m.g.visible = false;
-      __T.P.pos.set(0, 0, 0); __T.P.vel.set(0, 0, 0); __T.spawnEnemyAt('archer', 0, 11); });
+    assert(r.kind === 'javelin', 'secondario: ' + JSON.stringify(r));
+    assert(r.v[0] > 15 && r.sh.join() === '1,0' && r.hp.join() === '9,9' && r.moved < 0.2 && r.stun.join() === 'false,false', 'giavellotto: ' + JSON.stringify(r));
+    // le frecce toccate dal giavellotto vengono respinte
     const defl = await pg.evaluate(async () => {
-      const A = await import('/src/entities/enemies/Archer.js'), P = __T.P;
+      const A = await import('/src/entities/enemies/Archer.js');
+      for (const e of __T.enemies) { e.active = false; e.m.g.visible = false; }
+      __T.P.pos.set(0, 0, 0); __T.spawnEnemyAt('archer', 0, 14);
+      const archer = __T.enemies.find(e => e.active);
       return await new Promise(res => {
         const t0 = performance.now();
         const tick = () => {
-          P.pos.set(0, 0, 0); P.inv = 5;
+          __T.P.inv = 5;
+          for (const e of __T.enemies) if (e.active && e !== archer) { e.active = false; e.m.g.visible = false; }
           const a = A.arrows.find(a => a.on && !a.deflected && !a.fall);
-          if (a && Math.hypot(a.g.position.x, a.g.position.z) < 3.6) {
-            P.yaw = Math.atan2(a.g.position.x, a.g.position.z); __T.game.atkCd = 0; P.startAttack('secondary');
-            return setTimeout(() => res(A.arrows.some(x => x.deflected)), 500);
+          if (a && Math.hypot(a.g.position.x, a.g.position.z) < 9) {
+            const P = __T.P; P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = Math.atan2(a.g.position.x, a.g.position.z);
+            __T.game.atkCd = 0; P.startAttack('secondary');
+            // distanza fissa sulla linea del lancio (la mira assistita può aver girato il player; sotto carico i frame saltano)
+            a.g.position.x = Math.sin(P.yaw) * 6; a.g.position.z = Math.cos(P.yaw) * 6;
+            const sp = a.v.length(); a.v.set(-Math.sin(P.yaw) * sp, 0, -Math.cos(P.yaw) * sp);
+            const j = P.weapon.attacks.secondary.jav;
+            const done = () => (P.atkT < 0 && !j.on) ? res(A.arrows.some(x => x.deflected)) : requestAnimationFrame(done);
+            return requestAnimationFrame(done);
           }
           if (performance.now() - t0 > 20000) return res('timeout');
           requestAnimationFrame(tick);
@@ -735,7 +751,7 @@ const tests = {
         tick();
       });
     });
-    assert(defl === true, 'la spazzata deve respingere le frecce: ' + defl);
+    assert(defl === true, 'il giavellotto deve respingere le frecce: ' + defl);
   },
   async 'martello: colpo a terra (primario, spinta ridotta a segno, piena se parato), giro senza danno (secondario), scudo sulla schiena'(pg) {
     await play(pg);
@@ -1649,7 +1665,7 @@ const tests = {
     await pg.until(() => __T.P.atkT > 0.1);
     await tap(); await pg.until(() => __T.P.attack?.kind === 'finisher');
     assert(cd1 > 0.2, 'il rovescio ha aspettato il cooldown: ' + cd1);
-    await pg.until(() => __T.P.atkT > 0.3);
+    await pg.until(() => __T.P.atkT > 0.2);   // tardi nella chiusura (dura 0.36 s: una soglia più alta si può saltare tra due frame)
     await tap(); await sleep(200);
     assert(await pg.T(() => __T.P.attack.kind === 'finisher' && __T.game.atkCd > 0), 'dopo la chiusura la combo deve fermarsi');
     await pg.until(() => __T.P.atkT < 0 && __T.game.atkCd <= 0);
@@ -1834,51 +1850,60 @@ const tests = {
     assert(free.back < -2.4, 'rinculo lungo: ' + JSON.stringify(free));
     assert(s.hp[1] === 20 && s.shove[1] > 3, 'il rinculo travolge chi è dietro: ' + JSON.stringify(s));
     assert(s.hp[2] === 20 && s.shove[2] > 10, 'l\'onda spinge chi è davanti oltre la portata: ' + JSON.stringify(s));
-    // il favor Sweep non cambia la spazzata della combo, e viceversa: il secondario resta solo spinta
-    const sec = await pg.T(() => { const W = __T.P.weapon; return {lv: W.attacks.secondary.lv, combo: W.attacks.secondary.combo}; });
-    assert(sec.lv === 0 && !sec.combo, 'secondario: ' + JSON.stringify(sec));
+    // il favor Spear non tocca il secondario (giavellotto, favor Javelin)
+    const sec = await pg.T(() => { const W = __T.P.weapon; return {kind: W.attacks.secondary.kind, lv: W.javLv}; });
+    assert(sec.kind === 'javelin' && sec.lv === 0, 'secondario: ' + JSON.stringify(sec));
   },
-  async 'spazzata potenziata: rinculo più lungo, rinculo che travolge, onda in avanti'(pg) {
+  async 'giavellotto potenziato (favor Javelin): stordisce il primo, trapassa la linea, esplode a fine volo senza riprendere chi ha già spinto'(pg) {
     await play(pg, true);
     await pg.T(() => __T.arm('spear'));
-    const sweep = () => pg.evaluate(async () => {
-      const P = __T.P; P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = 0; __T.game.atkCd = 0; P.startAttack('secondary');
-      await new Promise(r => { const t = () => P.atkT < 0 ? r() : requestAnimationFrame(t); t(); });
-      await new Promise(r => setTimeout(r, 150));
-      return -P.pos.z;
-    });
-    const d0 = await sweep();
     const choose = async (name) => {
       await pg.T(() => { const F = __T.game.favors; F.pool = []; F.support = [F.get('heart')]; __T.openFavor(); });   // solo le schede dell'arma (e Heart)
-      const c = await pg.T(() => ({ids: [...document.querySelectorAll('#favcards .fcard')].map(c => c.dataset.id), name: document.querySelector('.fcard[data-id="sweep"] .fname')?.textContent}));
-      assert(c.ids.join() === 'spear,sweep,heart' && c.name === name, 'scheda Sweep: ' + JSON.stringify(c));
-      await pg.click('.fcard[data-id="sweep"]');
+      const c = await pg.T(() => ({ids: [...document.querySelectorAll('#favcards .fcard')].map(c => c.dataset.id), name: document.querySelector('.fcard[data-id="javelin"] .fname')?.textContent,
+        band: document.querySelector('.fcard[data-id="javelin"] .fband')?.textContent}));
+      assert(c.ids.join() === 'spear,javelin,heart' && c.name === name && c.band === 'Secondary · Hold', 'scheda Javelin: ' + JSON.stringify(c));
+      await pg.click('.fcard[data-id="javelin"]');
       await pg.until(() => __T.P.atkT < 0);
     };
-    await choose('Long Recoil');
-    const d1 = await sweep();
-    assert(d1 > d0 * 1.25, 'rinculo non più lungo: ' + d0.toFixed(2) + ' → ' + d1.toFixed(2));
-    // un nemico alle spalle: con il livello 2 il rinculo lo spinge via (senza danno)
-    const behind = (z) => pg.evaluate(async z => {
-      for (const e of __T.enemies) { e.active = false; e.m.g.visible = false; }
-      __T.spawnEnemyAt('slime', 0, z); const e = __T.enemies.find(e => e.active);
+    // slime nei punti dati, lancio dritto da (0, z0): spinte ricevute (chiamate a shove), velocità massima, stordito, vita; dove si è fermato il giavellotto
+    const thr = (spots, z0 = 0) => pg.evaluate(async ([spots, z0]) => {
+      for (const e of __T.enemies) { e.active = false; e.m.g.visible = false; e.statuses.clear(); }
+      for (const [x, z] of spots) __T.spawnEnemyAt('slime', x, z);
       await new Promise(r => setTimeout(r, 250));
-      e.pos.set(0, 0, z); e.vel.set(0, 0, 0); e.hp = 9;
-      let v = 0; const on = () => { v = Math.max(v, Math.hypot(e.vel.x, e.vel.z)); };
-      __T.game.events.on('shoveLanded', on);
-      const P = __T.P; P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = 0; __T.game.atkCd = 0; P.startAttack('secondary');
-      await new Promise(r => { const t = () => P.atkT < 0 ? r() : requestAnimationFrame(t); t(); });
-      __T.game.events.off?.('shoveLanded', on);
-      const out = {v, hp: e.hp}; e.active = false; e.m.g.visible = false; return out;
-    }, z);
-    const b1 = await behind(-1.6);
-    assert(b1.v === 0, 'il rinculo spinge già al livello 1: ' + JSON.stringify(b1));
-    await choose('Back Ram');
-    const b2 = await behind(-1.6);
-    assert(b2.v > 10 && b2.v < 26 && b2.hp === 9, 'rinculo che travolge: ' + JSON.stringify(b2));
-    await choose('Sweeping Gale');
-    const f = await behind(6.5);
-    assert(f.v > 20 && f.hp === 9, 'onda della spazzata: ' + JSON.stringify(f));
+      const es = __T.enemies.filter(e => e.active).slice(0, spots.length), P = __T.P, A = P.weapon.attacks.secondary;
+      for (const e of __T.enemies) if (e.active && !es.includes(e)) { e.active = false; e.m.g.visible = false; }
+      const shoves = es.map(() => 0), v = es.map(() => 0), st = es.map(() => 0);
+      es.forEach((e, i) => { e.pos.set(spots[i][0], 0, spots[i][1]); e.vel.set(0, 0, 0); e.cd = 9; e.hp = 9; e.stun = 0;
+        const sh = e.shove.bind(e); e.shove = (...a) => { shoves[i]++; return sh(...a); }; });
+      P.pos.set(0, 0, z0); P.yaw = 0; P.vel.set(0, 0, 0); P.inv = 9; __T.game.atkCd = 0; P.startAttack('secondary');
+      await new Promise(r => { const t = () => {
+        es.forEach((e, i) => { v[i] = Math.max(v[i], Math.hypot(e.vel.x, e.vel.z)); st[i] = Math.max(st[i], e.statuses.time('stunned')); });
+        (P.atkT < 0 && !A.jav.on && A.burst.t < 0) ? r() : requestAnimationFrame(t); }; t(); });
+      const out = {shoves, v: v.map(x => +x.toFixed(1)), stun: st.map(x => +x.toFixed(1)), hp: es.map(e => e.hp), end: +(A.jav.g.position.z - z0).toFixed(2)};
+      es.forEach(e => delete e.shove);
+      return out;
+    }, [spots, z0]);
+    // base: si ferma sul primo, che viene spinto (non stordito); chi è dietro no
+    let r = await thr([[0, 5], [0, 8]]);
+    assert(r.shoves.join() === '1,0' && r.stun.join() === '0,0' && r.hp.join() === '9,9', 'base: ' + JSON.stringify(r));
+    // nessuno sulla linea: vola per tutta la gittata (12 m), anche oltre il bordo sopra il vuoto
+    r = await thr([], 14);
+    assert(Math.abs(r.end - 12) < 0.05, 'gittata oltre il bordo: ' + JSON.stringify(r));
+    // livello 1: il primo resta stordito 2 s
+    await choose('Stunning Javelin');
+    r = await thr([[0, 5], [0, 8]]);
+    assert(r.shoves.join() === '1,0' && r.stun[0] > 1.7 && r.stun[0] <= 2 && r.stun[1] === 0, 'stordisce: ' + JSON.stringify(r));
+    const left = await pg.evaluate(async () => { const e = __T.enemies.find(e => e.active); const a = e.statuses.time('stunned');
+      await new Promise(r => setTimeout(r, 2300)); return {a: +a.toFixed(2), b: e.has('stunned'), stars: !!e.stunStars && e.stunStars.visible}; });
+    assert(left.a > 0 && !left.b && !left.stars, 'lo stordimento finisce: ' + JSON.stringify(left));
+    // livello 2: trapassa; primo spinto e stordito, gli altri sulla linea solo spinti; oltre i 12 m nessuno
+    await choose('Piercing Javelin');
+    r = await thr([[0, 4], [0, 7], [0.5, 10], [0, 13.5]]);
+    assert(r.shoves.join() === '1,1,1,0' && r.stun[0] > 1.7 && r.stun[1] === 0 && r.stun[2] === 0 && r.hp.every(h => h === 9), 'trapassa: ' + JSON.stringify(r));
+    // livello 3: a fine volo l'onda circolare spinge chi è attorno (anche oltre la fine), non chi il giavellotto ha già spinto
+    await choose('Bursting Javelin');
+    r = await thr([[0, 9], [3, 12], [0, 15], [6, 4]]);
+    assert(r.shoves.join() === '1,1,1,0' && r.v[1] > 10 && r.v[2] > 10 && r.hp.every(h => h === 9), 'esplosione: ' + JSON.stringify(r));
   },
   async 'favor Hammer: area più grande, scosse in avanti in sequenza e più grandi, infuse sulle scosse'(pg) {
     await play(pg, true);

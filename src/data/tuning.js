@@ -85,7 +85,7 @@ export const BASH_T = 0.5;                    // durata complessiva (carica, sca
 export const BASH_DASH_AT = 0.08;             // lo scatto parte dopo la carica
 export const BASH_DASH_T = 0.16, BASH_DASH_V = 17;   // scatto: velocità tenuta per questo tempo (~2.7 m). Il player è il proiettile
 export const BASH_RANGE = 1.95, BASH_ARC = 70 * DEG;  // contatto: chi entra davanti al corpo durante lo scatto viene travolto
-export const BASH_KB = 26, BASH_STUN = 0.6;   // spinta e perdita di controllo del nemico spinto (anche spazzata della lancia) (il fendente: KB 16, 0.45 s)
+export const BASH_KB = 26, BASH_STUN = 0.6;   // spinta e perdita di controllo del nemico spinto (anche giavellotto della lancia) (il fendente: KB 16, 0.45 s)
 // Lancia. Affondo: stessi tempi, danno e regole del fendente, ma colpisce un rettangolo lungo e stretto davanti
 // (oltre la portata della spada, ma bisogna mirare). Spazzata (tenuto): arco largo che spinge, e il player rincula.
 export const SPEAR_RANGE = 5.0;               // lunghezza dell'affondo (spada: 3.2)
@@ -139,16 +139,19 @@ export const FLURRY_JABS = 4, FLURRY_LONG_JABS = 6;   // colpi della raffica
 export const FLURRY_RANGE = 5.4, FLURRY_ARC = 16 * DEG, FLURRY_KB = 0.2;   // arco molto stretto (più largo dell'affondo); spinge pochissimo
 export const SPEAR_COMBO_KB = 0.3, FLURRY_STEP = 4;   // affondo con un seguito: spinta ridotta · la raffica avanza un poco
 export const SWEEP_STRIKE_KB = 0.8, SWEEP_STRIKE_CD = 0.9;   // spazzata della combo (terzo colpo): spinta contenuta come la chiusura della spada · cooldown a fine combo
-// giavellotto: NON IN USO (era il terzo colpo, tenuto per dopo: SpearThrow in weapons/Spear.js)
-export const THROW_T = 0.5, THROW_AT = 0.16, THROW_CD = 0.9;   // giavellotto: lancio e cooldown a fine combo
-export const JAV_SPEED = 46, JAV_R = 1.4, JAV_LIFE = 1.2, JAV_KB = 1.3;   // giavellotto d'energia (frecce: 11.7); JAV_R: raggio di contatto
+// giavellotto (secondario della lancia): solo spinta (Enemy.shove)
+export const THROW_T = 0.5, THROW_AT = 0.16, THROW_CD = 0.9;   // lancio (da fermo) e cooldown
+export const JAV_SPEED = 46, JAV_R = 1.4, JAV_RANGE = 12;   // velocità (frecce: 11.7), raggio di contatto, gittata (anche sopra il vuoto)
+export const JAV_FORCE = 1, JAV_PIERCE_FORCE = 0.8;   // spinta del primo colpito (come il colpo d'elsa) e di quelli attraversati (livello 2)
+export const JAV_STUN = 2;                    // livello 1: il primo colpito resta stordito (s)
+export const JAV_BURST_R = 5, JAV_BURST_T = 0.3, JAV_BURST_FORCE = 1;   // livello 3: onda circolare a fine volo
 export const JAV_ARROW_R = 1.6;               // raggio entro cui respinge le frecce
 export const JAV_HOME_ARC = 15 * DEG;         // mira assistita leggera: al lancio il player si gira verso il nemico entro questo angolo
 export const FLURRY_TICK_EVERY = 2;           // la raffica fa danno un affondo sì e uno no: 4 affondi = 2 colpi, 6 = 3
-// spazzata potenziata (favor Sweep, 3 livelli)
-export const RECOIL_STRONG_V = 1.35, RECOIL_STRONG_T = 1.3;   // livello 1: rinculo più forte e più lungo
-export const RECOIL_RAM_RANGE = 1.9, RECOIL_RAM_ARC = 70 * DEG, RECOIL_RAM_FORCE = 0.6;   // livello 2: il rinculo travolge chi è dietro, spinta leggera
-export const SWEEP_GALE_LEN = 8.5, SWEEP_GALE_T = 0.38, SWEEP_GALE_FORCE = 1.2;   // livello 3: la spazzata corre in avanti
+// spazzata della combo al livello 5 del favor Spear: rinculo, ariete sulla schiena, onda
+export const RECOIL_STRONG_V = 1.35, RECOIL_STRONG_T = 1.3;   // rinculo forte e lungo
+export const RECOIL_RAM_RANGE = 1.9, RECOIL_RAM_ARC = 70 * DEG, RECOIL_RAM_FORCE = 0.6;   // il rinculo travolge chi è dietro, spinta leggera
+export const SWEEP_GALE_LEN = 8.5, SWEEP_GALE_T = 0.38, SWEEP_GALE_FORCE = 1.2;   // l'onda corre in avanti
 // favor Hammer (Hammer.lv, 0..5): area più grande · + scossa più avanti · scossa più grande · + seconda scossa · seconda scossa più grande
 export const STOMP_WIDE = 1.25;               // livello 1: raggio della prima area (solo quella)
 export const STOMP_WAVE_DELAY = 0.2, STOMP_WAVE_STEP = 3.8;   // ogni scossa arriva dopo 0.2 s, 3.8 m più avanti della precedente

@@ -34,7 +34,7 @@ export function emitPuff(pal, x, y, z, vx = 0, vy = 2.5, vz = 0, life = 0.4, s =
     flames.push(k);
   }
   k.m.position.set(x, y, z); k.v.set(vx, vy, vz); k.life = k.max = life * (0.75 + Math.random() * 0.5); k.s = s * (0.7 + Math.random() * 0.6);
-  k.m.rotation.set(Math.random() * 3, Math.random() * 3, 0); k.m.visible = true;
+  k.m.rotation.set(Math.random() * 3, Math.random() * 3, 0); k.m.visible = true; k.m.userData.pal = pal;   // pal: per i test
   k.a = Math.min(1, alpha);
   k.m.scale.setScalar(k.s); k.m.material.color.copy(P.cols[0]); k.m.material.opacity = k.a;   // già del suo colore dal primo frame (una nuova parte bianca)
 }

@@ -1,5 +1,5 @@
 // Ritual — potenziamenti delle armi, ognuno visibile in partita (vedi weapons/).
-// Sword: fendente e combo (5 livelli) · Pommel: colpo d'elsa (3 livelli) · Spear: affondo e combo della lancia (5 livelli) · Sweep: spazzata (3 livelli) · Hammer: colpo a terra e scosse del martello (5 livelli) · Spin: giro del martello (3 livelli).
+// Sword: fendente e combo (5 livelli) · Pommel: colpo d'elsa (3 livelli) · Spear: affondo e combo della lancia (5 livelli) · Javelin: giavellotto della lancia (3 livelli) · Hammer: colpo a terra e scosse del martello (5 livelli) · Spin: giro del martello (3 livelli).
 // Le schede escono finché sono potenziabili, se si impugna l'arma (def.weapon); mostrano nome e descrizione del prossimo livello.
 import {getWeapon, weaponDef} from '../data/weapons.js';
 import {P} from '../entities/Player.js';
@@ -33,13 +33,13 @@ export class SpearFavor extends WeaponLevelFavor {
             ['Recoil Strike', 'The sweep leaps you back, rams foes behind and surges forward.']];
   }
 }
-export class SweepFavor extends WeaponLevelFavor {
-  get field() { return 'sweepLv'; }
+export class JavelinFavor extends WeaponLevelFavor {
+  get field() { return 'javLv'; }
   get steps() {
-    return [['Long Recoil', 'You leap back farther.'], ['Back Ram', 'Your recoil knocks back foes behind you.'],
-            ['Sweeping Gale', 'The sweep surges forward as a wave.']];
+    return [['Stunning Javelin', 'The first foe hit is stunned for 2s.'], ['Piercing Javelin', 'The javelin flies on, pushing every foe in its path.'],
+            ['Bursting Javelin', 'At the end of its flight the javelin bursts, pushing foes around.']];
   }
-  card() { const c = super.card(); c.icon = SWEEP_ICON; return c; }
+  card() { const c = super.card(); c.icon = JAVELIN_ICON; return c; }
 }
 export class HammerFavor extends WeaponLevelFavor {
   get field() { return 'lv'; }
@@ -69,9 +69,11 @@ const STOMP_ICON = '<svg viewBox="0 0 64 64" aria-hidden="true"><g fill="none" s
   '<rect x="18" y="8" width="5" height="28" rx="1" fill="#7a5230" transform="rotate(-25 20 36)"/>' +
   '<rect x="8" y="34" width="24" height="14" rx="2" fill="#c9d3da"/><rect x="11" y="34" width="4" height="14" fill="#8a5cf0"/><rect x="25" y="34" width="4" height="14" fill="#8a5cf0"/></svg>';
 // icona della spazzata: lancia di traverso con un arco e la freccia del rinculo
-const SWEEP_ICON = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 40A26 26 0 0 1 54 40" fill="none" stroke="#dccbff" stroke-width="5" stroke-linecap="round"/>' +
-  '<g transform="rotate(-20 32 32)"><rect x="8" y="30" width="44" height="4" rx="1" fill="#7a5230"/><path d="M52 26l10 6-10 6z" fill="#8a5cf0"/><rect x="5" y="29" width="5" height="6" rx="1" fill="#d9a441"/></g>' +
-  '<path d="M32 46v12M26 52l6 6 6-6" fill="none" stroke="#8a5cf0" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+// icona del giavellotto: lancia d'energia che vola in diagonale con le linee di velocità
+const JAVELIN_ICON = '<svg viewBox="0 0 64 64" aria-hidden="true"><g transform="rotate(-35 32 32)">' +
+  '<path d="M4 25h14M2 32h18M4 39h14" stroke="#dccbff" stroke-width="4" stroke-linecap="round"/>' +
+  '<rect x="22" y="29.5" width="30" height="5" rx="1.5" fill="#8a5cf0"/><rect x="24" y="31" width="27" height="2" fill="#dccbff"/>' +
+  '<path d="M51 23l12 9-12 9z" fill="#8a5cf0"/></g></svg>';
 // icona del colpo d'elsa: spada rovesciata con il pomolo in avanti e linee di spinta
 const POMMEL_ICON = '<svg viewBox="0 0 64 64" aria-hidden="true"><g transform="rotate(-140 32 32) translate(32 32) scale(.8) translate(-32 -32)">' +
   '<path d="M27 46V9l5-7 5 7v37z" fill="#8a5cf0"/><path d="M31 9h2v35h-2z" fill="#6a3ed0"/>' +

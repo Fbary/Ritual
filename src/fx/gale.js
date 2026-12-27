@@ -1,12 +1,13 @@
 // Ritual — onda d'urto: una folata azzurra che corre in avanti dal player e spinge via chi incontra (niente danno).
-// La usano la chiusura della spada al massimo e la spazzata della lancia al massimo.
-// arc: semiapertura · len: fin dove arriva · t: durata della corsa · force: spinta (come shove) · r0: raggio da cui parte
+// La usano la chiusura della spada al massimo, la spazzata della lancia al massimo e (circolare) l'esplosione del giavellotto.
+// arc: semiapertura (Math.PI: cerchio intero) · len: fin dove arriva · t: durata della corsa · force: spinta (come shove) · r0: raggio da cui parte
+// radial: spinge via dal centro (onda circolare) invece che in avanti · fire(o): parte da o.pos verso o.yaw (il player, o un punto qualsiasi)
 import {game} from '../core/game.js';
 import {angDiff} from '../core/math.js';
 import {enemies} from '../entities/enemies/registry.js';
 import {scene} from '../render/world.js';
 const DEG = Math.PI / 180;
-export function makeGale({arc, len, t: dur, force, r0: start = 1.2}) {
+export function makeGale({arc, len, t: dur, force, r0: start = 1.2, radial = false}) {
   const mat = new THREE.MeshBasicMaterial({color: 0xb79cff, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide});
   const half = arc / DEG;
   const mesh = new THREE.Mesh(new THREE.RingGeometry(0.78, 1, 24, 1, (-90 - half) * DEG, 2 * half * DEG), mat);
@@ -26,7 +27,8 @@ export function makeGale({arc, len, t: dur, force, r0: start = 1.2}) {
         const dx = d.pos.x - this.x, dz = d.pos.z - this.z, dist = Math.hypot(dx, dz);
         if (dist > r + 0.6 || dist < r0 - 1.2 || angDiff(this.yaw, Math.atan2(dx, dz)) > arc + 0.15) continue;
         this.hits.add(d);
-        let kx = fx + dx / (dist || 1) * 0.4, kz = fz + dz / (dist || 1) * 0.4; const l = Math.hypot(kx, kz); kx /= l; kz /= l;
+        const w = radial ? 0 : 1;   // circolare: solo via dal centro
+        let kx = fx * w + dx / (dist || 1) * 0.4, kz = fz * w + dz / (dist || 1) * 0.4; const l = Math.hypot(kx, kz) || 1; kx /= l; kz /= l;
         d.shove(kx, kz, force);
         game.events.emit('shoveLanded', {attack: null});
       }

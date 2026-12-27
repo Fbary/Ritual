@@ -1,13 +1,13 @@
-// Ritual — la lancia: affondo lungo e stretto (danno) e spazzata che spinge via e fa rinculare (solo spinta).
+// Ritual — la lancia: affondo lungo e stretto (danno) e, tenendo premuto, il giavellotto d'energia (solo spinta).
 // Combo del primario: affondo → raffica → spazzata con danno (il player resta fermo; al livello 5 rincula, travolge chi è dietro e manda l'onda).
 // Rispetto alla spada: colpisce più lontano ma bisogna mirare; la sua mobilità porta fuori dalla mischia, non dentro.
 // Grammatica della punta: azzurra = pronta, bianca = in ricarica.
 import {game} from '../core/game.js';
 import {ease} from '../core/math.js';
 import {PAL} from '../data/palette.js';
-import {DEG, R} from '../core.js';
+import {DEG} from '../core.js';
 import {ARROW_REFLECT_BACK, ACTIVE_T, ATK_CD, ATK_RANGE, ATK_T, FLURRY_ARC, FLURRY_JABS, FLURRY_KB, FLURRY_LONG_JABS, FLURRY_LONG_T, FLURRY_RANGE, FLURRY_STEP, FLURRY_T,
-        FLURRY_TICK_EVERY, HIT_AT, JAV_ARROW_R, JAV_HOME_ARC, JAV_KB, JAV_LIFE, JAV_R, JAV_SPEED, LUNGE, RECOIL_AT, RECOIL_T, RECOIL_V, SPEAR_AIM, SPEAR_COMBO_KB, SPEAR_LONG, SPEAR_RANGE, SPEAR_WIDTH,
+        FLURRY_TICK_EVERY, HIT_AT, JAV_ARROW_R, JAV_BURST_FORCE, JAV_BURST_R, JAV_BURST_T, JAV_FORCE, JAV_HOME_ARC, JAV_PIERCE_FORCE, JAV_R, JAV_RANGE, JAV_SPEED, JAV_STUN, LUNGE, RECOIL_AT, RECOIL_T, RECOIL_V, SPEAR_AIM, SPEAR_COMBO_KB, SPEAR_LONG, SPEAR_RANGE, SPEAR_WIDTH,
         RECOIL_RAM_ARC, RECOIL_RAM_FORCE, RECOIL_RAM_RANGE, RECOIL_STRONG_T, RECOIL_STRONG_V, SWEEP_STRIKE_CD, SWEEP_STRIKE_KB,
         SWEEP_ARC, SWEEP_GALE_FORCE, SWEEP_GALE_LEN, SWEEP_GALE_T, SWEEP_HIT_AT, SWEEP_HIT_END, SWEEP_RANGE, SWEEP_T, THROW_AT, THROW_CD, THROW_T} from '../data/tuning.js';
 import {makeRam, updateRam} from '../fx/ram.js';
@@ -20,10 +20,9 @@ import {scene} from '../render/world.js';
 import {angDiff} from '../core/math.js';
 import {enemies} from '../entities/enemies/registry.js';
 import {infusions} from '../combat/infusion.js';
-import {emitPuff} from '../fx/fire.js';
 import {areaTrail, swingTrail} from '../fx/swingTrail.js';
 import {crystal, crystalRect, frostSwing} from '../fx/frost.js';
-import {infuseFx, scaled} from '../fx/infuseFx.js';
+import {stun} from '../combat/status/Stunned.js';
 import {Attack} from './Attack.js';
 import {Weapon} from './Weapon.js';
 
@@ -100,39 +99,30 @@ class SpearThrust extends Attack {
   reset(p) { this.stab.mat.opacity = 0; this.stabW.mat.opacity = 0; this.grow = 1; }
 }
 
-// ---------- spazzata: arco largo davanti che spinge via, il player rincula all'indietro ----------
-// Come il colpo d'elsa: nessun danno, ignora parate e scudi, interrompe l'attacco del nemico.
+// ---------- spazzata (terzo colpo della combo): arco largo davanti, danno; il player resta fermo ----------
+// Al livello 5 del favor Spear rincula all'indietro, travolge chi è dietro (spinta leggera, senza danno) e manda un'onda in avanti.
 // Il rinculo è uno scatto della mossa: arrivando al bordo si barcolla invece di cadere dritti.
-// Favor Sweep (weapon.sweepLv, 0..3): 1 rinculo più forte e lungo · 2 il rinculo travolge chi è dietro (spinta leggera, come il colpo d'elsa)
-// · 3 la spazzata diventa un'onda che corre in avanti.
-// La stessa mossa fa da terzo colpo della combo del primario (combo = true, kind 'sweepStrike'): fa danno (Hit, infusa) e il player resta fermo;
-// al livello 5 del favor Spear ha tutto il livello 3 del favor Sweep (rinculo lungo, travolge chi è dietro, onda in avanti).
 class SpearSweep extends Attack {
-  constructor(weapon, combo = false) {
-    super(weapon, combo ? 'sweepStrike' : 'sweep');
-    this.combo = combo;
+  constructor(weapon) {
+    super(weapon, 'sweepStrike');
     this.sweep = makeSweep(PAL.playerLight, SWEEP_RANGE / 3.2, SWEEP_ARC / (Math.PI / 180));
     this.recoilT = 0; this.dx = 0; this.dz = -1;
     this.ram = makeRam(weapon.owner.m.g); this.ram.g.rotation.y = Math.PI; this.ram.g.position.z = -0.2;   // fronte d'urto sulla schiena
     this.gale = makeGale({arc: SWEEP_ARC, len: SWEEP_GALE_LEN, t: SWEEP_GALE_T, force: SWEEP_GALE_FORCE, r0: SWEEP_RANGE * 0.6});
   }
-  get lv() { return this.combo ? (this.weapon.lv >= 5 ? 3 : 0) : this.weapon.sweepLv; }   // potenziamenti della spazzata (come il favor Sweep)
-  get recoils() { return !this.combo || this.lv >= 3; }   // la spazzata della combo rincula solo al livello 5
-  get cooldown() { return this.combo ? SWEEP_STRIKE_CD : null; }
-  get recoilT0() { return RECOIL_T * (this.lv >= 1 ? RECOIL_STRONG_T : 1); }
-  get recoilV() { return RECOIL_V * (this.lv >= 1 ? RECOIL_STRONG_V : 1); }
+  get big() { return this.weapon.lv >= 5; }   // rinculo lungo, ariete sulla schiena, onda
+  get recoilT0() { return RECOIL_T * RECOIL_STRONG_T; }
+  get recoilV() { return RECOIL_V * RECOIL_STRONG_V; }
   get duration() { return SWEEP_T; }
   get spentAt() { return 0.4; }
-  get moveScale() { return this.combo && !this.recoils ? 0 : 0.2; }
-  begin(p) {
-    if (this.combo) { p.vel.set(0, 0, 0); this.weapon.chainStart(this); }   // terzo colpo: fermo sul posto
-    else { p.vel.x *= 0.3; p.vel.z *= 0.3; }
-  }
+  get cooldown() { return SWEEP_STRIKE_CD; }
+  get moveScale() { return this.big ? 0.2 : 0; }
+  begin(p) { p.vel.set(0, 0, 0); this.weapon.chainStart(this); }   // fermo sul posto
   step(p, prev, t) {
-    if (this.recoils && prev < RECOIL_AT && t >= RECOIL_AT) { this.recoilT = this.recoilT0; this.dx = -Math.sin(p.yaw); this.dz = -Math.cos(p.yaw); if (this.lv >= 2) this.ram.burst = 0.6; }
+    if (this.big && prev < RECOIL_AT && t >= RECOIL_AT) { this.recoilT = this.recoilT0; this.dx = -Math.sin(p.yaw); this.dz = -Math.cos(p.yaw); this.ram.burst = 0.6; }
     if (prev < SWEEP_HIT_AT && t >= SWEEP_HIT_AT) {
-      showSweep(p, this.sweep); if (this.lv >= 3) { this.gale.fire(p); this.sweep.mat.opacity = 0.95; }
-      for (const el of infusions(this)) {   // favor Infuse (solo la spazzata della combo): scia lungo l'arco, nel verso della lancia
+      showSweep(p, this.sweep); if (this.big) { this.gale.fire(p); this.sweep.mat.opacity = 0.95; }
+      for (const el of infusions(this)) {   // favor Infuse: scia lungo l'arco, nel verso della lancia
         if (el === 'frost') frostSwing(p, SWEEP_RANGE, SWEEP_ARC, -1);
         else swingTrail(p, SWEEP_RANGE, SWEEP_ARC, -1, el);
       }
@@ -150,12 +140,12 @@ class SpearSweep extends Attack {
     this.recoilT -= dt;
     const v = this.recoilV * (0.45 + 0.55 * k);
     p.vel.x = this.dx * v; p.vel.z = this.dz * v;
-    if (this.lv >= 2) this.ramHit(p);
+    this.ramHit(p);
     return true;
   }
-  stop(p) { this.recoilT = 0; if (this.combo) this.weapon.chainBroken = true; }
-  clashes(t) { return this.combo && t >= SWEEP_HIT_AT && t <= SWEEP_HIT_END; }
-  // rinculo al livello 2: chi è dietro (nel verso del rinculo) viene travolto e spinto via, leggermente
+  stop(p) { this.recoilT = 0; this.weapon.chainBroken = true; }
+  clashes(t) { return t >= SWEEP_HIT_AT && t <= SWEEP_HIT_END; }
+  // rinculo: chi è dietro (nel verso del rinculo) viene travolto e spinto via, leggermente
   ramHit(p) {
     const back = Math.atan2(this.dx, this.dz);
     let hit = false;
@@ -175,16 +165,14 @@ class SpearSweep extends Attack {
       if (!d.active || d.st !== 'ground' || d.hitId === game.atkId || !inArc(p, d, SWEEP_RANGE, SWEEP_ARC)) continue;
       d.hitId = game.atkId;
       const [kx, kz] = knockDir(p, d);
-      if (!this.combo) { d.shove(kx, kz); hit = true; }   // secondario: solo spinta
-      else if (resolveHit(new Hit(p, d, kx, kz, {kb: SWEEP_STRIKE_KB, src: this})) === 'hit') hit = true;   // combo: danno (o parato)
+      if (resolveHit(new Hit(p, d, kx, kz, {kb: SWEEP_STRIKE_KB, src: this})) === 'hit') hit = true;   // danno (o parato)
     }
     if (hit) {
       this.sweep.mat.opacity = 0.95;
-      game.hitstop = Math.max(game.hitstop, 0.08); game.shake = Math.max(game.shake, 0.3);
-      game.events.emit(this.combo ? 'hitLanded' : 'shoveLanded', {attack: this});
+      game.hitstop = Math.max(game.hitstop, 0.08); game.shake = Math.max(game.shake, 0.3); game.events.emit('hitLanded');
     }
   }
-  update(p, dt) { this.sweep.mat.opacity = Math.max(0, this.sweep.mat.opacity - dt * 2.2); updateRam(this.ram, dt, this.lv >= 2 && this.recoilT > 0); this.gale.update(dt); }
+  update(p, dt) { this.sweep.mat.opacity = Math.max(0, this.sweep.mat.opacity - dt * 2.2); updateRam(this.ram, dt, this.recoilT > 0); this.gale.update(dt); }
   reset(p) { this.recoilT = 0; this.sweep.mat.opacity = 0; this.gale.reset(); }
 }
 
@@ -248,8 +236,11 @@ class SpearFlurry extends Attack {
   reset(p) { this.sweep.mat.opacity = 0; }
 }
 
-// ---------- giavellotto: NON IN USO (era il terzo colpo della combo; tenuto per dopo, per rimetterlo: attacks.javelin e combo nel costruttore di Spear) ----------
-// Una lancia d'energia azzurra parte in avanti velocissima; quella vera resta in mano.
+// ---------- giavellotto (secondario, tenendo premuto): una lancia d'energia azzurra parte in avanti velocissima; quella vera resta in mano ----------
+// Solo spinta, come il colpo d'elsa: nessun danno, ignora parate e scudi, interrompe l'attacco del nemico; respinge le frecce che tocca.
+// Lancio da fermo, vola dritto per JAV_RANGE (anche sopra il vuoto oltre il bordo); al lancio il player si gira verso il nemico più allineato entro JAV_HOME_ARC.
+// Favor Javelin (weapon.javLv, 0..3): base si ferma sul primo e lo spinge · 1 il primo resta stordito (JAV_STUN)
+// · 2 trapassa: il primo spinto e stordito, gli altri sulla linea spinti · 3 a fine volo esplode in un'onda circolare (chi è già stato spinto non la subisce).
 // Colpisce il primo nemico (livello 5: trapassa e colpisce tutti quelli che incontra), respinge le frecce che tocca. Vola sempre dritto.
 function makeJavelin() {
   const mat = new THREE.MeshBasicMaterial({color: PAL.player, transparent: true, opacity: 0.95, depthWrite: false});
@@ -268,12 +259,14 @@ class SpearThrow extends Attack {
   constructor(weapon) {
     super(weapon, 'javelin');
     this.jav = makeJavelin();
+    this.burst = makeGale({arc: Math.PI, len: JAV_BURST_R, t: JAV_BURST_T, force: JAV_BURST_FORCE, r0: 0.4, radial: true});   // livello 3
   }
+  get lv() { return this.weapon.javLv; }
   get duration() { return THROW_T; }
   get spentAt() { return 0.45; }
   get cooldown() { return THROW_CD; }
-  get moveScale() { return 0.2; }
-  begin(p) { p.vel.x *= 0.3; p.vel.z *= 0.3; this.weapon.chainStart(this); this.aim(p); }
+  get moveScale() { return 0; }
+  begin(p) { p.vel.set(0, 0, 0); this.aim(p); }   // da fermo
   step(p, prev, t) { if (prev < THROW_AT && t >= THROW_AT) { this.aim(p); this.fire(p); } }
   // mira assistita leggera: il player si gira verso il nemico più allineato entro JAV_HOME_ARC (anche lontano);
   // il giavellotto poi vola sempre dritto
@@ -288,48 +281,58 @@ class SpearThrow extends Attack {
   }
   // un affondo più ampio e deciso: la lancia d'energia parte dalla punta nel momento del colpo
   pose(m, u) { thrustPose(m, Math.min(1, u * 0.95)); this.weapon.slide = slideAt(THRUST_SLIDE, u); }
-  stop(p) { this.weapon.chainBroken = true; }
   fire(p) {
     const j = this.jav;
     j.dx = Math.sin(p.yaw); j.dz = Math.cos(p.yaw); j.t = 0; j.on = true; j.hits.clear();
+    j.x0 = p.pos.x; j.z0 = p.pos.z;
     j.g.position.set(p.pos.x + j.dx * 1.2, 1.35, p.pos.z + j.dz * 1.2); j.g.rotation.set(0, p.yaw, 0); j.g.visible = true; j.trail.scale.y = 0.01;
     game.shake = Math.max(game.shake, 0.2);
   }
   update(p, dt) {
+    this.burst.update(dt);
     const j = this.jav;
     if (!j.on) return;
     j.t += dt;
     const pos = j.g.position;
-    const x0 = pos.x, z0 = pos.z, step = JAV_SPEED * dt;
+    const x0 = pos.x, z0 = pos.z, done = Math.hypot(x0 - j.x0, z0 - j.z0);
+    const step = Math.max(0, Math.min(JAV_SPEED * dt, JAV_RANGE - done));   // non oltre la gittata
     pos.x += j.dx * step; pos.z += j.dz * step;
     j.trail.scale.y = Math.min(4, j.t * JAV_SPEED);
-    for (const el of infusions(this)) {   // scia dell'elemento dietro il giavellotto (gradino dell'infusa: fx/infuseFx.js)
-      const F = infuseFx(el);
-      for (let i = scaled(2, F.count); i > 0; i--) emitPuff(el, j.g.position.x - j.dx * Math.random() * 2, 1.35 + (Math.random() - 0.5) * 0.4, j.g.position.z - j.dz * Math.random() * 2, -j.dx * 2, 1.5, -j.dz * 2, 0.32 * F.life, 0.4 * F.size, F.alpha);
-    }
     // segmento percorso in questo frame (è veloce: si controlla tutto il tratto, non solo il punto d'arrivo)
     const near = (px, pz, r) => {
       const t = Math.max(0, Math.min(step, (px - x0) * j.dx + (pz - z0) * j.dz));
       return Math.hypot(px - (x0 + j.dx * t), pz - (z0 + j.dz * t)) < r;
     };
-    let hit = false, stop = false;
-    for (const d of enemies) {
-      if (!d.active || d.st !== 'ground' || j.hits.has(d) || !near(d.pos.x, d.pos.z, JAV_R)) continue;
-      j.hits.add(d); game.atkId++; d.hitId = game.atkId;
-      const r = resolveHit(new Hit(p, d, j.dx, j.dz, {kb: JAV_KB, src: this}));
-      if (r === 'skip') continue;   // già raggiunto da un Bolt di questo lancio: lo attraversa
-      if (r === 'hit') hit = true;
-      if (this.weapon.lv < 5 || r !== 'hit') { stop = true; break; }   // senza trapasso (o se parato) si ferma al primo
+    // in ordine di distanza lungo il volo: il primo toccato è davvero il primo sulla linea
+    const along = d => (d.pos.x - x0) * j.dx + (d.pos.z - z0) * j.dz;
+    const met = enemies.filter(d => d.active && d.st === 'ground' && !j.hits.has(d) && near(d.pos.x, d.pos.z, JAV_R)).sort((a, b) => along(a) - along(b));
+    let pushed = false, firstHit = false, stop = false;
+    for (const d of met) {
+      const first = j.hits.size === 0; firstHit = firstHit || first;
+      j.hits.add(d);
+      d.shove(j.dx, j.dz, first ? JAV_FORCE : JAV_PIERCE_FORCE); pushed = true;
+      if (first && this.lv >= 1) stun(d, JAV_STUN);
+      if (this.lv < 2) { stop = true; break; }   // senza trapasso si ferma al primo
     }
     for (const a of arrows) {
       if (!a.on || a.fall || a.deflected || !near(a.g.position.x, a.g.position.z, JAV_ARROW_R)) continue;
       turnArrow(a, ARROW_REFLECT_BACK ? backDir(a) : Math.atan2(j.dx, j.dz));
     }
-    if (hit) { game.hitstop = Math.max(game.hitstop, 0.07); game.shake = Math.max(game.shake, 0.3); game.events.emit('hitLanded'); }
+    if (pushed) {   // fermo immagine solo sul primo: attraversando la fila il giavellotto non si inceppa
+      if (firstHit) game.hitstop = Math.max(game.hitstop, 0.06);
+      game.shake = Math.max(game.shake, 0.3); game.events.emit('shoveLanded', {attack: this});
+    }
     if (stop) emitSparks(pos.x, pos.y, pos.z, 12);
-    if (stop || j.t > JAV_LIFE || Math.hypot(pos.x, pos.z) > R + 2) { j.on = false; j.g.visible = false; }
+    if (stop || done + step >= JAV_RANGE - 1e-6) {
+      j.on = false; j.g.visible = false;
+      if (!stop && this.lv >= 3) {   // fine del volo: onda circolare; chi è già stato spinto dal giavellotto non la subisce
+        this.burst.fire({pos: {x: pos.x, z: pos.z}, yaw: 0});
+        for (const d of j.hits) this.burst.hits.add(d);
+        emitSparks(pos.x, pos.y, pos.z, 18); game.shake = Math.max(game.shake, 0.35);
+      }
+    }
   }
-  reset(p) { this.jav.on = false; this.jav.g.visible = false; }
+  reset(p) { this.jav.on = false; this.jav.g.visible = false; this.burst.reset(); }
 }
 
 const HEAD_READY = new THREE.Color(PAL.player), HEAD_COOL = new THREE.Color(0xe4ebf0);
@@ -340,11 +343,11 @@ export class Spear extends Weapon {
     this.mesh = makeSpear(this.headMat); owner.m.sword.add(this.mesh);
     this.slide = GRIP; this.mesh.position.y = GRIP;
     this.attacks.primary = new SpearThrust(this);
-    this.attacks.flurry = new SpearFlurry(this); this.attacks.sweepStrike = new SpearSweep(this, true);   // (giavellotto non in uso: SpearThrow)
-    this.attacks.secondary = new SpearSweep(this);
+    this.attacks.flurry = new SpearFlurry(this); this.attacks.sweepStrike = new SpearSweep(this);
+    this.attacks.secondary = new SpearThrow(this);   // giavellotto
     this.combo = [this.attacks.primary, this.attacks.flurry, this.attacks.sweepStrike];
     this.lv = 0;   // livello del favor Spear (0..5)
-    this.sweepLv = 0;   // livello del favor Sweep (0..3)
+    this.javLv = 0;   // livello del favor Javelin (0..3)
     this.pop = 0;
   }
   get steps() { return this.lv >= 4 ? 3 : this.lv >= 2 ? 2 : 1; }
