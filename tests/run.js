@@ -455,6 +455,44 @@ const tests = {
     assert(JSON.stringify(r.overlap) === '[1,1]' && JSON.stringify(r.apart) === '[2]', 'ordine con gli altri trasparenti: ' + JSON.stringify(r));
     assert(r.idx, 'i blocchi del cubo hanno l\'indice della geometria: ' + JSON.stringify(r));
   },
+  async 'progressione visiva delle infuse (fx/infuseFx.js): ai livelli 1, 3 e 5 scia, particelle, cristalli e saette crescono'(pg) {
+    await play(pg, true);
+    const r = await pg.evaluate(async () => {
+      const I = await import('/src/fx/instanced.js');
+      const {fxStep} = await import('/src/fx/infuseFx.js');
+      const g = __T.game, P = __T.P, out = {};
+      g.waves.phase = 'pause'; g.waves.t = 1e9;   // niente nemici: solo l'effetto
+      for (const o of __T.enemies) { o.active = false; o.m.g.visible = false; }
+      __T.arm('sword');
+      const KEY = {fire: 'flameLv', frost: 'iceLv', spark: 'thunderLv'};
+      for (const el of ['fire', 'frost', 'spark']) for (const lv of [1, 3, 5]) {
+        g.flameLv = g.iceLv = g.thunderLv = 0; g[KEY[el]] = lv;
+        P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = 0; P.inv = 9; g.atkCd = 0;
+        const before = new Set(g.swingTrails.filter(t => t.on));
+        P.startAttack('primary');
+        let puffs = 0, arcs = 0, crystals = 0, trail = null;
+        for (let f = 0; f < 40; f++) {
+          await new Promise(res => requestAnimationFrame(res));
+          trail = trail || g.swingTrails.find(t => t.on && t.pal === el && !before.has(t));
+          puffs += I.fxPool.ghosts.filter(m => m.visible).length;
+          arcs = Math.max(arcs, I.arcPool.ghosts.filter(m => m.visible).length);
+          crystals = Math.max(crystals, g.frostFx.crystals.filter(c => c.on).length);
+        }
+        out[el + lv] = {step: fxStep(el), amp: trail && trail.mat.uniforms.amp.value, fadeT: trail && +trail.fadeT.toFixed(3), puffs, arcs, crystals};
+        g.flameLv = g.iceLv = g.thunderLv = 0;
+        for (let f = 0; f < 60; f++) await new Promise(res => requestAnimationFrame(res));
+      }
+      return out;
+    });
+    const up = (el, k) => r[el + 1][k] < r[el + 3][k] && r[el + 3][k] < r[el + 5][k];
+    for (const el of ['fire', 'frost', 'spark']) {
+      assert(r[el + 1].step === 0 && r[el + 3].step === 1 && r[el + 5].step === 2, 'gradini: ' + JSON.stringify(r));
+      assert(up(el, 'amp') && up(el, 'fadeT'), el + ': scia più piena e più lunga a ogni gradino: ' + JSON.stringify(r));
+      assert(up(el, 'puffs'), el + ': più particelle a ogni gradino: ' + JSON.stringify(r));
+    }
+    assert(up('frost', 'crystals'), 'gelo: più cristalli a ogni gradino: ' + JSON.stringify(r));
+    assert(up('spark', 'arcs'), 'tuono: più saette a ogni gradino: ' + JSON.stringify(r));
+  },
   async 'scia degli elementi su lancia e martello: affondo dal player alla punta, colpo a terra dal centro al bordo e scosse, per fuoco, gelo e tuono'(pg) {
     await play(pg, true);
     const run = (w, el) => pg.evaluate(async ([w, el]) => {
@@ -1881,7 +1919,8 @@ const tests = {
       e.pos.set(0, 0, 13); e.vel.set(0, 0, 0); e.hp = 20; e.cd = 9;
       P.startAttack('primary');
       const atk = P.weapon.attacks.primary;   // si aspettano anche le scosse in ritardo (arrivano anche a mossa finita)
-      await new Promise(r => { const t = () => { e.pos.set(0, 0, 13); (P.atkT < 0 && !atk.waves.length) ? r() : requestAnimationFrame(t); }; t(); });
+      // player fermo al centro: arretrando nella carica (di più a frame rate basso) le scosse cadrebbero più indietro e la seconda non arriverebbe allo slime
+      await new Promise(r => { const t = () => { e.pos.set(0, 0, 13); P.pos.x = 0; P.pos.z = 0; (P.atkT < 0 && !atk.waves.length) ? r() : requestAnimationFrame(t); }; t(); });
       Math.random = rnd; __T.game.flameLv = 0;
       const out = {burn: e.has('burn'), hp: e.hp}; e.statuses.remove('burn'); e.active = false; e.m.g.visible = false;
       return out;

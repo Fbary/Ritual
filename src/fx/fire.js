@@ -25,8 +25,8 @@ const PALS = {
   spark: {geo: 'box', base: [0.28, 0.28, 1.8], cols: [0xffffff, 0xfff4a0, 0xe8d458].map(c => new THREE.Color(c)), rise: 0, shrink: 0.6, vy: 0.4, flick: true},
 };
 const flames = [];
-// una particella della tavolozza pal: (x, y, z) posizione, (vx, vy, vz) velocità, life durata, s dimensione
-export function emitPuff(pal, x, y, z, vx = 0, vy = 2.5, vz = 0, life = 0.4, s = 0.28) {
+// una particella della tavolozza pal: (x, y, z) posizione, (vx, vy, vz) velocità, life durata, s dimensione, alpha opacità (massimo 1)
+export function emitPuff(pal, x, y, z, vx = 0, vy = 2.5, vz = 0, life = 0.4, s = 0.28, alpha = 1) {
   const P = PALS[pal];
   let k = flames.find(f => f.life <= 0 && f.pal === pal);
   if (!k) {
@@ -35,7 +35,8 @@ export function emitPuff(pal, x, y, z, vx = 0, vy = 2.5, vz = 0, life = 0.4, s =
   }
   k.m.position.set(x, y, z); k.v.set(vx, vy, vz); k.life = k.max = life * (0.75 + Math.random() * 0.5); k.s = s * (0.7 + Math.random() * 0.6);
   k.m.rotation.set(Math.random() * 3, Math.random() * 3, 0); k.m.visible = true;
-  k.m.scale.setScalar(k.s); k.m.material.color.copy(P.cols[0]); k.m.material.opacity = 1;   // già del suo colore dal primo frame (una nuova parte bianca)
+  k.a = Math.min(1, alpha);
+  k.m.scale.setScalar(k.s); k.m.material.color.copy(P.cols[0]); k.m.material.opacity = k.a;   // già del suo colore dal primo frame (una nuova parte bianca)
 }
 export const emitFlame = (...a) => emitPuff('fire', ...a);
 export const emitFrost = (...a) => emitPuff('frost', ...a);
@@ -51,7 +52,7 @@ export function updateFlames(dt) {
     k.m.position.addScaledVector(k.v, dt);
     k.m.scale.setScalar(k.s * (1 - u * P.shrink));
     k.m.material.color.copy(u < 0.4 ? A : B).lerp(u < 0.4 ? B : C, u < 0.4 ? u / 0.4 : (u - 0.4) / 0.6);
-    k.m.material.opacity = (1 - u * u * u) * (P.flick && Math.random() < 0.3 ? 0.15 : 1);
+    k.m.material.opacity = (1 - u * u * u) * (P.flick && Math.random() < 0.3 ? 0.15 : 1) * k.a;
     k.m.rotation.y += dt * 4;
   }
 }

@@ -22,6 +22,7 @@ import {infusions} from '../combat/infusion.js';
 import {emitPuff} from '../fx/fire.js';
 import {areaTrail} from '../fx/swingTrail.js';
 import {crystal, crystalRect} from '../fx/frost.js';
+import {infuseFx, scaled} from '../fx/infuseFx.js';
 import {Attack} from './Attack.js';
 import {Weapon} from './Weapon.js';
 
@@ -283,7 +284,10 @@ class SpearThrow extends Attack {
     const x0 = pos.x, z0 = pos.z, step = JAV_SPEED * dt;
     pos.x += j.dx * step; pos.z += j.dz * step;
     j.trail.scale.y = Math.min(4, j.t * JAV_SPEED);
-    for (const el of infusions(this)) for (let i = 0; i < 2; i++) emitPuff(el, j.g.position.x - j.dx * Math.random() * 2, 1.35 + (Math.random() - 0.5) * 0.4, j.g.position.z - j.dz * Math.random() * 2, -j.dx * 2, 1.5, -j.dz * 2, 0.32, 0.4);
+    for (const el of infusions(this)) {   // scia dell'elemento dietro il giavellotto (gradino dell'infusa: fx/infuseFx.js)
+      const F = infuseFx(el);
+      for (let i = scaled(2, F.count); i > 0; i--) emitPuff(el, j.g.position.x - j.dx * Math.random() * 2, 1.35 + (Math.random() - 0.5) * 0.4, j.g.position.z - j.dz * Math.random() * 2, -j.dx * 2, 1.5, -j.dz * 2, 0.32 * F.life, 0.4 * F.size, F.alpha);
+    }
     // segmento percorso in questo frame (è veloce: si controlla tutto il tratto, non solo il punto d'arrivo)
     const near = (px, pz, r) => {
       const t = Math.max(0, Math.min(step, (px - x0) * j.dx + (pz - z0) * j.dz));

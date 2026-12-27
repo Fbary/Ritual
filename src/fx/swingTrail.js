@@ -11,6 +11,7 @@ import {game} from '../core/game.js';
 import {scene} from '../render/world.js';
 import {emitPuff, emitSpark} from './fire.js';
 import {arcPool, ghost} from './instanced.js';
+import {infuseFx} from './infuseFx.js';
 
 export const SWEEP_T = 0.1;
 const INNER = 0.3;   // foro al centro del settore della spada (la lama non passa addosso al player)
@@ -22,7 +23,7 @@ const PALS = {
 };
 const trailVS = `varying vec2 vP; void main() { vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 const trailFS = `
-  uniform float lead, dir, radial, tail, fade, time, flick, gain, strobe, rect, r, w, len, inner;
+  uniform float lead, dir, radial, tail, fade, time, flick, gain, strobe, rect, r, w, len, inner, amp;
   uniform vec3 c0, c1, c2;
   varying vec2 vP;
   float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -51,6 +52,7 @@ const trailFS = `
     col = mix(col, c2, smoothstep(0.25, 1.0, bb));
     float alpha = (al * (0.18 + 0.62 * tip) * (1.0 + flick * (n - 0.35)) * gain + edge * 0.6 + rim * al * 0.5) * fade;
     alpha *= 1.0 - strobe * 0.6 * step(0.55, hash(vec2(floor(time * 30.0), 3.7)));   // tuono: sfarfalla a scatti
+    alpha *= amp;                                                             // gradino dell'infusa (fx/infuseFx.js)
     gl_FragColor = vec4(col + edge * 0.3, clamp(alpha, 0.0, 0.95));
   }`;
 const trails = [];
@@ -58,7 +60,7 @@ function makeTrail() {
   const f = v => ({value: v});
   const mat = new THREE.ShaderMaterial({
     uniforms: {lead: f(0), dir: f(1), radial: f(0), tail: f(1), fade: f(1), time: f(0), flick: f(0), gain: f(1), strobe: f(0),
-               rect: f(0), r: f(1), w: f(1), len: f(1), inner: f(INNER),
+               rect: f(0), r: f(1), w: f(1), len: f(1), inner: f(INNER), amp: f(1),
                c0: f(new THREE.Vector3()), c1: f(new THREE.Vector3()), c2: f(new THREE.Vector3())},
     vertexShader: trailVS, fragmentShader: trailFS, transparent: true, depthWrite: false, side: THREE.DoubleSide,
   });
@@ -73,10 +75,10 @@ function makeTrail() {
 export function areaTrail(o) {
   let s = trails.find(k => !k.on);
   if (!s) { s = makeTrail(); trails.push(s); }
-  const P = PALS[o.pal], rect = o.shape === 'rect', radial = rect || o.mode === 'radial', dir = radial ? 1 : o.mode;
+  const P = PALS[o.pal], F = infuseFx(o.pal), rect = o.shape === 'rect', radial = rect || o.mode === 'radial', dir = radial ? 1 : o.mode;
   Object.assign(s, {on: true, t: 0, pal: o.pal, rect, radial, x: o.x, z: o.z, yaw: o.yaw, puffT: 0,
                     r: o.r || 1, half: rect ? 1 : o.half, inner: rect ? 0 : (o.inner ?? INNER), len: o.len || 1, w: o.w || 1,
-                    sweep: o.sweep || SWEEP_T, fadeT: P.fade * (o.fade || 1)});
+                    sweep: o.sweep || SWEEP_T, fadeT: P.fade * (o.fade || 1) * F.fade, fx: F});
   s.amin = -s.half; s.amax = s.half; s.b0 = s.inner;
   s.mesh.geometry.dispose();
   if (rect) {   // da 0 a len in avanti (+y → +z col giro di +90° su x)
@@ -89,14 +91,14 @@ export function areaTrail(o) {
   s.g.position.set(o.x, 0, o.z); s.g.rotation.y = o.yaw; s.g.visible = true;
   const u = s.mat.uniforms;
   u.rect.value = rect ? 1 : 0; u.r.value = s.r; u.w.value = s.w; u.len.value = s.len; u.inner.value = s.inner;
-  u.dir.value = dir; u.radial.value = radial ? 1 : 0; u.fade.value = 1; u.flick.value = P.flick; u.gain.value = P.gain; u.strobe.value = P.strobe || 0; u.time.value = Math.random() * 10;
+  u.dir.value = dir; u.radial.value = radial ? 1 : 0; u.fade.value = 1; u.flick.value = P.flick; u.gain.value = P.gain; u.strobe.value = P.strobe || 0; u.amp.value = F.alpha; u.time.value = Math.random() * 10;
   u.c0.value.copy(P.cols[0]); u.c1.value.copy(P.cols[1]); u.c2.value.copy(P.cols[2]);
-  if (radial) { s.from = s.b0 - 0.05; s.to = 1.05; u.tail.value = 0.5 * P.tail * (1 - s.b0 * 0.6); }
-  else { s.from = -dir * (s.half + 0.05); s.to = dir * (s.half + 0.05); u.tail.value = s.half * P.tail; }
+  if (radial) { s.from = s.b0 - 0.05; s.to = 1.05; u.tail.value = 0.5 * P.tail * F.tail * (1 - s.b0 * 0.6); }
+  else { s.from = -dir * (s.half + 0.05); s.to = dir * (s.half + 0.05); u.tail.value = s.half * P.tail * F.tail; }
   u.lead.value = s.from;
-  if (o.pal === 'spark') {   // prima le saette lungo il fronte (più tratti sui fronti lunghi, come il cerchio del martello), poi tre archi nella scia
+  if (o.pal === 'spark') {   // prima le saette lungo il fronte (più tratti sui fronti lunghi, come il cerchio del martello), poi gli archi nella scia (F.arcs)
     s.nFront = Math.min(4, Math.max(1, Math.ceil(frontLen(s, 1) / 6)));
-    s.arcs = Array.from({length: s.nFront + 3}, takeArc); s.relay = 0;
+    s.arcs = Array.from({length: s.nFront + F.arcs}, takeArc); s.relay = 0;
   }
   return s;
 }
@@ -148,19 +150,19 @@ function stepArcs(s, lead, dt) {
     fronts.forEach((a, i) => {
       if (s.t >= s.sweep + 0.04) { hideArc(a); return; }
       const v = u => (i + u) / n;
-      if (s.radial) layArc(a, u => pt(s, s.amin + v(u) * (s.amax - s.amin), Math.min(1, lead)), jit, 1.2);
-      else layArc(a, u => pt(s, lead, s.b0 + v(u) * (1 - s.b0)), jit, 1.2);
+      if (s.radial) layArc(a, u => pt(s, s.amin + v(u) * (s.amax - s.amin), Math.min(1, lead)), jit, 1.2 * s.fx.arcW);
+      else layArc(a, u => pt(s, lead, s.b0 + v(u) * (1 - s.b0)), jit, 1.2 * s.fx.arcW);
     });
     // archi nella scia: tratti a caso nella parte già percorsa (lungo il verso del fronte), qualcuno resta spento
     for (const a of rest) {
       if (Math.random() < 0.3) { hideArc(a); continue; }
       const [sa, sb] = swept(s, lead), len = 0.35 + Math.random() * 0.35;
-      if (s.radial) layArc(a, u => pt(s, sa, clampB(s, sb + (u - 0.5) * len)), 0.18, 0.8);
-      else { const span = len * 4.4 / Math.max(1, sb * s.r); layArc(a, u => pt(s, clampA(s, sa + (u - 0.5) * span), sb), 0.18, 0.8); }
+      if (s.radial) layArc(a, u => pt(s, sa, clampB(s, sb + (u - 0.5) * len)), 0.18, 0.8 * s.fx.arcW);
+      else { const span = len * 4.4 / Math.max(1, sb * s.r); layArc(a, u => pt(s, clampA(s, sa + (u - 0.5) * span), sb), 0.18, 0.8 * s.fx.arcW); }
     }
   }
-  const fl = Math.random() < 0.25 ? 0.35 : 1;
-  for (const a of s.arcs) { a.glow.mat.opacity = 0.6 * k * fl; a.core.mat.opacity = k * fl; }
+  const fl = Math.random() < s.fx.flicker ? 0.35 : 1, am = s.fx.alpha;
+  for (const a of s.arcs) { a.glow.mat.opacity = Math.min(1, 0.6 * am) * k * fl; a.core.mat.opacity = Math.min(1, am) * k * fl; }
 }
 function freeArcs(s) { if (s.arcs) { for (const a of s.arcs) { hideArc(a); a.used = false; } s.arcs = null; } }
 // tra quanti secondi il fronte arriva al punto (a, b) (stessa curva del fronte, ease out)
@@ -195,30 +197,31 @@ function stepTrail(s, dt) {
   u.fade.value = s.t < T ? 1 : Math.max(0, 1 - (s.t - T) / s.fadeT);
   const lead = u.lead.value;
   // particelle: densità per metro di fronte (aree grandi come quella del martello ne hanno di più), anche a frame rate basso
-  const k = Math.min(2.2, Math.max(1, (s.rect ? s.w * 2 : s.r * (s.radial ? s.half * 2 * 0.6 : 1 - s.b0)) / 3));
+  // (gradino dell'infusa: F.count più o meno particelle, F.size, F.life e F.alpha più grandi, durature e piene)
+  const F = s.fx, k = Math.min(2.2, Math.max(1, (s.rect ? s.w * 2 : s.r * (s.radial ? s.half * 2 * 0.6 : 1 - s.b0)) / 3)) * F.count;
   if (s.pal === 'frost') {
     if (s.t < T) s.puffT -= dt * k;
     for (; s.t < T && s.puffT <= 0; s.puffT += 0.012) {   // brina che si stacca dal fronte
       const [x, z, ox, oz] = onFront(s, leadAt(s, s.t + s.puffT / k), 0.7);
-      emitPuff('frost', x, 0.3 + Math.random() * 0.4, z, ox * 1.2, 0.4, oz * 1.2, 0.4, 0.22);
+      emitPuff('frost', x, 0.3 + Math.random() * 0.4, z, ox * 1.2, 0.4, oz * 1.2, 0.4 * F.life, 0.22 * F.size, F.alpha);
     }
   } else if (s.pal === 'spark') {
     stepArcs(s, lead, dt);
     if (s.t < T) s.puffT -= dt * k;
     for (; s.t < T && s.puffT <= 0; s.puffT += 0.01) {   // scintille che schizzano dal fronte
       const [x, z, ox, oz] = onFront(s, leadAt(s, s.t + s.puffT / k), 0.5);
-      emitSpark(x, 0.3 + Math.random() * 0.3, z, ox * 3 + (Math.random() - 0.5) * 4, 1 + Math.random() * 2, oz * 3 + (Math.random() - 0.5) * 4, 0.2, 0.2);
+      emitSpark(x, 0.3 + Math.random() * 0.3, z, ox * 3 + (Math.random() - 0.5) * 4, 1 + Math.random() * 2, oz * 3 + (Math.random() - 0.5) * 4, 0.2 * F.life, 0.2 * F.size, F.alpha);
     }
-  } else for (s.puffT -= dt * (s.t < T ? k : Math.sqrt(k)); s.puffT <= 0;) {
+  } else for (s.puffT -= dt * (s.t < T ? k : Math.sqrt(k / F.count) * F.count); s.puffT <= 0;) {
     // fuoco: fiamme che salgono dal fronte mentre passa, poi qualcuna resta a bruciare sull'area finché la scia si spegne
     const burning = s.t >= T;
     s.puffT += burning ? 0.018 + 0.05 * (1 - u.fade.value) : 0.006;
     if (!burning) {
       const [x, z, ox, oz] = onFront(s, leadAt(s, s.t + s.puffT / k), 0.6);
-      emitPuff('fire', x, 0.15 + Math.random() * 0.25, z, ox * 1.4, 2.2 + Math.random() * 1.5, oz * 1.4, 0.45, 0.4);
+      emitPuff('fire', x, 0.15 + Math.random() * 0.25, z, ox * 1.4, (2.2 + Math.random() * 1.5) * F.rise, oz * 1.4, 0.45 * F.life, 0.4 * F.size, F.alpha);
     }
     const [sa, sb] = swept(s, lead), [x, z] = pt(s, sa, sb);
-    emitPuff('fire', x, 0.1, z, 0, 1.6 + Math.random() * 1.6, 0, 0.4, (burning ? 0.3 : 0.34) * (0.6 + 0.6 * (s.rect ? 1 - Math.abs(sa) * 0.5 : sb)));
+    emitPuff('fire', x, 0.1, z, 0, (1.6 + Math.random() * 1.6) * F.rise, 0, 0.4 * F.life, (burning ? 0.3 : 0.34) * (0.6 + 0.6 * (s.rect ? 1 - Math.abs(sa) * 0.5 : sb)) * F.size, F.alpha);
   }
   if (u.fade.value <= 0) { s.on = false; s.g.visible = false; freeArcs(s); }
 }
