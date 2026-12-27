@@ -4,24 +4,25 @@ import {game} from '../core/game.js';
 import {R} from '../core.js';
 import {scene} from '../render/world.js';
 import {strikeLight} from './lightning.js';
+import {fxPool, ghost} from './instanced.js';
 import {enemies} from '../entities/enemies/registry.js';
 // due tavolozze di particelle: fuoco (cubetti che salgono e passano dal giallo al rosso) e gelo (nuvolette azzurre,
 // sfere sfaccettate che salgono appena e restano più a lungo grandi). Stesso sistema, pool separati per forma.
 const PALS = {
-  fire: {geo: new THREE.BoxGeometry(1, 1, 1), cols: [0xffd23a, 0xff6a14, 0xa8200c].map(c => new THREE.Color(c)), rise: 2, shrink: 0.8, vy: 2},
-  frost: {geo: new THREE.IcosahedronGeometry(0.6, 0), cols: [0xf4fbff, 0xbfe6ff, 0x8ccbf0].map(c => new THREE.Color(c)), rise: 0.3, shrink: 0.35, vy: 0.5},
+  fire: {geo: 'box', cols: [0xffd23a, 0xff6a14, 0xa8200c].map(c => new THREE.Color(c)), rise: 2, shrink: 0.8, vy: 2},
+  frost: {geo: 'ico', base: [0.6, 0.6, 0.6], cols: [0xf4fbff, 0xbfe6ff, 0x8ccbf0].map(c => new THREE.Color(c)), rise: 0.3, shrink: 0.35, vy: 0.5},
   // tuono: schegge sottili giallo pallido che lampeggiano (non cubetti che salgono: non si confondono con le fiamme)
   // spirito del mercante: nuvolette viola che salgono piano
-  spirit: {geo: new THREE.IcosahedronGeometry(0.6, 0), cols: [0xeadcff, 0xa979e6, 0x5a2e8a].map(c => new THREE.Color(c)), rise: 0.8, shrink: 0.4, vy: 0.8},
+  spirit: {geo: 'ico', base: [0.6, 0.6, 0.6], cols: [0xeadcff, 0xa979e6, 0x5a2e8a].map(c => new THREE.Color(c)), rise: 0.8, shrink: 0.4, vy: 0.8},
   // aura e coda dello spirito: cubetti viola saturi, piccoli
-  wisp: {geo: new THREE.BoxGeometry(1, 1, 1), cols: [0xcfa6ff, 0x9a5ad8, 0x4a2278].map(c => new THREE.Color(c)), rise: 0.3, shrink: 0.7, vy: 0.3},
+  wisp: {geo: 'box', cols: [0xcfa6ff, 0x9a5ad8, 0x4a2278].map(c => new THREE.Color(c)), rise: 0.3, shrink: 0.7, vy: 0.3},
   // Strength Potion: bagliori argentei attorno al player
-  steel: {geo: new THREE.BoxGeometry(1, 1, 1), cols: [0xffffff, 0xe4e0ee, 0xa49eb8].map(c => new THREE.Color(c)), rise: 0.7, shrink: 0.75, vy: 0.7, flick: true},
+  steel: {geo: 'box', cols: [0xffffff, 0xe4e0ee, 0xa49eb8].map(c => new THREE.Color(c)), rise: 0.7, shrink: 0.75, vy: 0.7, flick: true},
   // Sorcerer: cubetti bianchi e rossi (scia della sfera, teletrasporto, bolla che scoppia o si riforma)
   // scia della sfera del Sorcerer: bianco → rosso, quasi non sale
-  orbTrail: {geo: new THREE.BoxGeometry(1, 1, 1), cols: [0xffffff, 0xff9a8a, 0xd8202a].map(c => new THREE.Color(c)), rise: 0.15, shrink: 0.85, vy: 0},
-  arcane: {geo: new THREE.BoxGeometry(1, 1, 1), cols: [0xffffff, 0xffd2c8, 0xe0262a].map(c => new THREE.Color(c)), rise: 1, shrink: 0.7, vy: 0.8},
-  spark: {geo: new THREE.BoxGeometry(0.28, 0.28, 1.8), cols: [0xffffff, 0xfff4a0, 0xe8d458].map(c => new THREE.Color(c)), rise: 0, shrink: 0.6, vy: 0.4, flick: true},
+  orbTrail: {geo: 'box', cols: [0xffffff, 0xff9a8a, 0xd8202a].map(c => new THREE.Color(c)), rise: 0.15, shrink: 0.85, vy: 0},
+  arcane: {geo: 'box', cols: [0xffffff, 0xffd2c8, 0xe0262a].map(c => new THREE.Color(c)), rise: 1, shrink: 0.7, vy: 0.8},
+  spark: {geo: 'box', base: [0.28, 0.28, 1.8], cols: [0xffffff, 0xfff4a0, 0xe8d458].map(c => new THREE.Color(c)), rise: 0, shrink: 0.6, vy: 0.4, flick: true},
 };
 const flames = [];
 // una particella della tavolozza pal: (x, y, z) posizione, (vx, vy, vz) velocità, life durata, s dimensione
@@ -29,8 +30,8 @@ export function emitPuff(pal, x, y, z, vx = 0, vy = 2.5, vz = 0, life = 0.4, s =
   const P = PALS[pal];
   let k = flames.find(f => f.life <= 0 && f.pal === pal);
   if (!k) {
-    k = {m: new THREE.Mesh(P.geo, new THREE.MeshBasicMaterial({transparent: true, depthWrite: false, fog: false})), v: new THREE.Vector3(), life: 0, pal};
-    scene.add(k.m); flames.push(k);
+    k = {m: ghost(fxPool, P.geo, P.base), v: new THREE.Vector3(), life: 0, pal};   // particella istanziata (fx/instanced.js)
+    flames.push(k);
   }
   k.m.position.set(x, y, z); k.v.set(vx, vy, vz); k.life = k.max = life * (0.75 + Math.random() * 0.5); k.s = s * (0.7 + Math.random() * 0.6);
   k.m.rotation.set(Math.random() * 3, Math.random() * 3, 0); k.m.visible = true;

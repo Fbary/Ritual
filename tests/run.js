@@ -381,6 +381,50 @@ const tests = {
     assert(Object.values(r.models).every(n => n <= 22) && r.player <= 16, 'pezzi per modello: ' + JSON.stringify(r));
     assert(r.mats, 'il materiale cotto del corpo è in mats (lampo e tinte degli stati): ' + JSON.stringify(r));
   },
+  async 'effetti istanziati (fx/instanced.js): poche draw call con tutti gli elementi, nessuna mesh per particella, ordine dei trasparenti come prima'(pg) {
+    await play(pg, true);
+    const r = await pg.evaluate(async () => {
+      const {renderer, scene} = await import('/src/render/world.js');
+      const {camera} = await import('/src/render/camera.js');
+      const I = await import('/src/fx/instanced.js');
+      const g = __T.game, P = __T.P;
+      for (const o of __T.enemies) { o.active = false; o.m.g.visible = false; }
+      ['fighter', 'knight', 'slime'].forEach((k, i) => __T.spawnEnemyAt(k, -2 + i * 2, 2.5));
+      g.flameLv = g.iceLv = g.thunderLv = 3;
+      // un paio di colpi infusi: fiamme, gelo, scosse, scintille, sangue
+      const R = renderer.render.bind(renderer); let calls = 0, frames = 0, live = 0;
+      renderer.render = (sc, c) => { R(sc, c); calls += renderer.info.render.calls; };
+      for (let k = 0; k < 2; k++) {
+        P.yaw = 0; g.atkCd = 0; P.startAttack('primary');
+        for (let f = 0; f < 20; f++) await new Promise(res => requestAnimationFrame(() => { frames++; res(); }));
+        live = Math.max(live, [I.fxPool, I.arcPool, I.addPool, I.solidPool].reduce((n, p) => n + p.ghosts.filter(m => m.visible).length, 0));
+      }
+      renderer.render = R;
+      const loose = [I.fxPool, I.arcPool, I.addPool, I.solidPool].some(p => p.ghosts.some(m => m.parent));
+      g.flameLv = g.iceLv = g.thunderLv = 0;
+      // ordine: due particelle (fiamma davanti, gelo dietro) e un velo trasparente in mezzo
+      const pool = I.instPool({material: new THREE.MeshBasicMaterial({transparent: true, depthWrite: false}), sorted: true});
+      const near = I.ghost(pool), far = I.ghost(pool);
+      const veil = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({transparent: true, opacity: 0.5}));
+      scene.add(veil);
+      const cp = camera.position, dir = new THREE.Vector3(); camera.getWorldDirection(dir);
+      const at = (o, d, side) => o.position.copy(cp).addScaledVector(dir, d).add(new THREE.Vector3(side, 0, 0));
+      const drawn = () => { I.syncInstanced(camera); return pool.chunks.filter(c => c.mesh.visible).map(c => c.mesh.count); };
+      at(far, 12, 0); at(veil, 10, 0); at(near, 8, 0); veil.updateMatrixWorld();
+      const overlap = drawn();   // il velo sta tra le due e le copre: due blocchi (lontana, velo, vicina)
+      at(veil, 10, 6); veil.updateMatrixWorld();
+      const apart = drawn();     // il velo è di lato: un blocco solo, l'ordine non cambia i pixel
+      near.visible = far.visible = false; scene.remove(veil); I.syncInstanced(camera);
+      const idx = [I.arcPool, I.solidPool].every(p => p.chunks.every(c => c.mesh.geometry.index));
+      return {fps: calls / frames, live, loose, overlap, apart, idx};
+    });
+    // prima: una draw call per particella (con tutti gli elementi al massimo anche 700-1100 per fotogramma)
+    assert(r.live > 40, 'le particelle ci sono: ' + JSON.stringify(r));
+    assert(!r.loose, 'le particelle non sono mesh in scena: ' + JSON.stringify(r));
+    assert(r.fps < 260, 'draw call per fotogramma con i colpi infusi: ' + JSON.stringify(r));
+    assert(JSON.stringify(r.overlap) === '[1,1]' && JSON.stringify(r.apart) === '[2]', 'ordine con gli altri trasparenti: ' + JSON.stringify(r));
+    assert(r.idx, 'i blocchi del cubo hanno l\'indice della geometria: ' + JSON.stringify(r));
+  },
   async 'scia degli elementi su lancia e martello: affondo dal player alla punta, colpo a terra dal centro al bordo e scosse, per fuoco, gelo e tuono'(pg) {
     await play(pg, true);
     const run = (w, el) => pg.evaluate(async ([w, el]) => {

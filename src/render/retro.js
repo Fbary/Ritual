@@ -4,6 +4,7 @@
 // Valore fisso per ora (RETRO); lo slider in alto nell'HUD è nascosto ma resta pronto per tararlo in tempo reale.
 import {camera} from './camera.js';
 import {renderer, scene} from './world.js';
+import {syncInstanced} from '../fx/instanced.js';
 
 export const RETRO = 0.3;    // dose dell'effetto
 const MAX_PX = 8;          // a 1: un pixel della scena = 8 pixel dello schermo
@@ -53,13 +54,18 @@ export const retro = {
   get size() { return {w: rt.width, h: rt.height}; },
 };
 export function renderFrame() {
-  if (amount <= 0) { renderer.render(scene, camera); return; }
-  fit();
-  renderer.setRenderTarget(rt);
-  renderer.clear();
-  renderer.render(scene, camera);
-  renderer.setRenderTarget(null);
-  renderer.render(postScene, postCam);
+  syncInstanced(camera);   // particelle istanziate (fx/instanced.js); aggiorna già le matrici della scena, il render non le rifà
+  scene.autoUpdate = false;
+  if (amount <= 0) renderer.render(scene, camera);
+  else {
+    fit();
+    renderer.setRenderTarget(rt);
+    renderer.clear();
+    renderer.render(scene, camera);
+    renderer.setRenderTarget(null);
+    renderer.render(postScene, postCam);
+  }
+  scene.autoUpdate = true;
 }
 
 // ---------- slider nell'HUD (nascosto: togliere hidden da index.html per mostrarlo) ----------

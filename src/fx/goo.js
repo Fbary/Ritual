@@ -2,6 +2,7 @@
 // e poi si ritirano svanendo, scintille verdi additive. Usata alla morte (tre gocce che schizzano via dal corpo e finiscono
 // intorno, separate, più la pozza sotto il corpo), all'atterraggio del salto e come scia di macchioline mentre saltella.
 import {scene} from '../render/world.js';
+import {addPool, ghost} from './instanced.js';
 
 const GOO = 0x7fb05e, GOO_DK = 0x5f8a48, GOO_LT = 0xb4dc8a;
 // ---------- macchie a terra ----------
@@ -52,13 +53,13 @@ export function gooGlob(x, y, z, tx, tz, r = 0.6, T = 0.42, h = 1.2) {
   G.m.visible = true; G.m.position.set(x, y, z);
 }
 // ---------- scintille verdi additive ----------
-const sparkGeo = new THREE.IcosahedronGeometry(1, 0), sparks = [];
+const sparks = [];
 export function gooBurst(x, y, z, n = 14, sp = 4) {
   for (let i = 0; i < n; i++) {
     let k = sparks.find(s => s.life <= 0);
     if (!k) {
-      k = {m: new THREE.Mesh(sparkGeo, new THREE.MeshBasicMaterial({color: 0x3cb81e, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false})), v: new THREE.Vector3(), life: 0};
-      scene.add(k.m); sparks.push(k);
+      k = {m: ghost(addPool, 'ico', [1, 1, 1], {color: new THREE.Color(0x3cb81e), opacity: 1}), v: new THREE.Vector3(), life: 0};   // additive, istanziate (fx/instanced.js)
+      sparks.push(k);
     }
     const a = Math.random() * Math.PI * 2, v = sp * (0.4 + Math.random() * 0.8);
     k.m.position.set(x, y, z); k.v.set(Math.sin(a) * v, 2 + Math.random() * 3.5, Math.cos(a) * v);
@@ -105,5 +106,5 @@ export const gooState = () => ({
   globs: globs.filter(g => g.on).length,
   splats: splats.filter(s => s.life > 0).map(s => ({x: s.x, z: s.z, r: s.r})),
   sparks: sparks.filter(k => k.life > 0).length,
-  additive: sparks.length ? sparks[0].m.material.blending === THREE.AdditiveBlending : null,
+  additive: sparks.length ? sparks[0].m.userData.pool.material.blending === THREE.AdditiveBlending : null,
 });

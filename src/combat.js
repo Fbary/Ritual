@@ -6,6 +6,7 @@ import {AIM_ARC, F_CD, F_DAZE, F_RETREAT, KB_CLASH, PARRY_KB, PARRY_STAGGER, PAR
 import {scene} from './render/world.js';
 import {P} from './entities/Player.js';
 import {strikeLight} from './fx/lightning.js';
+import {addPool, ghost} from './fx/instanced.js';
 import {enemies} from './entities/enemies/registry.js';
 
 // colpo in arco davanti ad "a": restituisce true se "b" è dentro
@@ -34,13 +35,12 @@ export function playerAttack(slot, ix, iz) {
   P.startAttack(slot);
 }
 // --- scintille (parry / scontro di lame) ---
-const sparkMat = new THREE.MeshBasicMaterial({color: 0xfff1b0, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false});
-const sparkGeo = new THREE.BoxGeometry(0.07, 0.07, 0.38);
+const sparkMat = {color: new THREE.Color(0xfff1b0), opacity: 1};   // additive, istanziate (fx/instanced.js)
 export const sparks = [];
 export function emitSparks(x, y, z, n) {
   for (let i = 0; i < n; i++) {
     let k = sparks.find(p => p.life <= 0);
-    if (!k) { k = {m: new THREE.Mesh(sparkGeo, sparkMat), v: new THREE.Vector3(), life: 0}; scene.add(k.m); sparks.push(k); }
+    if (!k) { k = {m: ghost(addPool, 'box', [0.07, 0.07, 0.38], sparkMat), v: new THREE.Vector3(), life: 0}; sparks.push(k); }
     const a = Math.random() * Math.PI * 2, up = Math.random() * 1.2 - 0.2, sp = 6 + Math.random() * 7;
     k.v.set(Math.cos(a) * sp, up * sp * 0.7 + 2, Math.sin(a) * sp);
     k.m.position.set(x, y, z); k.life = k.max = 0.22 + Math.random() * 0.2; k.m.visible = true;

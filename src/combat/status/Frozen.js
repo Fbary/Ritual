@@ -6,6 +6,7 @@ import {game} from '../../core/game.js';
 import {StatusEffect} from './StatusEffect.js';
 import {scene} from '../../render/world.js';
 import {add, strikeLight} from '../../fx/lightning.js';
+import {addPool, ghost} from '../../fx/instanced.js';
 import {emitSparks} from '../../combat.js';
 import {ICE_SPREAD_R} from '../../data/tuning.js';
 import {enemies} from '../../entities/enemies/registry.js';
@@ -16,7 +17,7 @@ const iceGeo = new THREE.BoxGeometry(1, 1, 1);
 const iceBits = [];   // schegge e raffiche (cubetti additivi)
 export function iceBit(x, y, z, vx, vy, vz, life, s, grav) {
   let k = iceBits.find(b => b.life <= 0);
-  if (!k) { k = {m: new THREE.Mesh(iceGeo, iceShardMat), v: new THREE.Vector3(), life: 0}; scene.add(k.m); iceBits.push(k); }
+  if (!k) { k = {m: ghost(addPool, 'box', [1, 1, 1], iceShardMat), v: new THREE.Vector3(), life: 0}; iceBits.push(k); }   // additive, istanziate (fx/instanced.js)
   k.m.position.set(x, y, z); k.v.set(vx, vy, vz); k.life = k.max = life; k.s = s; k.grav = grav; k.m.visible = true;
   k.m.rotation.set(Math.random() * 3, Math.random() * 3, 0);
   k.m.scale.setScalar(s);   // già della sua misura nel primo frame (anche se nasce dopo updateIceBits)

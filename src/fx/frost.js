@@ -2,6 +2,7 @@
 // e sul fendente della spada la scia gelida (fx/swingTrail.js) con i cristalli che spuntano al suo passaggio.
 import {game} from '../core/game.js';
 import {scene} from '../render/world.js';
+import {bakeNode} from '../render/bake.js';
 import {emitPuff} from './fire.js';
 import {iceBit} from '../combat/status/Frozen.js';
 import {reachT, swingTrail} from './swingTrail.js';
@@ -20,6 +21,7 @@ function makeCluster() {
     m.position.set(x, 0, z); m.scale.setScalar(s); m.rotation.set(rx, Math.random() * 2, rz);
     tilt.add(m);
   }
+  bakeNode(tilt, {keep: [crystalMat]});   // i tre pezzi del ciuffo in una mesh sola (render/bake.js)
   return {g, tilt, t: 0, delay: 0, on: false, s: 1};
 }
 // un ciuffo di cristalli in (x, z) tra delay secondi, grande size, inclinato verso (ox, oz) (di solito via dal centro del colpo)

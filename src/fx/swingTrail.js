@@ -10,6 +10,7 @@
 import {game} from '../core/game.js';
 import {scene} from '../render/world.js';
 import {emitPuff, emitSpark} from './fire.js';
+import {arcPool, ghost} from './instanced.js';
 
 export const SWEEP_T = 0.1;
 const INNER = 0.3;   // foro al centro del settore della spada (la lama non passa addosso al player)
@@ -103,14 +104,14 @@ export function areaTrail(o) {
 export const swingTrail = (p, r, half, mode = -1, pal = 'frost') => areaTrail({x: p.pos.x, z: p.pos.z, yaw: p.yaw, shape: 'sector', r, half, mode, pal});
 
 // ---------- scosse del tuono: saette a zigzag piatte sull'area (bianche dentro, gialle attorno, come il Bolt) ----------
-const ARC_SEGS = 12, RELAY = 0.035, UNIT = new THREE.BoxGeometry(1, 1, 1);
+const ARC_SEGS = 12, RELAY = 0.035;
 const arcs = [];
 function takeArc() {
   let a = arcs.find(k => !k.used);
   if (!a) {
     const layer = (color, opacity) => {
-      const mat = new THREE.MeshBasicMaterial({color, transparent: true, opacity, depthWrite: false, fog: false});
-      return {mat, segs: Array.from({length: ARC_SEGS}, () => { const m = new THREE.Mesh(UNIT, mat); m.visible = false; m.renderOrder = 4; scene.add(m); return m; })};
+      const mat = {color: new THREE.Color(color), opacity};   // segmenti istanziati (fx/instanced.js, renderOrder 4: dopo le scie)
+      return {mat, segs: Array.from({length: ARC_SEGS}, () => { const m = ghost(arcPool, 'box', [1, 1, 1], mat); m.visible = false; return m; })};
     };
     a = {glow: layer(0xffe14a, 0.6), core: layer(0xffffff, 1), used: false};
     arcs.push(a);

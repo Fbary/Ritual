@@ -3,19 +3,19 @@
 import {scene} from '../render/world.js';
 import {strikeLight} from './lightning.js';
 import {emitSpark} from './fire.js';
+import {fxPool, ghost} from './instanced.js';
 import {THUNDER_STUN} from '../data/tuning.js';
 const SEGS = 14;           // segmenti della saetta
 const BOLT_T = THUNDER_STUN;   // durata (s)
 const RELAY = 0.045;           // ogni quanto cambia lo zigzag (s)
 const FADE = 0.3;              // ultima parte della durata in dissolvenza
 const JITTER = 0.3, JITTER_K = 0.05;   // scarto laterale massimo dei punti intermedi: 0.3 m + 5% della lunghezza (salti fino a 18 m)
-const UNIT = new THREE.BoxGeometry(1, 1, 1);
 const bolts = [];
 const chest = e => e.blob ? 0.6 : 1.3;
 function makeBolt() {
   const layer = (color, opacity) => {
-    const mat = new THREE.MeshBasicMaterial({color, transparent: true, opacity, depthWrite: false, fog: false});
-    return Array.from({length: SEGS}, () => { const m = new THREE.Mesh(UNIT, mat); scene.add(m); return m; });
+    const mat = {color: new THREE.Color(color), opacity};   // condiviso dai segmenti dello strato (istanze di fx/instanced.js)
+    return Array.from({length: SEGS}, () => ghost(fxPool, 'box', [1, 1, 1], mat));
   };
   return {glow: layer(0xffe45a, 0.55), core: layer(0xffffff, 1), a: new THREE.Vector3(), b: new THREE.Vector3(), t: BOLT_T};
 }

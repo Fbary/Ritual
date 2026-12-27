@@ -1,15 +1,15 @@
 // Ritual — sassolini che si staccano dal bordo dell'arena e cadono nel vuoto
 import {R} from '../core.js';
-import {lam, scene} from '../render/world.js';
+import {lam} from '../render/world.js';
+import {ghost, solidPool} from './instanced.js';
 
 const mats = [lam(0xb39a76), lam(0x8f7a5c)];
-const geo = new THREE.BoxGeometry(0.11, 0.11, 0.11);
 const bits = [];
 // (x, z) sul ciglio, (ox, oz) direzione verso il vuoto
 export function emitPebbles(x, z, ox, oz, n) {
   for (let i = 0; i < n; i++) {
     let b = bits.find(k => k.life <= 0);
-    if (!b) { b = {m: new THREE.Mesh(geo, mats[0]), v: new THREE.Vector3(), life: 0}; scene.add(b.m); bits.push(b); }
+    if (!b) { b = {m: ghost(solidPool, 'box', [0.11, 0.11, 0.11], mats[0]), v: new THREE.Vector3(), life: 0}; bits.push(b); }   // istanziati (fx/instanced.js)
     b.m.material = mats[i % 2];
     const tx = -oz, tz = ox, s = (Math.random() - 0.5) * 1.2;          // sparsi lungo il ciglio
     b.m.position.set(x + tx * s + ox * 0.2, 0.08, z + tz * s + oz * 0.2);

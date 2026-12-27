@@ -83,6 +83,15 @@ rosso = i nemici e i loro preavvisi; arancio, azzurro e giallo = fuoco, ghiaccio
     lo smembramento (`userData.lower` resta separato) e i riferimenti (occhi, lama, cappello…) restano validi; i materiali del corpo
     (`mats`: lampo da colpo e tinte degli stati) diventano un materiale a colori dei vertici per modello, che prende il loro posto in `mats`.
     Con player e un nemico per tipo si passa da ~390 a ~100 draw call per fotogramma (il test "draw call" tiene il budget)
+  - `src/fx/instanced.js` — particelle istanziate: fiamme, gelo, schegge, saette (Bolt e scosse del tuono), scintille, sangue e detriti
+    non sono più una mesh (e una draw call) ciascuno. Il codice degli effetti resta com'era: ogni particella è un "fantasma"
+    (`ghost(pool, forma, misure, material)`: un Object3D fuori scena con posizione, rotazione, scala, visibilità e un `material {color, opacity}`)
+    e prima di ogni render `syncInstanced` (in `renderFrame`) lo copia in blocchi di istanze con colore e opacità propri.
+    Pool: `fxPool` (fiamme, gelo, schegge, Bolt), `arcPool` (scosse, renderOrder 4), `addPool` (additive), `solidPool` (sangue, detriti).
+    I pool trasparenti si ordinano con gli altri oggetti trasparenti come three.js ordinava le mesh singole: un blocco si chiude solo
+    quando in mezzo c'è qualcosa che si sovrappone sullo schermo, così il risultato è lo stesso di prima (il test "effetti istanziati" lo verifica).
+    Anche i tre cristalli di ogni grappolo di ghiaccio (`fx/frost.js`) sono fusi in una mesh. Con tutti gli elementi al massimo e 7 nemici
+    si passa da ~750 a ~340 draw call per fotogramma
   - `src/progression/` — `Arming` (inizio partita: scelta dell'arma e cinematica di presa), `WaveDirector` (ritmo delle ondate: un'ondata può avere molti nemici, ma in campo
     ce ne sono al massimo `max` insieme; quando ne muore uno, dopo `reinforce` arriva un rinforzo col suo fulmine, sempre nella stessa ondata;
     le ondate fisse crescono da 5 a 8 nemici, quelle casuali partono da 9 e ne aggiungono uno a ogni ondata fino a 16, con più nemici in campo ogni 3 ondate), `Upgrades` (livelli salvati, acquisto), carica del teschio

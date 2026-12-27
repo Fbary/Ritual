@@ -1,13 +1,12 @@
 // Ritual — particelle di sangue
-import {scene} from '../render/world.js';
+import {ghost, solidPool} from './instanced.js';
 
 // ---------- sangue: particelle ----------
 const bloodMat = new THREE.MeshLambertMaterial({color: 0xb3131b, flatShading: true});
-const bloodGeo = new THREE.BoxGeometry(0.13, 0.13, 0.13);
 export const drops = [];
 function getDrop() {
   let d = drops.find(p => p.life <= 0);
-  if (!d) { d = {m: new THREE.Mesh(bloodGeo, bloodMat), v: new THREE.Vector3(), life: 0}; scene.add(d.m); drops.push(d); }
+  if (!d) { d = {m: ghost(solidPool, 'box', [0.13, 0.13, 0.13], bloodMat), v: new THREE.Vector3(), life: 0}; drops.push(d); }   // istanziate (fx/instanced.js): il colore viene da m.material
   return d;
 }
 // fontana: getto quasi verticale che ricade attorno al punto (collo mozzato)
