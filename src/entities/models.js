@@ -201,13 +201,14 @@ export function backslashPose(m, u) {
   m.armR.rotation.y = ay; m.armR.rotation.x = ax; m.sword.rotation.x = wr;
   m.body.rotation.y = by; m.armL.rotation.x = 0.5; m.body.rotation.x = 0.18;
 }
-// chiusura della combo (u: 0..1): fendente dall'alto. Spada alzata sopra la testa, poi giù in avanti con tutto il corpo in affondo
+// chiusura della combo (u: 0..1): affondo rapido e frontale. Carica breve (spalla destra indietro, lama ritirata lungo il fianco),
+// poi braccio teso e lama orizzontale sulla linea di mira con tutto il corpo in affondo (come l'affondo di lancia, più secco)
 const FINISHER_KEYS = [
-  // u     lean  drop   twist legF  legB  armR.x armR.y wrist  armL
+  // u     lean  drop   twist  legF   legB  armR.x armR.y wrist  armL
   [0.00, 0.18, 0.00,  0.00, 0.00, 0.00, -0.35, 0.00, -1.30, 0.50],
-  [0.36, -0.14, -0.03, 0.10, 0.15, -0.10, -2.85, 0.10, -0.55, -0.70],   // carica: spada sopra la testa
-  [0.48, 0.42, -0.15, -0.05, -0.90, 0.42, -1.10, 0.00, 0.05, 0.55],      // colpo
-  [0.72, 0.38, -0.13, -0.05, -0.85, 0.40, -1.15, 0.00, 0.00, 0.50],      // tiene
+  [0.18, -0.04, -0.04, 0.45, -0.25, 0.20, 0.15, -0.45, -1.70, -0.70],   // carica: lama ritirata sul fianco
+  [0.30, 0.40, -0.13, -0.35, -0.95, 0.42, -1.52, 0.38, -0.40, 0.60],    // affondo: braccio teso, lama orizzontale in avanti (armR.y: punta sulla linea di mira)
+  [0.66, 0.36, -0.12, -0.30, -0.88, 0.40, -1.47, 0.36, -0.43, 0.55],    // tiene
   [1.00, 0.18, 0.00,  0.00, 0.00, 0.00, -0.35, 0.00, -1.30, 0.50],
 ];
 export function finisherPose(m, u) { keyPose(FINISHER_KEYS, m, u); }

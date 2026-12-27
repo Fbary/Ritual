@@ -13,8 +13,8 @@ export class SwordFavor extends WeaponLevelFavor {
   get field() { return 'lv'; }
   get steps() {
     return [['Wide Slash', 'Your slash reaches farther and wider.'], ['Backhand', 'Tap again: a return slash.'],
-            ['Wide Backhand', 'The return slash grows wider.'], ['Finisher', 'Third tap: an overhead blow that sends foes flying.'],
-            ['Gale Finisher', 'The finisher unleashes a forward shockwave.']];
+            ['Wide Backhand', 'The return slash grows wider.'], ['Finisher', 'Third tap: a swift forward thrust.'],
+            ['Gale Finisher', 'The thrust unleashes a narrow forward shockwave.']];
   }
 }
 export class PommelFavor extends WeaponLevelFavor {

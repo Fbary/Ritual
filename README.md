@@ -43,7 +43,8 @@ rosso = i nemici e i loro preavvisi; arancio, azzurro e giallo = fuoco, ghiaccio
   - `src/weapons/` — armi del player: `Weapon` (due mosse — primaria al tocco, secondaria tenendo premuto —, cooldown,
     statistiche di base, aspetto pronta/in ricarica) e `Attack` (una mossa: tempi, colpo, posa, movimento proprio, effetti).
     `Sword`: fendente (`SwordSlash`) e colpo d'elsa (`PommelBash`, scatto in avanti che spinge). Il favor Sword (5 livelli, `Sword.lv`) la potenzia:
-    fendente ampio, rovescio, rovescio ampio, chiusura dall'alto, chiusura con onda d'urto. Combo: un tocco dopo `COMBO_AT` del colpo
+    fendente ampio, rovescio, rovescio ampio, chiusura (affondo rapido e frontale: rettangolo davanti come l'affondo della lancia, `inRect`,
+    lungo `FIN_RANGE`, mezza larghezza `FIN_W`), chiusura più lunga con un'onda d'urto stretta (`GALE_ARC`). Combo: un tocco dopo `COMBO_AT` del colpo
     (o entro `COMBO_GRACE` dalla fine) concatena il colpo successivo senza aspettare il cooldown (`Sword.chainOpen`); il tenuto a metà
     combo la chiude con il colpo d'elsa. I colpi con un seguito spingono poco, la chiusura molto.
     Il favor Pommel (3 livelli, `Sword.bashLv`) potenzia il colpo d'elsa: scatto più lungo, impatto più forte, arco ampio davanti che respinge le frecce.

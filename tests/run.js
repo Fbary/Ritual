@@ -1647,12 +1647,41 @@ const tests = {
       window.__gv = 0; __T.game.events.on('shoveLanded', () => { const e = __T.enemies.find(e => e.active); window.__gv = Math.max(window.__gv, Math.hypot(e.vel.x, e.vel.z)); }); });
     await tap(); await pg.until(() => __T.P.attack?.kind === 'slash' && __T.P.atkT > 0.12);
     await tap(); await pg.until(() => __T.P.attack?.kind === 'backslash' && __T.P.atkT > 0.1);
-    await pg.T(() => { const e = __T.enemies.find(e => e.active); e.pos.set(0, 0, __T.P.pos.z + 6.5); e.vel.set(0, 0, 0); });
+    // oltre la punta dell'affondo (~5.2 m dopo lo slancio), dentro l'onda (7.5 m)
+    await pg.T(() => { const e = __T.enemies.find(e => e.active); e.pos.set(0, 0, __T.P.pos.z + 7.5); e.vel.set(0, 0, 0); });
     await tap(); await pg.until(() => __T.P.attack?.kind === 'finisher');
     await pg.until(() => window.__gv > 0, null, 5000);
     const g = await pg.T(() => { const e = __T.enemies.find(e => e.active) || __T.enemies.find(e => e.arch); return {hp: e.hp, max: e.arch.hp, v: window.__gv}; });
     assert(g.hp === g.max && g.v > 15, 'onda d\'urto: ' + JSON.stringify(g));
     assert(cdB < 0.6, 'il colpo d\'elsa ha aspettato il cooldown');
+  },
+  async 'spada: la chiusura è un affondo frontale (rettangolo come la lancia), al livello 5 con un\'onda d\'urto stretta'(pg) {
+    await play(pg, true);
+    const fin = (lv, spots) => pg.evaluate(async ([lv, spots]) => {
+      const g = __T.game, P = __T.P, W = P.weapon;
+      for (const e of __T.enemies) { e.active = false; e.m.g.visible = false; }
+      const es = [];
+      for (const [x, z] of spots) { __T.spawnEnemyAt('slime', x, z); es.push(__T.enemies.find(o => o.active && !es.includes(o))); }
+      await new Promise(r => setTimeout(r, 250));
+      const hold = () => es.forEach((e, i) => { e.pos.set(spots[i][0], 0, spots[i][1]); });
+      es.forEach(e => { e.hp = 20; e.cd = 9; e.vel.set(0, 0, 0); }); hold();
+      W.lv = lv; W.chainIdx = 1; W.chainT = 1; W.chainBroken = false;   // terzo colpo della combo
+      P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = 0; P.inv = 9; g.atkCd = 0;
+      P.startAttack('primary');
+      const kind = P.attack.kind, sp = es.map(() => 0);
+      await new Promise(r => { const t = () => {
+        es.forEach((e, i) => { sp[i] = Math.max(sp[i], Math.hypot(e.vel.x, e.vel.z)); e.vel.set(0, 0, 0); }); hold();
+        (P.atkT < 0 && W.gale.t < 0) ? r() : requestAnimationFrame(t); }; t(); });
+      const out = {kind, hit: es.map(e => e.hp < 20), shove: sp.map(v => +v.toFixed(1))};
+      for (const e of es) { e.active = false; e.m.g.visible = false; }
+      return out;
+    }, [lv, spots]);
+    // livello 4: davanti a 4.2 m (oltre la portata del fendente) sì; di lato a 1.7 m e dietro no
+    const a = await fin(4, [[0, 4.2], [1.7, 2.2], [0, -1.5]]);
+    assert(a.kind === 'finisher' && a.hit.join() === 'true,false,false', 'affondo: ' + JSON.stringify(a));
+    // livello 5: oltre la punta, dritto davanti, l'onda spinge senza danno; a 35° di lato non arriva (stretta)
+    const b = await fin(5, [[0, 7.2], [3.44, 4.9]]);
+    assert(b.hit.join() === 'false,false' && b.shove[0] > 10 && b.shove[1] < 1, 'onda d\'urto stretta: ' + JSON.stringify(b));
   },
   async 'colpo d\'elsa potenziato: scatto più lungo, impatto più forte, arco che respinge le frecce'(pg) {
     await play(pg, true);

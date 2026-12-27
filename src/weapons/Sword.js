@@ -4,25 +4,27 @@ import {game} from '../core/game.js';
 import {PAL} from '../data/palette.js';
 import {DEG} from '../core.js';
 import {ACTIVE_T, AIM_RANGE, ATK_ARC, ATK_CD, ATK_RANGE, ATK_T, BACK_HIT_AT, BACK_T, BASH_ARC, BASH_DASH_AT, BASH_DASH_T, BASH_DASH_V, BASH_RANGE, BASH_T,
-        COMBO_KB, FIN_ARC, FIN_BIG_KB, FIN_BIG_RANGE, FIN_CD, FIN_HIT_AT, FIN_KB, FIN_LUNGE, FIN_RANGE, FIN_T,
+        COMBO_KB, FIN_BIG_KB, FIN_BIG_RANGE, FIN_CD, FIN_HIT_AT, FIN_KB, FIN_LUNGE, FIN_RANGE, FIN_T, FIN_W,
         GALE_ARC, GALE_FORCE, GALE_LEN, GALE_T, GUARD_ARC, GUARD_RANGE, HEAVY_IMPACT, HIT_AT, LONG_DASH, LUNGE, WIDE_ARC, WIDE_RANGE} from '../data/tuning.js';
 import {Hit, resolveHit} from '../combat/Hit.js';
 import {inArc, knockDir, showSweep} from '../combat.js';
-import {backslashPose, bashPose, finisherPose, makeSweep, slashPose} from '../entities/models.js';
+import {backslashPose, bashPose, finisherPose, makeStab, makeSweep, slashPose} from '../entities/models.js';
 import {deflectArrows} from '../entities/enemies/Archer.js';
 import {enemies} from '../entities/enemies/registry.js';
 import {makeRam, updateRam} from '../fx/ram.js';
 import {makeGale} from '../fx/gale.js';
 import {infusions} from '../combat/infusion.js';
-import {frostSwing} from '../fx/frost.js';
-import {swingTrail} from '../fx/swingTrail.js';
+import {crystalRect, frostSwing} from '../fx/frost.js';
+import {areaTrail, swingTrail} from '../fx/swingTrail.js';
+import {inRect} from './Spear.js';
 import {Attack} from './Attack.js';
 import {Weapon} from './Weapon.js';
 
 // ---------- fendente e combo: arco davanti, danno; devia le frecce e incrocia le lame ----------
-// Lo stesso attacco fa da primo colpo (fendente), secondo (rovescio) e terzo (chiusura dall'alto), secondo idx.
+// Lo stesso attacco fa da primo colpo (fendente), secondo (rovescio) e terzo (chiusura: affondo rapido e frontale), secondo idx.
 // Quanti colpi ci sono e quanto sono forti lo decide il livello del favor Sword (weapon.lv, 0..5):
-//   1 fendente ampio · 2 + rovescio · 3 rovescio ampio · 4 + chiusura · 5 chiusura più ampia con onda d'urto.
+//   1 fendente ampio · 2 + rovescio · 3 rovescio ampio · 4 + chiusura · 5 affondo più lungo con un'onda d'urto stretta davanti.
+// Fendente e rovescio colpiscono un arco; la chiusura un rettangolo davanti, come l'affondo della lancia.
 // I colpi con un seguito spingono poco (il nemico resta a portata); anche la chiusura spinge poco (meno di un fendente singolo): i primari fanno danno, a spingere via c'è il secondario.
 const KINDS = ['slash', 'backslash', 'finisher'];
 const SPEC = [
@@ -35,6 +37,7 @@ class SwordSlash extends Attack {
     super(weapon, KINDS[idx]);
     this.idx = idx; this.spec = SPEC[idx];
     this.sweeps = {};   // impronte a terra per apertura e colore, create quando servono
+    if (idx === 2) { this.stab = makeStab(PAL.player); this.stabW = makeStab(0xff3a24); this.cur = null; this.grow = 1; }   // impronta dell'affondo (normale, con la Furia)
   }
   get duration() { return this.spec.t; }
   get spentAt() { return 0.55; }
@@ -43,7 +46,8 @@ class SwordSlash extends Attack {
   get hasNext() { return this.idx < this.weapon.steps - 1; }
   // portata e apertura rispetto alle statistiche del player (Furia compresa)
   get rangeMul() { const lv = this.weapon.lv; return [lv >= 1 ? WIDE_RANGE : 1, lv >= 3 ? WIDE_RANGE : 1, FIN_RANGE * (lv >= 5 ? FIN_BIG_RANGE : 1)][this.idx]; }
-  get arcMul() { const lv = this.weapon.lv; return [lv >= 1 ? WIDE_ARC : 1, lv >= 3 ? WIDE_ARC : 1, FIN_ARC][this.idx]; }
+  get arcMul() { const lv = this.weapon.lv; return [lv >= 1 ? WIDE_ARC : 1, lv >= 3 ? WIDE_ARC : 1, 1][this.idx]; }
+  get reach() { return this.weapon.owner.stats.get('atkRange') * this.rangeMul; }   // lunghezza dell'affondo (chiusura)
   get kb() { return this.hasNext ? COMBO_KB : this.idx === 2 ? (this.weapon.lv >= 5 ? FIN_BIG_KB : FIN_KB) : 1; }
   begin(p) {
     const l = this.idx === 2 ? FIN_LUNGE : LUNGE;
@@ -53,7 +57,7 @@ class SwordSlash extends Attack {
   step(p, prev, t) {
     const at = this.spec.hitAt;
     if (prev < at && t >= at) this.hit(p);
-    if (t >= at && t <= this.activeEnd + 0.05) deflectArrows();   // finestra per deviare le frecce
+    if (t >= at && t <= this.activeEnd + 0.05) this.idx === 2 ? deflectArrows(this.reach + 0.6) : deflectArrows();   // finestra per deviare le frecce
   }
   pose(m, u) { this.spec.pose(m, u); }
   clashes(t) { return t <= this.activeEnd; }
@@ -63,12 +67,13 @@ class SwordSlash extends Attack {
     return this.sweeps[k] || (this.sweeps[k] = makeSweep(color, 1, half));
   }
   hit(p) {
+    if (this.idx === 2) { this.thrust(p); return; }
     const rng = p.stats.get('atkRange') * this.rangeMul, arc = p.stats.get('atkArc') * this.arcMul;
     const s = this.sweepFor(p.has('wrath') ? 0xff3a24 : PAL.player, Math.round(arc / DEG));
     showSweep(p, s); s.g.scale.setScalar(rng / ATK_RANGE);
     // favor Infuse: scia che percorre l'area nel verso dello swing, una per elemento (gelo: con i cristalli che spuntano al suo passaggio; tuono: con le saette)
-    // (fendente: da sinistra a destra del player, angolo che scende; rovescio: al contrario; chiusura dall'alto: dal player verso il bordo)
-    const mode = [-1, 1, 'radial'][this.idx];
+    // (fendente: da sinistra a destra del player, angolo che scende; rovescio: al contrario)
+    const mode = this.idx === 0 ? -1 : 1;
     for (const el of infusions(this)) {
       if (el === 'frost') frostSwing(p, rng, arc, mode);
       else swingTrail(p, rng, arc, mode, el);   // 'fire' o 'spark'
@@ -80,12 +85,38 @@ class SwordSlash extends Attack {
       const [kx, kz] = knockDir(p, d);
       if (resolveHit(new Hit(p, d, kx, kz, {kb: this.kb, src: this})) === 'hit') hit = true;   // altrimenti parato (scudo, guardia, scontro di lame)
     }
-    const fin = this.idx === 2;
-    if (fin && this.weapon.lv >= 5) this.weapon.gale.fire(p);
-    if (hit) { game.hitstop = Math.max(game.hitstop, fin ? 0.11 : 0.07); game.shake = Math.max(game.shake, fin ? 0.4 : 0.22); game.events.emit('hitLanded'); }
+    if (hit) { game.hitstop = Math.max(game.hitstop, 0.07); game.shake = Math.max(game.shake, 0.22); game.events.emit('hitLanded'); }
   }
-  update(p, dt) { for (const s of Object.values(this.sweeps)) s.mat.opacity = Math.max(0, s.mat.opacity - dt * 2.2); }
-  reset(p) { for (const s of Object.values(this.sweeps)) s.mat.opacity = 0; }
+  // chiusura: affondo frontale, rettangolo davanti lungo reach (l'impronta schizza in avanti fino alla punta); al livello 5 l'onda d'urto
+  thrust(p) {
+    const len = this.reach, w = FIN_W;
+    const s = this.cur = p.has('wrath') ? this.stabW : this.stab;
+    showSweep(p, s); s.mat.opacity = 0.85; s.g.scale.set(w, 1, len * 0.4); this.grow = 0; this.len = len;
+    for (const el of infusions(this)) {   // favor Infuse: la scia dell'elemento avanza dal player alla punta (gelo: con i cristalli ai lati e in punta)
+      const t = areaTrail({x: p.pos.x, z: p.pos.z, yaw: p.yaw, shape: 'rect', len, w, pal: el});
+      if (el === 'frost') crystalRect(p, len, w, t);
+    }
+    let hit = false;
+    for (const d of enemies) {
+      if (!d.active || d.st !== 'ground' || d.hitId === game.atkId || !inRect(p, d, len, w)) continue;
+      d.hitId = game.atkId;
+      const [kx, kz] = knockDir(p, d);
+      if (resolveHit(new Hit(p, d, kx, kz, {kb: this.kb, src: this})) === 'hit') hit = true;
+    }
+    if (this.weapon.lv >= 5) this.weapon.gale.fire(p);
+    if (hit) { game.hitstop = Math.max(game.hitstop, 0.11); game.shake = Math.max(game.shake, 0.4); game.events.emit('hitLanded'); }
+  }
+  update(p, dt) {
+    for (const s of Object.values(this.sweeps)) s.mat.opacity = Math.max(0, s.mat.opacity - dt * 2.2);
+    if (!this.stab) return;
+    if (this.grow < 1 && this.cur) { this.grow = Math.min(1, this.grow + dt / 0.06); this.cur.g.scale.z = this.len * (0.4 + 0.6 * this.grow); }
+    this.stab.mat.opacity = Math.max(0, this.stab.mat.opacity - dt * 2.2);
+    this.stabW.mat.opacity = Math.max(0, this.stabW.mat.opacity - dt * 2.2);
+  }
+  reset(p) {
+    for (const s of Object.values(this.sweeps)) s.mat.opacity = 0;
+    if (this.stab) { this.stab.mat.opacity = 0; this.stabW.mat.opacity = 0; this.grow = 1; }
+  }
 }
 
 // ---------- colpo d'elsa: spada rovesciata, scatto in avanti, il corpo travolge chi ha davanti ----------
