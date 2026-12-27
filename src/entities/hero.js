@@ -4,6 +4,7 @@
 // Ogni pezzo (ginocchiera, stivale, mano) è figlio del suo arto e si muove rigido con lui, come prima.
 import {lam} from '../render/world.js';
 import {scene} from '../render/world.js';
+import {bakeModel} from '../render/bake.js';
 
 export const HERO_HIP = 0.84, HERO_SHOULDER = 1.52;
 // normali per faccia: ogni faccia piatta (Lambert r128 non ha flatShading), look a poligoni
@@ -115,5 +116,5 @@ export function makeHero(c) {
   part(0.03, 0.86, 0.05, fullerMat, -0.69);  // sguscio
   g.scale.setScalar(1.35);
   scene.add(g);
-  return {g, body, head, legL, legR, armL, armR, sword, swordMesh, bladeMat, fullerMat, eyes, eyesX, mats};
+  return bakeModel({g, body, head, legL, legR, armL, armR, sword, swordMesh, bladeMat, fullerMat, eyes, eyesX, mats});   // pezzi fusi per nodo (render/bake.js)
 }

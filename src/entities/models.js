@@ -3,6 +3,7 @@ import {DEG} from '../core.js';
 import {ease} from '../core/math.js';
 import {lam, scene} from '../render/world.js';
 import {flat, prismGeo} from './hero.js';
+import {bakeModel} from '../render/bake.js';
 
 export const SLIME_COLOR = 0x9cc184, SLIME_EYE = 0x1c2618;   // gelatina verde chiaro, occhi scuri
 // Slime nello stile faccettato dei personaggi: goccia di gelatina traslucida a spicchi con un nucleo scuro che si vede dentro
@@ -41,7 +42,7 @@ export function makeSlime() {
   const d = () => new THREE.Object3D();
   g.scale.setScalar(1.35); scene.add(g);
   // occhi fuori da mats: il flash da colpo non copre il lampeggio
-  return {g, body, jel, drips, eyeMat, eyes, head: d(), legL: d(), legR: d(), armL: d(), armR: d(), sword: d(), mats: [shell, rim, core, bub, browMat]};
+  return bakeModel({g, body, jel, drips, eyeMat, eyes, head: d(), legL: d(), legR: d(), armL: d(), armR: d(), sword: d(), mats: [shell, rim, core, bub, browMat]});
 }
 // scudo a "goccia": sopra squadrato, sotto a punta (tavola azzurra su una sagoma di bordo più grande)
 let shieldRim;

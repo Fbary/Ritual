@@ -196,7 +196,7 @@ const tests = {
       const ext = () => D.map(d => d.ext), hang = () => Math.min(...D.map(d => d.hang));
       const frame = () => new Promise(r => requestAnimationFrame(r));
       const until = async (f, ms = 6000) => { const t0 = performance.now(); while (!f() && performance.now() - t0 < ms) await frame(); return f(); };
-      const out = {n: D.length, shellT: e.m.mats[0].transparent, mats: e.m.mats.length};
+      const out = {n: D.length, shellT: e.m.mats[0].transparent, mats: e.m.mats.length, baked: e.m.mats.some(m => m.vertexColors)};
       const G = await import('/src/fx/goo.js'); let trail = 0;
       const smp = setInterval(() => { if (e.ai === 'approach') trail = Math.max(trail, G.gooState().splats.filter(q => q.r < 0.45).length); }, 40);
       // a riposo: ondeggiano, sfasate tra loro
@@ -220,7 +220,8 @@ const tests = {
       out.die.stain = absorbs.filter(a => a.on).map(a => a.splatMat.color.getHex());
       return out;
     });
-    assert(r.n === 3 && r.shellT && r.mats === 5, 'modello: ' + JSON.stringify(r));
+    // mats: gelatina e bollicine (trasparenti) più il materiale cotto degli altri pezzi del corpo (render/bake.js)
+    assert(r.n === 3 && r.shellT && r.mats === 4 && r.baked, 'modello: ' + JSON.stringify(r));
     assert(r.wob > 0.15 && r.phase > 1, 'colature ferme o all\'unisono: ' + JSON.stringify(r));
     assert(r.charge > 1.3, 'in carica non si spandono: ' + JSON.stringify(r));
     assert(r.fly && r.fly.ext < 0.7 && r.fly.hang > 0.6, 'in volo non si ritirano/pendono: ' + JSON.stringify(r));
@@ -318,7 +319,7 @@ const tests = {
       __T.playerHits();
       const lower = s.m.body.children.filter(c => c.userData.lower), top = s.m.body.children.filter(c => !c.userData.lower && c !== s.m.legL && c !== s.m.legR);
       return {hp: s.hp, st: s.st, cut: s.cut, fount: s.fount > 0, splat: !!s.splatAt, hat: s.m.hat.visible,
-        lowerOn: lower.length >= 3 && lower.every(c => c.visible), legsOn: s.m.legL.visible, topOff: top.every(c => !c.visible)};
+        lowerOn: lower.length >= 1 && lower.every(c => c.visible), legsOn: s.m.legL.visible, topOff: top.every(c => !c.visible)};
     });
     assert(k.hp <= 0 && k.st === 'dead', 'senza bolla il colpo non lo uccide: ' + JSON.stringify(k));
     // dismember: tagliato a metà (gonna e gambe restano, il busto vola via), cappello staccato, sangue e macchia a terra
@@ -356,6 +357,29 @@ const tests = {
     assert(r.same && !r.deflected, 'un attacco con l\'arma ha respinto la sfera: ' + JSON.stringify(r));
     assert(r.hurt, 'la sfera non ha colpito il player: ' + JSON.stringify(r));
     assert(r.shield, 'la bolla del sorcerer è scoppiata senza essere colpita');
+  },
+  async 'draw call: arena e personaggi cotti (render/bake.js) restano nel budget, con player e un nemico per tipo'(pg) {
+    await play(pg, true);
+    const r = await pg.evaluate(async () => {
+      const {renderer} = await import('/src/render/world.js');
+      for (const o of __T.enemies) { o.active = false; o.m.g.visible = false; }
+      const kinds = ['fighter', 'archer', 'knight', 'slime', 'sorcerer'];
+      kinds.forEach((k, i) => __T.spawnEnemyAt(k, -4 + i * 2, 3));
+      await new Promise(res => setTimeout(res, 600));
+      // draw call di un fotogramma (tutti i render del fotogramma, ombre comprese)
+      const R = renderer.render.bind(renderer); let calls = 0, frames = 0;
+      renderer.render = (sc, c) => { R(sc, c); calls += renderer.info.render.calls; };
+      await new Promise(res => requestAnimationFrame(() => { calls = 0; requestAnimationFrame(() => requestAnimationFrame(res)); }));
+      renderer.render = R; frames = 2;
+      // pezzi visibili per modello
+      const pieces = o => { let n = 0; o.traverse(x => { if (!x.isMesh) return; let v = x; while (v && v.visible) v = v.parent; if (!v) n++; }); return n; };
+      const models = Object.fromEntries(__T.enemies.filter(e => e.active).map(e => [e.kind || e.type, pieces(e.m.g)]));
+      return {calls: calls / frames, models, player: pieces(__T.P.m.g), mats: __T.enemies.filter(e => e.active).every(e => e.m.mats.some(m => m.vertexColors))};
+    });
+    // prima della cottura erano ~390 (circa 60 pezzi per personaggio, ognuno disegnato anche nelle ombre)
+    assert(r.calls < 160, 'draw call per fotogramma: ' + JSON.stringify(r));
+    assert(Object.values(r.models).every(n => n <= 22) && r.player <= 16, 'pezzi per modello: ' + JSON.stringify(r));
+    assert(r.mats, 'il materiale cotto del corpo è in mats (lampo e tinte degli stati): ' + JSON.stringify(r));
   },
   async 'scia degli elementi su lancia e martello: affondo dal player alla punta, colpo a terra dal centro al bordo e scosse, per fuoco, gelo e tuono'(pg) {
     await play(pg, true);

@@ -77,6 +77,12 @@ rosso = i nemici e i loro preavvisi; arancio, azzurro e giallo = fuoco, ghiaccio
     azzera i livelli a ogni partita e gestisce pausa e ripresa. Coin e cuori massimi valgono solo dentro la partita (si parte sempre con 3 cuori)
   - `src/render/retro.js` — effetto retrò in post dosato da 0 a 1 (fisso a `RETRO` = 0.3; lo slider "Retro" nell'HUD è nascosto con `hidden`):
     scena disegnata a risoluzione ridotta e ingrandita senza sfumare, meno colori per canale, retinatura Bayer 4×4
+  - `src/render/bake.js` — "cottura" dei modelli costruiti a primitive, per ridurre le draw call (i modelli restano costruiti nel codice):
+    `bakeNode` fonde i pezzi fermi (pilastro e pavimento, teschio, solchi del mercante) portando il colore del materiale nei vertici;
+    `bakeModel` (in fondo a `makeHero`, `makeFoe`, `makeSlime`) fonde i pezzi diretti di ogni nodo animato, così le animazioni,
+    lo smembramento (`userData.lower` resta separato) e i riferimenti (occhi, lama, cappello…) restano validi; i materiali del corpo
+    (`mats`: lampo da colpo e tinte degli stati) diventano un materiale a colori dei vertici per modello, che prende il loro posto in `mats`.
+    Con player e un nemico per tipo si passa da ~390 a ~100 draw call per fotogramma (il test "draw call" tiene il budget)
   - `src/progression/` — `Arming` (inizio partita: scelta dell'arma e cinematica di presa), `WaveDirector` (ritmo delle ondate: un'ondata può avere molti nemici, ma in campo
     ce ne sono al massimo `max` insieme; quando ne muore uno, dopo `reinforce` arriva un rinforzo col suo fulmine, sempre nella stessa ondata;
     le ondate fisse crescono da 5 a 8 nemici, quelle casuali partono da 9 e ne aggiungono uno a ogni ondata fino a 16, con più nemici in campo ogni 3 ondate), `Upgrades` (livelli salvati, acquisto), carica del teschio

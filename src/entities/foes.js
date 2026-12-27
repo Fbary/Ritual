@@ -4,6 +4,7 @@
 // Restituisce gli stessi campi di makeHumanoid (sword/swordMesh/bladeMat o bow/nock/nockMat, eyes/eyesX, mats).
 import {lam, scene} from '../render/world.js';
 import {cboxGeo, flat, prismGeo, wedgeGeo} from './hero.js';
+import {bakeModel} from '../render/bake.js';
 
 const BOX = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 // kind: 'fighter' | 'archer' | 'knight' | 'sorcerer' (colori in FOE_COLORS, armi in FOE_WEAPONS)
@@ -201,7 +202,7 @@ export function makeFoe(kind) {
   }
   g.scale.setScalar(1.35);
   scene.add(g);
-  return out;
+  return bakeModel(out);   // pezzi fusi per nodo (render/bake.js)
 }
 
 // colori: il corpo (in mats) e, a parte, armi (guard/blade/fuller o wood)
