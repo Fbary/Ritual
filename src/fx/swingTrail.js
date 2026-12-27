@@ -1,16 +1,18 @@
-// Ritual — scia degli elementi sul fendente della spada (favor Infuse): un settore d'anello sull'area del colpo,
-// uno shader disegna il fronte della lama che la percorre nel verso dello swing e la scia a gradiente dietro.
+// Ritual — scia degli elementi sui colpi infusi (favor Infuse): uno shader disegna sull'area del colpo il fronte che la percorre
+// e la scia a gradiente dietro. Due forme d'area, ognuna descritta da due coordinate (a, b):
+//   'sector' (spada, raffica della lancia, colpo a terra e scosse del martello): a = angolo rispetto a dove guarda il player (0 davanti,
+//            positivo a sinistra), b = frazione del raggio · 'rect' (affondo della lancia): a = di lato (-1..1), b = in avanti (0..1)
+// mode: -1 / +1 = il fronte gira nel verso dello swing (solo 'sector': angolo che scende o sale)
+//       'radial' = il fronte avanza in b: dal player verso il bordo (chiusura dall'alto, affondo, raffica), dal centro verso il bordo (martello)
 // Tavolozze: gelo (bianco → azzurro → blu, brina che si stacca dal fronte; i cristalli li aggiunge fx/frost.js)
 // fuoco (giallo chiaro → arancio → rosso scuro, coda frastagliata a lingue che si muovono, fiamme che salgono dal fronte e restano un attimo a bruciare)
-// e tuono (bianco → giallo, sfarfallio a scatti; una saetta a zigzag lungo la lama che corre col fronte, archi che crepitano nella scia, scintille).
-// mode: -1 / +1 = verso dello swing (angolo che scende o sale; angolo 0 = davanti, positivo = a sinistra del player)
-//       'radial' = colpo dall'alto: il fronte avanza dal player verso il bordo
+// e tuono (bianco → giallo, sfarfallio a scatti; una saetta a zigzag lungo il fronte, archi che crepitano nella scia, scintille).
 import {game} from '../core/game.js';
 import {scene} from '../render/world.js';
 import {emitPuff, emitSpark} from './fire.js';
 
 export const SWEEP_T = 0.1;
-const INNER = 0.3;
+const INNER = 0.3;   // foro al centro del settore della spada (la lama non passa addosso al player)
 const v3 = c => new THREE.Vector3(...new THREE.Color(c).toArray());
 const PALS = {
   frost: {cols: [0xffffff, 0x9ee0ff, 0x3380dc].map(v3), flick: 0, fade: 0.22, tail: 1.1, gain: 1},
@@ -19,7 +21,7 @@ const PALS = {
 };
 const trailVS = `varying vec2 vP; void main() { vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 const trailFS = `
-  uniform float lead, dir, radial, tail, r, fade, time, flick, gain, strobe;
+  uniform float lead, dir, radial, tail, fade, time, flick, gain, strobe, rect, r, w, len, inner;
   uniform vec3 c0, c1, c2;
   varying vec2 vP;
   float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -27,57 +29,81 @@ const trailFS = `
     vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
   }
+  float band(float x) { return smoothstep(0.9, 0.97, x) * (1.0 - smoothstep(0.985, 1.0, x)); }
   void main() {
-    float rr = length(vP) / r;
-    float th = atan(vP.y, vP.x) + 1.5707963;
-    float behind = radial > 0.5 ? (lead - rr) / tail : (lead - th) * dir / tail;   // 0 sul fronte, 1 a fine scia
+    // coordinate dell'area: settore (angolo, frazione del raggio) o rettangolo (di lato, in avanti)
+    float a = rect > 0.5 ? vP.x / w : atan(vP.y, vP.x) + 1.5707963;
+    float b = rect > 0.5 ? vP.y / len : length(vP) / r;
+    float sc = rect > 0.5 ? len : r;
+    float behind = radial > 0.5 ? (lead - b) / tail : (lead - a) * dir / tail;   // 0 sul fronte, 1 a fine scia
     if (behind < -0.04) discard;
-    float b = max(behind, 0.0);
+    float bh = max(behind, 0.0);
     // fuoco: lingue che scorrono (rumore) rendono la coda frastagliata e tremolante
-    float n = noise(vP / r * 5.0 + vec2(time * 2.0, -time * 7.0)) * 0.65 + noise(vP / r * 11.0 - vec2(0.0, time * 11.0)) * 0.35;
-    float bb = b * (1.0 + flick * (0.9 - 1.3 * n));
-    float a = exp(-bb * 2.2) * smoothstep(-0.04, 0.0, behind);
-    float edge = exp(-b * b * 900.0);                             // filo chiaro sul fronte
-    float tip = smoothstep(${INNER.toFixed(2)}, 1.0, rr);          // più forte verso la punta della lama
-    float rim = smoothstep(0.9, 0.97, rr) * (1.0 - smoothstep(0.985, 1.0, rr));
+    float n = noise(vP / sc * 5.0 + vec2(time * 2.0, -time * 7.0)) * 0.65 + noise(vP / sc * 11.0 - vec2(0.0, time * 11.0)) * 0.35;
+    float bb = bh * (1.0 + flick * (0.9 - 1.3 * n));
+    float al = exp(-bb * 2.2) * smoothstep(-0.04, 0.0, behind);
+    float edge = exp(-bh * bh * 900.0);                                       // filo chiaro sul fronte
+    // più forte dove passa l'arma: verso la punta della lama (settore), lungo l'asta (rettangolo)
+    float tip = rect > 0.5 ? 1.0 - 0.6 * abs(a) : smoothstep(inner, 1.0, b);
+    float rim = rect > 0.5 ? max(band(abs(a)), band(b)) : band(b);
     vec3 col = mix(c0, c1, smoothstep(0.0, 0.25, bb));
     col = mix(col, c2, smoothstep(0.25, 1.0, bb));
-    float alpha = (a * (0.18 + 0.62 * tip) * (1.0 + flick * (n - 0.35)) * gain + edge * 0.6 + rim * a * 0.5) * fade;
+    float alpha = (al * (0.18 + 0.62 * tip) * (1.0 + flick * (n - 0.35)) * gain + edge * 0.6 + rim * al * 0.5) * fade;
     alpha *= 1.0 - strobe * 0.6 * step(0.55, hash(vec2(floor(time * 30.0), 3.7)));   // tuono: sfarfalla a scatti
     gl_FragColor = vec4(col + edge * 0.3, clamp(alpha, 0.0, 0.95));
   }`;
 const trails = [];
 function makeTrail() {
+  const f = v => ({value: v});
   const mat = new THREE.ShaderMaterial({
-    uniforms: {lead: {value: 0}, dir: {value: 1}, radial: {value: 0}, tail: {value: 1}, r: {value: 1}, fade: {value: 1}, time: {value: 0}, flick: {value: 0}, gain: {value: 1}, strobe: {value: 0},
-               c0: {value: new THREE.Vector3()}, c1: {value: new THREE.Vector3()}, c2: {value: new THREE.Vector3()}},
+    uniforms: {lead: f(0), dir: f(1), radial: f(0), tail: f(1), fade: f(1), time: f(0), flick: f(0), gain: f(1), strobe: f(0),
+               rect: f(0), r: f(1), w: f(1), len: f(1), inner: f(INNER),
+               c0: f(new THREE.Vector3()), c1: f(new THREE.Vector3()), c2: f(new THREE.Vector3())},
     vertexShader: trailVS, fragmentShader: trailFS, transparent: true, depthWrite: false, side: THREE.DoubleSide,
   });
   const mesh = new THREE.Mesh(new THREE.RingGeometry(1, 2, 8, 1), mat);
-  mesh.rotation.x = -Math.PI / 2; mesh.position.y = 0.055; mesh.renderOrder = 3;   // sopra l'impronta del colpo (0.05), disegnata dopo
+  mesh.position.y = 0.055; mesh.renderOrder = 3;   // sopra l'impronta del colpo (0.05), disegnata dopo
   const g = new THREE.Group(); g.add(mesh); g.visible = false; scene.add(g);
-  return {g, mesh, mat, on: false, t: 0, half: 1, from: 0, to: 0, radial: false, r: 1, yaw: 0, puffT: 0, pal: 'frost'};
+  return {g, mesh, mat, on: false, t: 0, pal: 'frost'};
 }
-// la scia dell'elemento pal sull'area (raggio r, semiapertura half) davanti a p; restituisce la scia (from/to: dove parte e arriva il fronte)
-export function swingTrail(p, r, half, mode = -1, pal = 'frost') {
+// la scia dell'elemento pal su un'area. o: {x, z, yaw, pal, mode, shape: 'sector' | 'rect',
+//   sector: r (raggio), half (semiapertura), inner (foro, frazione di r) · rect: len (lunghezza), w (mezza larghezza),
+//   sweep (s, quanto impiega il fronte), fade (moltiplica la dissolvenza)}. Restituisce la scia (vedi reachT).
+export function areaTrail(o) {
   let s = trails.find(k => !k.on);
   if (!s) { s = makeTrail(); trails.push(s); }
-  const P = PALS[pal], radial = mode === 'radial', dir = radial ? 1 : mode;
-  s.on = true; s.t = 0; s.half = half; s.r = r; s.radial = radial; s.yaw = p.yaw; s.x = p.pos.x; s.z = p.pos.z; s.puffT = 0; s.pal = pal; s.fadeT = P.fade;
+  const P = PALS[o.pal], rect = o.shape === 'rect', radial = rect || o.mode === 'radial', dir = radial ? 1 : o.mode;
+  Object.assign(s, {on: true, t: 0, pal: o.pal, rect, radial, x: o.x, z: o.z, yaw: o.yaw, puffT: 0,
+                    r: o.r || 1, half: rect ? 1 : o.half, inner: rect ? 0 : (o.inner ?? INNER), len: o.len || 1, w: o.w || 1,
+                    sweep: o.sweep || SWEEP_T, fadeT: P.fade * (o.fade || 1)});
+  s.amin = -s.half; s.amax = s.half; s.b0 = s.inner;
   s.mesh.geometry.dispose();
-  s.mesh.geometry = new THREE.RingGeometry(r * INNER, r * 1.02, Math.max(8, Math.round(half * 2 / 0.06)), 4, -Math.PI / 2 - half, 2 * half);
-  s.g.position.set(p.pos.x, 0, p.pos.z); s.g.rotation.y = p.yaw; s.g.visible = true;
+  if (rect) {   // da 0 a len in avanti (+y → +z col giro di +90° su x)
+    s.mesh.geometry = new THREE.PlaneGeometry(s.w * 2, s.len, 2, Math.max(4, Math.round(s.len / 0.4))).translate(0, s.len / 2, 0);
+    s.mesh.rotation.x = Math.PI / 2;
+  } else {      // angolo -90° del settore = davanti (+z col giro di -90° su x)
+    s.mesh.geometry = new THREE.RingGeometry(s.r * Math.max(0.01, s.inner), s.r * 1.02, Math.max(8, Math.round(s.half * 2 / 0.06)), 4, -Math.PI / 2 - s.half, 2 * s.half);
+    s.mesh.rotation.x = -Math.PI / 2;
+  }
+  s.g.position.set(o.x, 0, o.z); s.g.rotation.y = o.yaw; s.g.visible = true;
   const u = s.mat.uniforms;
-  u.r.value = r; u.dir.value = dir; u.radial.value = radial ? 1 : 0; u.fade.value = 1; u.flick.value = P.flick; u.gain.value = P.gain; u.strobe.value = P.strobe || 0; u.time.value = Math.random() * 10;
+  u.rect.value = rect ? 1 : 0; u.r.value = s.r; u.w.value = s.w; u.len.value = s.len; u.inner.value = s.inner;
+  u.dir.value = dir; u.radial.value = radial ? 1 : 0; u.fade.value = 1; u.flick.value = P.flick; u.gain.value = P.gain; u.strobe.value = P.strobe || 0; u.time.value = Math.random() * 10;
   u.c0.value.copy(P.cols[0]); u.c1.value.copy(P.cols[1]); u.c2.value.copy(P.cols[2]);
-  if (radial) { s.from = INNER - 0.05; s.to = 1.05; u.tail.value = 0.5 * P.tail; }
-  else { s.from = -dir * (half + 0.05); s.to = dir * (half + 0.05); u.tail.value = half * P.tail; }
+  if (radial) { s.from = s.b0 - 0.05; s.to = 1.05; u.tail.value = 0.5 * P.tail * (1 - s.b0 * 0.6); }
+  else { s.from = -dir * (s.half + 0.05); s.to = dir * (s.half + 0.05); u.tail.value = s.half * P.tail; }
   u.lead.value = s.from;
-  if (pal === 'spark') { s.arcs = [takeArc(), takeArc(), takeArc(), takeArc()]; s.relay = 0; }   // [0]: la saetta lungo la lama, poi gli archi nella scia
+  if (o.pal === 'spark') {   // prima le saette lungo il fronte (più tratti sui fronti lunghi, come il cerchio del martello), poi tre archi nella scia
+    s.nFront = Math.min(4, Math.max(1, Math.ceil(frontLen(s, 1) / 6)));
+    s.arcs = Array.from({length: s.nFront + 3}, takeArc); s.relay = 0;
+  }
   return s;
 }
+// spada: settore davanti a p (raggio r, semiapertura half)
+export const swingTrail = (p, r, half, mode = -1, pal = 'frost') => areaTrail({x: p.pos.x, z: p.pos.z, yaw: p.yaw, shape: 'sector', r, half, mode, pal});
+
 // ---------- scosse del tuono: saette a zigzag piatte sull'area (bianche dentro, gialle attorno, come il Bolt) ----------
-const ARC_SEGS = 9, RELAY = 0.035, UNIT = new THREE.BoxGeometry(1, 1, 1);
+const ARC_SEGS = 12, RELAY = 0.035, UNIT = new THREE.BoxGeometry(1, 1, 1);
 const arcs = [];
 function takeArc() {
   let a = arcs.find(k => !k.used);
@@ -107,71 +133,91 @@ function layArc(a, f, jit, w = 1) {
     }
   }
 }
+// lunghezza (m) del fronte quando sta a lead
+const frontLen = (s, lead) => s.rect ? s.w * 2 : s.radial ? (s.amax - s.amin) * Math.max(0.2, Math.min(1, lead)) * s.r : s.r * (1 - s.b0);
+const clampA = (s, a) => Math.max(s.amin, Math.min(s.amax, a)), clampB = (s, b) => Math.max(s.b0, Math.min(1, b));
 function stepArcs(s, lead, dt) {
   const k = s.mat.uniforms.fade.value;
   if ((s.relay -= dt) <= 0) {   // lo zigzag cambia a scatti
     s.relay = RELAY;
-    const [front, ...rest] = s.arcs;
-    // la saetta lungo la lama: dal player verso la punta sulla linea del fronte (chiusura dall'alto: lungo l'arco del fronte)
-    if (s.t < SWEEP_T + 0.04) layArc(front, u => at(s, s.radial ? (u * 2 - 1) * s.half : lead, s.radial ? Math.min(1, lead) : INNER + u * (1 - INNER)), 0.22, 1.2);
-    else hideArc(front);
-    // archi nella scia: tratti d'arco (o raggi, nella chiusura) a caso nella parte già percorsa, qualcuno resta spento
+    const fronts = s.arcs.slice(0, s.nFront), rest = s.arcs.slice(s.nFront), n = fronts.length;
+    // la saetta sul fronte: lungo la lama (fendente), di traverso (affondo), lungo l'arco che avanza (chiusura, martello), divisa in n tratti;
+    // zigzag in proporzione ai segmenti
+    const jit = Math.max(0.22, frontLen(s, lead) / (n * ARC_SEGS) * 0.6);
+    fronts.forEach((a, i) => {
+      if (s.t >= s.sweep + 0.04) { hideArc(a); return; }
+      const v = u => (i + u) / n;
+      if (s.radial) layArc(a, u => pt(s, s.amin + v(u) * (s.amax - s.amin), Math.min(1, lead)), jit, 1.2);
+      else layArc(a, u => pt(s, lead, s.b0 + v(u) * (1 - s.b0)), jit, 1.2);
+    });
+    // archi nella scia: tratti a caso nella parte già percorsa (lungo il verso del fronte), qualcuno resta spento
     for (const a of rest) {
       if (Math.random() < 0.3) { hideArc(a); continue; }
-      const [th, rr] = swept(s, lead), len = 0.35 + Math.random() * 0.35;
-      if (s.radial) layArc(a, u => at(s, th, Math.max(INNER, Math.min(1, rr + (u - 0.5) * len))), 0.18, 0.8);
-      else { const span = len * 2.2 / Math.max(1, rr * s.r) * 2; layArc(a, u => at(s, Math.max(-s.half, Math.min(s.half, th + (u - 0.5) * span)), rr), 0.18, 0.8); }
+      const [sa, sb] = swept(s, lead), len = 0.35 + Math.random() * 0.35;
+      if (s.radial) layArc(a, u => pt(s, sa, clampB(s, sb + (u - 0.5) * len)), 0.18, 0.8);
+      else { const span = len * 4.4 / Math.max(1, sb * s.r); layArc(a, u => pt(s, clampA(s, sa + (u - 0.5) * span), sb), 0.18, 0.8); }
     }
   }
   const fl = Math.random() < 0.25 ? 0.35 : 1;
   for (const a of s.arcs) { a.glow.mat.opacity = 0.6 * k * fl; a.core.mat.opacity = k * fl; }
 }
 function freeArcs(s) { if (s.arcs) { for (const a of s.arcs) { hideArc(a); a.used = false; } s.arcs = null; } }
-// tra quanti secondi il fronte arriva al punto (th, rr) (stessa curva del fronte, ease out)
-export function reachT(s, th, rr) {
-  const f = Math.min(1, Math.max(0, s.radial ? (rr - s.from) / (s.to - s.from) : (th - s.from) / (s.to - s.from)));
-  return SWEEP_T * (1 - Math.sqrt(1 - f));
+// tra quanti secondi il fronte arriva al punto (a, b) (stessa curva del fronte, ease out)
+export function reachT(s, a, b) {
+  const f = Math.min(1, Math.max(0, s.radial ? (b - s.from) / (s.to - s.from) : (a - s.from) / (s.to - s.from)));
+  return s.sweep * (1 - Math.sqrt(1 - f));
 }
-// un punto dell'area (th: angolo rispetto a dove guarda il player, rr: frazione del raggio) in coordinate del mondo
-const at = (s, th, rr) => { const a = s.yaw + th; return [s.x + Math.sin(a) * rr * s.r, s.z + Math.cos(a) * rr * s.r, Math.sin(a), Math.cos(a)]; };
+// un punto dell'area in coordinate del mondo, con la direzione "in fuori" (dal centro, o in avanti per l'affondo)
+function pt(s, a, b) {
+  if (s.rect) {
+    const sn = Math.sin(s.yaw), cs = Math.cos(s.yaw), f = b * s.len, l = a * s.w;
+    return [s.x + sn * f + cs * l, s.z + cs * f - sn * l, sn, cs];
+  }
+  const ang = s.yaw + a;
+  return [s.x + Math.sin(ang) * b * s.r, s.z + Math.cos(ang) * b * s.r, Math.sin(ang), Math.cos(ang)];
+}
 // un punto a caso già percorso dal fronte
 function swept(s, lead) {
-  if (s.radial) return [(Math.random() * 2 - 1) * s.half * 0.95, INNER + Math.random() * Math.max(0, Math.min(1, lead) - INNER)];
-  const d = Math.sign(s.to - s.from), th = s.from + d * Math.random() * Math.max(0, (lead - s.from) * d);
-  return [Math.max(-s.half, Math.min(s.half, th)), 0.45 + Math.random() * 0.55];
+  if (s.radial) return [s.amin + Math.random() * (s.amax - s.amin) * 0.97, s.b0 + Math.random() * Math.max(0, Math.min(1, lead) - s.b0)];
+  const d = Math.sign(s.to - s.from), a = s.from + d * Math.random() * Math.max(0, (lead - s.from) * d);
+  return [clampA(s, a), 0.45 + Math.random() * 0.55];
 }
+// un punto a caso sul fronte, quando si trovava a l
+const onFront = (s, l, b0) => s.radial ? pt(s, s.amin + Math.random() * (s.amax - s.amin), l) : pt(s, l, b0 + Math.random() * (1 - b0));
 // dove sta il fronte al tempo t (ease out)
-const leadAt = (s, t) => { const k = Math.min(1, Math.max(0, t / SWEEP_T)); return s.from + (s.to - s.from) * (1 - (1 - k) * (1 - k)); };
+const leadAt = (s, t) => { const k = Math.min(1, Math.max(0, t / s.sweep)); return s.from + (s.to - s.from) * (1 - (1 - k) * (1 - k)); };
 function stepTrail(s, dt) {
   s.t += dt;
-  const u = s.mat.uniforms;
+  const u = s.mat.uniforms, T = s.sweep;
   u.lead.value = leadAt(s, s.t);
   u.time.value += dt;
-  u.fade.value = s.t < SWEEP_T ? 1 : Math.max(0, 1 - (s.t - SWEEP_T) / s.fadeT);
+  u.fade.value = s.t < T ? 1 : Math.max(0, 1 - (s.t - T) / s.fadeT);
   const lead = u.lead.value;
+  // particelle: densità per metro di fronte (aree grandi come quella del martello ne hanno di più), anche a frame rate basso
+  const k = Math.min(2.2, Math.max(1, (s.rect ? s.w * 2 : s.r * (s.radial ? s.half * 2 * 0.6 : 1 - s.b0)) / 3));
   if (s.pal === 'frost') {
-    if (s.t < SWEEP_T) s.puffT -= dt;
-    for (; s.t < SWEEP_T && s.puffT <= 0; s.puffT += 0.012) {   // brina che si stacca dal fronte, verso la punta della lama (anche a frame rate basso)
-      const l = leadAt(s, s.t + s.puffT), [x, z, ox, oz] = at(s, s.radial ? (Math.random() * 2 - 1) * s.half : l, s.radial ? l : 0.7 + Math.random() * 0.3);
+    if (s.t < T) s.puffT -= dt * k;
+    for (; s.t < T && s.puffT <= 0; s.puffT += 0.012) {   // brina che si stacca dal fronte
+      const [x, z, ox, oz] = onFront(s, leadAt(s, s.t + s.puffT / k), 0.7);
       emitPuff('frost', x, 0.3 + Math.random() * 0.4, z, ox * 1.2, 0.4, oz * 1.2, 0.4, 0.22);
     }
   } else if (s.pal === 'spark') {
     stepArcs(s, lead, dt);
-    if (s.t < SWEEP_T) s.puffT -= dt;
-    for (; s.t < SWEEP_T && s.puffT <= 0; s.puffT += 0.01) {   // scintille che schizzano dal fronte (anche a frame rate basso)
-      const l = leadAt(s, s.t + s.puffT), [x, z, ox, oz] = at(s, s.radial ? (Math.random() * 2 - 1) * s.half : l, s.radial ? l : 0.5 + Math.random() * 0.5);
+    if (s.t < T) s.puffT -= dt * k;
+    for (; s.t < T && s.puffT <= 0; s.puffT += 0.01) {   // scintille che schizzano dal fronte
+      const [x, z, ox, oz] = onFront(s, leadAt(s, s.t + s.puffT / k), 0.5);
       emitSpark(x, 0.3 + Math.random() * 0.3, z, ox * 3 + (Math.random() - 0.5) * 4, 1 + Math.random() * 2, oz * 3 + (Math.random() - 0.5) * 4, 0.2, 0.2);
     }
-  } else for (s.puffT -= dt; s.puffT <= 0;) {
-    // fuoco: fiamme che salgono dal fronte mentre passa, poi qualcuna resta a bruciare sull'area finché la scia si spegne (anche a frame rate basso)
-    const burning = s.t >= SWEEP_T;
+  } else for (s.puffT -= dt * (s.t < T ? k : Math.sqrt(k)); s.puffT <= 0;) {
+    // fuoco: fiamme che salgono dal fronte mentre passa, poi qualcuna resta a bruciare sull'area finché la scia si spegne
+    const burning = s.t >= T;
     s.puffT += burning ? 0.018 + 0.05 * (1 - u.fade.value) : 0.006;
     if (!burning) {
-      const l = leadAt(s, s.t + s.puffT), [x, z, ox, oz] = at(s, s.radial ? (Math.random() * 2 - 1) * s.half : l, s.radial ? l : 0.6 + Math.random() * 0.4);
+      const [x, z, ox, oz] = onFront(s, leadAt(s, s.t + s.puffT / k), 0.6);
       emitPuff('fire', x, 0.15 + Math.random() * 0.25, z, ox * 1.4, 2.2 + Math.random() * 1.5, oz * 1.4, 0.45, 0.4);
     }
-    const [th, rr] = swept(s, lead), [x, z] = at(s, th, rr);
-    emitPuff('fire', x, 0.1, z, 0, 1.6 + Math.random() * 1.6, 0, 0.4, (burning ? 0.3 : 0.34) * (0.6 + 0.6 * rr));
+    const [sa, sb] = swept(s, lead), [x, z] = pt(s, sa, sb);
+    emitPuff('fire', x, 0.1, z, 0, 1.6 + Math.random() * 1.6, 0, 0.4, (burning ? 0.3 : 0.34) * (0.6 + 0.6 * (s.rect ? 1 - Math.abs(sa) * 0.5 : sb)));
   }
   if (u.fade.value <= 0) { s.on = false; s.g.visible = false; freeArcs(s); }
 }

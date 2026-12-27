@@ -74,22 +74,25 @@ export function clearFrost() {
   for (const c of crystals) { c.on = false; c.g.visible = false; }
 }
 game.frostFx = {crystals, get trails() { return game.swingTrails.filter(t => t.pal === 'frost'); }};   // per i test
-// cristalli sul bordo di un'area circolare (colpo a terra del martello, scosse): in fuori dal centro
-export function crystalRing(cx, cz, r, n = 10) {
+// cristalli sul bordo di un'area circolare (colpo a terra del martello, scosse): in fuori dal centro;
+// con la scia (fx/swingTrail.js) spuntano quando il fronte che si allarga li raggiunge
+export function crystalRing(cx, cz, r, n = 10, trail = null) {
+  const when = (rr, d) => trail ? reachT(trail, 0, rr / r) : d;
   const a0 = Math.random() * Math.PI * 2;
   for (let i = 0; i < n; i++) {
     const a = a0 + i / n * Math.PI * 2 + (Math.random() - 0.5) * 0.3, rr = r * (0.85 + Math.random() * 0.12), ox = Math.sin(a), oz = Math.cos(a);
-    crystal(cx + ox * rr, cz + oz * rr, Math.random() * 0.04, 0.9 + Math.random() * 0.35, ox, oz);
+    crystal(cx + ox * rr, cz + oz * rr, when(rr, Math.random() * 0.04), 0.9 + Math.random() * 0.35, ox, oz);
   }
   for (let i = 0; i < Math.ceil(n / 3); i++) {
     const a = Math.random() * Math.PI * 2, rr = r * (0.35 + Math.random() * 0.3), ox = Math.sin(a), oz = Math.cos(a);
-    crystal(cx + ox * rr, cz + oz * rr, 0.03 + Math.random() * 0.04, 0.55 + Math.random() * 0.2, ox, oz);
+    crystal(cx + ox * rr, cz + oz * rr, when(rr, 0.03 + Math.random() * 0.04), 0.55 + Math.random() * 0.2, ox, oz);
   }
 }
 // cristalli lungo i lati e sulla punta di un rettangolo davanti a p (affondo di lancia): spuntano dal player verso la punta
-export function crystalRect(p, len, w) {
+// (con la scia: quando il fronte li raggiunge)
+export function crystalRect(p, len, w, trail = null) {
   const s = Math.sin(p.yaw), c = Math.cos(p.yaw), n = Math.max(3, Math.round(len / 1.1));
-  const at = (f, l, size, ox, oz) => crystal(p.pos.x + s * f + c * l, p.pos.z + c * f - s * l, 0.08 * f / len, size, ox, oz);
+  const at = (f, l, size, ox, oz) => crystal(p.pos.x + s * f + c * l, p.pos.z + c * f - s * l, trail ? reachT(trail, 0, f / len) : 0.08 * f / len, size, ox, oz);
   for (let i = 1; i <= n; i++) for (const side of [1, -1]) {
     const f = len * (0.2 + 0.8 * i / n) + (Math.random() - 0.5) * 0.3;
     at(f, side * w * (0.85 + Math.random() * 0.2), 0.7 + Math.random() * 0.25, c * side * 0.8 + s * 0.6, -s * side * 0.8 + c * 0.6);

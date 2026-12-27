@@ -357,6 +357,32 @@ const tests = {
     assert(r.hurt, 'la sfera non ha colpito il player: ' + JSON.stringify(r));
     assert(r.shield, 'la bolla del sorcerer è scoppiata senza essere colpita');
   },
+  async 'scia degli elementi su lancia e martello: affondo dal player alla punta, colpo a terra dal centro al bordo e scosse, per fuoco, gelo e tuono'(pg) {
+    await play(pg, true);
+    const run = (w, el) => pg.evaluate(async ([w, el]) => {
+      __T.arm(w); const g = __T.game; g.flameLv = el === 'fire' ? 1 : 0; g.iceLv = el === 'frost' ? 1 : 0; g.thunderLv = el === 'spark' ? 1 : 0;
+      for (const o of __T.enemies) { o.active = false; o.m.g.visible = false; }
+      const P = __T.P; P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = 0; g.atkCd = 0;
+      const W = P.weapon; P.startAttack('primary');   // primo colpo (senza potenziamenti dell'arma)
+      const seen = new Map();   // scia → [forma, raggio, apertura, verso radiale, centro, inizio e fine del fronte]
+      await new Promise(r => { const t = () => {
+        for (const s of g.swingTrails) if (s.on) {
+          const k = seen.get(s) || {rect: s.rect, half: +s.half.toFixed(2), radial: s.radial, x: +s.x.toFixed(1), z: +s.z.toFixed(1), pal: s.pal, leads: []};
+          k.leads.push(+s.mat.uniforms.lead.value.toFixed(2)); seen.set(s, k);
+        }
+        if (P.atkT < 0 && seen.size && !g.swingTrails.some(s => s.on) && !(W.attacks.primary.waves || []).length) r(); else requestAnimationFrame(t);
+      }; t(); });
+      g.flameLv = g.iceLv = g.thunderLv = 0;
+      return [...seen.values()].map(k => ({...k, up: k.leads.every((v, i) => !i || v >= k.leads[i - 1] - 1e-6), leads: undefined}));
+    }, [w, el]);
+    for (const el of ['fire', 'frost', 'spark']) {
+      const sp = await run('spear', el);
+      assert(sp.length === 1 && sp[0].rect && sp[0].radial && sp[0].up && sp[0].pal === el, 'affondo ' + el + ': ' + JSON.stringify(sp));
+      const hm = await run('hammer', el);
+      // il colpo a terra e le scosse: cerchi interi che si allargano dal centro, ognuno in un punto più avanti
+      assert(hm.length >= 1 && hm.every(k => !k.rect && k.radial && k.up && k.half === 3.14 && k.pal === el), 'martello ' + el + ': ' + JSON.stringify(hm));
+    }
+  },
   async 'favor forzato (provvisorio): la prima scelta propone i tre infuse, dalla seconda le regole normali; spento con ?test'(pg) {
     await play(pg, true);
     const cards = () => pg.T(() => [...document.querySelectorAll('#favcards .fcard')].map(c => c.dataset.id).filter(Boolean));

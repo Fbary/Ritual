@@ -1,5 +1,5 @@
 // Ritual — fuoco (e gelo, stessa grammatica): fiammelle (cubetti pieni, non additivi: sulla sabbia chiara sbiancherebbero; salgono, rimpiccioliscono e passano dal giallo al rosso),
-// la scia di fiamme sul bordo esterno dei colpi infusi (favor Infuse Flame), lo splash della bruciatura e la Flame Storm.
+// lo splash della bruciatura e la Flame Storm (la scia dei colpi infusi sta in fx/swingTrail.js).
 import {game} from '../core/game.js';
 import {R} from '../core.js';
 import {scene} from '../render/world.js';
@@ -52,27 +52,6 @@ export function updateFlames(dt) {
     k.m.material.color.copy(u < 0.4 ? A : B).lerp(u < 0.4 ? B : C, u < 0.4 ? u / 0.4 : (u - 0.4) / 0.6);
     k.m.material.opacity = (1 - u * u * u) * (P.flick && Math.random() < 0.3 ? 0.15 : 1);
     k.m.rotation.y += dt * 4;
-  }
-}
-// particelle (fuoco o gelo) sul bordo esterno di un arco davanti a (x, z) verso yaw: raggio r, semiapertura half
-export function flameArc(x, z, yaw, r, half, n = 14, pal = 'fire') {
-  const vy = PALS[pal].vy;
-  for (let i = 0; i < n; i++) {
-    const a = yaw + (i / (n - 1) - 0.5) * 2 * half, rr = r * (0.88 + Math.random() * 0.12);
-    const ox = Math.sin(a), oz = Math.cos(a);
-    emitPuff(pal, x + ox * rr, 0.25 + Math.random() * 0.3, z + oz * rr, ox * 1.5, vy * (1 + Math.random()), oz * 1.5, 0.45, 0.46);
-  }
-}
-// particelle sul contorno di un rettangolo davanti a p (affondo, ariete): lunghezza len, mezza larghezza w
-export function flameRect(p, len, w, n = 16, pal = 'fire') {
-  const s = Math.sin(p.yaw), c = Math.cos(p.yaw), vy = PALS[pal].vy;
-  for (let i = 0; i < n; i++) {
-    let f, l;   // f: avanti, l: di lato
-    const t = i / n;
-    if (t < 0.6) { f = len * (0.25 + 0.75 * (t / 0.6)); l = (i % 2 ? 1 : -1) * w; }   // i due lati
-    else { f = len; l = ((t - 0.6) / 0.4 * 2 - 1) * w; }                            // la punta
-    const x = p.pos.x + s * f + c * l, z = p.pos.z + c * f - s * l;
-    emitPuff(pal, x, 0.25 + Math.random() * 0.3, z, s * 1.5, vy * (1 + Math.random()), c * 1.5, 0.45, 0.44);
   }
 }
 // splash di fuoco: la bruciatura che esplode in un colpo

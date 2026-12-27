@@ -19,7 +19,8 @@ import {scene} from '../render/world.js';
 import {angDiff} from '../core/math.js';
 import {enemies} from '../entities/enemies/registry.js';
 import {infusions} from '../combat/infusion.js';
-import {emitPuff, flameArc, flameRect} from '../fx/fire.js';
+import {emitPuff} from '../fx/fire.js';
+import {areaTrail} from '../fx/swingTrail.js';
 import {crystal, crystalRect} from '../fx/frost.js';
 import {Attack} from './Attack.js';
 import {Weapon} from './Weapon.js';
@@ -73,9 +74,9 @@ class SpearThrust extends Attack {
     const len = this.reach, w = p.stats.get('atkWidth'), kb = this.weapon.steps > 1 ? SPEAR_COMBO_KB : 1;
     const s = this.cur = p.has('wrath') ? this.stabW : this.stab;
     showSweep(p, s); s.mat.opacity = 0.85; s.g.scale.set(w, 1, len * 0.4); this.grow = 0; this.len = len;
-    for (const el of infusions(this)) {   // favor Infuse: particelle sul contorno (gelo: anche cristalli che spuntano verso la punta)
-      flameRect(p, len, w, el === 'frost' ? 8 : 16, el);
-      if (el === 'frost') crystalRect(p, len, w);
+    for (const el of infusions(this)) {   // favor Infuse: la scia dell'elemento avanza dal player alla punta (gelo: con i cristalli che spuntano al suo passaggio)
+      const s = areaTrail({x: p.pos.x, z: p.pos.z, yaw: p.yaw, shape: 'rect', len, w, pal: el});
+      if (el === 'frost') crystalRect(p, len, w, s);
     }
     let hit = false;
     for (const d of enemies) {
@@ -207,7 +208,8 @@ class SpearFlurry extends Attack {
   jab(p, last) {
     showSweep(p, this.sweep); this.sweep.mat.opacity = 0.8;
     for (const el of infusions(this)) {
-      flameArc(p.pos.x, p.pos.z, p.yaw, FLURRY_RANGE, FLURRY_ARC, 4, el);
+      // una scia corta per affondo, dal player verso la punta
+      areaTrail({x: p.pos.x, z: p.pos.z, yaw: p.yaw, shape: 'sector', r: FLURRY_RANGE, half: FLURRY_ARC, inner: 0.2, mode: 'radial', pal: el, sweep: 0.07, fade: 0.6});
       if (el === 'frost') { const a = p.yaw + (Math.random() * 2 - 1) * FLURRY_ARC, ox = Math.sin(a), oz = Math.cos(a), rr = FLURRY_RANGE * 0.9;   // un cristallo per affondo
         crystal(p.pos.x + ox * rr, p.pos.z + oz * rr, 0, 0.6, ox, oz); }
     }

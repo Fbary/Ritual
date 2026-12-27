@@ -18,7 +18,7 @@ import {HAMMER_AIM, HAMMER_CD, HAMMER_R, HSPIN_END, HSPIN_FORCE, HSPIN_MOVE, HSP
         STOMP_CRACK, STOMP_WAVE_BIG_R, STOMP_WAVE_DELAY, STOMP_WAVE_R, STOMP_WAVE_STEP, STOMP_WIDE} from '../data/tuning.js';
 import {Hit, resolveHit} from '../combat/Hit.js';
 import {infusions} from '../combat/infusion.js';
-import {emitPuff} from '../fx/fire.js';
+import {areaTrail} from '../fx/swingTrail.js';
 import {crystalRing} from '../fx/frost.js';
 import {makeHammer, makeImpact, setHammerPose} from '../entities/models.js';
 import {deflectArrows} from '../entities/enemies/Archer.js';
@@ -155,10 +155,10 @@ class HammerStomp extends Attack {
     if (Math.hypot(cx, cz) <= R) this.cracks[i].show(cx, cz, r * STOMP_CRACK);   // la crepa solo se sotto il centro c'è terra (le onde nel vuoto restano)
     // il colpo a terra si sente anche a vuoto
     for (let k = 0; k < 10; k++) { const a = k / 10 * TAU; emitPebbles(cx + Math.sin(a) * 0.6, cz + Math.cos(a) * 0.6, Math.sin(a), Math.cos(a), 2); }
-    if (infusions(this).includes('frost')) crystalRing(cx, cz, r, Math.round(6 + r * 1.6));   // gelo: cristalli che spuntano sul bordo dell'area
-    for (const el of infusions(this)) for (let k = 0; k < (el === 'frost' ? 8 : 18); k++) {   // favor Infuse: particelle sul bordo dell'area
-      const a = Math.random() * TAU, rr = r * (0.7 + Math.random() * 0.3), vy = el === 'fire' ? 2 + Math.random() * 2 : 0.4 + Math.random() * 0.6;
-      emitPuff(el, cx + Math.sin(a) * rr, 0.25, cz + Math.cos(a) * rr, Math.sin(a) * 1.5, vy, Math.cos(a) * 1.5, 0.5, 0.5);
+    // favor Infuse: la scia dell'elemento si allarga dal centro dell'impatto fino al bordo dell'area (gelo: con i cristalli che spuntano al suo passaggio)
+    for (const el of infusions(this)) {
+      const s = areaTrail({x: cx, z: cz, yaw: Math.atan2(fwx, fwz), shape: 'sector', r, half: Math.PI, inner: 0, mode: 'radial', pal: el, sweep: 0.12});
+      if (el === 'frost') crystalRing(cx, cz, r, Math.round(6 + r * 1.6), s);
     }
     game.shake = Math.max(game.shake, i ? 0.35 : 0.45);
     let hit = false;
