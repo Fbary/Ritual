@@ -467,20 +467,27 @@ const tests = {
       const KEY = {fire: 'flameLv', frost: 'iceLv', spark: 'thunderLv'};
       for (const el of ['fire', 'frost', 'spark']) for (const lv of [1, 3, 5]) {
         g.flameLv = g.iceLv = g.thunderLv = 0; g[KEY[el]] = lv;
-        P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = 0; P.inv = 9; g.atkCd = 0;
-        const before = new Set(g.swingTrails.filter(t => t.on));
-        P.startAttack('primary');
+        // tre colpi per livello (le particelle sono casuali); puffs = particelle comparse (non dipende dal frame rate)
         let puffs = 0, arcs = 0, crystals = 0, trail = null;
-        for (let f = 0; f < 40; f++) {
-          await new Promise(res => requestAnimationFrame(res));
-          trail = trail || g.swingTrails.find(t => t.on && t.pal === el && !before.has(t));
-          puffs += I.fxPool.ghosts.filter(m => m.visible).length;
-          arcs = Math.max(arcs, I.arcPool.ghosts.filter(m => m.visible).length);
-          crystals = Math.max(crystals, g.frostFx.crystals.filter(c => c.on).length);
+        for (let rep = 0; rep < 3; rep++) {
+          g[KEY[el]] = lv;
+          P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = 0; P.inv = 9; g.atkCd = 0;
+          const before = new Set(g.swingTrails.filter(t => t.on));
+          const seen = new Map(I.fxPool.ghosts.map(m => [m, m.rotation.x]));   // rotation.x: casuale a ogni emissione (anche di una particella riusata nello stesso frame)
+          P.startAttack('primary');
+          while (P.atkT >= 0 || g.swingTrails.some(t => t.on && t.pal === el)) {
+            await new Promise(res => requestAnimationFrame(res));
+            trail = trail || g.swingTrails.find(t => t.on && t.pal === el && !before.has(t));
+            const mats = new Map(); for (const m of I.fxPool.ghosts) mats.set(m.material, (mats.get(m.material) || 0) + 1);   // materiale condiviso = segmento di saetta (fx/bolt.js), non una particella
+            for (const m of I.fxPool.ghosts) if (m.visible && mats.get(m.material) === 1 && seen.get(m) !== m.rotation.x) { puffs++; seen.set(m, m.rotation.x); }
+            arcs = Math.max(arcs, I.arcPool.ghosts.filter(m => m.visible).length);
+            crystals = Math.max(crystals, g.frostFx.crystals.filter(c => c.on).length);
+          }
+          g.flameLv = g.iceLv = g.thunderLv = 0;
+          for (let f = 0; f < 8; f++) await new Promise(res => requestAnimationFrame(res));
         }
-        out[el + lv] = {step: fxStep(el), amp: trail && trail.mat.uniforms.amp.value, fadeT: trail && +trail.fadeT.toFixed(3), puffs, arcs, crystals};
+        out[el + lv] = {step: (g[KEY[el]] = lv, fxStep(el)), amp: trail && trail.mat.uniforms.amp.value, fadeT: trail && +trail.fadeT.toFixed(3), puffs, arcs, crystals};
         g.flameLv = g.iceLv = g.thunderLv = 0;
-        for (let f = 0; f < 60; f++) await new Promise(res => requestAnimationFrame(res));
       }
       return out;
     });
@@ -519,29 +526,41 @@ const tests = {
       assert(hm.length >= 1 && hm.every(k => !k.rect && k.radial && k.up && k.half === 3.14 && k.pal === el), 'martello ' + el + ': ' + JSON.stringify(hm));
     }
   },
-  async 'favor forzato (provvisorio): la prima scelta propone i tre infuse, dalla seconda le regole normali; spento con ?test'(pg) {
+  async 'favor forzato (provvisorio): la prima scelta propone spada al livello 5 e due infuse, la seconda i tre infuse, poi le regole normali; spento con ?test'(pg) {
     await play(pg, true);
     const cards = () => pg.T(() => [...document.querySelectorAll('#favcards .fcard')].map(c => c.dataset.id).filter(Boolean));
     // nei test automatici è spento: la prima scelta segue le regole normali
     await pg.T(() => __T.openFavor());
     let c = await cards();
-    assert(c.length === 3 && !(c.includes('flame') && c.includes('ice') && c.includes('thunder')), 'spento con ?test: ' + c);
-    // acceso (come nel gioco): nuova partita, prima scelta = i tre infuse
+    assert(c.length === 3 && c.join() !== 'sword,flame,ice', 'spento con ?test: ' + c);
+    // acceso (come nel gioco): nuova partita
     await pg.T(() => { __T.game.favorPanel.hide(); __T.game.favors.isOpen = false; });
     const forced = await pg.T(async () => (await import('/src/data/favors.js')).FORCED_OFFERS);
-    assert(JSON.stringify(forced) === '[["flame","ice","thunder"]]', 'scelte forzate: ' + JSON.stringify(forced));
+    assert(JSON.stringify(forced) === '[["primary:5","flame","ice"],["flame","ice","thunder"]]', 'scelte forzate: ' + JSON.stringify(forced));
     await pg.T(() => { __T.startGame(); });
     await pg.until(() => __T.state === 'play');
     await pg.T(f => { __T.game.favors.forced = f; __T.arm('sword'); __T.game.waves.phase = 'pause'; __T.game.waves.t = 1e9; __T.openFavor(); }, forced);
     c = await cards();
-    assert(c.join() === 'flame,ice,thunder', 'prima scelta: ' + c);
+    assert(c.join() === 'sword,flame,ice', 'prima scelta: ' + c);
+    // la scheda della spada mostra il livello d'arrivo: Gale Finisher, 4 pallini pieni, Lv 5
+    const sw = await pg.T(() => { const q = document.querySelector('.fcard[data-id="sword"]');
+      return {name: q.querySelector('.fname').textContent, desc: q.querySelector('.fdesc').textContent, on: q.querySelectorAll('.pip.on').length, lv: q.querySelector('.flv').textContent}; });
+    assert(sw.name === 'Gale Finisher' && /levels 1-5/.test(sw.desc) && sw.on === 4 && sw.lv === 'Lv 5', 'scheda spada: ' + JSON.stringify(sw));
+    await pg.click('.fcard[data-id="sword"]');
+    await pg.until(() => !__T.favorOpen);
+    const lv = await pg.T(() => ({w: __T.P.weapon.lv, f: __T.game.favors.get('sword').level, steps: __T.P.weapon.steps}));
+    assert(lv.w === 5 && lv.f === 5 && lv.steps === 3, 'spada al massimo: ' + JSON.stringify(lv));
+    // seconda scelta: i tre infuse
+    await pg.T(() => __T.openFavor());
+    c = await cards();
+    assert(c.join() === 'flame,ice,thunder', 'seconda scelta: ' + c);
     await pg.click('.fcard[data-id="ice"]');
     await pg.until(() => __T.game.iceLv === 1 && !__T.favorOpen);
-    // seconda scelta: regole normali (arma impugnata ed elementi a ciclo, poi il supporto)
+    // terza scelta: regole normali (arma impugnata ed elementi a ciclo, poi il supporto; Sword al massimo non esce più)
     await pg.T(() => __T.openFavor());
     c = await cards();
     const sup = await pg.T(() => __T.game.favors.offer.map(f => !!f.support));
-    assert(c.length === 3 && c.join() !== 'flame,ice,thunder' && sup.join() === 'false,false,true', 'seconda scelta: ' + c + ' ' + sup);
+    assert(c.length === 3 && !c.includes('sword') && sup.join() === 'false,false,true', 'terza scelta: ' + c + ' ' + sup);
   },
   async 'favor arma: fascia PRIMARY · TAP sul primario, SECONDARY · HOLD sul secondario, niente fascia sugli altri'(pg) {
     await play(pg);

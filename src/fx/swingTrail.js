@@ -199,16 +199,17 @@ function stepTrail(s, dt) {
   // particelle: densità per metro di fronte (aree grandi come quella del martello ne hanno di più), anche a frame rate basso
   // (gradino dell'infusa: F.count più o meno particelle, F.size, F.life e F.alpha più grandi, durature e piene)
   const F = s.fx, k = Math.min(2.2, Math.max(1, (s.rect ? s.w * 2 : s.r * (s.radial ? s.half * 2 * 0.6 : 1 - s.b0)) / 3)) * F.count;
+  const live = Math.max(0, Math.min(dt, T - (s.t - dt)));   // parte del frame in cui il fronte corre ancora (anche il frame che supera la fine)
   if (s.pal === 'frost') {
-    if (s.t < T) s.puffT -= dt * k;
-    for (; s.t < T && s.puffT <= 0; s.puffT += 0.012) {   // brina che si stacca dal fronte
+    s.puffT -= live * k;
+    for (; live > 0 && s.puffT <= 0; s.puffT += 0.012) {   // brina che si stacca dal fronte
       const [x, z, ox, oz] = onFront(s, leadAt(s, s.t + s.puffT / k), 0.7);
       emitPuff('frost', x, 0.3 + Math.random() * 0.4, z, ox * 1.2, 0.4, oz * 1.2, 0.4 * F.life, 0.22 * F.size, F.alpha);
     }
   } else if (s.pal === 'spark') {
     stepArcs(s, lead, dt);
-    if (s.t < T) s.puffT -= dt * k;
-    for (; s.t < T && s.puffT <= 0; s.puffT += 0.01) {   // scintille che schizzano dal fronte
+    s.puffT -= live * k;
+    for (; live > 0 && s.puffT <= 0; s.puffT += 0.01) {   // scintille che schizzano dal fronte
       const [x, z, ox, oz] = onFront(s, leadAt(s, s.t + s.puffT / k), 0.5);
       emitSpark(x, 0.3 + Math.random() * 0.3, z, ox * 3 + (Math.random() - 0.5) * 4, 1 + Math.random() * 2, oz * 3 + (Math.random() - 0.5) * 4, 0.2 * F.life, 0.2 * F.size, F.alpha);
     }
