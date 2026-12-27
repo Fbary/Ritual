@@ -763,6 +763,21 @@ const tests = {
       return cb.map(a => I.infused(a)).join() + ' ' + I.infused(__T.P.weapon.attacks.secondary);
     });
     assert(await inf() === 'true,true,true false', 'livello 1: ' + await inf());
+    // il fuoco sul rovescio: scia di fiamme che percorre l'area nel verso dello swing (rovescio: angolo che sale), poi si spegne
+    const fx = await pg.evaluate(async () => {
+      for (const o of __T.enemies) { o.active = false; o.m.g.visible = false; }
+      const P = __T.P; P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = 0; __T.game.atkCd = 0;
+      const W = P.weapon; W.attack = () => W.combo[1]; P.startAttack('primary'); delete W.attack;
+      const seen = {leads: []};
+      await new Promise(r => { const t = () => {
+        const tr = __T.game.swingTrails.find(k => k.on);
+        if (tr) { seen.leads.push(tr.mat.uniforms.lead.value); seen.pal = tr.pal; seen.dir = tr.mat.uniforms.dir.value; }
+        if (seen.leads.length && !tr) r(); else requestAnimationFrame(t);
+      }; t(); });
+      seen.up = seen.leads.every((v, i) => !i || v >= seen.leads[i - 1] - 1e-6);
+      return seen;
+    });
+    assert(fx.pal === 'fire' && fx.dir === 1 && fx.up && fx.leads.length > 1 && fx.leads.at(-1) > 0, 'scia di fuoco del rovescio: ' + JSON.stringify(fx));
     // un fendente su un nemico: con il tiro favorevole brucia; dopo 3 s la bruciatura esplode in un danno e finisce
     const slash = (roll) => pg.evaluate(async roll => {
       for (const e of __T.enemies) { e.active = false; e.m.g.visible = false; }

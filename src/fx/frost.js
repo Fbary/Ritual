@@ -1,9 +1,10 @@
 // Ritual — effetti del gelo (favor Infuse Ice): cristalli di ghiaccio che spuntano dal suolo e si frantumano,
-// e la scia gelida del fendente che percorre l'area del colpo nel verso dello swing.
+// e sul fendente della spada la scia gelida (fx/swingTrail.js) con i cristalli che spuntano al suo passaggio.
 import {game} from '../core/game.js';
 import {scene} from '../render/world.js';
 import {emitPuff} from './fire.js';
 import {iceBit} from '../combat/status/Frozen.js';
+import {reachT, swingTrail} from './swingTrail.js';
 
 // ---------- cristalli ----------
 // un cristallo: prisma esagonale con la punta (sfaccettato), mezzo sotto terra. Un ciuffo: uno grande inclinato in fuori e due piccoli ai lati.
@@ -52,91 +53,27 @@ function stepCrystal(c, dt) {
   }
 }
 
-// ---------- scia gelida del fendente ----------
-// Settore d'anello sull'area del colpo; uno shader disegna il fronte della lama che la percorre e la scia dietro:
-// bianco sul fronte → azzurro → blu profondo in coda, più intensa verso la punta della lama (bordo esterno).
-// mode: -1 / +1 = verso dello swing (angolo che scende o sale; angolo 0 = davanti, positivo = a sinistra del player)
-//       'radial' = colpo dall'alto: il fronte avanza dal player verso il bordo
-const SWEEP_T = 0.1, FADE_T = 0.22, INNER = 0.3;
-const trailVS = `varying vec2 vP; void main() { vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
-const trailFS = `
-  uniform float lead, dir, radial, tail, r, fade;
-  varying vec2 vP;
-  void main() {
-    float rr = length(vP) / r;
-    float th = atan(vP.y, vP.x) + 1.5707963;
-    float behind = radial > 0.5 ? (lead - rr) / tail : (lead - th) * dir / tail;   // 0 sul fronte, 1 a fine scia
-    if (behind < -0.04) discard;
-    float b = max(behind, 0.0);
-    float a = exp(-b * 2.2) * smoothstep(-0.04, 0.0, behind);
-    float edge = exp(-b * b * 900.0);                             // filo bianco sul fronte
-    float tip = smoothstep(${INNER.toFixed(2)}, 1.0, rr);          // più forte verso la punta
-    float rim = smoothstep(0.9, 0.97, rr) * (1.0 - smoothstep(0.985, 1.0, rr));
-    vec3 col = mix(vec3(1.0), vec3(0.62, 0.88, 1.0), smoothstep(0.0, 0.25, b));
-    col = mix(col, vec3(0.2, 0.5, 0.86), smoothstep(0.25, 1.0, b));
-    float alpha = (a * (0.18 + 0.62 * tip) + edge * 0.6 + rim * a * 0.5) * fade;
-    gl_FragColor = vec4(col + edge * 0.3, min(alpha, 0.95));
-  }`;
-const trails = [];
-function makeTrail() {
-  const mat = new THREE.ShaderMaterial({
-    uniforms: {lead: {value: 0}, dir: {value: 1}, radial: {value: 0}, tail: {value: 1}, r: {value: 1}, fade: {value: 1}},
-    vertexShader: trailVS, fragmentShader: trailFS, transparent: true, depthWrite: false, side: THREE.DoubleSide,
-  });
-  const mesh = new THREE.Mesh(new THREE.RingGeometry(1, 2, 8, 1), mat);
-  mesh.rotation.x = -Math.PI / 2; mesh.position.y = 0.055; mesh.renderOrder = 3;   // sopra l'impronta del colpo (0.05), disegnata dopo
-  const g = new THREE.Group(); g.add(mesh); g.visible = false; scene.add(g);
-  return {g, mesh, mat, on: false, t: 0, half: 1, from: 0, to: 0, radial: false, r: 1, yaw: 0, puffT: 0};
-}
+// ---------- gelo sul fendente della spada ----------
+// la scia a gradiente (fx/swingTrail.js) e i cristalli che spuntano quando il fronte li raggiunge:
+// sul bordo esterno dell'area e, più piccoli, qualcuno dentro
 export function frostSwing(p, r, half, mode = -1) {
-  let s = trails.find(k => !k.on);
-  if (!s) { s = makeTrail(); trails.push(s); }
-  const radial = mode === 'radial', dir = radial ? 1 : mode;
-  s.on = true; s.t = 0; s.half = half; s.r = r; s.radial = radial; s.yaw = p.yaw; s.x = p.pos.x; s.z = p.pos.z; s.puffT = 0;
-  s.mesh.geometry.dispose();
-  s.mesh.geometry = new THREE.RingGeometry(r * INNER, r * 1.02, Math.max(8, Math.round(half * 2 / 0.06)), 4, -Math.PI / 2 - half, 2 * half);
-  s.g.position.set(p.pos.x, 0, p.pos.z); s.g.rotation.y = p.yaw; s.g.visible = true;
-  const u = s.mat.uniforms;
-  u.r.value = r; u.dir.value = dir; u.radial.value = radial ? 1 : 0; u.fade.value = 1;
-  if (radial) { s.from = INNER - 0.05; s.to = 1.05; u.tail.value = 0.55; }
-  else { s.from = -dir * (half + 0.05); s.to = dir * (half + 0.05); u.tail.value = half * 1.1; }
-  u.lead.value = s.from;
-  // i cristalli spuntano quando il fronte li raggiunge: sul bordo esterno e, più piccoli, qualcuno dentro l'area
+  const s = swingTrail(p, r, half, mode, 'frost');
   const n = Math.max(5, Math.round(half * 2 / 0.2));
-  const at = (th, rr) => radial ? SWEEP_T * Math.max(0, (rr - s.from) / (s.to - s.from)) : SWEEP_T * Math.max(0, (th - s.from) / (s.to - s.from));
   const put = (th, rr, size) => {
     const a = p.yaw + th, ox = Math.sin(a), oz = Math.cos(a);
-    crystal(p.pos.x + ox * rr * r, p.pos.z + oz * rr * r, ease(at(th, rr)), size, ox, oz);
+    crystal(p.pos.x + ox * rr * r, p.pos.z + oz * rr * r, reachT(s, th, rr), size, ox, oz);
   };
   for (let i = 0; i < n; i++) put((i / (n - 1) * 2 - 1) * half * 0.94 + (Math.random() - 0.5) * 0.06, 0.9 + Math.random() * 0.08, 0.9 + Math.random() * 0.3);
   for (let i = 0; i < Math.ceil(n / 3); i++) put((Math.random() * 2 - 1) * half * 0.8, 0.5 + Math.random() * 0.3, 0.5 + Math.random() * 0.2);
 }
-// il tempo in cui il fronte arriva in un punto segue la stessa curva del fronte (ease out): inverso approssimato
-function ease(t) { const u = Math.min(1, t / SWEEP_T); return SWEEP_T * (1 - Math.sqrt(1 - u)); }
-function stepTrail(s, dt) {
-  s.t += dt;
-  const u = s.mat.uniforms, k = Math.min(1, s.t / SWEEP_T), e = 1 - (1 - k) * (1 - k);
-  u.lead.value = s.from + (s.to - s.from) * e;
-  u.fade.value = s.t < SWEEP_T ? 1 : Math.max(0, 1 - (s.t - SWEEP_T) / FADE_T);
-  // brina che si stacca dal fronte, verso la punta della lama
-  if (s.t < SWEEP_T && (s.puffT -= dt) <= 0) {
-    s.puffT = 0.012;
-    const th = s.radial ? (Math.random() * 2 - 1) * s.half : u.lead.value, rr = s.radial ? u.lead.value : 0.7 + Math.random() * 0.3;
-    const a = s.yaw + th, ox = Math.sin(a), oz = Math.cos(a);
-    emitPuff('frost', s.x + ox * rr * s.r, 0.3 + Math.random() * 0.4, s.z + oz * rr * s.r, ox * 1.2, 0.4, oz * 1.2, 0.4, 0.22);
-  }
-  if (u.fade.value <= 0) { s.on = false; s.g.visible = false; }
-}
 
 export function updateFrost(dt) {
   for (const c of crystals) if (c.on) stepCrystal(c, dt);
-  for (const s of trails) if (s.on) stepTrail(s, dt);
 }
 export function clearFrost() {
   for (const c of crystals) { c.on = false; c.g.visible = false; }
-  for (const s of trails) { s.on = false; s.g.visible = false; }
 }
-game.frostFx = {crystals, trails};   // per i test
+game.frostFx = {crystals, get trails() { return game.swingTrails.filter(t => t.pal === 'frost'); }};   // per i test
 // cristalli sul bordo di un'area circolare (colpo a terra del martello, scosse): in fuori dal centro
 export function crystalRing(cx, cz, r, n = 10) {
   const a0 = Math.random() * Math.PI * 2;
