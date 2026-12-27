@@ -7,6 +7,7 @@
 // spinto piano verso il centro prima che salgano) e sopra ciascuno galleggia l'oggetto in vendita (due cuori e due scudi).
 // Negozio: vicino a un pilastro la camera stringe e si apre la scheda; tenendo premuto l'attacco si compra (BUY_T).
 // Un colpo alla campana lo congeda: si dissolve, i pilastri rientrano, il centro si riapre e riparte la regia delle ondate.
+import {bakeNode} from '../render/bake.js';
 import {game} from '../core/game.js';
 import {angDiff} from '../core/math.js';
 import {BODY_R, BUY_T, MERCHANT_PRICE, MERCHANT_PRICE_STEP, MERCHANT_R, MERCHANT_ZOOM, BELL_OFF, BELL_GLOW_T, PED_DIST, PED_NEAR, PED_RAD} from '../data/tuning.js';
@@ -41,18 +42,20 @@ const easeInOut = u => { u = Math.min(1, Math.max(0, u)); return u < 0.5 ? 4 * u
 
 // ---------- cerchi incisi (sempre a terra) ----------
 const groove = lam(gc(0x9c7448)), grooveLt = lam(gc(0xb88f5c));
+const grooves = new THREE.Group(); scene.add(grooves);
 function flatRing(r0, r1, mat, x, z, y, seg = 32) {
   const m = new THREE.Mesh(new THREE.RingGeometry(r0, r1, seg, 1), mat);
-  m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.receiveShadow = true; scene.add(m); return m;
+  m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.receiveShadow = true; grooves.add(m); return m;
 }
 for (const [x, z] of SPOTS) {
   flatRing(PED_RAD + 0.02, PED_RAD + 0.24, groove, x, z, 0.009);
   flatRing(0.55, 0.66, grooveLt, x, z, 0.0095, 8);
   for (let i = 0; i < 4; i++) {                       // tacche del meccanismo
     const a = i * Math.PI / 2 + Math.PI / 4, t = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.34), groove);
-    t.rotation.x = -Math.PI / 2; t.rotation.z = a; t.position.set(x + Math.sin(a) * 0.86, 0.0095, z + Math.cos(a) * 0.86); scene.add(t);
+    t.rotation.x = -Math.PI / 2; t.rotation.z = a; t.position.set(x + Math.sin(a) * 0.86, 0.0095, z + Math.cos(a) * 0.86); grooves.add(t);
   }
 }
+bakeNode(grooves);   // fermi: una mesh sola
 
 // ---------- pilastri ----------
 const stoneA = lam(gc(0xb48a58)), stoneB = lam(gc(0xc49a66)), capMat = lam(gc(0xd8b583));

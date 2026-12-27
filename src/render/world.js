@@ -1,6 +1,7 @@
 // Ritual — renderer, scena, pilastro, arena, nuvole
 import {R} from '../core.js';
 import {game} from '../core/game.js';
+import {bakeNode} from './bake.js';
 
 // ---------- renderer & scena ----------
 export const renderer = new THREE.WebGLRenderer({antialias: true, alpha: true});
@@ -76,6 +77,7 @@ const lip = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.97, R * 0.9, 0.8, 72
 lip.position.y = -1.6;
 pillar.add(lip);
 scene.add(pillar);
+bakeNode(pillar);   // tutto fermo: pochi pezzi a colori dei vertici invece di 120 mesh (render/bake.js)
 
 // ---------- strato di nuvole: coltre grigia spessa, con pochi buchi, attraversata dal pilastro ----------
 const CLOUD_TOP = -55, CLOUD_BOT = -80;     // quote della coltre (l'arena sta sopra, a y = 0)

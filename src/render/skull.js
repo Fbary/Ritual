@@ -2,6 +2,7 @@
 import {PAL} from '../data/palette.js';
 import {game} from '../core/game.js';
 import {gc, lam, scene} from './world.js';
+import {bakeNode} from './bake.js';
 
 // ---------- teschio stilizzato al centro (inciso nel pavimento) ----------
 // lo schermo "in alto" corrisponde a -z: la calotta sta verso -z, la mandibola verso +z
@@ -46,6 +47,8 @@ const CH_R0 = 2.05, CH_R1 = 2.6;
 flat(new THREE.RingGeometry(CH_R0, CH_R1, 64, 1), lam(gc(0xa98055)), 0, 0, 0.0075);   // scanalatura vuota
 export const fillMat = new THREE.MeshLambertMaterial({color: PAL.player, emissive: 0x1c0a3c, flatShading: true});
 const chargeFill = flat(new THREE.RingGeometry(CH_R0 + 0.06, CH_R1 - 0.06, 4, 1, 0, 0.01), fillMat, 0, 0, 0.009);
+// pezzi fermi fusi: il teschio (i suoi due materiali si illuminano col pulse) e i solchi; il riempimento cambia geometria e resta a sé
+bakeNode(skullG, {keep: [skullMat, skullDark], skip: [chargeFill]});
 export function setFill(f) {   // riempimento in senso orario partendo dall'alto dello schermo
   chargeFill.visible = f > 0.002;
   if (!chargeFill.visible) return;
