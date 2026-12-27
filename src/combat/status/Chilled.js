@@ -25,7 +25,7 @@ export class Chilled extends StatusEffect {
 }
 // applica il gelo: la prima volta Freeze (rallentato), la seconda (già in Freeze) blocco di ghiaccio. Già nel ghiaccio: niente
 export function chill(e) {
-  if (!e.active || e.st !== 'ground' || e.has('frozen')) return null;
+  if (!e.active || e.st !== 'ground' || e.has('frozen') || e.warded) return null;   // (warded: Sorcerer che ha appena perso la bolla)
   if (e.has('chill')) { e.statuses.remove('chill'); e.statuses.add(new Frozen()); game.events.emit('iceBlock', {enemy: e}); return 'frozen'; }
   e.statuses.add(new Chilled());
   for (let i = 0; i < 6; i++) emitFrost(e.pos.x + (Math.random() - 0.5), 0.4 + Math.random(), e.pos.z + (Math.random() - 0.5), 0, 0.5, 0, 0.6, 0.34);

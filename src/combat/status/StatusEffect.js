@@ -22,6 +22,7 @@ export class StatusSet {
   get speed() { return this.list.reduce((k, s) => k * s.speed, 1); }   // es. Freeze: 0.5
   controller() { return this.list.find(s => s.controls) || null; }
   add(s) {
+    if (this.owner.rejects && this.owner.rejects(s)) return null;   // es. Sorcerer appena rotta la bolla: nessuno stato
     const old = this.get(s.id);
     if (old) this.list.splice(this.list.indexOf(old), 1);   // riapplicato: riparte da capo
     this.list.push(s); s.onApply(this.owner);

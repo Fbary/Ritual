@@ -2,12 +2,14 @@
 // come l'arciere), la scaglia, fa qualche passo per riposizionarsi allontanandosi, e ricomincia.
 // Lo protegge uno scudo a bolla: il primo colpo (qualunque: anche spinta, giavellotto, freccia o sfera respinta) lo dissolve
 // senza danno e lui si teletrasporta lontano dal player; la bolla si riforma dopo SO_SHIELD_T. Congelato, la bolla non lo salva.
+// Il colpo che rompe la bolla non lascia niente: né danno, né spinta, né stati (stordimento, gelo...). Per SO_WARD secondi dopo
+// la rottura ignora tutto (le mosse che dopo il colpo spingono o stordiscono, es. martello e giavellotto, lo troverebbero già senza bolla).
 import {DANGER_GLOW, PAL} from '../../data/palette.js';
 import {EDGE, R} from '../../core.js';
 import {game} from '../../core/game.js';
 import {ease, lerpAngle} from '../../core/math.js';
 import {AIM_LEN, FRICTION, ORB_DEFLECT, ORB_HIT_R, ORB_SPEED, SO_CAST, SO_FAR, SO_LOCK, SO_LOOSE, SO_NEAR,
-  SO_RANGE, SO_SHIELD_R, SO_SHIELD_T, SO_SPEED, SO_STEP_T, SO_TP_DIST, SO_TP_RECOVER} from '../../data/tuning.js';
+  SO_RANGE, SO_SHIELD_R, SO_SHIELD_T, SO_SPEED, SO_STEP_T, SO_TP_DIST, SO_TP_RECOVER, SO_WARD} from '../../data/tuning.js';
 import {Hit, resolveHit} from '../../combat/Hit.js';
 import {scene} from '../../render/world.js';
 import {makeFoe} from '../foes.js';
@@ -21,6 +23,7 @@ import {enemies} from './registry.js';
 
 const MODEL_S = 1.35;   // scala del modello (la bolla è figlia del modello)
 const BUBBLE = 0xfffaf6, BUBBLE_EDGE = 0xffd2ca;   // bolla di luce bianca, spigoli appena rosati
+const BUBBLE_A = 0.18;                               // opacità del bianco dentro la bolla
 const ORB_CORE = 0xff2a2a, ORB_GLOW = 0xffffff;     // sfera: nucleo rosso, alone bianco
 export class Sorcerer extends Enemy {
   constructor() {
@@ -33,7 +36,7 @@ export class Sorcerer extends Enemy {
     // scudo a bolla: sfera sfaccettata traslucida con gli spigoli chiari
     const r = SO_SHIELD_R / MODEL_S, geo = new THREE.IcosahedronGeometry(r, 1);
     const b = this.bubble = new THREE.Group(); b.position.y = 1.2; this.m.g.add(b);
-    this.bubbleMat = new THREE.MeshBasicMaterial({color: BUBBLE, transparent: true, opacity: 0.26, depthWrite: false, side: THREE.DoubleSide});
+    this.bubbleMat = new THREE.MeshBasicMaterial({color: BUBBLE, transparent: true, opacity: BUBBLE_A, depthWrite: false, side: THREE.DoubleSide});
     this.edgeMat = new THREE.LineBasicMaterial({color: BUBBLE_EDGE, transparent: true, opacity: 0.5, depthWrite: false});
     b.add(new THREE.Mesh(geo, this.bubbleMat));
     b.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), this.edgeMat));
@@ -43,7 +46,7 @@ export class Sorcerer extends Enemy {
   initialCd() { return 0; }
   onSpawn() {
     const e = this;
-    e.ai = 'spawn'; e.shield = true; e.shieldT = 0; e.shieldK = 1; e.tpT = 0; e.m.orb.visible = false;
+    e.ai = 'spawn'; e.shield = true; e.shieldT = 0; e.shieldK = 1; e.tpT = 0; e.wardUntil = -1; e.m.orb.visible = false;
     e.bubble.visible = true; e.bubble.scale.setScalar(1); e.m.g.scale.setScalar(MODEL_S); e.m.hat.visible = true;
   }
   hideAim() { this.aim.visible = false; this.m.orb.visible = false; }
@@ -52,16 +55,20 @@ export class Sorcerer extends Enemy {
   onFall() { this.bubble.visible = false; this.hideAim(); super.onFall(); }
   onFreeze() { super.onFreeze(); this.hideAim(); }
   get shielded() { return this.shield && !this.has('frozen'); }
+  get warded() { return game.tAlive < this.wardUntil; }   // appena rotta la bolla: niente lo tocca
   // la bolla para tutto ciò che si può parare...
-  blockHit(hit) { if (!this.shielded) return false; this.breakShield(); return true; }
+  blockHit(hit) { if (this.warded) return true; if (!this.shielded) return false; this.breakShield(); return true; }
   // ...e anche i colpi imparabili (furia, colpo a terra): non c'è danno, solo la bolla che scoppia
-  hurt(hit) { if (this.shielded) { this.breakShield(); return; } super.hurt(hit); }
-  shove(kx, kz, force = 1) { if (this.shielded) { this.breakShield(); return; } super.shove(kx, kz, force); }
+  hurt(hit) { if (this.warded) return; if (this.shielded) { this.breakShield(); return; } super.hurt(hit); }
+  shove(kx, kz, force = 1) { if (this.warded) return; if (this.shielded) { this.breakShield(); return; } super.shove(kx, kz, force); }
+  rejects(status) { return this.warded; }   // nessuno stato nel colpo che rompe la bolla (StatusSet.add)
   breakShield() {
     const e = this;
     e.shield = false; e.shieldT = SO_SHIELD_T; e.hideAim();
+    e.wardUntil = game.tAlive + SO_WARD;
+    e.statuses.remove('stunned');   // si porta via anche uno stordimento di prima
     const x = e.pos.x, z = e.pos.z;
-    emitSparks(x, 1.3, z, 16); arcaneBurst(x, z, 22);
+    emitSparks(x, 1.6, z, 26); bubblePop(x, z); arcaneBurst(x, z, 30);
     game.hitstop = Math.max(game.hitstop, 0.06); game.shake = Math.max(game.shake, 0.14);
     game.events.emit('sorcererShield', {enemy: e});
     e.teleport();
@@ -79,7 +86,7 @@ export class Sorcerer extends Enemy {
       if (sc > bs) { bs = sc; best = [x, z]; }
     }
     e.pos.set(best[0], 0, best[1]); e.vel.set(0, 0, 0);
-    e.ai = 'appear'; e.aiT = SO_TP_RECOVER; e.stun = 0; e.tpT = 0.3;
+    e.ai = 'appear'; e.aiT = SO_TP_RECOVER; e.stun = 0; e.tpT = 0.3; e.atkT = -1;
     e.yaw = Math.atan2(P.pos.x - e.pos.x, P.pos.z - e.pos.z);
     arcaneBurst(e.pos.x, e.pos.z, 16);
   }
@@ -169,12 +176,21 @@ export class Sorcerer extends Enemy {
     e.bubble.visible = k > 0.02;
     e.bubble.scale.setScalar(Math.max(0.01, k * pulse));
     const flick = e.shield && k < 0.95 && Math.random() < 0.4 ? 0.4 : 1;
-    e.bubbleMat.opacity = 0.26 * flick; e.edgeMat.opacity = 0.5 * flick;
+    e.bubbleMat.opacity = BUBBLE_A * flick; e.edgeMat.opacity = 0.5 * flick;
     if (e.tpT > 0) { e.tpT = Math.max(0, e.tpT - dt); e.m.g.scale.set(MODEL_S * (1 - e.tpT * 1.2), MODEL_S * (1 + e.tpT * 2), MODEL_S * (1 - e.tpT * 1.2)); }
     else e.m.g.scale.setScalar(MODEL_S);
   }
 }
 // nuvola di particelle bianche e rosse (teletrasporto, bolla che scoppia o si riforma)
+// la bolla che scoppia: frammenti bianchi e rosati che partono dal suo guscio verso l'esterno
+function bubblePop(x, z) {
+  const r = SO_SHIELD_R, cy = 1.2 * MODEL_S;
+  for (let i = 0; i < 44; i++) {
+    const a = Math.random() * Math.PI * 2, c = Math.random() * 2 - 1, s = Math.sqrt(1 - c * c);
+    const ox = Math.sin(a) * s, oy = c, oz = Math.cos(a) * s, sp = 3 + Math.random() * 3;
+    emitPuff('arcane', x + ox * r, Math.max(0.15, cy + oy * r * 0.9), z + oz * r, ox * sp, oy * sp * 0.6 + 0.6, oz * sp, 0.5 + Math.random() * 0.25, 0.3 + Math.random() * 0.12);
+  }
+}
 function arcaneBurst(x, z, n) {
   for (let i = 0; i < n; i++) {
     const a = Math.random() * Math.PI * 2, r = Math.random() * 0.8, sp = 1 + Math.random() * 2;

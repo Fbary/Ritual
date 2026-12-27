@@ -62,6 +62,7 @@ export const SO_LOCK = 0.3;                   // negli ultimi istanti la mira si
 export const SO_LOOSE = 0.35;                 // dopo il lancio
 export const SO_STEP_T = [0.7, 1.1];          // passi per riposizionarsi (min, max)
 export const SO_SHIELD_T = 6;                 // s prima che lo scudo si riformi
+export const SO_WARD = 0.3;                   // dopo la rottura della bolla: per 0.3 s niente lo tocca (né danno, né spinta, né stati)
 export const SO_SHIELD_R = 1.7;               // raggio della bolla
 export const SO_TP_DIST = [11, 16];           // distanza dal player del punto in cui si teletrasporta (min, max)
 export const SO_TP_RECOVER = 0.6;             // dopo il teletrasporto, prima di tornare a lanciare

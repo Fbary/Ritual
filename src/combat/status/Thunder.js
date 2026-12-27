@@ -32,7 +32,7 @@ export class Charged extends StatusEffect {
 }
 // dà lo stato Thunder (riapplicato: la durata riparte)
 export function charge(e) {
-  if (!e.active || e.st !== 'ground' || e.hp <= 0) return false;
+  if (!e.active || e.st !== 'ground' || e.hp <= 0 || e.warded) return false;
   e.statuses.add(new Charged());
   for (let i = 0; i < 6; i++) emitSpark(e.pos.x + (Math.random() - 0.5), 0.5 + Math.random() * 1.2, e.pos.z + (Math.random() - 0.5), (Math.random() - 0.5) * 4, 0, (Math.random() - 0.5) * 4, 0.16, 0.14);
   return true;
@@ -66,7 +66,7 @@ game.events.on('enemyDamage', ({enemy: e, hit}) => {
   game.events.emit('thunderBolt', {from: e, to: best, n: n + 1});
   const d = bd || 1;
   best.hurt({kx: (best.pos.x - e.pos.x) / d, kz: (best.pos.z - e.pos.z) / d, kb: 0, zap: {ctx, n: n + 1}});
-  if (best.hp > 0) { best.stun = Math.max(best.stun, THUNDER_STUN); best.vel.set(0, 0, 0); }   // paralizzato finché dura la saetta
+  if (best.hp > 0 && !best.warded) { best.stun = Math.max(best.stun, THUNDER_STUN); best.vel.set(0, 0, 0); }   // paralizzato finché dura la saetta (non il Sorcerer che ha appena perso la bolla)
 });
 // Storm del tuono (Infuse Thunder al massimo): fulmini su tutta l'arena in STORM_T secondi; ogni nemico a terra ne prende uno
 // e diventa carico. Il primo colpo che arriva fa partire le catene di Bolt.

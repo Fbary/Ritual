@@ -37,7 +37,7 @@ function scorch(e) {
 }
 // brucia il nemico, se non sta già bruciando
 export function burn(e) {
-  if (!e.active || e.st !== 'ground' || e.has('burn')) return false;
+  if (!e.active || e.st !== 'ground' || e.has('burn') || e.warded) return false;
   e.statuses.add(new Burning());
   for (let i = 0; i < 8; i++) emitFlame(e.pos.x + (Math.random() - 0.5), 0.4 + Math.random(), e.pos.z + (Math.random() - 0.5), 0, 2.5, 0, 0.4, 0.3);
   return true;
