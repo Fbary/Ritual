@@ -516,7 +516,8 @@ const tests = {
           g[KEY[el]] = lv;
           P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = 0; P.inv = 9; g.atkCd = 0;
           const before = new Set(g.swingTrails.filter(t => t.on));
-          const seen = new Map(I.fxPool.ghosts.map(m => [m, m.rotation.x]));   // rotation.x: casuale a ogni emissione (anche di una particella riusata nello stesso frame)
+          const seen = new Map(I.fxPool.ghosts.map(m => [m, m.rotation.x]));
+          const cseen = new Map(g.frostFx.crystals.map(c => [c, c.on ? c.s : null]));   // rotation.x: casuale a ogni emissione (anche di una particella riusata nello stesso frame)
           P.startAttack('primary');
           while (P.atkT >= 0 || g.swingTrails.some(t => t.on && t.pal === el)) {
             await new Promise(res => requestAnimationFrame(res));
@@ -524,7 +525,7 @@ const tests = {
             // solo le particelle dell'elemento (fx/fire.js: userData.pal); niente saette, spiriti del mercante e altro nello stesso pool
             for (const m of I.fxPool.ghosts) if (m.visible && m.userData.pal === el && seen.get(m) !== m.rotation.x) { puffs++; seen.set(m, m.rotation.x); }
             arcs = Math.max(arcs, I.arcPool.ghosts.filter(m => m.visible).length);
-            crystals = Math.max(crystals, g.frostFx.crystals.filter(c => c.on).length);
+            for (const c of g.frostFx.crystals) if (c.on && cseen.get(c) !== c.s) { crystals++; cseen.set(c, c.s); }   // comparsi (c.s: casuale a ogni ciuffo), non dipende dal frame rate
           }
           g.flameLv = g.iceLv = g.thunderLv = 0;
           for (let f = 0; f < 8; f++) await new Promise(res => requestAnimationFrame(res));
@@ -1881,6 +1882,7 @@ const tests = {
     let s = await strike(pts);
     assert(s.kind === 'sweepStrike' && s.hp[0] < 20 && s.hp[1] < 20 && s.hp[2] === 20 && s.hp[3] === 20, 'spazzata della combo: ' + JSON.stringify(s));
     assert(s.moved < 0.3, 'la spazzata della combo non sposta il player: ' + JSON.stringify(s));
+    assert(s.shove[0] > 3.5 && s.shove[0] < 8, 'spinta della spazzata (dimezzata, ~5.7): ' + JSON.stringify(s));
     // livello 5: rinculo lungo all'indietro, chi è dietro viene travolto (spinto, senza danno), l'onda spinge chi è oltre la portata
     await choose('Recoil Strike');
     pts = [[0, 2.5], [0, -2.6], [0, 7]];
@@ -1891,6 +1893,7 @@ const tests = {
     assert(free.back < -2.4, 'rinculo lungo: ' + JSON.stringify(free));
     assert(s.hp[1] === 20 && s.shove[1] > 3, 'il rinculo travolge chi è dietro: ' + JSON.stringify(s));
     assert(s.hp[2] === 20 && s.shove[2] > 10, 'l\'onda spinge chi è davanti oltre la portata: ' + JSON.stringify(s));
+    assert(s.shove[2] < 18, 'spinta dell\'onda (dimezzata, ~14): ' + JSON.stringify(s));
     // il favor Spear non tocca il secondario (giavellotto, favor Javelin)
     const sec = await pg.T(() => { const W = __T.P.weapon; return {kind: W.attacks.secondary.kind, lv: W.javLv}; });
     assert(sec.kind === 'javelin' && sec.lv === 0, 'secondario: ' + JSON.stringify(sec));

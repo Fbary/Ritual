@@ -139,7 +139,7 @@ export const FLURRY_T = 0.46, FLURRY_LONG_T = 0.66;   // raffica (livello 3: pi�
 export const FLURRY_JABS = 4, FLURRY_LONG_JABS = 6;   // colpi della raffica
 export const FLURRY_RANGE = 5.4, FLURRY_ARC = 16 * DEG, FLURRY_KB = 0.2;   // arco molto stretto (più largo dell'affondo); spinge pochissimo
 export const SPEAR_COMBO_KB = 0.3, FLURRY_STEP = 4;   // affondo con un seguito: spinta ridotta · la raffica avanza un poco
-export const SWEEP_STRIKE_KB = 0.8, SWEEP_STRIKE_CD = 0.9;   // spazzata della combo (terzo colpo): spinta contenuta come la chiusura della spada · cooldown a fine combo
+export const SWEEP_STRIKE_KB = 0.4, SWEEP_STRIKE_CD = 0.9;   // spazzata della combo (terzo colpo): spinta leggera (metà della chiusura della spada) · cooldown a fine combo
 // giavellotto (secondario della lancia): solo spinta (Enemy.shove)
 export const THROW_T = 0.5, THROW_AT = 0.16, THROW_CD = 0.9;   // lancio (da fermo) e cooldown
 export const JAV_SPEED = 46, JAV_R = 1.8, JAV_RANGE = 20;   // velocità (frecce: 11.7), raggio di contatto (mezzo spessore della linea che spinge), gittata (anche sopra il vuoto)
@@ -151,8 +151,8 @@ export const JAV_HOME_ARC = 15 * DEG;         // mira assistita leggera: al lanc
 export const FLURRY_TICK_EVERY = 2;           // la raffica fa danno un affondo sì e uno no: 4 affondi = 2 colpi, 6 = 3
 // spazzata della combo al livello 5 del favor Spear: rinculo, ariete sulla schiena, onda
 export const RECOIL_STRONG_V = 1.35, RECOIL_STRONG_T = 1.3;   // rinculo forte e lungo
-export const RECOIL_RAM_RANGE = 1.9, RECOIL_RAM_ARC = 70 * DEG, RECOIL_RAM_FORCE = 0.6;   // il rinculo travolge chi è dietro, spinta leggera
-export const SWEEP_GALE_LEN = 8.5, SWEEP_GALE_T = 0.38, SWEEP_GALE_FORCE = 1.2;   // l'onda corre in avanti
+export const RECOIL_RAM_RANGE = 1.9, RECOIL_RAM_ARC = 70 * DEG, RECOIL_RAM_FORCE = 0.3;   // il rinculo travolge chi è dietro, spinta leggera
+export const SWEEP_GALE_LEN = 8.5, SWEEP_GALE_T = 0.38, SWEEP_GALE_FORCE = 0.6;   // l'onda corre in avanti (spinta dimezzata come quella del colpo)
 // favor Hammer (Hammer.lv, 0..5): area più grande · + scossa più avanti · scossa più grande · + seconda scossa · seconda scossa più grande
 export const STOMP_WIDE = 1.25;               // livello 1: raggio della prima area (solo quella)
 export const STOMP_WAVE_DELAY = 0.2, STOMP_WAVE_STEP = 3.8;   // ogni scossa arriva dopo 0.2 s, 3.8 m più avanti della precedente
