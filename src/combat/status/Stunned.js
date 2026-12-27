@@ -16,13 +16,19 @@ export class Stunned extends StatusEffect {
   constructor(t) { super('stunned', t); this.flags = ['defenseless']; }
   onApply(e) { if (!e.stunStars) e.stunStars = makeStars(); e.stunStars.visible = true; e.atkT = -1; e.stun = Math.max(e.stun, this.t); }
   onRemove(e) { if (e.stunStars) e.stunStars.visible = false; }
+  gone(e) { return !e.active || e.st !== 'ground' || e.hp <= 0 || e.has('frozen'); }
+  // (update gira solo per chi è a terra)
   update(e, dt) {
-    if (!e.active || e.st !== 'ground' || e.hp <= 0 || e.has('frozen')) { e.statuses.remove(this); return; }
+    if (this.gone(e)) { e.statuses.remove(this); return; }
     this.t -= dt;
     e.stun = Math.max(e.stun, this.t); e.atkT = -1;   // tutte le IA: con stun > 0 nessun controllo, solo attrito
-    const s = e.stunStars;
-    s.position.set(e.pos.x, (e.blob ? 1.35 : 2.75) + Math.sin(this.t * 7) * 0.05, e.pos.z); s.rotation.y += dt * 6;
     if (this.t <= 0) { e.stun = 0; e.statuses.remove(this); }
+  }
+  // render gira per ogni nemico attivo, anche morto o in caduta: lì le stelline si tolgono (update non lo vede più)
+  render(e) {
+    if (this.gone(e)) { e.statuses.remove(this); return; }
+    e.stunStars.position.set(e.pos.x, (e.blob ? 1.35 : 2.75) + Math.sin(this.t * 7) * 0.05, e.pos.z);
+    e.stunStars.rotation.y = this.t * 6;
   }
 }
 // stordisce per t secondi (non nel ghiaccio, non a terra)

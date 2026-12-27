@@ -1904,6 +1904,28 @@ const tests = {
     await choose('Bursting Javelin');
     r = await thr([[0, 9], [3, 12], [0, 15], [6, 4]], -8);   // fine del volo a z = 12
     assert(r.shoves.join() === '1,1,1,0' && r.v[1] > 10 && r.v[2] > 10 && r.hp.every(h => h === 9), 'esplosione: ' + JSON.stringify(r));
+
+    // stordito e poi ucciso, o spinto giù dal bordo: le stelline spariscono con lui (non restano ferme in scena)
+    const gone = await pg.evaluate(async () => {
+      const {stun} = await import('/src/combat/status/Stunned.js');
+      const frames = n => new Promise(r => { let k = 0; const t = () => ++k >= n ? r() : requestAnimationFrame(t); t(); });
+      for (const e of __T.enemies) { e.active = false; e.m.g.visible = false; e.statuses.clear(); }
+      __T.spawnEnemyAt('fighter', 0, 6); __T.spawnEnemyAt('slime', 0, -18.5);
+      await new Promise(r => setTimeout(r, 250));
+      const [a, b] = __T.enemies.filter(e => e.active);
+      a.pos.set(0, 0, 6); b.pos.set(0, 0, -18.5); a.cd = b.cd = 9;
+      stun(a, 2); stun(b, 2); await frames(5);
+      const before = [a.stunStars.visible, b.stunStars.visible];
+      a.hp = 1; __T.hurtEnemy(a, 0, 1);   // ucciso mentre è stordito
+      b.vel.set(0, 0, -30);                 // spinto oltre il bordo mentre è stordito
+      await frames(10);
+      const mid = {a: [a.st, a.stunStars.visible, a.has('stunned')], b: [b.st, b.stunStars.visible, b.has('stunned')]};
+      await new Promise(r => setTimeout(r, 2500));   // finché spariscono del tutto
+      return {before, mid, after: [a.active, a.stunStars.visible, b.active, b.stunStars.visible]};
+    });
+    assert(gone.before.join() === 'true,true', 'stelline: ' + JSON.stringify(gone));
+    assert(gone.mid.a[0] !== 'ground' && !gone.mid.a[1] && !gone.mid.a[2] && gone.mid.b[0] !== 'ground' && !gone.mid.b[1] && !gone.mid.b[2], 'stelline dopo la morte / la caduta: ' + JSON.stringify(gone));
+    assert(!gone.after[1] && !gone.after[3], 'stelline rimaste in scena: ' + JSON.stringify(gone));
   },
   async 'favor Hammer: area più grande, scosse in avanti in sequenza e più grandi, infuse sulle scosse'(pg) {
     await play(pg, true);

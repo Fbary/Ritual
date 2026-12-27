@@ -35,5 +35,5 @@ export class StatusSet {
   clear() { for (const s of [...this.list]) this.remove(s); }
   update(dt) { for (const s of [...this.list]) s.update(this.owner, dt); }
   tint(mats) { for (const s of this.list) s.tint(mats); }
-  render() { for (const s of this.list) s.render(this.owner); }
+  render() { for (const s of [...this.list]) s.render(this.owner); }   // (uno stato può togliersi mentre disegna)
 }
