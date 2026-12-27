@@ -3,7 +3,7 @@
 // (pixel grossi), con meno colori per canale e la retinatura a griglia (Bayer 4×4) che nasconde le bande.
 // Valore fisso per ora (RETRO); lo slider in alto nell'HUD è nascosto ma resta pronto per tararlo in tempo reale.
 import {camera} from './camera.js';
-import {renderer, scene} from './world.js';
+import {cullClouds, renderer, scene} from './world.js';
 import {syncInstanced} from '../fx/instanced.js';
 
 export const RETRO = 0.3;    // dose dell'effetto
@@ -55,6 +55,7 @@ export const retro = {
 };
 export function renderFrame() {
   syncInstanced(camera);   // particelle istanziate (fx/instanced.js); aggiorna già le matrici della scena, il render non le rifà
+  cullClouds(camera);      // nuvole: solo i cumuli in campo
   scene.autoUpdate = false;
   if (amount <= 0) renderer.render(scene, camera);
   else {

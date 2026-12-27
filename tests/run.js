@@ -381,6 +381,36 @@ const tests = {
     assert(Object.values(r.models).every(n => n <= 22) && r.player <= 16, 'pezzi per modello: ' + JSON.stringify(r));
     assert(r.mats, 'il materiale cotto del corpo è in mats (lampo e tinte degli stati): ' + JSON.stringify(r));
   },
+  async 'nuvole: in coda solo i cumuli dentro l\'inquadratura (render/world.js cullClouds), anche con la camera allargata'(pg) {
+    await play(pg, true);
+    const look = () => pg.evaluate(async () => {
+      const {clouds} = await import('/src/render/world.js');
+      const {camera} = await import('/src/render/camera.js');
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const fr = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+      const m = new THREE.Matrix4(), sp = new THREE.Sphere();
+      let total = 0, shown = 0, wrong = 0, tris = 0;
+      for (const im of clouds.children) {
+        const C = im.userData.cull, set = new Set(C.shown.subarray(0, im.count));
+        total += C.n; shown += im.count; tris += im.count * im.geometry.index.count / 3;
+        for (let i = 0; i < C.n; i++) {
+          m.fromArray(C.all, i * 16).premultiply(clouds.matrixWorld);
+          sp.center.setFromMatrixPosition(m); sp.radius = m.getMaxScaleOnAxis();
+          if (fr.intersectsSphere(sp) !== set.has(i)) wrong++;
+        }
+        for (let t = 0; t < im.count; t++) for (let k = 0; k < 16; k++) if (im.instanceMatrix.array[t * 16 + k] !== C.all[C.shown[t] * 16 + k]) { wrong++; break; }
+      }
+      return {total, shown, wrong, tris};
+    });
+    const a = await look();
+    await pg.evaluate(() => { __T.game.camZoomTo = __T.game.camZoom = 1.8; });
+    const b = await look();
+    await pg.evaluate(() => { __T.game.camZoomTo = __T.game.camZoom = 1; });
+    // prima: tutti i ~4600 cumuli (~370k triangoli) a ogni fotogramma
+    assert(a.wrong === 0 && b.wrong === 0, 'in coda esattamente i cumuli in campo: ' + JSON.stringify([a, b]));
+    assert(a.shown < a.total * 0.2 && a.tris < 70000, 'in partita se ne disegna una piccola parte: ' + JSON.stringify(a));
+    assert(b.shown > a.shown, 'con la camera allargata se ne vedono di più: ' + JSON.stringify([a, b]));
+  },
   async 'effetti istanziati (fx/instanced.js): poche draw call con tutti gli elementi, nessuna mesh per particella, ordine dei trasparenti come prima'(pg) {
     await play(pg, true);
     const r = await pg.evaluate(async () => {
@@ -1604,7 +1634,8 @@ const tests = {
     await choose('Long Dash', 'farther');
     await pg.until(() => __T.P.atkT < 0);
     const d1 = await dash();
-    assert(d1 > d0 * 1.3, 'scatto non più lungo: ' + d0.toFixed(2) + ' → ' + d1.toFixed(2));
+    // scatto lungo: 0.08 s in più a BASH_DASH_V (~1.4 m); con fotogrammi di durata variabile ci può essere un fotogramma in più o in meno
+    assert(d1 > d0 + 0.7, 'scatto non più lungo: ' + d0.toFixed(2) + ' → ' + d1.toFixed(2));
     await choose('Heavy Impact', 'fly');
     const v = await pg.evaluate(async () => {
       const P = __T.P; __T.spawnEnemyAt('slime', 0, 2.2);

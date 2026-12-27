@@ -91,7 +91,20 @@ export { CLOUD_TOP };
     holes.push([Math.cos(a) * d, Math.sin(a) * d, 10 + Math.random() * 14]);
   }
   const inHole = (x, z, m) => holes.some(([hx, hz, hr]) => Math.hypot(x - hx, z - hz) < hr * m);
-  const geo = new THREE.IcosahedronGeometry(1, 1);   // cumuli arrotondati (ombreggiatura morbida, non spigoli da roccia)
+  // cumuli arrotondati (ombreggiatura morbida, non spigoli da roccia): icosaedro con i vertici uguali fusi (indicizzato: 42 vertici
+  // da calcolare invece di 240, stessa forma e stesse normali, che qui sono la direzione dal centro)
+  const geo = (() => {
+    const src = new THREE.IcosahedronGeometry(1, 1), p = src.attributes.position, q = src.attributes.normal;
+    const key = new Map(), pos = [], nor = [], idx = [];
+    for (let i = 0; i < p.count; i++) {
+      const k = p.getX(i).toFixed(4) + ',' + p.getY(i).toFixed(4) + ',' + p.getZ(i).toFixed(4);
+      if (!key.has(k)) { key.set(k, pos.length / 3); pos.push(p.getX(i), p.getY(i), p.getZ(i)); nor.push(q.getX(i), q.getY(i), q.getZ(i)); }
+      idx.push(key.get(k));
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx);
+    return g;
+  })();
   // tre sotto-strati: superficie chiara, corpo, pancia scura (quella vista da sotto nell'intro)
   const layers = [
     {y: CLOUD_TOP, jit: 3, step: 9, w: [8, 14], h: [3, 5], col: 0xa3abb0, hole: 1},
@@ -108,15 +121,45 @@ export { CLOUD_TOP };
     }
     const mat = new THREE.MeshLambertMaterial({color: L.col});
     mat.userData.base = new THREE.Color(L.col); cloudMats.push(mat);
-    const im = new THREE.InstancedMesh(geo, mat, list.length);
+    const n = list.length, all = new Float32Array(n * 16), sph = new Float32Array(n * 4);
     list.forEach(([px, pz], i) => {
       const w = L.w[0] + Math.random() * (L.w[1] - L.w[0]);
       p.set(px, L.y + (Math.random() - 0.5) * L.jit, pz);
       sc.set(w, L.h[0] + Math.random() * (L.h[1] - L.h[0]), w * (0.7 + Math.random() * 0.5));
       q.setFromEuler(e.set(0, Math.random() * Math.PI, 0));
-      im.setMatrixAt(i, m4.compose(p, q, sc));
+      m4.compose(p, q, sc).toArray(all, i * 16);
+      sph[i * 4] = p.x; sph[i * 4 + 1] = p.y; sph[i * 4 + 2] = p.z; sph[i * 4 + 3] = Math.max(sc.x, sc.y, sc.z);
     });
+    const im = new THREE.InstancedMesh(geo, mat, n);
+    im.instanceMatrix.array.set(all); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    im.userData.cull = {all, sph, n, shown: Int32Array.from({length: n}, (_, i) => i), ns: n};   // tutti i cumuli; quelli in campo vanno in coda (cullClouds)
     clouds.add(im);
+  }
+}
+// prima di ogni render: in coda solo i cumuli dentro l'inquadratura (in partita se ne vede circa un decimo), nello stesso ordine
+// di sempre; se l'elenco non cambia (la coltre gira piano) non si ricarica nulla. Le nuvole non fanno ombra: basta la camera
+const _cf = new THREE.Frustum(), _cm = new THREE.Matrix4();
+export function cullClouds(camera) {
+  clouds.updateMatrixWorld(); camera.updateMatrixWorld();
+  _cf.setFromProjectionMatrix(_cm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(clouds.matrixWorld));   // piani nello spazio della coltre
+  const P = _cf.planes;
+  for (const im of clouds.children) {
+    const C = im.userData.cull, S = C.sph; let k = 0, same = true;
+    for (let i = 0; i < C.n; i++) {
+      const x = S[i * 4], y = S[i * 4 + 1], z = S[i * 4 + 2], r = S[i * 4 + 3];
+      let inside = true;
+      for (let j = 0; j < 6; j++) { const pl = P[j], nn = pl.normal; if (nn.x * x + nn.y * y + nn.z * z + pl.constant < -r) { inside = false; break; } }
+      if (!inside) continue;
+      if (k >= C.ns || C.shown[k] !== i) same = false;
+      C.shown[k++] = i;
+    }
+    if (k !== C.ns) same = false;
+    im.count = k; C.ns = k;
+    if (!same) {
+      const A = im.instanceMatrix.array;
+      for (let t = 0; t < k; t++) A.set(C.all.subarray(C.shown[t] * 16, C.shown[t] * 16 + 16), t * 16);
+      im.instanceMatrix.needsUpdate = true;
+    }
   }
 }
 // attraversamento della coltre nell'intro: nebbia fitta + velo grigio sullo schermo

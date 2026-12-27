@@ -92,6 +92,9 @@ rosso = i nemici e i loro preavvisi; arancio, azzurro e giallo = fuoco, ghiaccio
     quando in mezzo c'è qualcosa che si sovrappone sullo schermo, così il risultato è lo stesso di prima (il test "effetti istanziati" lo verifica).
     Anche i tre cristalli di ogni grappolo di ghiaccio (`fx/frost.js`) sono fusi in una mesh. Con tutti gli elementi al massimo e 7 nemici
     si passa da ~750 a ~340 draw call per fotogramma
+  - Nuvole (`src/render/world.js`): la coltre sono ~4600 cumuli in tre sotto-strati (tre InstancedMesh, icosaedro indicizzato: 42 vertici
+    invece di 240). Prima di ogni render `cullClouds` mette in coda solo i cumuli dentro l'inquadratura, nello stesso ordine
+    (se l'elenco non cambia non ricarica nulla): in partita da ~370k a ~50k triangoli per fotogramma, nell'intro da ~370k a ~120k
   - `src/progression/` — `Arming` (inizio partita: scelta dell'arma e cinematica di presa), `WaveDirector` (ritmo delle ondate: un'ondata può avere molti nemici, ma in campo
     ce ne sono al massimo `max` insieme; quando ne muore uno, dopo `reinforce` arriva un rinforzo col suo fulmine, sempre nella stessa ondata;
     le ondate fisse crescono da 5 a 8 nemici, quelle casuali partono da 9 e ne aggiungono uno a ogni ondata fino a 16, con più nemici in campo ogni 3 ondate), `Upgrades` (livelli salvati, acquisto), carica del teschio
