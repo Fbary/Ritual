@@ -1886,9 +1886,9 @@ const tests = {
     // base: si ferma sul primo, che viene spinto (non stordito); chi è dietro no
     let r = await thr([[0, 5], [0, 8]]);
     assert(r.shoves.join() === '1,0' && r.stun.join() === '0,0' && r.hp.join() === '9,9', 'base: ' + JSON.stringify(r));
-    // nessuno sulla linea: vola per tutta la gittata (12 m), anche oltre il bordo sopra il vuoto
+    // nessuno sulla linea: vola per tutta la gittata (20 m), anche oltre il bordo sopra il vuoto
     r = await thr([], 14);
-    assert(Math.abs(r.end - 12) < 0.05, 'gittata oltre il bordo: ' + JSON.stringify(r));
+    assert(Math.abs(r.end - 20) < 0.05, 'gittata oltre il bordo: ' + JSON.stringify(r));
     // livello 1: il primo resta stordito 2 s
     await choose('Stunning Javelin');
     r = await thr([[0, 5], [0, 8]]);
@@ -1896,13 +1896,13 @@ const tests = {
     const left = await pg.evaluate(async () => { const e = __T.enemies.find(e => e.active); const a = e.statuses.time('stunned');
       await new Promise(r => setTimeout(r, 2300)); return {a: +a.toFixed(2), b: e.has('stunned'), stars: !!e.stunStars && e.stunStars.visible}; });
     assert(left.a > 0 && !left.b && !left.stars, 'lo stordimento finisce: ' + JSON.stringify(left));
-    // livello 2: trapassa; primo spinto e stordito, gli altri sulla linea solo spinti; oltre i 12 m nessuno
+    // livello 2: trapassa; primo spinto e stordito, gli altri sulla linea solo spinti (anche a 1.6 m di lato: la linea è spessa), oltre i 20 m nessuno
     await choose('Piercing Javelin');
-    r = await thr([[0, 4], [0, 7], [0.5, 10], [0, 13.5]]);
+    r = await thr([[0, -4], [1.6, 1], [-0.5, 7], [0, 14.5]], -8);   // fine del volo a z = 12 (più il raggio di contatto)
     assert(r.shoves.join() === '1,1,1,0' && r.stun[0] > 1.7 && r.stun[1] === 0 && r.stun[2] === 0 && r.hp.every(h => h === 9), 'trapassa: ' + JSON.stringify(r));
     // livello 3: a fine volo l'onda circolare spinge chi è attorno (anche oltre la fine), non chi il giavellotto ha già spinto
     await choose('Bursting Javelin');
-    r = await thr([[0, 9], [3, 12], [0, 15], [6, 4]]);
+    r = await thr([[0, 9], [3, 12], [0, 15], [6, 4]], -8);   // fine del volo a z = 12
     assert(r.shoves.join() === '1,1,1,0' && r.v[1] > 10 && r.v[2] > 10 && r.hp.every(h => h === 9), 'esplosione: ' + JSON.stringify(r));
   },
   async 'favor Hammer: area più grande, scosse in avanti in sequenza e più grandi, infuse sulle scosse'(pg) {

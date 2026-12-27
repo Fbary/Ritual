@@ -141,11 +141,11 @@ export const SPEAR_COMBO_KB = 0.3, FLURRY_STEP = 4;   // affondo con un seguito:
 export const SWEEP_STRIKE_KB = 0.8, SWEEP_STRIKE_CD = 0.9;   // spazzata della combo (terzo colpo): spinta contenuta come la chiusura della spada · cooldown a fine combo
 // giavellotto (secondario della lancia): solo spinta (Enemy.shove)
 export const THROW_T = 0.5, THROW_AT = 0.16, THROW_CD = 0.9;   // lancio (da fermo) e cooldown
-export const JAV_SPEED = 46, JAV_R = 1.4, JAV_RANGE = 12;   // velocità (frecce: 11.7), raggio di contatto, gittata (anche sopra il vuoto)
+export const JAV_SPEED = 46, JAV_R = 1.8, JAV_RANGE = 20;   // velocità (frecce: 11.7), raggio di contatto (mezzo spessore della linea che spinge), gittata (anche sopra il vuoto)
 export const JAV_FORCE = 1, JAV_PIERCE_FORCE = 0.8;   // spinta del primo colpito (come il colpo d'elsa) e di quelli attraversati (livello 2)
 export const JAV_STUN = 2;                    // livello 1: il primo colpito resta stordito (s)
 export const JAV_BURST_R = 5, JAV_BURST_T = 0.3, JAV_BURST_FORCE = 1;   // livello 3: onda circolare a fine volo
-export const JAV_ARROW_R = 1.6;               // raggio entro cui respinge le frecce
+export const JAV_ARROW_R = 2;                 // raggio entro cui respinge le frecce
 export const JAV_HOME_ARC = 15 * DEG;         // mira assistita leggera: al lancio il player si gira verso il nemico entro questo angolo
 export const FLURRY_TICK_EVERY = 2;           // la raffica fa danno un affondo sì e uno no: 4 affondi = 2 colpi, 6 = 3
 // spazzata della combo al livello 5 del favor Spear: rinculo, ariete sulla schiena, onda

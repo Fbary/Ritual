@@ -252,7 +252,7 @@ function makeJavelin() {
   const head = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.7, 4), mat); head.rotation.x = Math.PI / 2; head.position.z = 1.2; g.add(head);
   const tgeo = new THREE.PlaneGeometry(0.22, 1); tgeo.translate(0, 0.5, 0);   // scia: parte dalla coda e si allunga all'indietro
   const trail = new THREE.Mesh(tgeo, tmat); trail.rotation.x = Math.PI / 2; trail.position.z = -1.7; g.add(trail);
-  g.scale.set(2.4, 2.4, 1.4); g.visible = false; scene.add(g);
+  g.scale.set(2.9, 2.9, 1.4); g.visible = false; scene.add(g);   // un po' più spesso: si legge la linea che spinge
   return {g, mat, trail, on: false, t: 0, dx: 0, dz: 1, hits: new Set()};
 }
 class SpearThrow extends Attack {
