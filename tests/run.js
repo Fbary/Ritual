@@ -1130,6 +1130,26 @@ const tests = {
     await pg.until(() => __T.game.thunderLv === 1);
     const inf = await pg.evaluate(async () => { const I = await import('/src/combat/infusion.js'); return __T.P.weapon.combo.map(a => I.infusions(a).join('+') || '-').join(); });
     assert(inf === 'spark,spark,spark', 'livello 1: ' + inf);
+    // il tuono sul fendente: scia che percorre l'area nel verso dello swing, con la saetta lungo la lama e gli archi che crepitano; spenta, le saette spariscono
+    const fx = await pg.evaluate(async () => {
+      for (const o of __T.enemies) { o.active = false; o.m.g.visible = false; }
+      const P = __T.P; P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = 0; __T.game.atkCd = 0;
+      const W = P.weapon; W.attack = () => W.combo[0]; P.startAttack('primary'); delete W.attack;
+      const seen = {leads: [], bolts: 0}; let tr0 = null;
+      await new Promise(r => { const t = () => {
+        const tr = __T.game.swingTrails.find(k => k.on);
+        if (tr) { tr0 = tr; seen.leads.push(tr.mat.uniforms.lead.value); seen.pal = tr.pal; seen.dir = tr.mat.uniforms.dir.value;
+          seen.bolts = Math.max(seen.bolts, tr.arcs.filter(a => a.core.segs[0].visible).length); }
+        if (seen.leads.length && !tr) r(); else requestAnimationFrame(t);
+      }; t(); });
+      seen.down = seen.leads.every((v, i) => !i || v <= seen.leads[i - 1] + 1e-6);
+      const {scene} = await import('/src/render/world.js'); let left = 0;
+      scene.traverse(o => { if (o.isMesh && o.visible && o.renderOrder === 4) left++; });
+      seen.left = left; seen.freed = !tr0.arcs;
+      return seen;
+    });
+    assert(fx.pal === 'spark' && fx.dir === -1 && fx.down && fx.leads.length > 1, 'scia del tuono: ' + JSON.stringify(fx));
+    assert(fx.bolts >= 1 && fx.left === 0 && fx.freed, 'saette sulla scia: ' + JSON.stringify(fx));
     // nemici fermi in posizione: [x, z, carico]; il primo è davanti al player e lo prende il fendente
     const run = (spots, roll, how = 'slash') => pg.evaluate(async ([spots, roll, how]) => {
       const T = await import('/src/combat/status/Thunder.js'), B = await import('/src/combat/status/Burning.js');
@@ -1140,7 +1160,7 @@ const tests = {
       for (const o of __T.enemies) if (!es.includes(o)) { o.active = false; o.m.g.visible = false; }
       const place = () => es.forEach((e, i) => { e.pos.set(spots[i][0], 0, spots[i][1]); e.vel.set(0, 0, 0); e.cd = 9; e.stun = 9; e.guard = 0; e.hitId = -9; });
       place(); es.forEach((e, i) => { e.hp = 20; if (spots[i][2]) T.charge(e); });
-      let bolts = 0; const off = __T.game.events.on('thunderBolt', () => bolts++);
+      let bolts = 0; const to = []; const off = __T.game.events.on('thunderBolt', b => { bolts++; to.push(es.indexOf(b.to)); });   // to: a chi va il Bolt (diagnosi)
       const P = __T.P; P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = 0;
       const rnd = Math.random;
       if (how === 'slash') {
@@ -1150,7 +1170,7 @@ const tests = {
         Math.random = rnd;
       } else { B.burn(es[0]); es[0].statuses.get('burn').t = 0.01; await new Promise(r => setTimeout(r, 200)); }
       off();
-      return {hp: es.map(e => 20 - e.hp), charged: es.map(e => e.has('thunder')), bolts};
+      return {hp: es.map(e => 20 - e.hp), charged: es.map(e => e.has('thunder')), bolts, to, act: __T.enemies.filter(o => o.active).map(o => [+o.pos.x.toFixed(1), +o.pos.z.toFixed(1), o.st, es.indexOf(o)])};
     }, [spots, roll, how]);
     // A e B carichi, C no, D oltre C: A (colpo), B e C (Bolt); D intatto. Nessuno colpito due volte
     let r = await run([[0, 2.2, 1], [3, 3, 1], [6, 4, 0], [9, 5, 0]], 0.99);
