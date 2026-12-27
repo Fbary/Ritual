@@ -357,6 +357,30 @@ const tests = {
     assert(r.hurt, 'la sfera non ha colpito il player: ' + JSON.stringify(r));
     assert(r.shield, 'la bolla del sorcerer è scoppiata senza essere colpita');
   },
+  async 'favor forzato (provvisorio): la prima scelta propone i tre infuse, dalla seconda le regole normali; spento con ?test'(pg) {
+    await play(pg, true);
+    const cards = () => pg.T(() => [...document.querySelectorAll('#favcards .fcard')].map(c => c.dataset.id).filter(Boolean));
+    // nei test automatici è spento: la prima scelta segue le regole normali
+    await pg.T(() => __T.openFavor());
+    let c = await cards();
+    assert(c.length === 3 && !(c.includes('flame') && c.includes('ice') && c.includes('thunder')), 'spento con ?test: ' + c);
+    // acceso (come nel gioco): nuova partita, prima scelta = i tre infuse
+    await pg.T(() => { __T.game.favorPanel.hide(); __T.game.favors.isOpen = false; });
+    const forced = await pg.T(async () => (await import('/src/data/favors.js')).FORCED_OFFERS);
+    assert(JSON.stringify(forced) === '[["flame","ice","thunder"]]', 'scelte forzate: ' + JSON.stringify(forced));
+    await pg.T(() => { __T.startGame(); });
+    await pg.until(() => __T.state === 'play');
+    await pg.T(f => { __T.game.favors.forced = f; __T.arm('sword'); __T.game.waves.phase = 'pause'; __T.game.waves.t = 1e9; __T.openFavor(); }, forced);
+    c = await cards();
+    assert(c.join() === 'flame,ice,thunder', 'prima scelta: ' + c);
+    await pg.click('.fcard[data-id="ice"]');
+    await pg.until(() => __T.game.iceLv === 1 && !__T.favorOpen);
+    // seconda scelta: regole normali (arma impugnata ed elementi a ciclo, poi il supporto)
+    await pg.T(() => __T.openFavor());
+    c = await cards();
+    const sup = await pg.T(() => __T.game.favors.offer.map(f => !!f.support));
+    assert(c.length === 3 && c.join() !== 'flame,ice,thunder' && sup.join() === 'false,false,true', 'seconda scelta: ' + c + ' ' + sup);
+  },
   async 'favor arma: fascia PRIMARY · TAP sul primario, SECONDARY · HOLD sul secondario, niente fascia sugli altri'(pg) {
     await play(pg);
     const r = await pg.T(() => { const F = __T.game.favors;

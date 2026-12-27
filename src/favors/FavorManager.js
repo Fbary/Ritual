@@ -1,7 +1,7 @@
 // Ritual — gestione delle scelte: al tocco del teschio carico, dopo una breve pausa, il gioco si ferma e si sceglie una scheda.
 // Il primo tocco della partita sceglie l'arma (poi parte la cinematica, vedi progression/Arming.js); i successivi un favor.
 import {game} from '../core/game.js';
-import {FAVORS} from '../data/favors.js';
+import {FAVORS, FORCED_OFFERS} from '../data/favors.js';
 import {WEAPON_CHOICES} from '../data/weapons.js';
 import {IceFavor} from './IceStormFavor.js';
 import {WrathFavor} from './WrathFavor.js';
@@ -27,6 +27,8 @@ export class FavorManager {
     this.offer = []; this.turn = 0; this.seen = new Map();   // seen: favor → ultima scelta in cui è stato proposto
     this.isOpen = false; this.delayT = 0; this.resumeT = 0;
     this.mode = 'favor';   // 'favor' | 'weapon'
+    // PROVVISORIO (data/favors.js): scelte forzate a inizio partita; spente nei test automatici (?test), che le riaccendono a mano
+    this.forced = /[?&]test\b/.test(location.search) ? [] : FORCED_OFFERS;
   }
   resetLevels() { for (const f of this.all) f.reset(); this.turn = 0; this.seen.clear(); }
   get(id) { return this.all.find(f => f.id === id); }
@@ -55,7 +57,8 @@ export class FavorManager {
       game.favorPanel.show({kind: 'weapon', title: 'Choose your weapon', sub: 'The ritual is ready. Claim the weapon you will fight with.', cards: this.offer});
     } else {
       this.turn++;
-      this.offer = [...this.cycle(this.candidates(), FAVOR_CHOICES), ...this.cycle(this.support.filter(f => f.available), 1)];
+      const forced = (this.forced[this.turn - 1] || []).map(id => this.get(id)).filter(f => f && !f.maxed);   // PROVVISORIO: scelta forzata
+      this.offer = forced.length ? forced : [...this.cycle(this.candidates(), FAVOR_CHOICES), ...this.cycle(this.support.filter(f => f.available), 1)];
       for (const f of this.offer) this.seen.set(f, this.turn);
       game.favorPanel.show({kind: 'favor', title: "God's Favor", sub: 'The god rewards you for filling the ritual with the energy of the fallen. Choose one.', cards: this.offer.map(f => f.card())});
     }
