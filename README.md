@@ -52,8 +52,8 @@ rosso = i nemici e i loro preavvisi; arancio, azzurro e giallo = fuoco, ghiaccio
     `Spear`: affondo (`SpearThrust`, rettangolo lungo e stretto davanti) e, tenendo premuto, il giavellotto d'energia (`SpearThrow`, solo spinta).
     Il favor Spear (5 livelli, `Spear.lv`) la potenzia: affondo lungo, raffica (`SpearFlurry`, affondi rapidissimi in un arco stretto:
     area di danno che colpisce ogni `FLURRY_TICK_EVERY` affondi, 4 affondi = 2 colpi), raffica lunga (6 = 3), spazzata con danno come terzo colpo
-    (`SpearSweep`, kind `sweepStrike`: arco largo davanti, il player resta fermo, infusa), e al livello 5 la spazzata rincula all'indietro,
-    travolge chi è dietro (ariete sulla schiena) e manda un'onda in avanti (`fx/gale.js`).
+    (`SpearSweep`, kind `sweepStrike`: arco largo davanti, il player resta fermo, infusa), e al livello 5 la spazzata manda anche un'onda
+    d'urto in avanti, frontale e più stretta dell'arco (`fx/gale.js`, `SWEEP_GALE_ARC`/`SWEEP_GALE_LEN`); il player resta sempre fermo.
     Il giavellotto (secondario): posa propria (lancia alzata sopra la spalla, con il bagliore della secondaria: non si confonde
     con l'affondo), lancio da fermo, vola dritto per `JAV_RANGE` (20 m, anche sopra il vuoto oltre il bordo), solo spinta come il colpo
     d'elsa (`Enemy.shove`), respinge le frecce, mira assistita entro `JAV_HOME_ARC`. Senza favor si ferma sul primo nemico e lo spinge via.

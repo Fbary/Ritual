@@ -30,7 +30,7 @@ export class SpearFavor extends WeaponLevelFavor {
   get steps() {
     return [['Long Thrust', 'Your thrust reaches farther.'], ['Flurry', 'Tap again: a burst of rapid jabs.'],
             ['Long Flurry', 'The flurry lasts longer.'], ['Sweeping Strike', 'Third tap: a wide sweep that hits all around.'],
-            ['Recoil Strike', 'The sweep leaps you back, rams foes behind and surges forward.']];
+            ['Surging Strike', 'The sweep sends a shockwave surging forward.']];
   }
 }
 export class JavelinFavor extends WeaponLevelFavor {
@@ -68,7 +68,6 @@ const STOMP_ICON = '<svg viewBox="0 0 64 64" aria-hidden="true"><g fill="none" s
   '<ellipse cx="20" cy="54" rx="13" ry="4"/><ellipse cx="40" cy="54" rx="7" ry="2.5"/><ellipse cx="54" cy="54" rx="5" ry="2"/></g>' +
   '<rect x="18" y="8" width="5" height="28" rx="1" fill="#7a5230" transform="rotate(-25 20 36)"/>' +
   '<rect x="8" y="34" width="24" height="14" rx="2" fill="#c9d3da"/><rect x="11" y="34" width="4" height="14" fill="#8a5cf0"/><rect x="25" y="34" width="4" height="14" fill="#8a5cf0"/></svg>';
-// icona della spazzata: lancia di traverso con un arco e la freccia del rinculo
 // icona del giavellotto: lancia d'energia che vola in diagonale con le linee di velocità
 const JAVELIN_ICON = '<svg viewBox="0 0 64 64" aria-hidden="true"><g transform="rotate(-35 32 32)">' +
   '<path d="M4 25h14M2 32h18M4 39h14" stroke="#dccbff" stroke-width="4" stroke-linecap="round"/>' +

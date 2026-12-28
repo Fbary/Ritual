@@ -95,7 +95,6 @@ export const SPEAR_AIM = 5.8;                 // mira assistita
 export const SWEEP_T = 0.5;                   // durata della spazzata
 export const SWEEP_HIT_AT = 0.07, SWEEP_HIT_END = 0.2;   // finestra in cui la spazzata travolge
 export const SWEEP_RANGE = 3.6, SWEEP_ARC = 80 * DEG;
-export const RECOIL_AT = 0.07, RECOIL_T = 0.17, RECOIL_V = 13;   // rinculo all'indietro (~2.2 m)
 // Martello (a due mani). Primario (tocco): colpo a terra. Carica sopra la testa e schianto davanti: area circolare
 // decentrata in avanti, danno e regole come gli altri primari (si para), ma la spinta fortissima arriva anche se parato.
 // Lento: va fatto al momento giusto. Niente frecce respinte, niente scontro di lame.
@@ -150,9 +149,8 @@ export const JAV_ARROW_R = 2;                 // raggio entro cui respinge le fr
 export const JAV_HOME_ARC = 15 * DEG;         // mira assistita leggera: al lancio il player si gira verso il nemico entro questo angolo
 export const FLURRY_TICK_EVERY = 2;           // la raffica fa danno un affondo sì e uno no: 4 affondi = 2 colpi, 6 = 3
 // spazzata della combo al livello 5 del favor Spear: rinculo, ariete sulla schiena, onda
-export const RECOIL_STRONG_V = 1.35, RECOIL_STRONG_T = 1.3;   // rinculo forte e lungo
-export const RECOIL_RAM_RANGE = 1.9, RECOIL_RAM_ARC = 70 * DEG, RECOIL_RAM_FORCE = 0.3;   // il rinculo travolge chi è dietro, spinta leggera
-export const SWEEP_GALE_LEN = 8.5, SWEEP_GALE_T = 0.38, SWEEP_GALE_FORCE = 0.6;   // l'onda corre in avanti (spinta dimezzata come quella del colpo)
+export const SWEEP_GALE_LEN = 6.5, SWEEP_GALE_T = 0.32, SWEEP_GALE_FORCE = 0.6;   // l'onda corre in avanti (spinta dimezzata come quella del colpo)
+export const SWEEP_GALE_ARC = 35 * DEG;   // semiapertura dell'onda: frontale, più stretta dell'arco della spazzata
 // favor Hammer (Hammer.lv, 0..5): area più grande · + scossa più avanti · scossa più grande · + seconda scossa · seconda scossa più grande
 export const STOMP_WIDE = 1.25;               // livello 1: raggio della prima area (solo quella)
 export const STOMP_WAVE_DELAY = 0.2, STOMP_WAVE_STEP = 3.8;   // ogni scossa arriva dopo 0.2 s, 3.8 m più avanti della precedente

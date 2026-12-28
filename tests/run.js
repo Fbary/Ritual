@@ -1917,7 +1917,7 @@ const tests = {
     });
     assert(defl.d === true && defl.arc, 'arco del colpo d\'elsa: ' + JSON.stringify(defl));
   },
-  async 'lancia potenziata: affondo lungo, raffica, spazzata con danno da fermo, al livello 5 rinculo che travolge e onda'(pg) {
+  async 'lancia potenziata: affondo lungo, raffica, spazzata con danno da fermo, al livello 5 onda frontale'(pg) {
     await play(pg, true);
     await pg.T(() => __T.arm('spear'));
     const choose = async (name) => {
@@ -1981,17 +1981,17 @@ const tests = {
     assert(s.kind === 'sweepStrike' && s.hp[0] < 20 && s.hp[1] < 20 && s.hp[2] === 20 && s.hp[3] === 20, 'spazzata della combo: ' + JSON.stringify(s));
     assert(s.moved < 0.3, 'la spazzata della combo non sposta il player: ' + JSON.stringify(s));
     assert(s.shove[0] > 3.5 && s.shove[0] < 8, 'spinta della spazzata (dimezzata, ~5.7): ' + JSON.stringify(s));
-    // livello 5: rinculo lungo all'indietro, chi è dietro viene travolto (spinto, senza danno), l'onda spinge chi è oltre la portata
-    await choose('Recoil Strike');
-    pts = [[0, 2.5], [0, -2.6], [0, 7]];
+    // livello 5: stessa spazzata da fermo, più un'onda frontale e stretta: spinge chi è davanti oltre la portata, non chi è di lato
+    // o oltre la sua corsa; dietro non succede niente (niente rinculo né ariete)
+    await choose('Surging Strike');
+    pts = [[0, 2.5], [0, -2.6], [0, 5.5], [4.5, 3.2], [-1, 8.6]];
     await clear(); await place(pts);
     s = await strike(pts);
-    assert(s.hp[0] < 20 && s.back < -0.8, 'spazzata con rinculo (fermato dallo slime che travolge): ' + JSON.stringify(s));
-    await clear(); await place([]); const free = await strike([]);   // senza nessuno dietro il rinculo va fino in fondo
-    assert(free.back < -2.4, 'rinculo lungo: ' + JSON.stringify(free));
-    assert(s.hp[1] === 20 && s.shove[1] > 3, 'il rinculo travolge chi è dietro: ' + JSON.stringify(s));
-    assert(s.hp[2] === 20 && s.shove[2] > 10, 'l\'onda spinge chi è davanti oltre la portata: ' + JSON.stringify(s));
-    assert(s.shove[2] < 18, 'spinta dell\'onda (dimezzata, ~14): ' + JSON.stringify(s));
+    assert(s.hp[0] < 20 && s.moved < 0.3, 'spazzata da fermo al livello 5: ' + JSON.stringify(s));
+    assert(s.hp[1] === 20 && s.shove[1] < 3, 'dietro non succede niente: ' + JSON.stringify(s));
+    assert(s.hp[2] === 20 && s.shove[2] > 10 && s.shove[2] < 18, 'l\'onda spinge chi è davanti oltre la portata (~14): ' + JSON.stringify(s));
+    assert(s.hp[3] === 20 && s.shove[3] < 3, 'l\'onda è frontale: niente di lato a 55°: ' + JSON.stringify(s));
+    assert(s.hp[4] === 20 && s.shove[4] < 3, 'l\'onda arriva a ~6.5 m: ' + JSON.stringify(s));
     // il favor Spear non tocca il secondario (giavellotto, favor Javelin)
     const sec = await pg.T(() => { const W = __T.P.weapon; return {kind: W.attacks.secondary.kind, lv: W.javLv}; });
     assert(sec.kind === 'javelin' && sec.lv === 0, 'secondario: ' + JSON.stringify(sec));
