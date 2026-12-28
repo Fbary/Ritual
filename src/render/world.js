@@ -2,6 +2,7 @@
 import {R} from '../core.js';
 import {game} from '../core/game.js';
 import {bakeNode} from './bake.js';
+import {makeFlagstones} from './flagstones.js';
 
 // ---------- renderer & scena ----------
 export const renderer = new THREE.WebGLRenderer({antialias: true, alpha: true});
@@ -27,21 +28,23 @@ scene.add(sun);
 
 export const lam = (c) => new THREE.MeshLambertMaterial({color: c, flatShading: true});
 // colori del terreno (pavimento, dettagli, pilastro) un po' desaturati
-const GROUND_SAT = 0.68;
+const GROUND_SAT = 0.544;   // (0.68 − 20%)
 export const gc = (hex) => { const c = new THREE.Color(hex), h = {}; c.getHSL(h); return c.setHSL(h.h, h.s * GROUND_SAT, h.l).getHex(); };
 
 // ---------- pilastro + arena ----------
 const pillar = new THREE.Group();
-const arenaTop = new THREE.Mesh(new THREE.CylinderGeometry(R, R, 1.2, 72), lam(gc(0xdcb985)));
+const arenaTop = new THREE.Mesh(new THREE.CylinderGeometry(R, R, 1.2, 72), lam(gc(0xb99467)));   // il piano: fa da malta tra le pietre
 arenaTop.position.y = -0.6; arenaTop.receiveShadow = true;
 pillar.add(arenaTop);
 // anello sul bordo (a filo, solo decorativo)
 const rim = new THREE.Mesh(new THREE.RingGeometry(R - 1.2, R, 72, 1), lam(gc(0xb88f5c)));
 rim.rotation.x = -Math.PI / 2; rim.position.y = 0.005; rim.receiveShadow = true;
 pillar.add(rim);
-// lastre interne
-// disegno a terra: anelli concentrici + raggi (servono anche a percepire il movimento)
-const lineMat = lam(gc(0xc39d6b));
+// lastricato: pietre irregolari, alcune più scure, alcune più chiare (render/flagstones.js), fin sotto l'anello del bordo
+const flags = makeFlagstones(R - 1.2, gc(0xd6b27f));
+flags.position.y = 0.004; pillar.add(flags);   // prima di anelli e raggi: fusi nella stessa mesh, disegnati dopo, ci stanno sopra
+// disegno a terra: anelli concentrici + raggi (servono anche a percepire il movimento); più scuri delle fughe, si leggono sul lastricato
+const lineMat = lam(gc(0xa07a4e));
 for (const rr of [3, 7.5, 12, 16]) {
   const ring = new THREE.Mesh(new THREE.RingGeometry(rr - 0.18, rr + 0.18, 64, 1), lineMat);
   ring.rotation.x = -Math.PI / 2; ring.position.y = 0.006; ring.receiveShadow = true;
@@ -53,15 +56,6 @@ for (let i = 0; i < 16; i++) {
   ray.rotation.x = -Math.PI / 2; ray.rotation.z = a;
   ray.position.set(Math.sin(a) * (r0 + len / 2), 0.007, Math.cos(a) * (r0 + len / 2));
   ray.receiveShadow = true; pillar.add(ray);
-}
-// lastre sparse più scure, per dare grana
-const slabMat = lam(gc(0xd0ab78));
-for (let i = 0; i < 70; i++) {
-  const a = Math.random() * Math.PI * 2, d = Math.sqrt(Math.random()) * (R - 2);
-  const sl = new THREE.Mesh(new THREE.PlaneGeometry(0.8 + Math.random() * 1.4, 0.8 + Math.random() * 1.4), slabMat);
-  sl.rotation.x = -Math.PI / 2; sl.rotation.z = Math.random() * 3;
-  sl.position.set(Math.cos(a) * d, 0.004, Math.sin(a) * d); sl.receiveShadow = true;
-  pillar.add(sl);
 }
 // fusto: tamburi di pietra sfalsati
 const stones = [0xc49a66, 0xb48a58, 0xbd9461].map(gc);
