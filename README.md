@@ -96,7 +96,8 @@ rosso = i nemici e i loro preavvisi; arancio, azzurro e giallo = fuoco, ghiaccio
     Con player e un nemico per tipo si passa da ~390 a ~100 draw call per fotogramma (il test "draw call" tiene il budget)
   - `src/fx/secondaryFlare.js` — la grammatica della mossa secondaria (tenuto premuto), uguale per ogni arma: luce viola che si carica
     nella mano finché la mossa parte (`Attack.releaseAt`), poi un lampo a stella all'impugnatura (giavellotto al lancio, colpo d'elsa allo scatto,
-    giro del martello appena inizia). Il tocco non ce l'ha mai: si capisce subito quale mossa è partita.
+    giro del martello appena inizia); quando la secondaria parte la stessa stellina si accende anche sul tasto d'attacco (`Input.flareButton`)
+    e la si trova sulla fascia delle schede dei favor dei secondari (`ui/icons.js`: `flareSvg`). Il tocco non ce l'ha mai: si capisce subito quale mossa è partita.
   - `src/fx/instanced.js` — particelle istanziate: fiamme, gelo, schegge, saette (Bolt e scosse del tuono), scintille, sangue e detriti
     non sono più una mesh (e una draw call) ciascuno. Il codice degli effetti resta com'era: ogni particella è un "fantasma"
     (`ghost(pool, forma, misure, material)`: un Object3D fuori scena con posizione, rotazione, scala, visibilità e un `material {color, opacity}`)

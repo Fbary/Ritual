@@ -738,15 +738,16 @@ const tests = {
     const r = await pg.T(() => { const e = __T.enemies.find(e => e.active); return {hp: e.hp, max: e.arch.hp, z: e.pos.z}; });
     assert(r.hp === r.max && r.z > 4, JSON.stringify(r));
   },
-  async 'secondaria di ogni arma: bagliore all\'impugnatura (carica, poi lampo quando parte); mai sul tocco'(pg) {
+  async 'secondaria di ogni arma: bagliore all\'impugnatura (carica, poi lampo quando parte) e stellina sul tasto d\'attacco; mai sul tocco'(pg) {
     await play(pg, true);
     const r = await pg.evaluate(async () => {
       const P = __T.P, g = __T.game, out = {};
       for (const d of __T.enemies) { d.active = false; d.m.g.visible = false; }
       const run = slot => new Promise(res => {
         const W = P.weapon;
+        document.querySelector('#atk .atkflare')?.classList.remove('lit');
         P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = 0; W.chainIdx = 0; W.chainT = 0; W.chainBroken = true; g.atkCd = 0; P.startAttack(slot);
-        const a = P.attack, f = W.flare, o = {glow: false, star: null, rel: +a.releaseAt.toFixed(2), near: null};
+        const a = P.attack, f = W.flare, o = {glow: false, star: null, rel: +a.releaseAt.toFixed(2), near: null, btn: !!document.querySelector('#atk .atkflare.lit')};   // stellina sul tasto d'attacco
         const t = () => {
           const v = new THREE.Vector3(); P.m.sword.getWorldPosition(v);
           o.glow = o.glow || f.glow.visible;
@@ -766,7 +767,8 @@ const tests = {
     });
     for (const w of ['sword', 'spear', 'hammer']) {
       const {tap, hold} = r[w];
-      assert(tap.star == null && !tap.glow, w + ': il tocco non ha il bagliore: ' + JSON.stringify(r[w]));
+      assert(tap.star == null && !tap.glow && !tap.btn, w + ': il tocco non ha il bagliore né la stellina sul tasto: ' + JSON.stringify(r[w]));
+      assert(hold.btn, w + ': stellina accesa sul tasto d\'attacco: ' + JSON.stringify(r[w]));
       assert(hold.star != null && hold.star >= hold.rel && hold.star < hold.rel + 0.1 && hold.near < 0.05, w + ': lampo all\'impugnatura quando la secondaria parte: ' + JSON.stringify(r[w]));
     }
     assert(r.spear.hold.glow, 'giavellotto: luce in carica nella mano: ' + JSON.stringify(r.spear));

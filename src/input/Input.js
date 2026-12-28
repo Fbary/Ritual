@@ -1,6 +1,7 @@
 // Ritual — input di gioco: stick virtuale (touch), tastiera, mouse, gamepad, pulsante di attacco
 // Raccoglie i comandi grezzi; cosa fare con l'attacco lo decide chi assegna onAttack (vedi main.js).
-import {$} from '../core.js';
+import {$, restartAnim} from '../core.js';
+import {flareSvg} from '../ui/icons.js';
 import {game} from '../core/game.js';
 import {BUY_T, HOLD_T} from '../data/tuning.js';
 const STICK_R = 54;        // raggio dello stick virtuale in px
@@ -42,6 +43,8 @@ export class Input {
     // pulsante di attacco a schermo
     const atk = $('atk');
     this.atkEl = atk;
+    // parte la mossa secondaria (tenuto, click destro, tasto): la stellina del lampo si accende sul tasto d'attacco
+    game.events.on('attackStarted', ({attack: a}) => { if (a.weapon && a.weapon.attacks.secondary === a) this.flareButton(); });
     atk.addEventListener('pointerdown', e => { e.preventDefault(); atk.setPointerCapture?.(e.pointerId); this.pressStart('btn'); atk.classList.add('down'); });
     for (const ev of ['pointerup', 'pointercancel']) atk.addEventListener(ev, () => { atk.classList.remove('down'); this.pressEnd('btn'); });
   }
@@ -108,6 +111,12 @@ export class Input {
     if (!h || h.src !== src) return;
     this.held = null;
     if (!h.fired && !h.buy) this.onAttack('primary');
+  }
+  // stellina sul tasto: creata al bisogno (showWeaponUI riscrive il contenuto del tasto quando cambia l'arma)
+  flareButton() {
+    let f = this.atkEl.querySelector('.atkflare');
+    if (!f) { f = document.createElement('span'); f.className = 'atkflare'; f.innerHTML = flareSvg(''); this.atkEl.appendChild(f); }
+    restartAnim(f, 'lit');
   }
   cancelPress() { this.held = null; this.atkEl.classList.remove('down', 'charged'); }
   updateHold(dt) {

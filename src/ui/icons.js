@@ -38,3 +38,8 @@ export const potionSvg = kind => '<svg viewBox="0 0 24 28" aria-hidden="true"><p
   `<rect x="8.5" y="0.4" width="7" height="3" rx="1" fill="#b98a4a"/><g transform="translate(12 18.2)">${POTION_ICON[kind]}</g></svg>`;
 // solo l'icona (per la boccetta 3D sul pilastro del mercante)
 export const potionIconSvg = kind => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-8 -8 16 16" width="128" height="128">${POTION_ICON[kind]}</svg>`;
+
+// stellina della secondaria: lo stesso lampo a quattro punte che compare all'impugnatura quando la mossa tenuta parte
+// (fx/secondaryFlare.js), la grammatica della secondaria su ogni arma: sulla fascia delle schede dei favor e sul tasto d'attacco.
+// Raggi più spessi del lampo in gioco: si legge anche a 15 px
+export const flareSvg = cls => `<svg class="${cls}" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="#8a5cf0" fill-opacity=".45"/><circle cx="10" cy="10" r="4" fill="#dccbff" fill-opacity=".8"/><path d="M10 .8 11.7 8.3 19.2 10 11.7 11.7 10 19.2 8.3 11.7 .8 10 8.3 8.3Z" fill="#fff"/></svg>`;

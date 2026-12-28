@@ -22,6 +22,11 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .atk.cool{filter:saturate(.12) brightness(1.12)}
 .atk.down{transform:translateY(5px);box-shadow:0 1px 0 #5a34b0,0 4px 10px rgba(20,48,61,.25)}
 .atk.charged{transform:translateY(5px) scale(1.08);filter:brightness(1.25)}
+/* stellina della secondaria sul tasto: si accende quando parte la mossa tenuta (la stessa delle schede dei favor e del lampo in gioco) */
+.atk .atkflare{position:absolute;right:-8px;top:-8px;width:48px;height:48px;pointer-events:none;opacity:0;transform:scale(.4)}
+.atk .atkflare svg{width:100%;height:100%;position:static}
+.atk .atkflare.lit{animation:atkflare .55s ease-out}
+@keyframes atkflare{0%{opacity:0;transform:scale(.4) rotate(0)}18%{opacity:1;transform:scale(1.3) rotate(12deg)}45%{opacity:1;transform:scale(1) rotate(22deg)}100%{opacity:0;transform:scale(.85) rotate(40deg)}}
 .btns{display:flex;gap:8px;pointer-events:auto}
 .btns button{min-height:36px;font-size:13px;padding:0 10px;opacity:.85}
 .retro{pointer-events:auto;display:flex;align-items:center;gap:8px;font-weight:800;font-size:13px;color:#fff;text-shadow:0 2px 0 rgba(20,48,61,.35);opacity:.85}
