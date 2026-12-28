@@ -206,7 +206,8 @@ const tests = {
       out.wob = Math.max(...w.flat()) - Math.min(...w.flat()); out.phase = new Set(w[0].map(x => x.toFixed(2))).size;
       // carica, volo, atterraggio
       out.charge = await until(() => e.ai === 'charge' && e.aiT < 0.12) ? Math.min(...ext()) : -1;
-      out.fly = await until(() => e.ai === 'jump' && e.jt > 0.12) ? {ext: Math.max(...ext()), hang: hang()} : null;
+      out.fly = await until(() => e.ai === 'jump' && e.jt > 0.2)   // a metà volo (salto: S_JUMP_T 0.32 s): rientrate le colature, che a 0.12 s dipendevano dal frame rate
+         ? {ext: Math.max(...ext()), hang: hang()} : null;
       out.land = -1; if (await until(() => e.land > 0)) while (e.land > 0) { out.land = Math.max(out.land, Math.min(...ext())); await frame(); }
       out.landSplat = G.gooState().splats.some(q => q.r > 0.7 && Math.hypot(q.x - e.pos.x, q.z - e.pos.z) < 1);
       await until(() => e.land <= 0); await new Promise(r => setTimeout(r, 400)); out.after = Math.max(...ext());
@@ -606,18 +607,21 @@ const tests = {
     const sup = await pg.T(() => __T.game.favors.offer.map(f => !!f.support));
     assert(c.length === 3 && !c.includes('sword') && sup.join() === 'false,false,true', 'terza scelta: ' + c + ' ' + sup);
   },
-  async 'favor arma: fascia PRIMARY · TAP sul primario, SECONDARY · HOLD sul secondario, niente fascia sugli altri'(pg) {
+  async 'favor arma: fascia PRIMARY · TAP sul primario, SECONDARY · HOLD (con la stellina del lampo) sul secondario, niente fascia sugli altri'(pg) {
     await play(pg);
     const r = await pg.T(() => { const F = __T.game.favors;
       for (let i = 0; i < 8; i++) { __T.openFavor(); const ids = F.offer.map(f => f.id); if (ids.includes('sword') && ids.includes('pommel')) break; __T.game.favorPanel.hide(); }
       const q = id => document.querySelector(`.fcard[data-id="${id}"]`), b = id => q(id)?.querySelector('.fband')?.textContent || null;
       const other = [...document.querySelectorAll('#favcards .fcard:not(.empty)')].find(c => !['sword', 'pommel'].includes(c.dataset.id));
       return {sw: b('sword'), po: b('pommel'), swc: q('sword')?.className, poc: q('pommel')?.className, other: other ? !other.querySelector('.fband') : null,
-        desc: q('pommel')?.querySelector('.fdesc')?.textContent};
+        desc: q('pommel')?.querySelector('.fdesc')?.textContent,
+        flare: [!!q('sword')?.querySelector('.fband svg.flare'), !!q('pommel')?.querySelector('.fband svg.flare')],
+        h: [q('sword')?.querySelector('.fband')?.offsetHeight, q('pommel')?.querySelector('.fband')?.offsetHeight]};
     });
     assert(r.sw === 'Primary · Tap' && /primary/.test(r.swc), 'primario: ' + JSON.stringify(r));
     assert(r.po === 'Secondary · Hold' && /secondary/.test(r.poc), 'secondario: ' + JSON.stringify(r));
     assert(r.other !== false, 'fascia su un favor che non è dell\'arma');
+    assert(r.flare.join() === 'false,true' && r.h[0] === r.h[1], 'stellina del lampo solo sulla fascia del secondario, fasce alte uguali: ' + JSON.stringify(r));
     assert(r.desc && !/^Hold:/.test(r.desc), 'descrizione ancora con "Hold:" (lo dice la fascia): ' + r.desc);
   },
   async 'knight: scudo para, congelato no'(pg) {
