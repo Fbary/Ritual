@@ -111,6 +111,19 @@ const SWEEP_KEYS = [
   [1.00, 0.00, 0.00,  0.00, 0.00, 0.00, -0.35, 0.00, -1.30, 0.00],
 ];
 export function spearSweepPose(m, u) { keyPose(SWEEP_KEYS, m, u); }
+// lancio del giavellotto (u: 0..1): diverso dall'affondo, si legge anche da vicino. Carica: lancia alzata sopra la spalla destra,
+// orizzontale con la punta in avanti (armR.x + wrist ≈ come l'affondo), spalla destra indietro, busto un po' all'indietro,
+// braccio sinistro teso avanti a mirare. Lancio: il braccio scaglia in avanti dall'alto, busto avanti, il sinistro va indietro.
+const THROW_KEYS = [
+  // u     lean  drop   twist  legF   legB  armR.x armR.y wrist  armL
+  [0.00, 0.00, 0.00,  0.00, 0.00, 0.00, -0.35, 0.00, -1.30, 0.00],
+  [0.18, -0.16, -0.03, 0.55, -0.35, 0.30, -2.95, -0.50, 1.05, -1.25],   // caricata sopra la spalla
+  [0.30, -0.19, -0.04, 0.62, -0.38, 0.32, -3.05, -0.55, 1.15, -1.30],   // tiene: la posa si legge
+  [0.40, 0.36, -0.10, -0.40, -0.85, 0.40, -1.75, 0.20, -0.15, 0.60],    // scagliata: braccio avanti, busto avanti
+  [0.66, 0.32, -0.09, -0.35, -0.80, 0.38, -1.65, 0.18, -0.20, 0.55],    // tiene
+  [1.00, 0.00, 0.00,  0.00, 0.00, 0.00, -0.35, 0.00, -1.30, 0.00],
+];
+export function spearThrowPose(m, u) { keyPose(THROW_KEYS, m, u); }
 // lancia nella mano (supporto m.sword): asta di legno lungo -y, puntale in cima, punta azzurra (pronta) in fondo.
 // La mano la stringe a metà: è Spear a far scorrere il gruppo lungo l'asse (position.y) per allungarla negli attacchi
 export function makeSpear(headMat) {

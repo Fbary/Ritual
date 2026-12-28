@@ -794,6 +794,28 @@ const tests = {
       });
     });
     assert(defl === true, 'il giavellotto deve respingere le frecce: ' + defl);
+    // posa e bagliore diversi dall'affondo: lancia sopra la spalla (braccio alto) con la luce nella mano, poi il lampo al lancio
+    const ps = await pg.evaluate(async () => {
+      const P = __T.P, W = P.weapon, g = __T.game, out = {};
+      for (const d of __T.enemies) { d.active = false; d.m.g.visible = false; }
+      const run = slot => new Promise(res => {
+        P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = 0; W.chainIdx = 0; W.chainT = 0; W.chainBroken = true; g.atkCd = 0; P.startAttack(slot);
+        const a = P.attack, o = {arm: 0, glow: false, star: false, starBeforeFire: false};
+        const t = () => {
+          if (P.attack !== a || P.atkT < 0) return res(o);
+          o.arm = Math.min(o.arm, P.m.armR.rotation.x);
+          if (a.flare) { o.glow = o.glow || a.flare.glow.visible; if (a.flare.star.visible) { o.star = true; if (!a.jav.on) o.starBeforeFire = true; } }
+          requestAnimationFrame(t);
+        };
+        t();
+      });
+      out.tap = await run('primary');
+      await new Promise(r => setTimeout(r, 900));
+      out.hold = await run('secondary');
+      return out;
+    });
+    assert(ps.tap.arm > -2 && ps.hold.arm < -2.6, 'il giavellotto non alza la lancia sopra la spalla (l\'affondo no): ' + JSON.stringify(ps));
+    assert(ps.hold.glow && ps.hold.star && !ps.hold.starBeforeFire, 'bagliore in carica e lampo al lancio: ' + JSON.stringify(ps));
   },
   async 'martello: colpo a terra (primario, spinta ridotta a segno, piena se parato), giro senza danno (secondario), scudo sulla schiena'(pg) {
     await play(pg);
