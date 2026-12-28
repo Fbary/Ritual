@@ -256,33 +256,10 @@ function makeJavelin() {
   g.scale.set(2.9, 2.9, 1.4); g.visible = false; scene.add(g);   // un po' più spesso: si legge la linea che spinge
   return {g, mat, trail, on: false, t: 0, dx: 0, dz: 1, hits: new Set()};
 }
-// bagliore all'impugnatura: durante la carica una luce viola che cresce nella mano, al lancio un lampo a stella
-// (sprite sempre rivolti alla camera, sopra a tutto: si vede anche col player davanti a un nemico)
-const FLARE_CHARGE = 1.4, FLARE_FLASH = 2.6, FLARE_FLASH_T = 0.2;   // dimensioni (m) e durata del lampo (s)
-function flareTexture(star) {
-  const n = 64, c = document.createElement('canvas'); c.width = c.height = n;
-  const x = c.getContext('2d'), h = n / 2;
-  const g = x.createRadialGradient(h, h, 0, h, h, h);
-  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.25, 'rgba(236,224,255,0.9)'); g.addColorStop(0.6, 'rgba(160,110,255,0.35)'); g.addColorStop(1, 'rgba(138,92,240,0)');
-  x.fillStyle = g; x.fillRect(0, 0, n, n);
-  if (star) {   // quattro raggi sottili
-    x.fillStyle = 'rgba(255,255,255,0.95)';
-    const w = 4; x.fillRect(h - w / 2, 0, w, n); x.fillRect(0, h - w / 2, n, w);
-  }
-  const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; return t;
-}
-function makeFlare() {
-  const mk = star => {
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({map: flareTexture(star), transparent: true, depthTest: false, depthWrite: false, opacity: 0}));
-    sp.renderOrder = 20; sp.visible = false; scene.add(sp); return sp;
-  };
-  return {glow: mk(false), star: mk(true), flashT: -1, pos: new THREE.Vector3()};
-}
 class SpearThrow extends Attack {
   constructor(weapon) {
     super(weapon, 'javelin');
     this.jav = makeJavelin();
-    this.flare = makeFlare();
     this.burst = makeGale({arc: Math.PI, len: JAV_BURST_R, t: JAV_BURST_T, force: JAV_BURST_FORCE, r0: 0.4, radial: true});   // livello 3
   }
   get lv() { return this.weapon.javLv; }
@@ -290,6 +267,7 @@ class SpearThrow extends Attack {
   get spentAt() { return 0.45; }
   get cooldown() { return THROW_CD; }
   get moveScale() { return 0; }
+  get releaseAt() { return THROW_AT; }   // bagliore della secondaria (fx/secondaryFlare.js): carica nella mano, lampo al lancio
   begin(p) { p.vel.set(0, 0, 0); this.aim(p); }   // da fermo
   step(p, prev, t) { if (prev < THROW_AT && t >= THROW_AT) { this.aim(p); this.fire(p); } }
   // mira assistita leggera: il player si gira verso il nemico più allineato entro JAV_HOME_ARC (anche lontano);
@@ -312,30 +290,8 @@ class SpearThrow extends Attack {
     j.x0 = p.pos.x; j.z0 = p.pos.z;
     j.g.position.set(p.pos.x + j.dx * 1.2, 1.35, p.pos.z + j.dz * 1.2); j.g.rotation.set(0, p.yaw, 0); j.g.visible = true; j.trail.scale.y = 0.01;
     game.shake = Math.max(game.shake, 0.2);
-    this.flare.flashT = 0;   // lampo all'impugnatura
-  }
-  // il bagliore segue la mano (impugnatura della lancia)
-  updateFlare(p, dt) {
-    const f = this.flare, charging = p.attack === this && p.atkT >= 0 && p.atkT < THROW_AT;
-    if (charging || f.flashT >= 0) p.m.sword.getWorldPosition(f.pos);
-    // carica: cresce con la posa, pulsa appena
-    const k = charging ? Math.min(1, p.atkT / THROW_AT) : 0;
-    f.glow.visible = charging;
-    if (charging) { f.glow.position.copy(f.pos); f.glow.scale.setScalar(FLARE_CHARGE * (0.35 + 0.65 * k) * (1 + Math.sin(p.atkT * 60) * 0.08)); f.glow.material.opacity = 0.65 + 0.35 * k; }
-    // lampo: si apre di colpo e si spegne
-    if (f.flashT >= 0) {
-      f.flashT += dt;
-      const u = f.flashT / FLARE_FLASH_T;
-      if (u >= 1) { f.flashT = -1; f.star.visible = false; }
-      else {
-        f.star.visible = true; f.star.position.copy(f.pos);
-        f.star.scale.setScalar(FLARE_FLASH * (0.55 + 0.45 * Math.sqrt(u)) * (u < 0.15 ? u / 0.15 * 0.4 + 0.6 : 1));
-        f.star.material.opacity = 1 - u * u; f.star.material.rotation = u * 0.6;
-      }
-    }
   }
   update(p, dt) {
-    this.updateFlare(p, dt);
     this.burst.update(dt);
     const j = this.jav;
     if (!j.on) return;
@@ -379,7 +335,7 @@ class SpearThrow extends Attack {
       }
     }
   }
-  reset(p) { this.jav.on = false; this.jav.g.visible = false; this.burst.reset(); const f = this.flare; f.flashT = -1; f.glow.visible = f.star.visible = false; }
+  reset(p) { this.jav.on = false; this.jav.g.visible = false; this.burst.reset(); }
 }
 
 const HEAD_READY = new THREE.Color(PAL.player), HEAD_COOL = new THREE.Color(0xe4ebf0);

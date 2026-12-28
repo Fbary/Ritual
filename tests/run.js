@@ -492,7 +492,7 @@ const tests = {
       return {fps: calls / frames, live, loose, overlap, apart, idx};
     });
     // prima: una draw call per particella (con tutti gli elementi al massimo anche 700-1100 per fotogramma)
-    assert(r.live > 40, 'le particelle ci sono: ' + JSON.stringify(r));
+    assert(r.live > 20, 'le particelle ci sono (massimo visibile insieme: sotto carico scende, ~38-60): ' + JSON.stringify(r));
     assert(!r.loose, 'le particelle non sono mesh in scena: ' + JSON.stringify(r));
     assert(r.fps < 260, 'draw call per fotogramma con i colpi infusi: ' + JSON.stringify(r));
     assert(JSON.stringify(r.overlap) === '[1,1]' && JSON.stringify(r.apart) === '[2]', 'ordine con gli altri trasparenti: ' + JSON.stringify(r));
@@ -734,6 +734,39 @@ const tests = {
     const r = await pg.T(() => { const e = __T.enemies.find(e => e.active); return {hp: e.hp, max: e.arch.hp, z: e.pos.z}; });
     assert(r.hp === r.max && r.z > 4, JSON.stringify(r));
   },
+  async 'secondaria di ogni arma: bagliore all\'impugnatura (carica, poi lampo quando parte); mai sul tocco'(pg) {
+    await play(pg, true);
+    const r = await pg.evaluate(async () => {
+      const P = __T.P, g = __T.game, out = {};
+      for (const d of __T.enemies) { d.active = false; d.m.g.visible = false; }
+      const run = slot => new Promise(res => {
+        const W = P.weapon;
+        P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = 0; W.chainIdx = 0; W.chainT = 0; W.chainBroken = true; g.atkCd = 0; P.startAttack(slot);
+        const a = P.attack, f = W.flare, o = {glow: false, star: null, rel: +a.releaseAt.toFixed(2), near: null};
+        const t = () => {
+          const v = new THREE.Vector3(); P.m.sword.getWorldPosition(v);
+          o.glow = o.glow || f.glow.visible;
+          if (f.star.visible && o.star == null) { o.star = +P.atkT.toFixed(3); o.near = +f.star.position.distanceTo(v).toFixed(2); }   // primo frame del lampo: all'impugnatura
+          if (P.attack !== a || P.atkT < 0) { if (f.star.visible && o.star == null) o.star = 99; return res(o); }
+          requestAnimationFrame(t);
+        };
+        t();
+      });
+      for (const w of ['sword', 'spear', 'hammer']) {
+        __T.arm(w); await new Promise(r => setTimeout(r, 200));
+        const tap = await run('primary'); await new Promise(r => setTimeout(r, 900));
+        const hold = await run('secondary'); await new Promise(r => setTimeout(r, 900));
+        out[w] = {tap, hold};
+      }
+      return out;
+    });
+    for (const w of ['sword', 'spear', 'hammer']) {
+      const {tap, hold} = r[w];
+      assert(tap.star == null && !tap.glow, w + ': il tocco non ha il bagliore: ' + JSON.stringify(r[w]));
+      assert(hold.star != null && hold.star >= hold.rel && hold.star < hold.rel + 0.1 && hold.near < 0.05, w + ': lampo all\'impugnatura quando la secondaria parte: ' + JSON.stringify(r[w]));
+    }
+    assert(r.spear.hold.glow, 'giavellotto: luce in carica nella mano: ' + JSON.stringify(r.spear));
+  },
   async 'lancia: affondo lungo e stretto, giavellotto (secondario) che spinge senza danno, da fermo, e respinge le frecce'(pg) {
     await play(pg, true);
     await pg.T(() => __T.arm('spear'));
@@ -794,17 +827,16 @@ const tests = {
       });
     });
     assert(defl === true, 'il giavellotto deve respingere le frecce: ' + defl);
-    // posa e bagliore diversi dall'affondo: lancia sopra la spalla (braccio alto) con la luce nella mano, poi il lampo al lancio
+    // posa diversa dall'affondo: lancia sopra la spalla (braccio alto); il bagliore della secondaria ha il suo test
     const ps = await pg.evaluate(async () => {
       const P = __T.P, W = P.weapon, g = __T.game, out = {};
       for (const d of __T.enemies) { d.active = false; d.m.g.visible = false; }
       const run = slot => new Promise(res => {
         P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = 0; W.chainIdx = 0; W.chainT = 0; W.chainBroken = true; g.atkCd = 0; P.startAttack(slot);
-        const a = P.attack, o = {arm: 0, glow: false, star: false, starBeforeFire: false};
+        const a = P.attack, o = {arm: 0};
         const t = () => {
           if (P.attack !== a || P.atkT < 0) return res(o);
           o.arm = Math.min(o.arm, P.m.armR.rotation.x);
-          if (a.flare) { o.glow = o.glow || a.flare.glow.visible; if (a.flare.star.visible) { o.star = true; if (!a.jav.on) o.starBeforeFire = true; } }
           requestAnimationFrame(t);
         };
         t();
@@ -815,7 +847,6 @@ const tests = {
       return out;
     });
     assert(ps.tap.arm > -2 && ps.hold.arm < -2.6, 'il giavellotto non alza la lancia sopra la spalla (l\'affondo no): ' + JSON.stringify(ps));
-    assert(ps.hold.glow && ps.hold.star && !ps.hold.starBeforeFire, 'bagliore in carica e lampo al lancio: ' + JSON.stringify(ps));
   },
   async 'martello: colpo a terra (primario, spinta ridotta a segno, piena se parato), giro senza danno (secondario), scudo sulla schiena'(pg) {
     await play(pg);

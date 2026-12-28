@@ -230,6 +230,7 @@ class HammerSpin extends Attack {
   get duration() { return this.to + HSPIN_END; }
   get spentAt() { return 0.45; }
   get moveScale() { return HSPIN_MOVE; }
+  get releaseAt() { return 0; }   // bagliore della secondaria: parte senza carica, lampo all'impugnatura appena inizia a girare
   // torsione del busto (dove punta il martello rispetto a yaw0), in senso orario: parte già lanciato e rallenta alla fine
   angle(t) { if (t >= this.to) return 0; const s = t / this.to; return -this.total * s * (1.5 - 0.5 * s); }
   range(p) { return p.stats.get('atkRange') * (this.weapon.spinLv >= 1 ? HSPIN_WIDE : 1); }

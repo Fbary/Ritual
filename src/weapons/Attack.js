@@ -10,6 +10,7 @@ export class Attack {
   get duration() { return 0.3; }
   get moveScale() { return 0.35; }   // velocità di camminata concessa durante la mossa
   get spentAt() { return 0.5; }
+  get releaseAt() { return 0; }      // s: istante in cui la mossa secondaria parte (lampo all'impugnatura, fx/secondaryFlare.js); prima, la carica
   get cooldown() { return null; }    // s prima della mossa successiva; null = quello dell'arma      // u oltre cui l'arma passa "in ricarica" (lama bianca)
   begin(p) {}                        // appena partita: p.yaw è già orientato (mira assistita)
   step(p, prev, t) {}                // eventi a tempo: si confronta prev < X <= t

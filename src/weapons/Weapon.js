@@ -1,11 +1,12 @@
 // Ritual — arma del player: due mosse (primaria = tocco, secondaria = tenuto premuto), cooldown condiviso,
-// statistiche di base e aspetto (pronta / in ricarica). Le sottoclassi (Sword, ...) riempiono attacks.
+// statistiche di base e aspetto (pronta / in ricarica). La secondaria si annuncia sempre con il bagliore all'impugnatura (Weapon.flare). Le sottoclassi (Sword, ...) riempiono attacks.
 // Le statistiche vanno nelle Stats del player all'equip: favor e stati ci aggiungono i loro modificatori.
 // Combo (potenziamenti dai favor): combo = [colpo 1, colpo 2, colpo 3] del primario, steps = quanti sono sbloccati.
 // Un tocco dopo COMBO_AT del colpo in corso (o entro COMBO_GRACE dalla sua fine) fa partire il successivo senza aspettare
 // il cooldown; vale anche per il tenuto, che chiude la combo con la secondaria. I colpi della combo chiamano chainStart
 // all'inizio e chainBroken = true se interrotti (colpito, scontro di lame, bordo).
 import {COMBO_AT, COMBO_GRACE} from '../data/tuning.js';
+import {SecondaryFlare} from '../fx/secondaryFlare.js';
 export class Weapon {
   constructor(owner, id, {cooldown, stats}) {
     this.owner = owner; this.id = id;
@@ -16,6 +17,7 @@ export class Weapon {
     this.twoHanded = false;       // a due mani: lo scudo va sulla schiena
     this.combo = null;
     this.chainIdx = -1; this.chainT = 0; this.chainBroken = false; this.wasCombo = false;
+    this.flare = new SecondaryFlare();   // la mossa secondaria di ogni arma si annuncia con il bagliore all'impugnatura
   }
   get steps() { return 1; }
   chainStart(a) { this.chainIdx = this.combo.indexOf(a); this.chainT = 0; this.chainBroken = false; }
@@ -36,6 +38,7 @@ export class Weapon {
   idlePose(p, amt) { p.idleSwordPose(amt); }
   update(p, dt) {
     for (const a of Object.values(this.attacks)) a.update(p, dt);
+    this.flare.update(p, this.attacks.secondary, dt);
     if (!this.combo) return;
     // fine naturale di un colpo della combo: si apre la finestra breve per il colpo successivo
     const inCombo = p.attacking && this.combo.includes(p.attack);
@@ -46,6 +49,7 @@ export class Weapon {
   }
   reset(p) {
     for (const a of Object.values(this.attacks)) a.reset(p);
+    this.flare.reset();
     this.setReady(true);
     this.chainIdx = -1; this.chainT = 0; this.chainBroken = false; this.wasCombo = false;
   }

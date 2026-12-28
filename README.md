@@ -54,8 +54,8 @@ rosso = i nemici e i loro preavvisi; arancio, azzurro e giallo = fuoco, ghiaccio
     area di danno che colpisce ogni `FLURRY_TICK_EVERY` affondi, 4 affondi = 2 colpi), raffica lunga (6 = 3), spazzata con danno come terzo colpo
     (`SpearSweep`, kind `sweepStrike`: arco largo davanti, il player resta fermo, infusa), e al livello 5 la spazzata rincula all'indietro,
     travolge chi è dietro (ariete sulla schiena) e manda un'onda in avanti (`fx/gale.js`).
-    Il giavellotto (secondario): posa propria (lancia alzata sopra la spalla con una luce viola che si carica nella mano, lampo a stella
-    all'impugnatura al lancio: non si confonde con l'affondo), lancio da fermo, vola dritto per `JAV_RANGE` (20 m, anche sopra il vuoto oltre il bordo), solo spinta come il colpo
+    Il giavellotto (secondario): posa propria (lancia alzata sopra la spalla, con il bagliore della secondaria: non si confonde
+    con l'affondo), lancio da fermo, vola dritto per `JAV_RANGE` (20 m, anche sopra il vuoto oltre il bordo), solo spinta come il colpo
     d'elsa (`Enemy.shove`), respinge le frecce, mira assistita entro `JAV_HOME_ARC`. Senza favor si ferma sul primo nemico e lo spinge via.
     Il favor Javelin (3 livelli, `Spear.javLv`): il primo colpito resta stordito per `JAV_STUN` (stato `Stunned`, `combat/status/Stunned.js`:
     nessun controllo, non para, stelline sulla testa) · trapassa: il primo spinto e stordito, gli altri sulla linea solo spinti · a fine volo
@@ -94,6 +94,9 @@ rosso = i nemici e i loro preavvisi; arancio, azzurro e giallo = fuoco, ghiaccio
     lo smembramento (`userData.lower` resta separato) e i riferimenti (occhi, lama, cappello…) restano validi; i materiali del corpo
     (`mats`: lampo da colpo e tinte degli stati) diventano un materiale a colori dei vertici per modello, che prende il loro posto in `mats`.
     Con player e un nemico per tipo si passa da ~390 a ~100 draw call per fotogramma (il test "draw call" tiene il budget)
+  - `src/fx/secondaryFlare.js` — la grammatica della mossa secondaria (tenuto premuto), uguale per ogni arma: luce viola che si carica
+    nella mano finché la mossa parte (`Attack.releaseAt`), poi un lampo a stella all'impugnatura (giavellotto al lancio, colpo d'elsa allo scatto,
+    giro del martello appena inizia). Il tocco non ce l'ha mai: si capisce subito quale mossa è partita.
   - `src/fx/instanced.js` — particelle istanziate: fiamme, gelo, schegge, saette (Bolt e scosse del tuono), scintille, sangue e detriti
     non sono più una mesh (e una draw call) ciascuno. Il codice degli effetti resta com'era: ogni particella è un "fantasma"
     (`ghost(pool, forma, misure, material)`: un Object3D fuori scena con posizione, rotazione, scala, visibilità e un `material {color, opacity}`)

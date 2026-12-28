@@ -134,6 +134,7 @@ class PommelBash extends Attack {
   get dashT0() { return BASH_DASH_T * (this.lv >= 1 ? LONG_DASH : 1); }
   get duration() { return BASH_T + this.dashT0 - BASH_DASH_T; }
   get spentAt() { return 0.4; }
+  get releaseAt() { return BASH_DASH_AT; }   // bagliore della secondaria: lampo all'impugnatura quando scatta
   begin(p) { p.vel.x *= 0.3; p.vel.z *= 0.3; }   // si pianta, poi scatta
   step(p, prev, t) {
     if (prev < BASH_DASH_AT && t >= BASH_DASH_AT) { this.dashT = this.dashT0; this.dx = Math.sin(p.yaw); this.dz = Math.cos(p.yaw); this.ram.burst = 0.6; }
