@@ -607,6 +607,18 @@ const tests = {
     const sup = await pg.T(() => __T.game.favors.offer.map(f => !!f.support));
     assert(c.length === 3 && !c.includes('sword') && sup.join() === 'false,false,true', 'terza scelta: ' + c + ' ' + sup);
   },
+  async 'terreno: lastricato desaturato (GROUND_SAT), ma il viola acceso di rune, teschio e riempimento resta quello della palette'(pg) {
+    await pg.goto(base + '/index.html?test'); await pg.until(() => window.__T);
+    const r = await pg.evaluate(async () => {
+      const {PAL} = await import('/src/data/palette.js'), {RUNE_COLORS} = await import('/src/fx/runes.js'), S = await import('/src/render/skull.js'), W = await import('/src/render/world.js');
+      const sat = hex => { const h = {}; new THREE.Color(hex).getHSL(h); return +h.s.toFixed(3); };
+      return {runeOn: RUNE_COLORS.ON.getHex() === 0x5a3cb0, runeGlow: RUNE_COLORS.GLOW.getHex() === 0x4a30b4, skull: S.SKULL_GLOW.getHex() === PAL.player,
+        skullDark: S.SKULL_DARK_GLOW.getHex() === PAL.playerDeep, fill: S.fillMat.color.getHex() === PAL.player,
+        ground: [sat(0xd6b27f), sat(W.gc(0xd6b27f))]};
+    });
+    assert(r.runeOn && r.runeGlow && r.skull && r.skullDark && r.fill, 'viola acceso desaturato: ' + JSON.stringify(r));
+    assert(Math.abs(r.ground[1] / r.ground[0] - 0.544) < 0.01, 'terreno desaturato a 0.544: ' + JSON.stringify(r));
+  },
   async 'favor arma: fascia PRIMARY · TAP sul primario, SECONDARY · HOLD (con la stellina del lampo) sul secondario, niente fascia sugli altri'(pg) {
     await play(pg);
     const r = await pg.T(() => { const F = __T.game.favors;

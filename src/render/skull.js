@@ -7,7 +7,7 @@ import {bakeNode} from './bake.js';
 // ---------- teschio stilizzato al centro (inciso nel pavimento) ----------
 // lo schermo "in alto" corrisponde a -z: la calotta sta verso -z, la mandibola verso +z
 export const skullMat = lam(gc(0xc39d6b)), skullDark = lam(gc(0x8f6d45));
-export const SKULL_BASE = new THREE.Color(gc(0xc39d6b)), SKULL_GLOW = new THREE.Color(PAL.player);
+export const SKULL_BASE = new THREE.Color(gc(0xc39d6b)), SKULL_GLOW = new THREE.Color(PAL.player);   // carico: il viola pieno della palette, non desaturato come la pietra
 export const SKULL_DARK_BASE = new THREE.Color(gc(0x8f6d45)), SKULL_DARK_GLOW = new THREE.Color(PAL.playerDeep);
 export const skullG = new THREE.Group(); scene.add(skullG);
 function flat(geo, mat, x, z, y, rot) {

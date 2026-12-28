@@ -10,7 +10,8 @@ export const RUNE_N = 56;                          // rune sulla circonferenza (
 const RAD = R - 0.6;                              // al centro dell'anello (da R - 1.2 a R)
 const U = 0.22, W = 0.16;                         // lato della griglia del glifo (2 × 4 unità) e spessore del tratto
 const PULSE = 2.2;                                // s: un respiro della pulsazione durante la chiamata
-const OFF = new THREE.Color(gc(0x9c7448)), ON = new THREE.Color(0x5a3cb0), GLOW = new THREE.Color(0x4a30b4);
+const OFF = new THREE.Color(gc(0x9c7448)), ON = new THREE.Color(0x5a3cb0), GLOW = new THREE.Color(0x4a30b4);   // spente: pietra (desaturata con il terreno, gc); accese: il viola pieno, mai desaturato
+export const RUNE_COLORS = {OFF, ON, GLOW};   // (per i test)
 // glifi: tratti nella griglia x 0..1.6, y 0..4 (y verso l'esterno dell'arena)
 const S = [[0, 0], [0, 4]], S2 = [[1.6, 0], [1.6, 4]], M = [[0.8, 0], [0.8, 4]];
 const GLYPHS = [
