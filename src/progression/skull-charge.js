@@ -8,6 +8,7 @@ import {P} from '../entities/Player.js';
 import {add} from '../fx/lightning.js';
 import {CHARGE_PER_PULSE, SKULL_BASE, SKULL_DARK_BASE, SKULL_DARK_GLOW, SKULL_GLOW, fillMat, setFill, skullDark, skullG, skullMat} from '../render/skull.js';
 import {emitSparks} from '../combat.js';
+import {addPool, fxPool, ghost} from '../fx/instanced.js';
 
 // ---------- macchia a terra + energia assorbita dal pattern fino al centro ----------
 // geometria del pattern (stessa usata per disegnarlo): anelli e 16 raggi
@@ -81,7 +82,7 @@ export function startAbsorb(x, z, noSplat, noFlow, charge = CHARGE_PER_PULSE, co
     }
     absorbs.push(A);
   }
-  A.on = true; A.t = noSplat ? SPLAT_HOLD : 0; A.s = 0; A.v = 0; A.hit = false; A.noSplat = !!noSplat; A.noFlow = !!noFlow; A.charge = charge;
+  A.on = true; A.t = noSplat ? SPLAT_HOLD : 0; A.s = 0; A.ps = 0; A.acc = 0; A.v = 0; A.hit = false; A.noSplat = !!noSplat; A.noFlow = !!noFlow; A.charge = charge;
   A.splatMat.color.setHex(color);   // sangue, o gelatina per lo slime
   A.splat.position.set(x, 0.015, z); A.splat.rotation.z = Math.random() * 6; A.splat.scale.setScalar(0.01); A.splat.visible = true;
   A.path = buildPath(x, z);
@@ -89,6 +90,7 @@ export function startAbsorb(x, z, noSplat, noFlow, charge = CHARGE_PER_PULSE, co
 // tempi dell'effetto (secondi dall'impatto del corpo a terra)
 const SPLAT_IN = 0.15, SPLAT_HOLD = 0.55, SPLAT_OUT = 0.5, CHARGE = 0.4;
 export function updateAbsorbs(dt) {
+  updatePathSparks(dt);
   for (const A of absorbs) {
     if (!A.on) continue;
     A.t += dt;
@@ -116,6 +118,16 @@ export function updateAbsorbs(dt) {
       q.visible = true; q.position.set(px, 0.012, pz); q.rotation.y = ang;
       q.material.opacity = (1 - k / COMET_N) * (charge < 1 ? charge : 1) * 0.95;
     }
+    // scintille magiche dalla testa della scia: lungo il tratto percorso in questo fotogramma (niente buchi anche a 34 m/s)
+    if (alive && A.ps < A.path.len) {
+      const s1 = Math.min(A.s, A.path.len);
+      A.acc += (s1 - A.ps) * SPARK_PER_M + dt * SPARK_PER_S * (charge < 1 ? charge : 1);
+      for (; A.acc >= 1; A.acc--) {
+        const [px, pz, ang] = pathAt(A.path, A.ps + (s1 - A.ps) * Math.random());
+        emitPathSpark(px, pz, ang, A.v);
+      }
+      A.ps = s1;
+    }
     if (!A.hit && A.s >= A.path.len) {
       A.hit = true; game.skullGlow = Math.min(1.6, game.skullGlow + 1);
       if (!game.charged) game.skullCharge = Math.min(1, game.skullCharge + A.charge);
@@ -132,6 +144,41 @@ export function updateAbsorbs(dt) {
   skullDark.color.copy(SKULL_DARK_BASE).lerp(SKULL_DARK_GLOW, g);
   skullMat.emissive.copy(PLAYER_GLOW).multiplyScalar(g);
 }
+// scintille della scia: polvere magica viola (fx/instanced.js; quasi tutte a fusione normale, che sulla pietra chiara restano viola,
+// qualche bagliore additivo), escono dalla testa e restano un attimo indietro, salendo e svanendo
+const SPARK_PER_M = 3, SPARK_PER_S = 30;   // quante per metro percorso + quante al secondo (anche quando la scia si sta accendendo)
+const SPARK_COLS = [new THREE.Color(PAL.player), new THREE.Color(PAL.playerDark), new THREE.Color(0xa47cff), new THREE.Color(0xb48cff)];
+const GLINT = 0.15, GLINT_COL = new THREE.Color(0x6a40c0);   // quota di bagliori additivi (scuri: sommati alla pietra danno un lilla acceso)
+export const pathSparks = [];
+function emitPathSpark(x, z, ang, v) {
+  const glint = Math.random() < GLINT;
+  let k = pathSparks.find(p => p.life <= 0 && p.glint === glint);
+  if (!k) { k = {m: ghost(glint ? addPool : fxPool, 'box', [1, 1, 1], {color: new THREE.Color(), opacity: 1}), v: new THREE.Vector3(), life: 0, glint}; pathSparks.push(k); }
+  const side = (Math.random() - 0.5) * 0.7, fx = Math.sin(ang), fz = Math.cos(ang);
+  k.m.position.set(x + fz * side, 0.05 + Math.random() * 0.15, z - fx * side);
+  // velocità: una frazione di quella della scia (la seguono e restano indietro), si aprono di lato e salgono
+  const fwd = v * (0.1 + Math.random() * 0.2), lat = (Math.random() - 0.5) * 3.2;
+  k.v.set(fx * fwd + fz * lat, 1.2 + Math.random() * 2.2, fz * fwd - fx * lat);
+  k.m.material.color.copy(glint ? GLINT_COL : SPARK_COLS[(Math.random() * SPARK_COLS.length) | 0]);
+  k.m.material.opacity = 1;
+  k.m.rotation.set(Math.random() * 6, Math.random() * 6, 0);
+  k.life = k.max = 0.4 + Math.random() * 0.4; k.s = 0.13 + Math.random() * 0.11; k.m.visible = true;
+  k.m.scale.setScalar(k.s * 0.3);   // (prima del suo primo aggiornamento si disegna già: mai alla scala del cubo unitario)
+}
+function updatePathSparks(dt) {
+  for (const k of pathSparks) {
+    if (k.life <= 0) continue;
+    k.life -= dt;
+    k.v.multiplyScalar(Math.exp(-3.5 * dt));   // frenano in fretta: una scia di polvere magica dietro la testa
+    k.m.position.addScaledVector(k.v, dt);
+    k.m.rotation.x += dt * 9; k.m.rotation.y += dt * 7;
+    const u = k.life / k.max;
+    k.m.scale.setScalar(Math.max(0.001, k.s * Math.min(1, (1 - u) * 8) * (0.35 + 0.65 * u)));   // nasce in un lampo, poi si rimpicciolisce
+    k.m.material.opacity = Math.min(0.9, u * 1.6);
+    if (k.life <= 0) k.m.visible = false;
+  }
+}
+export function resetPathSparks() { for (const k of pathSparks) { k.life = 0; k.m.visible = false; } }
 // particelle di energia: azzurre (del player, default), rosse (furia), dorate (level up)
 const enMat = c => add(new THREE.MeshBasicMaterial({color: c}));
 const EN_MATS = {player: [enMat(PAL.player), enMat(PAL.playerLight)], red: [enMat(0xff4a2e), enMat(PAL.gold)], gold: [enMat(PAL.gold), enMat(PAL.gold)]};

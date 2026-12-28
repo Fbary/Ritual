@@ -5,7 +5,7 @@ import {scene} from './render/world.js';
 import {P} from './entities/Player.js';
 import {drops} from './fx/blood.js';
 import {heads, shockRing, tops} from './fx/gore.js';
-import {absorbs, energy, lvlRing, resetCharge} from './progression/skull-charge.js';
+import {absorbs, energy, lvlRing, resetCharge, resetPathSparks} from './progression/skull-charge.js';
 import {clearIceBits} from './combat/status/Frozen.js';
 import {clearFrost} from './fx/frost.js';
 import {clearSwingTrails} from './fx/swingTrail.js';
@@ -59,6 +59,7 @@ export function reset() {
   game.pLevel = 1; game.hud.setLevel(1);
   resetCharge(); game.lvlT = 9; lvlRing.visible = false;
   for (const k of energy) { k.life = 0; k.m.visible = false; }
+  resetPathSparks();
 }
 export function gameOver(title) {
   game.state = 'over'; overAt = performance.now();

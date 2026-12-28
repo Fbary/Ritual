@@ -107,6 +107,9 @@ rosso = i nemici e i loro preavvisi; arancio, azzurro e giallo = fuoco, ghiaccio
     quando in mezzo c'è qualcosa che si sovrappone sullo schermo, così il risultato è lo stesso di prima (il test "effetti istanziati" lo verifica).
     Anche i tre cristalli di ogni grappolo di ghiaccio (`fx/frost.js`) sono fusi in una mesh. Con tutti gli elementi al massimo e 7 nemici
     si passa da ~750 a ~340 draw call per fotogramma
+  - Assorbimento (`src/progression/skull-charge.js`): dalla macchia a terra una scia viola corre lungo anelli e raggi fino al teschio;
+    dalla sua testa esce polvere magica viola (`pathSparks`, istanziate: quasi tutte a fusione normale, qualche bagliore additivo), emessa lungo
+    il tratto percorso in ogni fotogramma, che la segue, resta indietro salendo e svanisce.
   - Arena (`src/render/world.js`): pilastro di tamburi di pietra; il piano è un lastricato di pietre irregolari (`src/render/flagstones.js`:
     celle di Voronoi su una griglia sfalsata, seme fisso, alcune più scure e alcune più chiare, il piano dell'arena visibile nelle fughe),
     sopra anelli concentrici e raggi più scuri. Tutti i colori di pietra passano da `gc` (desaturati, `GROUND_SAT`). Tutto fuso in poche mesh (`render/bake.js`).

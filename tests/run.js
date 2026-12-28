@@ -705,6 +705,33 @@ const tests = {
     await pg.T(() => { __T.startAbsorb(4, 0, false, false, 0.1); __T.startAbsorb(-4, 0, false, false, 0.3); });
     await pg.until(() => Math.abs(__T.skullCharge - 0.4) < 1e-6, null, 30000);
   },
+  async 'teschio: la scia viola verso il teschio porta con sé scintille viola lungo il percorso, che poi si spengono'(pg) {
+    await play(pg);
+    await pg.T(async () => {
+      const S = await import('/src/progression/skull-charge.js');
+      window.__ps = {S, seen: new Map(), off: 0};
+      __T.startAbsorb(10, 4, false, false, 0.1);
+      const A = S.absorbs.find(a => a.on);
+      const tick = () => {   // ogni fotogramma: le scintille nuove (vita appena ripartita) e la loro distanza dal tracciato
+        for (const k of S.pathSparks) if (k.life > 0 && !__ps.seen.has(k) || (k.life > 0 && k.life > (__ps.seen.get(k) || {}).life)) {
+          let d = 1e9; for (let i = 1; i < A.path.pts.length; i++) {
+            const [ax, az] = A.path.pts[i - 1], [bx, bz] = A.path.pts[i], dx = bx - ax, dz = bz - az, L = dx * dx + dz * dz || 1;
+            const t = Math.max(0, Math.min(1, ((k.m.position.x - ax) * dx + (k.m.position.z - az) * dz) / L));
+            d = Math.min(d, Math.hypot(k.m.position.x - ax - dx * t, k.m.position.z - az - dz * t));
+          }
+          const c = k.m.material.color, purple = c.b > c.g * 1.3 && c.r > c.g;
+          __ps.seen.set(k, {life: k.life, d, purple, born: __ps.n = (__ps.n || 0) + 1});
+          __ps.maxD = Math.max(__ps.maxD || 0, d); if (!purple) __ps.bad = true;
+        } else if (k.life > 0) __ps.seen.get(k).life = k.life;
+        if (A.on) requestAnimationFrame(tick); else __ps.done = true;
+      };
+      requestAnimationFrame(tick);
+    });
+    await pg.until(() => window.__ps.done, null, 30000);
+    const r = await pg.T(() => ({n: __ps.n, maxD: __ps.maxD, bad: !!__ps.bad}));
+    assert(r.n >= 15 && !r.bad && r.maxD < 0.6, 'scintille lungo il tracciato, viola: ' + JSON.stringify(r));
+    await pg.until(() => window.__ps.S.pathSparks.every(k => k.life <= 0 && !k.m.visible), null, 10000);
+  },
   async 'level up: teschio carico, tocco al centro, favor'(pg) {
     await play(pg);
     await pg.T(() => { __T.P.pos.set(6, 0, 0); __T.startAbsorb(4, 0, false, false, 1); });
