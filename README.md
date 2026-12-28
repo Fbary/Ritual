@@ -55,7 +55,8 @@ rosso = i nemici e i loro preavvisi; arancio, azzurro e giallo = fuoco, ghiaccio
     (`SpearSweep`, kind `sweepStrike`: arco largo davanti, il player resta fermo, infusa), e al livello 5 la spazzata manda anche un'onda
     d'urto in avanti, frontale e più stretta dell'arco (`fx/gale.js`, `SWEEP_GALE_ARC`/`SWEEP_GALE_LEN`); il player resta sempre fermo.
     Il giavellotto (secondario): posa propria (lancia alzata sopra la spalla, con il bagliore della secondaria: non si confonde
-    con l'affondo), lancio da fermo, vola dritto per `JAV_RANGE` (20 m, anche sopra il vuoto oltre il bordo), solo spinta come il colpo
+    con l'affondo), si carica da fermi e al lancio si rincula all'indietro (`JAV_RECOIL_T`/`JAV_RECOIL_V`, a ogni livello: lancio in avanti e
+    spostamento insieme; arrivando al bordo si barcolla), vola dritto per `JAV_RANGE` (20 m, anche sopra il vuoto oltre il bordo), solo spinta come il colpo
     d'elsa (`Enemy.shove`), respinge le frecce, mira assistita entro `JAV_HOME_ARC`. Senza favor si ferma sul primo nemico e lo spinge via.
     Il favor Javelin (3 livelli, `Spear.javLv`): il primo colpito resta stordito per `JAV_STUN` (stato `Stunned`, `combat/status/Stunned.js`:
     nessun controllo, non para, stelline sulla testa) · trapassa: il primo spinto e stordito, gli altri sulla linea solo spinti · a fine volo

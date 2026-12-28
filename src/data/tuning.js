@@ -141,6 +141,7 @@ export const SPEAR_COMBO_KB = 0.3, FLURRY_STEP = 4;   // affondo con un seguito:
 export const SWEEP_STRIKE_KB = 0.4, SWEEP_STRIKE_CD = 0.9;   // spazzata della combo (terzo colpo): spinta leggera (metà della chiusura della spada) · cooldown a fine combo
 // giavellotto (secondario della lancia): solo spinta (Enemy.shove)
 export const THROW_T = 0.55, THROW_AT = 0.21, THROW_CD = 0.9;   // giavellotto: durata, istante del lancio (dopo la carica sopra la spalla, che si deve leggere), cooldown
+export const JAV_RECOIL_T = 0.22, JAV_RECOIL_V = 17.5;   // al lancio il player rincula all'indietro (scatto ~2.8 m che parte forte e si smorza, poi scivola: ~3.7 m in tutto), a ogni livello
 export const JAV_SPEED = 46, JAV_R = 1.8, JAV_RANGE = 20;   // velocità (frecce: 11.7), raggio di contatto (mezzo spessore della linea che spinge), gittata (anche sopra il vuoto)
 export const JAV_FORCE = 1, JAV_PIERCE_FORCE = 0.8;   // spinta del primo colpito (come il colpo d'elsa) e di quelli attraversati (livello 2)
 export const JAV_STUN = 2;                    // livello 1: il primo colpito resta stordito (s)

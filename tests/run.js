@@ -812,7 +812,7 @@ const tests = {
     }
     assert(r.spear.hold.glow, 'giavellotto: luce in carica nella mano: ' + JSON.stringify(r.spear));
   },
-  async 'lancia: affondo lungo e stretto, giavellotto (secondario) che spinge senza danno, da fermo, e respinge le frecce'(pg) {
+  async 'lancia: affondo lungo e stretto, giavellotto (secondario) che spinge senza danno, con rinculo all indietro, e respinge le frecce'(pg) {
     await play(pg, true);
     await pg.T(() => __T.arm('spear'));
     const v = await pg.T(() => ({kind: __T.P.weapon.id, spear: __T.P.weapon.mesh.visible, sword: __T.P.m.swordMesh.visible}));
@@ -826,7 +826,7 @@ const tests = {
       return {far: h[0] - far.hp, side: h[1] - side.hp};
     });
     assert(a.far === 1 && a.side === 0, 'affondo: ' + JSON.stringify(a));
-    // secondario: giavellotto da fermo, il primo nemico sulla linea viene spinto via senza danno, chi è dietro di lui no
+    // secondario: giavellotto (al lancio il player rincula all'indietro, ~3.7 m), il primo nemico sulla linea viene spinto via senza danno, chi è dietro di lui no
     const r = await pg.evaluate(async () => {
       for (const d of __T.enemies) { d.active = false; d.m.g.visible = false; }
       __T.spawnEnemyAt('slime', 0, 5); __T.spawnEnemyAt('slime', 0, 8);
@@ -835,14 +835,16 @@ const tests = {
       const sh = es.map(() => 0);   // spinte del giavellotto (il secondo può comunque essere urtato dal primo che vola)
       es.forEach((e, i) => { e.pos.set(0, 0, 5 + i * 3); e.vel.set(0, 0, 0); e.cd = 9; e.hp = 9; const f = e.shove.bind(e); e.shove = (...a) => { sh[i]++; return f(...a); }; });
       P.pos.set(0, 0, 0); P.yaw = 0; P.vel.set(0, 0, 0); P.inv = 9; __T.game.atkCd = 0; P.startAttack('secondary');
-      const kind = P.attack.kind, v = es.map(() => 0); let moved = 0;
+      const kind = P.attack.kind, v = es.map(() => 0); let moved = 0, early = 0;
       await new Promise(r => { const t = () => { es.forEach((e, i) => { v[i] = Math.max(v[i], Math.hypot(e.vel.x, e.vel.z)); }); moved = Math.max(moved, Math.hypot(P.pos.x, P.pos.z));
+        if (P.atkT >= 0 && P.atkT < 0.2) early = Math.max(early, Math.hypot(P.pos.x, P.pos.z));   // prima del lancio: fermo
         (P.atkT < 0 && !P.weapon.attacks.secondary.jav.on) ? r() : requestAnimationFrame(t); }; t(); });
       es.forEach(e => delete e.shove);
-      return {kind, v: v.map(x => +x.toFixed(1)), sh, hp: es.map(e => e.hp), moved: +moved.toFixed(2), stun: es.map(e => e.has('stunned'))};
+      return {kind, v: v.map(x => +x.toFixed(1)), sh, hp: es.map(e => e.hp), moved: +moved.toFixed(2), early: +early.toFixed(2), back: +P.pos.z.toFixed(2), side: +P.pos.x.toFixed(2), stun: es.map(e => e.has('stunned'))};
     });
     assert(r.kind === 'javelin', 'secondario: ' + JSON.stringify(r));
-    assert(r.v[0] > 15 && r.sh.join() === '1,0' && r.hp.join() === '9,9' && r.moved < 0.2 && r.stun.join() === 'false,false', 'giavellotto: ' + JSON.stringify(r));
+    assert(r.v[0] > 15 && r.sh.join() === '1,0' && r.hp.join() === '9,9' && r.stun.join() === 'false,false', 'giavellotto: ' + JSON.stringify(r));
+    assert(r.early < 0.1 && r.back < -3 && r.back > -4.5 && Math.abs(r.side) < 0.2, 'rinculo all\'indietro al lancio (~3.7 m con lo scivolamento, fermo durante la carica): ' + JSON.stringify(r));
     // le frecce toccate dal giavellotto vengono respinte
     const defl = await pg.evaluate(async () => {
       const A = await import('/src/entities/enemies/Archer.js');

@@ -9,7 +9,7 @@ import {DEG} from '../core.js';
 import {ARROW_REFLECT_BACK, ACTIVE_T, ATK_CD, ATK_RANGE, ATK_T, FLURRY_ARC, FLURRY_JABS, FLURRY_KB, FLURRY_LONG_JABS, FLURRY_LONG_T, FLURRY_RANGE, FLURRY_STEP, FLURRY_T,
         FLURRY_TICK_EVERY, HIT_AT, JAV_ARROW_R, JAV_BURST_FORCE, JAV_BURST_R, JAV_BURST_T, JAV_FORCE, JAV_HOME_ARC, JAV_PIERCE_FORCE, JAV_R, JAV_RANGE, JAV_SPEED, JAV_STUN, LUNGE, SPEAR_AIM, SPEAR_COMBO_KB, SPEAR_LONG, SPEAR_RANGE, SPEAR_WIDTH,
         SWEEP_STRIKE_CD, SWEEP_STRIKE_KB,
-        SWEEP_ARC, SWEEP_GALE_ARC, SWEEP_GALE_FORCE, SWEEP_GALE_LEN, SWEEP_GALE_T, SWEEP_HIT_AT, SWEEP_HIT_END, SWEEP_RANGE, SWEEP_T, THROW_AT, THROW_CD, THROW_T} from '../data/tuning.js';
+        SWEEP_ARC, SWEEP_GALE_ARC, SWEEP_GALE_FORCE, SWEEP_GALE_LEN, SWEEP_GALE_T, SWEEP_HIT_AT, SWEEP_HIT_END, SWEEP_RANGE, SWEEP_T, JAV_RECOIL_T, JAV_RECOIL_V, THROW_AT, THROW_CD, THROW_T} from '../data/tuning.js';
 import {makeGale} from '../fx/gale.js';
 import {Hit, resolveHit} from '../combat/Hit.js';
 import {emitSparks, inArc, knockDir, showSweep} from '../combat.js';
@@ -229,6 +229,7 @@ class SpearThrow extends Attack {
   constructor(weapon) {
     super(weapon, 'javelin');
     this.jav = makeJavelin();
+    this.recoilT = 0; this.dx = 0; this.dz = -1;
     this.burst = makeGale({arc: Math.PI, len: JAV_BURST_R, t: JAV_BURST_T, force: JAV_BURST_FORCE, r0: 0.4, radial: true});   // livello 3
   }
   get lv() { return this.weapon.javLv; }
@@ -238,7 +239,23 @@ class SpearThrow extends Attack {
   get moveScale() { return 0; }
   get releaseAt() { return THROW_AT; }   // bagliore della secondaria (fx/secondaryFlare.js): carica nella mano, lampo al lancio
   begin(p) { p.vel.set(0, 0, 0); this.aim(p); }   // da fermo
-  step(p, prev, t) { if (prev < THROW_AT && t >= THROW_AT) { this.aim(p); this.fire(p); } }
+  step(p, prev, t) {
+    if (prev < THROW_AT && t >= THROW_AT) {
+      this.aim(p); this.fire(p);
+      this.recoilT = JAV_RECOIL_T; this.dx = -Math.sin(p.yaw); this.dz = -Math.cos(p.yaw);   // lancia in avanti e rincula all'indietro
+    }
+  }
+  // rinculo: uno scatto della mossa (arrivando al bordo si barcolla invece di cadere dritti); parte forte e si smorza
+  get driving() { return this.recoilT > 0; }
+  drive(p, dt) {
+    if (this.recoilT <= 0) return false;
+    const k = this.recoilT / JAV_RECOIL_T;
+    this.recoilT -= dt;
+    const v = JAV_RECOIL_V * (0.45 + 0.55 * k);
+    p.vel.x = this.dx * v; p.vel.z = this.dz * v;
+    return true;
+  }
+  stop(p) { this.recoilT = 0; }
   // mira assistita leggera: il player si gira verso il nemico più allineato entro JAV_HOME_ARC (anche lontano);
   // il giavellotto poi vola sempre dritto
   aim(p) {
@@ -304,7 +321,7 @@ class SpearThrow extends Attack {
       }
     }
   }
-  reset(p) { this.jav.on = false; this.jav.g.visible = false; this.burst.reset(); }
+  reset(p) { this.recoilT = 0; this.jav.on = false; this.jav.g.visible = false; this.burst.reset(); }
 }
 
 const HEAD_READY = new THREE.Color(PAL.player), HEAD_COOL = new THREE.Color(0xe4ebf0);
