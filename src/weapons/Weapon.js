@@ -20,7 +20,8 @@ export class Weapon {
     this.flare = new SecondaryFlare();   // la mossa secondaria di ogni arma si annuncia con il bagliore all'impugnatura
   }
   get steps() { return 1; }
-  get grip() { return null; }   // impugnatura in guardia (entities/guard.js): null = la presa di sempre
+  get grip() { return null; }
+  trailTip(attack) { return null; }   // scia della lama (fx/bladeTrail.js) per questa mossa: {obj, tip, base, width} o null   // impugnatura in guardia (entities/guard.js): null = la presa di sempre
   chainStart(a) { this.chainIdx = this.combo.indexOf(a); this.chainT = 0; this.chainBroken = false; }
   // si può concatenare adesso il colpo successivo della combo?
   chainOpen(p) {

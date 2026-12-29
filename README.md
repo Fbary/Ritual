@@ -108,10 +108,13 @@ rosso = i nemici e i loro preavvisi; arancio, azzurro e giallo = fuoco, ghiaccio
     quando in mezzo c'è qualcosa che si sovrappone sullo schermo, così il risultato è lo stesso di prima (il test "effetti istanziati" lo verifica).
     Anche i tre cristalli di ogni grappolo di ghiaccio (`fx/frost.js`) sono fusi in una mesh. Con tutti gli elementi al massimo e 7 nemici
     si passa da ~750 a ~340 draw call per fotogramma
-  - Scia della spada (`src/fx/bladeTrail.js`): nastro che segue la punta nei colpi della combo, dal bianco al viola (rosso con la furia),
+  - Scia della lama (`src/fx/bladeTrail.js`): nastro che segue la punta nelle mosse per cui l'arma lo chiede (`Weapon.trailTip`:
+    spada, colpi della combo; lancia, la spazzata), dal bianco al viola (rosso con la furia),
     vita `TRAIL_LIFE`, campioni raccordati con Catmull-Rom; scintille lilla (tavolozza `glint`) dalla punta quando corre.
     Polvere (`src/fx/dust.js`): sbuffi velati (tavolozza `dust`, opacità `DUST_A`) e sassolini; la chiusura li alza lungo i bordi
     dell'affondo, a ventaglio in punta e dietro ai piedi (`thrustDust`).
+    Lancia (`src/fx/spearFx.js`): su affondo e raffica linee di velocità lungo l'asta mentre la punta scatta e, a lancia distesa
+    (`spearStrike`), un'onda d'aria a mezzaluna davanti alla punta con scintille; la spazzata alza polvere lungo l'arco (`arcDust`).
   - Guardia del player (`src/entities/guard.js`): a riposo e camminando una posa pronta all'attacco invece che eretta. Due strati
     sopra la posa di ogni fotogramma: `STANCE`, comune a tutte le armi (gambe aperte e sfalsate, bacino abbassato perché i piedi restino
     a terra, busto avanti e ruotato, testa che compensa; camminando si allenta di `GUARD_WALK_LOOSEN`), e l'impugnatura dell'arma

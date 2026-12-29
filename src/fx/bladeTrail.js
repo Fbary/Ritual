@@ -1,5 +1,5 @@
-// Ritual — scia della lama: un nastro che segue la punta della spada durante i colpi della combo (fendente, rovescio, chiusura)
-// e qualche scintilla che si stacca dalla punta quando la lama corre. Il nastro va dal bianco (dove passa la punta adesso)
+// Ritual — scia della lama: un nastro che segue la punta dell'arma nei colpi che la chiedono (Weapon.trailTip: spada, fendente,
+// rovescio e chiusura; lancia, la spazzata) e qualche scintilla che si stacca dalla punta quando corre. Il nastro va dal bianco (dove passa la punta adesso)
 // al viola del player e sparisce in TRAIL_LIFE; con la furia diventa rosso. Campioni della lama a ogni fotogramma, raccordati
 // con una Catmull-Rom (lo swing dura pochi fotogrammi: senza raccordo il nastro sarebbe a spigoli).
 import {scene} from '../render/world.js';
@@ -7,8 +7,7 @@ import {P} from '../entities/Player.js';
 import {emitPuff} from './fire.js';
 
 export const TRAIL_LIFE = 0.14;      // s di vita di un tratto di nastro
-const TIP = -1.28, BASE = -0.3;      // punta ed elsa della lama, nel supporto "sword" (y locale)
-const WIDTH = 0.4;                   // larghezza del nastro: frazione della lama dalla punta verso l'elsa
+// la punta da seguire la dice l'arma: {obj, tip, base, width} (y locali di punta e base in obj; width: frazione da tip verso base)
 const SUB = 5;                       // suddivisioni tra due campioni
 const GLINT_SPEED = 3.5;             // m/s della punta oltre cui si staccano scintille
 const MAXV = 600;
@@ -26,7 +25,7 @@ const mat = new THREE.ShaderMaterial({
 const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.renderOrder = 5; scene.add(mesh);
 
 const samples = [];   // {t, base, tip}: posizioni della lama nel mondo
-let clock = 0, wrath = false;
+let clock = 0, wrath = false, width = 0.4;
 const V = THREE.Vector3, _a = new V(), _b = new V(), _c = new V();
 const pool = [];      // vettori riusati
 const vec = () => pool.pop() || new V();
@@ -37,16 +36,16 @@ function cr(p0, p1, p2, p3, t, out) {
     .addScaledVector(_b.copy(p0).multiplyScalar(2).addScaledVector(p1, -5).addScaledVector(p2, 4).sub(p3), t2)
     .addScaledVector(_c.copy(p1).multiplyScalar(3).sub(p0).addScaledVector(p2, -3).add(p3), t3).multiplyScalar(0.5);
 }
-const swordAttack = () => P.attacking && P.weapon.id === 'sword' && P.weapon.combo && P.weapon.combo.includes(P.attack);
 // dopo che il player ha preso posa e posizione (update.js, "applica ai modelli")
 export function updateBladeTrail(dt) {
   clock += dt;
   while (samples.length && clock - samples[0].t > TRAIL_LIFE) { const s = samples.shift(); pool.push(s.base, s.tip); }
-  if (swordAttack() && P.st === 'ground') {
-    wrath = P.has('wrath');
+  const T = P.attacking && P.st === 'ground' ? P.weapon.trailTip(P.attack) : null;
+  if (T) {
+    wrath = P.has('wrath'); width = T.width;
     P.m.g.updateMatrixWorld(true);
-    const sw = P.m.sword, prev = samples[samples.length - 1];
-    const s = {t: clock, base: sw.localToWorld(vec().set(0, BASE, 0)), tip: sw.localToWorld(vec().set(0, TIP, 0))};
+    const prev = samples[samples.length - 1];
+    const s = {t: clock, base: T.obj.localToWorld(vec().set(0, T.base, 0)), tip: T.obj.localToWorld(vec().set(0, T.tip, 0))};
     if (!prev || prev.t < clock) samples.push(s);
     // scintille dalla punta che corre
     if (prev && dt > 0 && prev.tip.distanceTo(s.tip) / dt > GLINT_SPEED && Math.random() < 0.9)
@@ -67,7 +66,7 @@ function build() {
         const t = k / SUB;
         cr(p0.tip, p1.tip, p2.tip, p3.tip, t, tip); cr(p0.base, p1.base, p2.base, p3.base, t, base);
         const f = Math.max(0, 1 - (clock - (p1.t + (p2.t - p1.t) * t)) / TRAIL_LIFE), al = Math.pow(f, 1.2);
-        const inner = base.lerp(tip, 1 - WIDTH);   // (base diventa il bordo interno del nastro)
+        const inner = base.lerp(tip, 1 - width);   // (base diventa il bordo interno del nastro)
         if (la >= 0 && n < MAXV - 6) {
           c.copy(cB).lerp(cA, f);
           const q = [[lt, la], [lb, 0], [tip, al], [lb, 0], [inner, 0], [tip, al]];

@@ -177,6 +177,8 @@ const BLADE_READY = new THREE.Color(PAL.player), BLADE_COOL = new THREE.Color(0x
 const FULLER_READY = new THREE.Color(PAL.playerDark), FULLER_COOL = new THREE.Color(0xb9c4cc);
 export class Sword extends Weapon {
   get grip() { return SWORD_GRIP; }   // guardia media (entities/guard.js)
+  // scia della lama sui colpi della combo (non sul colpo d'elsa)
+  trailTip(a) { return this.combo.includes(a) ? {obj: this.owner.m.sword, tip: -1.28, base: -0.3, width: 0.4} : null; }
   constructor(owner) {
     super(owner, 'sword', {cooldown: ATK_CD, stats: {atkRange: ATK_RANGE, atkArc: ATK_ARC, aimRange: AIM_RANGE}});
     this.slashes = [0, 1, 2].map(i => new SwordSlash(this, i));

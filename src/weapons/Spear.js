@@ -11,6 +11,8 @@ import {ARROW_REFLECT_BACK, ACTIVE_T, ATK_CD, ATK_RANGE, ATK_T, FLURRY_ARC, FLUR
         SWEEP_STRIKE_CD, SWEEP_STRIKE_KB,
         SWEEP_ARC, SWEEP_GALE_ARC, SWEEP_GALE_FORCE, SWEEP_GALE_LEN, SWEEP_GALE_T, SWEEP_HIT_AT, SWEEP_HIT_END, SWEEP_RANGE, SWEEP_T, JAV_RECOIL_T, JAV_RECOIL_V, THROW_AT, THROW_CD, THROW_T} from '../data/tuning.js';
 import {makeGale} from '../fx/gale.js';
+import {arcDust} from '../fx/dust.js';
+import {spearStrike} from '../fx/spearFx.js';
 import {Hit, resolveHit} from '../combat/Hit.js';
 import {emitSparks, inArc, knockDir, showSweep} from '../combat.js';
 import {makeSpear, makeStab, makeSweep, spearSweepPose, spearThrowPose, thrustPose} from '../entities/models.js';
@@ -65,7 +67,7 @@ class SpearThrust extends Attack {
   get owner() { return this.weapon.owner; }
   begin(p) { p.vel.x += Math.sin(p.yaw) * LUNGE; p.vel.z += Math.cos(p.yaw) * LUNGE; this.weapon.chainStart(this); }
   step(p, prev, t) {
-    if (prev < HIT_AT && t >= HIT_AT) this.hit(p);
+    if (prev < HIT_AT && t >= HIT_AT) { this.hit(p); spearStrike(); }   // onda d'aria e scintille in punta
     if (t >= HIT_AT && t <= ACTIVE_T + 0.05) deflectArrows(this.reach + 0.6);
   }
   pose(m, u) { thrustPose(m, u); this.weapon.slide = slideAt(this.weapon.lv >= 1 ? LONG_SLIDE : THRUST_SLIDE, u); }
@@ -116,6 +118,7 @@ class SpearSweep extends Attack {
   step(p, prev, t) {
     if (prev < SWEEP_HIT_AT && t >= SWEEP_HIT_AT) {
       showSweep(p, this.sweep); if (this.big) { this.gale.fire(p); this.sweep.mat.opacity = 0.95; }
+      arcDust(p.pos.x, p.pos.z, p.yaw, SWEEP_RANGE, SWEEP_ARC);   // polvere lungo l'arco
       for (const el of infusions(this)) {   // favor Infuse: scia lungo l'arco, nel verso della lancia
         if (el === 'frost') frostSwing(p, SWEEP_RANGE, SWEEP_ARC, -1);
         else swingTrail(p, SWEEP_RANGE, SWEEP_ARC, -1, el);
@@ -183,7 +186,7 @@ class SpearFlurry extends Attack {
   clashes(t) { return t >= 0.05 && t <= this.duration - 0.1; }
   stop(p) { this.weapon.chainBroken = true; }
   jab(p, last) {
-    showSweep(p, this.sweep); this.sweep.mat.opacity = 0.8;
+    showSweep(p, this.sweep); this.sweep.mat.opacity = 0.8; spearStrike();
     for (const el of infusions(this)) {
       // una scia corta per affondo, dal player verso la punta
       areaTrail({x: p.pos.x, z: p.pos.z, yaw: p.yaw, shape: 'sector', r: FLURRY_RANGE, half: FLURRY_ARC, inner: 0.2, mode: 'radial', pal: el, sweep: 0.07, fade: 0.6});
@@ -340,6 +343,8 @@ export class Spear extends Weapon {
     this.pop = 0;
   }
   get steps() { return this.lv >= 4 ? 3 : this.lv >= 2 ? 2 : 1; }
+  // nastro in punta solo sulla spazzata (affondo e raffica sono dritti: linee di velocità e onda in punta, fx/spearFx.js)
+  trailTip(a) { return a === this.attacks.sweepStrike ? {obj: this.mesh, tip: -2.4, base: -1.6, width: 1} : null; }
   show(on) { this.mesh.visible = on; }
   setReady(ready) {
     super.setReady(ready);

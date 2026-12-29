@@ -39,6 +39,13 @@ export function thrustDust(x, z, yaw, len, w) {
   }
   pebbles(x + fx * len * 0.6, z + fz * len * 0.6, 6, Math.max(w, len * 0.35));
 }
+// spazzata: sbuffi lungo l'arco (cx, cz centro, yaw verso cui guarda, r raggio, half semiapertura) che si aprono verso l'esterno
+export function arcDust(cx, cz, yaw, r, half) {
+  for (let i = 0; i < 11; i++) {
+    const a = yaw + (i / 10 - 0.5) * 2 * half * 0.95, rr = r * (0.75 + Math.random() * 0.25), sp = 1.2 + Math.random() * 1.4;
+    puff(cx + Math.sin(a) * rr, cz + Math.cos(a) * rr, Math.sin(a) * sp + Math.cos(a) * 0.8, Math.cos(a) * sp - Math.sin(a) * 0.8, 0.5);
+  }
+}
 export function updateDust(dt) {
   for (const b of bits) {
     if (b.life <= 0) continue;
