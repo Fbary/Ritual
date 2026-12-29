@@ -4,7 +4,7 @@
 // Il secondario non è infuso. Le infusioni si sommano (tiri separati).
 // Il tiro si fa per colpo, non per colpo a segno (enemyStrike): anche se lo parano scudo o spada (non la bolla del Sorcerer).
 // A segno, il tiro avviene dopo il danno: il colpo scarica prima il Thunder che trova. Dopo che uno stato scatta (esplosione,
-// Bolt, fine del blocco di ghiaccio) l'elemento non si riapplica a quel nemico per INFUSE_CD secondi (status/infuseCd.js).
+// Bolt, blocco di ghiaccio sciolto per il tempo) l'elemento non si riapplica a quel nemico per INFUSE_CD secondi (status/infuseCd.js).
 import {game} from '../core/game.js';
 import '../core/events.js';
 import {INFUSE_CHANCE} from '../data/tuning.js';

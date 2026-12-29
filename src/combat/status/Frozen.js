@@ -48,7 +48,7 @@ export class Frozen extends StatusEffect {
     for (let i = 0; i < 10; i++) iceBit(e.pos.x + (Math.random() - 0.5) * 1.4, Math.random() * H, e.pos.z + (Math.random() - 0.5) * 1.4,
       (Math.random() - 0.5) * 3, 1 + Math.random() * 2, (Math.random() - 0.5) * 3, 0.35 + Math.random() * 0.2, 0.12 + Math.random() * 0.1, true);
   }
-  onRemove(e) { if (e.ice) e.ice.visible = false; infuseCooldown(e, 'frost'); }   // (cooldown dell'infusione dalla fine del blocco)
+  onRemove(e) { if (e.ice) e.ice.visible = false; }
   // bloccato nel ghiaccio: scivola solo per le spinte (al posto dell'IA)
   control(e, dt) {
     this.t -= dt;
@@ -59,7 +59,7 @@ export class Frozen extends StatusEffect {
   }
   // il ghiaccio si scioglie: tornano i comportamenti
   thaw(e) {
-    e.statuses.remove(this);
+    e.statuses.remove(this); infuseCooldown(e, 'frost');   // finito per il tempo (non per morte): cooldown dell'infusione
     e.atkT = -1; e.cd = Math.max(e.cd, 0.6);
     e.ai = e.roamAi;
     const H = e.ice.userData.H;
