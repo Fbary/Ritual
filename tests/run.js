@@ -677,6 +677,12 @@ const tests = {
     await pg.T(() => { __T.hp = 1; __T.P.shieldHp = 0; __T.P.inv = 0; __T.hurtPlayer(1, 0); });
     await pg.until(() => document.getElementById('over').classList.contains('show'), null, 30000);
     assert(await pg.T(() => document.getElementById('otitle').textContent) === 'Defeated', 'titolo errato');
+    const eyes = () => pg.T(() => ({dot: __T.P.m.eyes.map(o => o.visible), x: __T.P.m.eyesX.map(o => o.visible)}));
+    let e = await eyes();
+    assert(e.dot.join() === 'false,false' && e.x.join() === 'true,true', 'da morto il player ha gli occhi a X: ' + JSON.stringify(e));
+    await pg.T(() => __T.startGame());   // nuova partita: tornano gli occhi di sempre
+    e = await eyes();
+    assert(e.dot.join() === 'true,true' && e.x.join() === 'false,false', 'nuova partita: occhi normali: ' + JSON.stringify(e));
   },
   async 'ucciso vicino al bordo: Defeated'(pg) {
     await play(pg);
