@@ -108,6 +108,11 @@ rosso = i nemici e i loro preavvisi; arancio, azzurro e giallo = fuoco, ghiaccio
     quando in mezzo c'è qualcosa che si sovrappone sullo schermo, così il risultato è lo stesso di prima (il test "effetti istanziati" lo verifica).
     Anche i tre cristalli di ogni grappolo di ghiaccio (`fx/frost.js`) sono fusi in una mesh. Con tutti gli elementi al massimo e 7 nemici
     si passa da ~750 a ~340 draw call per fotogramma
+  - Guardia del player (`src/entities/guard.js`): a riposo e camminando una posa pronta all'attacco invece che eretta. Due strati
+    sopra la posa di ogni fotogramma: `STANCE`, comune a tutte le armi (gambe aperte e sfalsate, bacino abbassato perché i piedi restino
+    a terra, busto avanti e ruotato, testa che compensa; camminando si allenta di `GUARD_WALK_LOOSEN`), e l'impugnatura dell'arma
+    (`Weapon.grip`: la spada ha `SWORD_GRIP`, lancia e martello la presa di sempre). Il peso `P.guard` esce in `GUARD_OUT_T` quando parte
+    una mossa e rientra in `GUARD_IN_T` a fine mossa; niente guardia senz'arma, in bilico, nella scena di presa, da morto o in caduta.
   - Assorbimento (`src/progression/skull-charge.js`): dalla macchia a terra una scia viola corre lungo anelli e raggi fino al teschio;
     dalla sua testa esce polvere magica viola (`pathSparks`, istanziate: quasi tutte a fusione normale, qualche bagliore additivo), emessa lungo
     il tratto percorso in ogni fotogramma, che la segue, resta indietro salendo e svanisce.

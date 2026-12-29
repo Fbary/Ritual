@@ -6,6 +6,7 @@ import {BODY_R, FRICTION, F_GONE, MERCHANT_CAM_K} from './data/tuning.js';
 import {clouds} from './render/world.js';
 import {P} from './entities/Player.js';
 import {HERO_HIP} from './entities/hero.js';
+import {guardPost, guardPre} from './entities/guard.js';
 import {strikeLight, updateStrikes} from './fx/lightning.js';
 import {CENTER_TOUCH_R} from './render/skull.js';
 import {emitBlood, updateDrops} from './fx/blood.js';
@@ -60,8 +61,9 @@ export function update(dt) {
   if (P.st === 'ground') {
     game.tAlive += dt;
     game.atkCd -= dt; game.atkBuf -= dt;
-    if (P.teetering) P.teeterStep(dt, ix, iz);   // in bilico sul bordo: niente movimento né attacchi, solo stick per salvarsi
-    else if (game.arming.on) game.arming.update(dt);   // cinematica di presa dell'arma: il player non si muove
+    guardPre(P);   // guardia (entities/guard.js): via gli scarti del fotogramma prima, poi la posa, poi di nuovo la guardia
+    if (P.teetering) { P.teeterStep(dt, ix, iz); guardPost(P, dt, 0, 0); }   // in bilico sul bordo: niente movimento né attacchi, solo stick per salvarsi
+    else if (game.arming.on) { game.arming.update(dt); guardPost(P, dt, 0, 0); }   // cinematica di presa dell'arma: il player non si muove
     else {
       // combo (spada potenziata): un colpo concatenato non aspetta il cooldown
       if (game.armed && game.atkBuf > 0 && (game.atkCd <= 0 || P.weapon.chainOpen?.(P)) && P.stun <= 0) { game.atkBuf = 0; playerAttack(game.atkSlot, ix, iz); }
@@ -87,6 +89,7 @@ export function update(dt) {
       const amtW = P.animateWalk(P.stun > 0 ? 0 : sp, dt, MAX_SPEED);
       const posed = P.atkT >= 0 && P.attackStep(dt);   // (uno scontro di lame può aver interrotto la mossa)
       if (!posed) P.weapon.idlePose(P, amtW);
+      guardPost(P, dt, game.armed && P.atkT < 0 && P.stun <= 0 ? 1 : 0, amtW);   // in guardia a riposo e camminando, non durante le mosse
       if (P.shieldHp > 0) m_shieldPose();
       if (P.stun > 0) P.m.body.rotation.x = -0.3;
       if (game.charged && game.state === 'play' && !game.merchant.coversSkull && Math.hypot(P.pos.x, P.pos.z) < CENTER_TOUCH_R) levelUp();   // col mercante il teschio è coperto

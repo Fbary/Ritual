@@ -16,6 +16,7 @@ import {emitBlood} from '../fx/blood.js';
 import {INVULN, damagePlayer} from '../player-health.js';
 import {emitSparks} from '../combat.js';
 import {shardMat} from './enemies/Knight.js';
+import {guardClear} from './guard.js';
 export const P_SHIELD_MAX = 3;   // scudo massimo di partenza (il favor Shield lo alza: P.shieldMax)
 class Player extends Entity {
   constructor() {
@@ -75,7 +76,7 @@ class Player extends Entity {
   stopAttackMotion() { if (this.attack) this.attack.stop(this); }
   // mossa spezzata (scontro di lame): niente posa, arma in ricarica
   interruptAttack() { this.stopAttackMotion(); this.atkT = -1; this.weapon.setReady(false); }
-  onFall() { this.teeterT = -1; this.m.body.position.y = 0; game.state = 'fall'; if (this.deadT <= 0) game.events.emit('playerFell', {player: this}); }
+  onFall() { guardClear(this); this.teeterT = -1; this.m.body.position.y = 0; game.state = 'fall'; if (this.deadT <= 0) game.events.emit('playerFell', {player: this}); }
 
   // ---------- barcollamento sul bordo ----------
   // superato il ciglio: se non ci si arriva troppo veloci, si resta in bilico per TEETER_T invece di cadere

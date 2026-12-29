@@ -672,6 +672,43 @@ const tests = {
     const r = await pg.T(() => { const h = __T.hp; __T.P.shieldHp = 0; __T.P.inv = 0; __T.hurtPlayer(1, 0); return {w: __T.P.statuses.time('wrath'), dh: h - __T.hp, rng: __T.atkRange()}; });
     assert(r.w > 0 && r.dh === 0 && Math.abs(r.rng - 3.2 * 1.4) < 1e-6, JSON.stringify(r));
   },
+  async 'guardia: posa pronta a riposo con ogni arma (impugnatura solo della spada), si allenta camminando, esce nelle mosse e rientra senza accumularsi'(pg) {
+    await play(pg, true);
+    const wait = ms => pg.evaluate(ms => new Promise(r => setTimeout(r, ms)), ms);
+    const snap = () => pg.T(() => { const m = __T.P.m, f = v => +v.toFixed(4);
+      return {g: f(__T.P.guard || 0), lLz: f(m.legL.rotation.z), lLx: f(m.legL.rotation.x), by: f(m.body.position.y), bx: f(m.body.rotation.x), bry: f(m.body.rotation.y),
+        hy: f(m.head.rotation.y), aRx: f(m.armR.rotation.x), aRz: f(m.armR.rotation.z), aLz: f(m.armL.rotation.z), sx: f(m.sword.rotation.x), sz: f(m.sword.rotation.z)}; });
+    const still = () => pg.T(() => { for (const e of __T.enemies) { e.active = false; e.m.g.visible = false; } const P = __T.P; P.pos.set(5, 0, 0); P.vel.set(0, 0, 0); delete __T.game.input.move; });   // (lontano dal teschio carico)
+    // senz'arma (nuova partita, prima della scelta dell'arma): niente guardia
+    await pg.T(() => __T.startGame()); await pg.until(() => __T.state === 'play'); await still(); await wait(400);
+    let s = await snap();
+    assert(s.g === 0 && s.lLz === 0 && s.hy === 0, 'senz\'arma niente guardia: ' + JSON.stringify(s));
+    // spada: stance + impugnatura
+    await pg.T(() => __T.arm('sword')); await still(); await wait(700);
+    const s1 = await snap();
+    assert(s1.g === 1 && s1.lLz < -0.1 && s1.by < -0.01 && s1.bx > 0.1 && s1.bry < -0.1 && s1.hy > 0.1, 'guardia della spada: ' + JSON.stringify(s1));
+    assert(Math.abs(s1.aRz - 0.3) < 1e-3 && Math.abs(s1.aLz + 0.45) < 1e-3 && Math.abs(s1.sz + 0.22) < 1e-3 && Math.abs(s1.sx + 1.6) < 1e-3 && Math.abs(s1.aRx + 0.55) < 1e-3, 'impugnatura A: ' + JSON.stringify(s1));
+    // durante la mossa la guardia esce in un lampo
+    await pg.T(() => { __T.game.atkCd = 0; __T.P.startAttack('primary'); });
+    await wait(150);
+    s = await snap();
+    assert(s.g < 0.05 && Math.abs(s.lLz) < 0.01 && Math.abs(s.aRz) < 0.02, 'in mossa niente guardia: ' + JSON.stringify(s));
+    await pg.until(() => __T.P.atkT < 0, null, 10000); await still(); await wait(700);
+    const s2 = await snap();
+    for (const k of Object.keys(s1)) assert(Math.abs(s1[k] - s2[k]) < 2e-3, 'dopo la mossa la guardia torna identica (' + k + '): ' + JSON.stringify([s1, s2]));
+    // camminando si allenta
+    await pg.T(() => { __T.game.input.move = () => ({x: 1, z: 0}); });
+    await wait(500);
+    s = await snap(); await still();
+    assert(s.lLz < -0.02 && s.lLz > s1.lLz * 0.6, 'camminando la guardia si allenta: ' + JSON.stringify(s));
+    // lancia e martello: stance sì, impugnatura no (la presa di sempre)
+    for (const id of ['spear', 'hammer']) {
+      await pg.T(id => __T.arm(id), id); await still(); await wait(700);
+      s = await snap();
+      assert(s.g === 1 && s.lLz < -0.1 && s.by < -0.01 && s.hy > 0.1, 'guardia comune (' + id + '): ' + JSON.stringify(s));
+      if (id === 'spear') assert(s.aRz === 0 && s.aLz === 0 && s.sz === 0, 'la lancia tiene la presa di sempre: ' + JSON.stringify(s));
+    }
+  },
   async 'morte del player: Defeated'(pg) {
     await play(pg);
     await pg.T(() => { __T.hp = 1; __T.P.shieldHp = 0; __T.P.inv = 0; __T.hurtPlayer(1, 0); });
@@ -1482,7 +1519,7 @@ const tests = {
     assert(d.minY > -0.25 && d.minY < 0.4 && d.maxY < 1.4 && Math.hypot(d.x, d.z) > 1.5, 'busto a terra: ' + JSON.stringify(d));
     await pg.until(() => __T.state === 'over', null, 8000);
     await play(pg, true);
-    assert(await pg.T(() => !__T.P.cut && __T.P.m.legL.visible && __T.P.m.body.position.y === 0), 'player non ricomposto');
+    assert(await pg.T(() => !__T.P.cut && __T.P.m.legL.visible && Math.abs(__T.P.m.body.position.y - (__T.P.gOff ? __T.P.gOff.by : 0)) < 1e-6), 'player non ricomposto');   // (al netto dell'abbassamento della guardia)
   },
   async 'favor Infuse Thunder: carica, Bolt al più vicino con magnete sui carichi, catena di 2 (4 al livello 5), paralisi, niente doppio danno, raggio al livello 3, Thunder Storm'(pg) {
     await play(pg, true);

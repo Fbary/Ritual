@@ -7,6 +7,7 @@ import {P} from './entities/Player.js';
 import {emitBlood, emitFountain} from './fx/blood.js';
 import {launchPiece, launchTop} from './fx/gore.js';
 import {HERO_HIP} from './entities/hero.js';
+import {guardClear} from './entities/guard.js';
 import {dropCoin, dropShield} from './progression/pickups.js';
 
 // ---------- vita del player (cuori) ----------
@@ -30,6 +31,7 @@ const DEATH_SLOW_T = 1.1, DEATH_SLOW_SCALE = 0.18, DEATH_ZOOM = 0.42, DEATH_KB =
 function killPlayer(hit) {
   P.st = 'dead'; P.deadT = 0; game.state = 'fall';
   P.setDeadEyes(true);   // occhi a X, come i nemici
+  guardClear(P);
   P.stopAttackMotion(); P.atkT = -1; P.inv = 0; P.landed = 0; P.flash = 0.05;
   const vl = Math.hypot(P.vel.x, P.vel.z);
   const kx = vl > 0.01 ? P.vel.x / vl : -Math.sin(P.yaw), kz = vl > 0.01 ? P.vel.z / vl : -Math.cos(P.yaw);

@@ -19,6 +19,7 @@ import {areaTrail, swingTrail} from '../fx/swingTrail.js';
 import {inRect} from './Spear.js';
 import {Attack} from './Attack.js';
 import {Weapon} from './Weapon.js';
+import {SWORD_GRIP} from '../entities/guard.js';
 
 // ---------- fendente e combo: arco davanti, danno; devia le frecce e incrocia le lame ----------
 // Lo stesso attacco fa da primo colpo (fendente), secondo (rovescio) e terzo (chiusura: affondo rapido e frontale), secondo idx.
@@ -173,6 +174,7 @@ class PommelBash extends Attack {
 const BLADE_READY = new THREE.Color(PAL.player), BLADE_COOL = new THREE.Color(0xe4ebf0);
 const FULLER_READY = new THREE.Color(PAL.playerDark), FULLER_COOL = new THREE.Color(0xb9c4cc);
 export class Sword extends Weapon {
+  get grip() { return SWORD_GRIP; }   // guardia media (entities/guard.js)
   constructor(owner) {
     super(owner, 'sword', {cooldown: ATK_CD, stats: {atkRange: ATK_RANGE, atkArc: ATK_ARC, aimRange: AIM_RANGE}});
     this.slashes = [0, 1, 2].map(i => new SwordSlash(this, i));

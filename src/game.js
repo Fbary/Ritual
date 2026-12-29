@@ -21,6 +21,7 @@ import {resetChar} from './fx/char.js';
 import {resetRunes} from './fx/runes.js';
 import {resetBolts} from './fx/bolt.js';
 import {resetThunderStorm} from './combat/status/Thunder.js';
+import {guardClear} from './entities/guard.js';
 export let overAt = 0, kills = 0; game.tAlive = 0;
 game.atkCd = 0; game.atkBuf = 0; game.atkId = 0; game.hitstop = 0; game.slowmo = 0; game.slowScale = 0.3;   // slowmo: secondi reali di rallentatore
 
@@ -30,7 +31,7 @@ export function reset() {
   P.pos.set(0, 0, 0); P.vel.set(0, 0, 0);
   P.m.body.rotation.set(0, 0, 0); P.m.body.position.set(0, 0, 0); P.m.armR.rotation.y = 0; P.m.g.visible = true;
   for (const l of [P.m.armL, P.m.armR, P.m.legL, P.m.legR]) l.rotation.set(0, 0, 0);
-  P.m.sword.visible = true; P.m.legL.visible = P.m.legR.visible = true; P.setDeadEyes(false); P.cut = false; P.landed = 0; game.camZoom = game.camZoomTo = 1; game.slowmo = 0; game.screenFx.clearDeath();
+  P.m.sword.visible = true; P.m.legL.visible = P.m.legR.visible = true; P.setDeadEyes(false); guardClear(P); P.cut = false; P.landed = 0; game.camZoom = game.camZoomTo = 1; game.slowmo = 0; game.screenFx.clearDeath();
   resetFire(); resetGoo(); resetChar(); resetBolts(); resetThunderStorm();
   game.maxHp = MAX_HP; game.favors.resetLevels();   // si parte sempre con 3 cuori e nessun favor
   game.coins = 0; showCoins();
