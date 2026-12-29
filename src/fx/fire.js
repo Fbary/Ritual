@@ -55,6 +55,7 @@ export function updateFlames(dt) {
     k.m.material.opacity = (1 - u * u * u) * (P.flick && Math.random() < 0.3 ? 0.15 : 1) * k.a;
     k.m.rotation.y += dt * 4;
   }
+  updateNovas(dt);
 }
 // splash di fuoco: la bruciatura che esplode in un colpo
 export function fireSplash(x, z, h = 1.4) {
@@ -63,6 +64,57 @@ export function fireSplash(x, z, h = 1.4) {
     emitFlame(x + Math.sin(a) * 0.3, 0.3 + Math.random() * h, z + Math.cos(a) * 0.3, Math.sin(a) * sp, 1.5 + Math.random() * 4, Math.cos(a) * sp, 0.55, 0.5);
   }
   strikeLight.color.setHex(0xff8a30); strikeLight.position.set(x, 1.8, z); strikeLight.intensity = Math.max(strikeLight.intensity, 1.2);
+}
+
+// ---------- onda di fuoco ----------
+// Livello 5 di Infuse Flame: l'esplosione della bruciatura si allarga in un anello di fuoco fino al raggio del danno (BURN_SPLASH_R):
+// una parete bassa che corre verso l'esterno, un disco rovente a terra col bordo acceso e fiamme lungo il fronte.
+const NOVA_T = 0.7, NOVA_GROW = 0.2, NOVA_H = 1.4;
+const novaWallSh = {
+  vertexShader: 'varying float vY; void main(){ vY = uv.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `uniform float opacity; varying float vY;
+    void main(){ vec3 c = mix(vec3(1.0, 0.8, 0.25), vec3(0.85, 0.16, 0.04), vY); gl_FragColor = vec4(c, opacity * (1.0 - vY)); }`,
+};
+const novaFloorSh = {
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `uniform float opacity; varying vec2 vUv;
+    void main(){ float r = length(vUv - 0.5) * 2.0; if (r > 1.0) discard;
+      float edge = smoothstep(0.72, 0.97, r) * (1.0 - smoothstep(0.97, 1.0, r));
+      vec3 c = mix(vec3(0.8, 0.2, 0.04), vec3(1.0, 0.78, 0.25), edge);
+      gl_FragColor = vec4(c, opacity * (0.32 + 0.68 * edge)); }`,
+};
+const novas = [];
+function makeNova() {
+  const mat = sh => new THREE.ShaderMaterial({uniforms: {opacity: {value: 0}}, ...sh, transparent: true, depthWrite: false, side: THREE.DoubleSide});
+  const wall = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, NOVA_H, 48, 1, true), mat(novaWallSh));
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat(novaFloorSh));
+  floor.rotation.x = -Math.PI / 2; floor.renderOrder = 1;
+  const g = new THREE.Group(); g.add(wall, floor); wall.position.y = NOVA_H / 2; floor.position.y = 0.05;
+  g.visible = false; scene.add(g);
+  return {g, wall, floor, t: -1, r: 1};
+}
+export function fireNova(x, z, r) {
+  let n = novas.find(n => n.t < 0);
+  if (!n) { n = makeNova(); novas.push(n); }
+  n.t = 0; n.r = r; n.g.position.set(x, 0, z); n.g.visible = true; n.g.userData.fireNova = r;   // (per i test)
+  strikeLight.color.setHex(0xff7a20); strikeLight.position.set(x, 2.2, z); strikeLight.intensity = Math.max(strikeLight.intensity, 1.6);
+}
+function updateNovas(dt) {
+  for (const n of novas) {
+    if (n.t < 0) continue;
+    n.t += dt;
+    if (n.t >= NOVA_T) { n.t = -1; n.g.visible = false; continue; }
+    const u = Math.min(1, n.t / NOVA_GROW), k = 1 - (1 - u) * (1 - u), r = n.r * (0.15 + 0.85 * k);
+    n.wall.scale.set(r, 0.5 + 0.5 * (1 - k * 0.4), r); n.wall.position.y = NOVA_H / 2 * n.wall.scale.y;
+    n.floor.scale.set(r, r, 1);
+    const f = n.t < NOVA_GROW ? 1 : 1 - (n.t - NOVA_GROW) / (NOVA_T - NOVA_GROW);
+    n.wall.material.uniforms.opacity.value = 0.9 * f * f;
+    n.floor.material.uniforms.opacity.value = 0.85 * f;
+    if (n.t < NOVA_GROW + 0.05) for (let i = 0; i < 260 * dt; i++) {   // fiamme sul fronte che corre
+      const a = Math.random() * Math.PI * 2, x = n.g.position.x + Math.sin(a) * r, z = n.g.position.z + Math.cos(a) * r;
+      emitFlame(x, 0.2 + Math.random() * 0.6, z, Math.sin(a) * 3, 2 + Math.random() * 3, Math.cos(a) * 3, 0.45, 0.42);
+    }
+  }
 }
 
 // ---------- Flame Storm ----------
@@ -105,4 +157,5 @@ export function updateFlameStorm(dt) {
 export function resetFire() {
   for (const k of flames) { k.life = 0; k.m.visible = false; }
   storm.t = -1; stormWall.visible = false;
+  for (const n of novas) { n.t = -1; n.g.visible = false; }
 }

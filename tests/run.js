@@ -1265,26 +1265,29 @@ const tests = {
     assert(await burnT() === 3, 'bruciatura prima del livello 3');
     await pg.click('.fcard[data-id="flame"]'); await pg.until(() => __T.game.flameLv === 3);
     assert(await burnT() === 2, 'bruciatura al livello 3: ' + await burnT());
-    // livello 5: l'esplosione fa un danno anche a chi è entro 2.5 m (senza bruciarlo), non a chi è più lontano
+    // livello 5: l'esplosione fa un danno anche a chi è entro 3.5 m (senza bruciarlo), non a chi è più lontano; l'area si vede (anello di fuoco)
     const splash = () => pg.evaluate(async () => {
       const B = await import('/src/combat/status/Burning.js');
       for (const o of __T.enemies) { o.active = false; o.m.g.visible = false; }
       const es = [];
-      for (const [x, z] of [[0, 8], [2, 8], [0, 12]]) { __T.spawnEnemyAt('slime', x, z); es.push(__T.enemies.find(o => o.active && !es.includes(o))); }
+      for (const [x, z] of [[0, 8], [3, 8], [0, 12]]) { __T.spawnEnemyAt('slime', x, z); es.push(__T.enemies.find(o => o.active && !es.includes(o))); }
       await new Promise(r => setTimeout(r, 250));
       for (const o of __T.enemies) if (!es.includes(o)) { o.active = false; o.m.g.visible = false; }
       es.forEach(e => { e.hp = 20; e.cd = 9; });
       B.burn(es[0]); es[0].statuses.get('burn').t = 0.01;
       await new Promise(r => { const t = () => !es[0].has('burn') ? r() : requestAnimationFrame(t); t(); });
-      return {hp: es.map(e => 20 - e.hp), burn: es.map(e => e.has('burn'))};
+      const {scene} = await import('/src/render/world.js'); let nova = 0;
+      await new Promise(r => setTimeout(r, 300));   // (a fine espansione)
+      scene.traverse(o => { if (o.userData.fireNova && o.visible) nova = Math.max(nova, +o.children[0].scale.x.toFixed(2)); });
+      return {hp: es.map(e => 20 - e.hp), burn: es.map(e => e.has('burn')), nova};
     });
     let sp = await splash();
-    assert(sp.hp.join() === '1,0,0', 'esplosione prima del livello 5: ' + JSON.stringify(sp));
+    assert(sp.hp.join() === '1,0,0' && sp.nova === 0, 'esplosione prima del livello 5: ' + JSON.stringify(sp));
     await pg.T(() => { const f = __T.game.favors.get('flame'); f.level = 4; });
     c = await open(); assert(/nearby/.test(c.desc), 'livello 5: ' + JSON.stringify(c));
     await pg.click('.fcard[data-id="flame"]'); await pg.until(() => __T.game.flameLv === 5);
     sp = await splash();
-    assert(sp.hp.join() === '1,1,0' && sp.burn.join() === 'false,false,false', 'esplosione sui vicini: ' + JSON.stringify(sp));
+    assert(sp.hp.join() === '1,1,0' && sp.burn.join() === 'false,false,false' && sp.nova === 3.5, 'esplosione sui vicini, anello fino a 3.5 m: ' + JSON.stringify(sp));
     // al massimo: Flame Storm, brucia anche i nemici lontani
     c = await open();
     assert(c.name === 'Flame Storm', 'scheda Flame Storm: ' + JSON.stringify(c));
