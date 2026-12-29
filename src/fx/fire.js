@@ -22,6 +22,10 @@ const PALS = {
   // scia della sfera del Sorcerer: bianco → rosso, quasi non sale
   orbTrail: {geo: 'box', cols: [0xffffff, 0xff9a8a, 0xd8202a].map(c => new THREE.Color(c)), rise: 0.15, shrink: 0.85, vy: 0},
   arcane: {geo: 'box', cols: [0xffffff, 0xffd2c8, 0xe0262a].map(c => new THREE.Color(c)), rise: 1, shrink: 0.7, vy: 0.8},
+  // scintille della scia della spada: lilla, quasi non salgono
+  glint: {geo: 'ico', base: [0.6, 0.6, 0.6], cols: [0xffffff, 0xe6dcff, 0xa98af5].map(c => new THREE.Color(c)), rise: 0.3, shrink: 0.6, vy: 0.3},
+  // polvere: sbuffi schiacciati color pietra che si allargano e rallentano salendo (fx/dust.js)
+  dust: {geo: 'ico', base: [1, 0.65, 1], cols: [0xe3d6bd, 0xd2c3a6, 0xc0b092].map(c => new THREE.Color(c)), rise: -0.9, shrink: -1.3, vy: 0.5},
   spark: {geo: 'box', base: [0.28, 0.28, 1.8], cols: [0xffffff, 0xfff4a0, 0xe8d458].map(c => new THREE.Color(c)), rise: 0, shrink: 0.6, vy: 0.4, flick: true},
 };
 const flames = [];

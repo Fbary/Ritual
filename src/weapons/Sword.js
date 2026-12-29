@@ -13,6 +13,7 @@ import {deflectArrows} from '../entities/enemies/Archer.js';
 import {enemies} from '../entities/enemies/registry.js';
 import {makeRam, updateRam} from '../fx/ram.js';
 import {makeGale} from '../fx/gale.js';
+import {thrustDust} from '../fx/dust.js';
 import {infusions} from '../combat/infusion.js';
 import {crystalRect, frostSwing} from '../fx/frost.js';
 import {areaTrail, swingTrail} from '../fx/swingTrail.js';
@@ -104,6 +105,7 @@ class SwordSlash extends Attack {
       const [kx, kz] = knockDir(p, d);
       if (resolveHit(new Hit(p, d, kx, kz, {kb: this.kb, src: this})) === 'hit') hit = true;
     }
+    thrustDust(p.pos.x, p.pos.z, p.yaw, len, w);   // polvere all'impatto
     if (this.weapon.lv >= 5) this.weapon.gale.fire(p);
     if (hit) { game.hitstop = Math.max(game.hitstop, 0.11); game.shake = Math.max(game.shake, 0.4); game.events.emit('hitLanded'); }
   }

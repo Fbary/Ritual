@@ -718,6 +718,33 @@ const tests = {
     assert(r.burn0 && r.afterBoom.join() === 'false,hit,false' && r.burnLater, 'cooldown del fuoco: ' + JSON.stringify(r));
     assert(r.frozen && r.afterThaw.join() === 'false,false' && r.chillLater, 'cooldown del ghiaccio: ' + JSON.stringify(r));
   },
+  async 'spada: scia a nastro con scintille sui colpi della combo (non sul colpo d elsa né con la lancia), polvere e sassolini all impatto della chiusura'(pg) {
+    await play(pg, true);
+    const r = await pg.evaluate(async () => {
+      const {bladeTrailInfo} = await import('/src/fx/bladeTrail.js');
+      const {fxPool} = await import('/src/fx/instanced.js');
+      const g = __T.game, P = __T.P, frame = () => new Promise(r => requestAnimationFrame(r));
+      const count = pal => fxPool.ghosts.filter(m => m.visible && m.userData.pal === pal).length;
+      for (const e of __T.enemies) { e.active = false; e.m.g.visible = false; }
+      g.flameLv = g.iceLv = g.thunderLv = 0; P.weapon.lv = 5;
+      const watch = async (slot, idx) => {   // massimi durante la mossa e stato a fine scia
+        const w = P.weapon; P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = 0; g.atkCd = 0;
+        if (idx != null) { w.chainIdx = idx - 1; w.chainT = idx ? 1 : 0; w.chainBroken = false; }
+        P.startAttack(slot);
+        let verts = 0, glint = 0, dust = 0;
+        while (P.atkT >= 0) { await frame(); verts = Math.max(verts, bladeTrailInfo().verts); glint = Math.max(glint, count('glint')); dust = Math.max(dust, count('dust')); }
+        for (let i = 0; i < 30; i++) await frame();
+        return {verts, glint, dust, after: bladeTrailInfo().visible};
+      };
+      const out = {slash: await watch('primary', 0), back: await watch('primary', 1), fin: await watch('primary', 2), bash: await watch('secondary')};
+      __T.arm('spear'); for (let i = 0; i < 90; i++) await frame();
+      out.spear = await watch('primary', 0);
+      return out;
+    });
+    for (const k of ['slash', 'back', 'fin']) assert(r[k].verts > 30 && r[k].glint > 0 && !r[k].after, 'scia della spada (' + k + '): ' + JSON.stringify(r));
+    assert(r.slash.dust === 0 && r.back.dust === 0 && r.fin.dust >= 10, 'polvere solo sulla chiusura: ' + JSON.stringify(r));
+    assert(r.bash.verts === 0 && r.spear.verts === 0, 'niente scia sul colpo d elsa e con la lancia: ' + JSON.stringify(r));
+  },
   async 'guardia: posa pronta a riposo con ogni arma (impugnatura solo della spada), si allenta camminando, esce nelle mosse e rientra senza accumularsi'(pg) {
     await play(pg, true);
     const wait = ms => pg.evaluate(ms => new Promise(r => setTimeout(r, ms)), ms);

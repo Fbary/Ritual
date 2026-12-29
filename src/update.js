@@ -12,6 +12,8 @@ import {CENTER_TOUCH_R} from './render/skull.js';
 import {emitBlood, updateDrops} from './fx/blood.js';
 import {updateGoo} from './fx/goo.js';
 import {updateDebris} from './fx/debris.js';
+import {updateBladeTrail} from './fx/bladeTrail.js';
+import {updateDust} from './fx/dust.js';
 import {CUT_GONE, updateHeads, updateShock, updateTops} from './fx/gore.js';
 import {levelUp, startAbsorb, updateAbsorbs, updateCharge, updateEnergy} from './progression/skull-charge.js';
 import {updateIceBits} from './combat/status/Frozen.js';
@@ -201,6 +203,7 @@ export function update(dt) {
     e.statuses.render();
     if (e.sweep) e.sweep.mat.opacity = Math.max(0, e.sweep.mat.opacity - dt * 2.2);   // (le scie del player le gestisce la sua arma)
   }
+  updateBladeTrail(dt); updateDust(dt);   // (dopo posa e posizione del player: la scia segue la lama di questo fotogramma)
 
   if (game.state === 'play' && game.merchant.active) {   // negozio: camera larga sull'arena, stretta vicino a un pilastro
     game.merchant.camera(_mt);
