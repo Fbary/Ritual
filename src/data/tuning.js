@@ -162,7 +162,8 @@ export const STOMP_CRACK = 0.8;               // crepa a terra: raggio rispetto 
 // favor Infuse Flame (game.flameLv, 0..5) e stato Bruciato
 // Infuse (fuoco, ghiaccio, tuono): ogni colpo del primario sbloccato è infuso; la probabilità sale ai livelli 2 e 4,
 // l'intensità dell'elemento ai livelli 3 (più forte sul bersaglio) e 5 (arriva anche ai vicini)
-export const INFUSE_CHANCE = [0, 0.2, 0.3, 0.3, 0.4, 0.4];   // probabilità di applicare lo stato a ogni colpo a segno, per livello
+export const INFUSE_CHANCE = [0, 0.15, 0.25, 0.25, 0.35, 0.35];   // probabilità di applicare lo stato a ogni colpo (anche parato), per livello
+export const INFUSE_CD = 2.5;   // cooldown interno per nemico ed elemento dopo che lo stato scatta (s)
 export const BURN_T = [3, 3, 3, 2, 2, 2];                   // s prima che la bruciatura esploda in un danno, per livello (dal 3: prima)
 export const BURN_SPLASH_R = 2.5;                           // livello 5: l'esplosione fa un danno anche a chi è entro questo raggio
 // favor Infuse Ice (game.iceLv, 0..5) e stato Freeze

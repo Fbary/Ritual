@@ -7,6 +7,7 @@ import {BURN_SPLASH_R, BURN_T} from '../../data/tuning.js';
 import {enemies} from '../../entities/enemies/registry.js';
 import {emitFlame, fireSplash} from '../../fx/fire.js';
 import {StatusEffect} from './StatusEffect.js';
+import {infuseCooldown} from './infuseCd.js';
 export class Burning extends StatusEffect {
   constructor() { super('burn', BURN_T[game.flameLv || 0]); }
   update(e, dt) {
@@ -16,7 +17,7 @@ export class Burning extends StatusEffect {
     const h = e.blob ? 0.9 : 1.9;
     if (Math.random() < dt * 30) emitFlame(e.pos.x + (Math.random() - 0.5) * 0.6, h * (0.6 + Math.random() * 0.4), e.pos.z + (Math.random() - 0.5) * 0.6, 0, 1.4 + Math.random(), 0, 0.4, 0.36);
     if (this.t <= 0) {
-      e.statuses.remove(this);
+      e.statuses.remove(this); infuseCooldown(e, 'fire');
       fireSplash(e.pos.x, e.pos.z, h);
       game.hitstop = Math.max(game.hitstop, 0.04); game.shake = Math.max(game.shake, 0.15);
       const x = e.pos.x, z = e.pos.z;

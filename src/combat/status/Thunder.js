@@ -9,6 +9,7 @@ import {game} from '../../core/game.js';
 import {THUNDER_BOLTS, THUNDER_R, THUNDER_STUN, THUNDER_T} from '../../data/tuning.js';
 import {emitSpark} from '../../fx/fire.js';
 import {bolt} from '../../fx/bolt.js';
+import {infuseCooldown} from './infuseCd.js';
 import {strike} from '../../fx/lightning.js';
 import {R} from '../../core.js';
 import {enemies} from '../../entities/enemies/registry.js';
@@ -47,7 +48,7 @@ function ctxFor(hit) {
 game.events.on('enemyDamage', ({enemy: e, hit}) => {
   const ctx = ctxFor(hit); ctx.hit.add(e);
   if (!e.has('thunder')) return;
-  e.statuses.remove('thunder');
+  e.statuses.remove('thunder'); infuseCooldown(e, 'spark');
   const n = hit && hit.zap ? hit.zap.n : 0;
   if (n >= THUNDER_BOLTS[game.thunderLv || 0]) return;
   // il più vicino entro il raggio, prima tra i carichi (magnete), poi tra tutti

@@ -13,6 +13,7 @@ export class Entity {
   hasFlag(f) { return this.statuses.hasFlag(f); }
   // colpo in arrivo (vedi resolveHit): parato? subito? ignorato da immune?
   blockHit(hit) { return false; }
+  get magicWard() { return false; }   // scudo magico (bolla del Sorcerer): i colpi parati lì non portano infusioni
   hurt(hit) {}
   shrugOff(hit) {}
   // occhi a puntino ↔ occhi a X

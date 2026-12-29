@@ -18,9 +18,10 @@ export function resolveHit(hit) {
   // già raggiunto da un Bolt della stessa mossa (stato Thunder): niente secondo danno
   const z = hit.src && hit.src._zap; if (z && z.id === hit.src.swing && z.bolted.has(t)) return 'skip';
   if (t.hasFlag('immune')) { t.shrugOff(hit); return 'immune'; }
-  if (!hit.unblockable && t.blockHit(hit)) return 'blocked';
+  const ward = t.magicWard;   // bolla del Sorcerer: un colpo che ci finisce contro non porta infusioni
+  if (!hit.unblockable && t.blockHit(hit)) { if (hit.src && !ward) game.events.emit('enemyStrike', hit); return 'blocked'; }
   if (hit.src) game.potions.onPlayerHit(hit);       // pozioni attive: danno doppio, elementi sicuri (consumano una carica per attacco)
   t.hurt(hit);
-  if (hit.src) game.events.emit('enemyHit', hit);   // colpo del player andato a segno (anche letale): infusioni
+  if (hit.src) { game.events.emit('enemyHit', hit); game.events.emit('enemyStrike', hit); }   // colpo del player a segno (anche letale) · strike: a segno o parato (infusioni)
   return 'hit';
 }

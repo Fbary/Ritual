@@ -2,13 +2,16 @@
 // Dal livello 1 ogni colpo del primario sbloccato è infuso (tutta weapon.combo; martello: l'area e le scosse); il livello dice
 // la probabilità di applicare lo stato a chi colpiscono (INFUSE_CHANCE) e, ai livelli 3 e 5, l'intensità dello stato (vedi i singoli stati).
 // Il secondario non è infuso. Le infusioni si sommano (tiri separati).
-// Il tiro avviene dopo il danno (enemyHit): un colpo prima scarica il Thunder che trova, poi può darne uno nuovo.
+// Il tiro si fa per colpo, non per colpo a segno (enemyStrike): anche se lo parano scudo o spada (non la bolla del Sorcerer).
+// A segno, il tiro avviene dopo il danno: il colpo scarica prima il Thunder che trova. Dopo che uno stato scatta (esplosione,
+// Bolt, fine del blocco di ghiaccio) l'elemento non si riapplica a quel nemico per INFUSE_CD secondi (status/infuseCd.js).
 import {game} from '../core/game.js';
 import '../core/events.js';
 import {INFUSE_CHANCE} from '../data/tuning.js';
 import {burn} from './status/Burning.js';
 import {chill} from './status/Chilled.js';
 import {charge} from './status/Thunder.js';
+import {infuseReady} from './status/infuseCd.js';
 // key: tavolozza delle particelle (fx/fire.js) · lv: livello del favor · apply: lo stato
 const ELEMENTS = [
   {key: 'fire', lv: () => game.flameLv || 0, apply: burn},
@@ -22,7 +25,7 @@ const on = (el, a) => el.lv() > 0 && comboIdx(a) >= 0;
 export function infused(attack, key = 'fire') { return on(ELEMENTS.find(e => e.key === key), attack); }
 // le infusioni attive sulla mossa, come tavolozze di fx/fire.js: es. ['fire'], ['frost', 'spark'] o []
 export function infusions(attack) { return ELEMENTS.filter(el => on(el, attack)).map(el => el.key); }
-// ogni colpo andato a segno di una mossa infusa: un tiro per elemento (resolveHit emette enemyHit)
-game.events.on('enemyHit', hit => {
-  for (const el of ELEMENTS) if (on(el, hit.src) && (hit.sure || Math.random() < INFUSE_CHANCE[el.lv()])) el.apply(hit.target);
+// ogni colpo di una mossa infusa, a segno o parato: un tiro per elemento (resolveHit emette enemyStrike)
+game.events.on('enemyStrike', hit => {
+  for (const el of ELEMENTS) if (on(el, hit.src) && infuseReady(hit.target, el.key) && (hit.sure || Math.random() < INFUSE_CHANCE[el.lv()])) el.apply(hit.target);
 });

@@ -56,6 +56,7 @@ export class Sorcerer extends Enemy {
   onFreeze() { super.onFreeze(); this.hideAim(); }
   get shielded() { return this.shield && !this.has('frozen'); }
   get warded() { return game.tAlive < this.wardUntil; }   // appena rotta la bolla: niente lo tocca
+  get magicWard() { return this.warded || !!this.shielded; }
   // la bolla para tutto ciò che si può parare...
   blockHit(hit) { if (this.warded) return true; if (!this.shielded) return false; this.breakShield(); return true; }
   // ...e anche i colpi imparabili (furia, colpo a terra): non c'è danno, solo la bolla che scoppia

@@ -31,7 +31,7 @@ export class Enemy extends Entity {
     const F = this;
     F.statuses.clear(); restoreBody(F);
     Object.assign(F, {active: true, charred: false, st: 'ground', hp: F.arch.hp, ai: 'spawn', aiT: 0.55, cd: F.initialCd(),
-                      atkT: -1, stun: 0, flash: 0.2, pop: 0, deadT: 0, hitId: -1, splat: false, parries: [], side: Math.random() < 0.5 ? 1 : -1});
+                      atkT: -1, stun: 0, flash: 0.2, pop: 0, deadT: 0, hitId: -1, splat: false, parries: [], infCd: {}, side: Math.random() < 0.5 ? 1 : -1});
     F.pos.set(x, 0, z); F.vel.set(0, 0, 0); F.setDeadEyes(false);
     F.yaw = Math.atan2(P.pos.x - x, P.pos.z - z);
     F.m.body.rotation.set(0, 0, 0); F.m.body.position.set(0, 0, 0); F.m.armR.rotation.set(0, 0, 0); F.m.armL.rotation.set(0, 0, 0);

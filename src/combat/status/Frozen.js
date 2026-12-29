@@ -10,6 +10,7 @@ import {addPool, ghost} from '../../fx/instanced.js';
 import {emitSparks} from '../../combat.js';
 import {ICE_SPREAD_R} from '../../data/tuning.js';
 import {enemies} from '../../entities/enemies/registry.js';
+import {infuseCooldown} from './infuseCd.js';
 const ICE_T = 8, ICE_BLINK = 3, ICE_FRICTION = 4;   // ultimi 3 s: il ghiaccio lampeggia
 const iceMat = add(new THREE.MeshBasicMaterial({color: 0x7fd0ff, opacity: 0.42}));
 const iceShardMat = add(new THREE.MeshBasicMaterial({color: 0x5fbcff}));
@@ -47,7 +48,7 @@ export class Frozen extends StatusEffect {
     for (let i = 0; i < 10; i++) iceBit(e.pos.x + (Math.random() - 0.5) * 1.4, Math.random() * H, e.pos.z + (Math.random() - 0.5) * 1.4,
       (Math.random() - 0.5) * 3, 1 + Math.random() * 2, (Math.random() - 0.5) * 3, 0.35 + Math.random() * 0.2, 0.12 + Math.random() * 0.1, true);
   }
-  onRemove(e) { if (e.ice) e.ice.visible = false; }
+  onRemove(e) { if (e.ice) e.ice.visible = false; infuseCooldown(e, 'frost'); }   // (cooldown dell'infusione dalla fine del blocco)
   // bloccato nel ghiaccio: scivola solo per le spinte (al posto dell'IA)
   control(e, dt) {
     this.t -= dt;

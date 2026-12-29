@@ -672,6 +672,52 @@ const tests = {
     const r = await pg.T(() => { const h = __T.hp; __T.P.shieldHp = 0; __T.P.inv = 0; __T.hurtPlayer(1, 0); return {w: __T.P.statuses.time('wrath'), dh: h - __T.hp, rng: __T.atkRange()}; });
     assert(r.w > 0 && r.dh === 0 && Math.abs(r.rng - 3.2 * 1.4) < 1e-6, JSON.stringify(r));
   },
+  async 'infusioni: tiro per colpo anche se parato da scudo (non dalla bolla del Sorcerer), cooldown interno dopo esplosione, Bolt e blocco di ghiaccio'(pg) {
+    await play(pg, true);
+    const r = await pg.evaluate(async () => {
+      const {Hit, resolveHit} = await import('./src/combat/Hit.js');
+      const g = __T.game, P = __T.P, wait = ms => new Promise(r => setTimeout(r, ms)), out = {};
+      const clear = () => { for (const e of __T.enemies) { e.active = false; e.m.g.visible = false; } };
+      const spawn = async (id, x, z) => { clear(); __T.spawnEnemyAt(id, x, z); await wait(300); const e = __T.enemies.find(e => e.active);
+        for (const o of __T.enemies) if (o !== e) { o.active = false; o.m.g.visible = false; }
+        e.pos.set(x, 0, z); e.vel.set(0, 0, 0); e.hp = 20; e.cd = 99; e.yaw = Math.atan2(-x, -z); return e; };
+      const strike = (e, roll) => { const rnd = Math.random; Math.random = () => roll;
+        const res = resolveHit(new Hit(P, e, e.pos.x - P.pos.x, e.pos.z - P.pos.z, {src: P.weapon.combo[0]})); Math.random = rnd; return res; };
+      P.pos.set(0, 0, 0); P.vel.set(0, 0, 0);
+      g.flameLv = 1;
+      // cavaliere con lo scudo verso il player: il colpo è parato ma la bruciatura si tira lo stesso
+      let e = await spawn('knight', 0, 2.5);
+      out.knightBad = [strike(e, 0.99), e.has('burn')];
+      out.knight = [strike(e, 0.01), e.has('burn')];
+      // bolla del Sorcerer: parato, niente infusioni anche col tiro favorevole
+      g.thunderLv = 1; g.iceLv = 1;
+      e = await spawn('sorcerer', 0, 2.5);
+      out.sorc = [strike(e, 0.01), e.has('burn'), e.has('thunder'), e.has('chill')];
+      g.thunderLv = 0; g.iceLv = 0;
+      // fuoco: dopo l'esplosione niente nuova bruciatura per 2,5 s
+      e = await spawn('slime', 0, 2.5);
+      strike(e, 0.01); out.burn0 = e.has('burn');
+      e.statuses.get('burn').t = 0.01; await wait(150);
+      out.afterBoom = [e.has('burn'), strike(e, 0.01), e.has('burn')];
+      const t0 = g.tAlive; while (g.tAlive - t0 < 2.6) { e.pos.set(0, 0, 2.5); e.cd = 99; await wait(100); }
+      strike(e, 0.01); out.burnLater = e.has('burn');
+      // ghiaccio: alla fine del blocco niente gelo per 2,5 s
+      g.flameLv = 0; g.iceLv = 1;
+      e = await spawn('slime', 0, 2.5);
+      strike(e, 0.01); strike(e, 0.01); out.frozen = e.has('frozen');
+      e.statuses.get('frozen').t = 0.01; await wait(150);
+      strike(e, 0.01); out.afterThaw = [e.has('frozen'), e.has('chill')];
+      const t1 = g.tAlive; while (g.tAlive - t1 < 2.6) { e.pos.set(0, 0, 2.5); e.cd = 99; await wait(100); }
+      strike(e, 0.01); out.chillLater = e.has('chill');
+      g.iceLv = 0;
+      return out;
+    });
+    assert(r.knightBad.join() === 'blocked,false', 'scudo, tiro sfavorevole: ' + JSON.stringify(r));
+    assert(r.knight.join() === 'blocked,true', 'scudo: colpo parato ma bruciatura applicata: ' + JSON.stringify(r));
+    assert(r.sorc.join() === 'blocked,false,false,false', 'bolla del Sorcerer: niente infusioni: ' + JSON.stringify(r));
+    assert(r.burn0 && r.afterBoom.join() === 'false,hit,false' && r.burnLater, 'cooldown del fuoco: ' + JSON.stringify(r));
+    assert(r.frozen && r.afterThaw.join() === 'false,false' && r.chillLater, 'cooldown del ghiaccio: ' + JSON.stringify(r));
+  },
   async 'guardia: posa pronta a riposo con ogni arma (impugnatura solo della spada), si allenta camminando, esce nelle mosse e rientra senza accumularsi'(pg) {
     await play(pg, true);
     const wait = ms => pg.evaluate(ms => new Promise(r => setTimeout(r, ms)), ms);
@@ -1160,7 +1206,7 @@ const tests = {
       return {ids: [...document.querySelectorAll('#favcards .fcard')].map(c => c.dataset.id).filter(Boolean), name: c.querySelector('.fname').textContent, desc: c.querySelector('.fdesc')?.textContent};
     });
     let c = await open();
-    assert(c.ids.join() === 'flame,heart' && c.name === 'Infuse Flame' && /20%/.test(c.desc), 'scheda Infuse Flame: ' + JSON.stringify(c));
+    assert(c.ids.join() === 'flame,heart' && c.name === 'Infuse Flame' && /15%/.test(c.desc), 'scheda Infuse Flame: ' + JSON.stringify(c));
     await pg.click('.fcard[data-id="flame"]');
     await pg.until(() => __T.game.flameLv === 1);
     // tutta la combo è infusa già al livello 1 (spada: fendente, rovescio, chiusura); il secondario no
@@ -1464,7 +1510,7 @@ const tests = {
     assert(h.hp.join() === '2,2', 'Strength finita, danno ancora doppio: ' + JSON.stringify(h));
     await pg.waitForTimeout(500);
     assert(await pg.T(() => document.getElementById('potions').hidden), 'pillola finita ancora a schermo');
-    // Elemental: con Infuse Flame al livello 1 (20%) ogni attacco a segno brucia di sicuro
+    // Elemental: con Infuse Flame al livello 1 (15%) ogni attacco a segno brucia di sicuro
     await pg.T(() => { __T.game.flameLv = 1; __T._rnd = Math.random; Math.random = () => 0.99; for (const e of __T.enemies) if (e.active) e.hp = 9; });
     h = await hit();
     assert(h.burn.join() === 'false,false', 'senza pozione con tiro sfavorevole: ' + JSON.stringify(h));
@@ -1531,7 +1577,7 @@ const tests = {
       return {ids: [...document.querySelectorAll('#favcards .fcard')].map(c => c.dataset.id).filter(Boolean), name: c && c.querySelector('.fname').textContent, desc: c && c.querySelector('.fdesc')?.textContent};
     });
     let c = await open();
-    assert(c.ids.join() === 'thunder,heart' && c.name === 'Infuse Thunder' && /20%/.test(c.desc), 'scheda Infuse Thunder: ' + JSON.stringify(c));
+    assert(c.ids.join() === 'thunder,heart' && c.name === 'Infuse Thunder' && /15%/.test(c.desc), 'scheda Infuse Thunder: ' + JSON.stringify(c));
     await pg.click('.fcard[data-id="thunder"]');
     await pg.until(() => __T.game.thunderLv === 1);
     const inf = await pg.evaluate(async () => { const I = await import('/src/combat/infusion.js'); return __T.P.weapon.combo.map(a => I.infusions(a).join('+') || '-').join(); });
@@ -1564,7 +1610,8 @@ const tests = {
       for (const [x, z] of spots) { __T.spawnEnemyAt('fighter', x, z); es.push(__T.enemies.find(o => o.active && !es.includes(o))); }
       await new Promise(r => setTimeout(r, 250));
       for (const o of __T.enemies) if (!es.includes(o)) { o.active = false; o.m.g.visible = false; }
-      const place = () => es.forEach((e, i) => { e.pos.set(spots[i][0], 0, spots[i][1]); e.vel.set(0, 0, 0); e.cd = 9; e.stun = 9; e.guard = 0; e.hitId = -9; });
+      const place = () => { es.forEach((e, i) => { e.pos.set(spots[i][0], 0, spots[i][1]); e.vel.set(0, 0, 0); e.cd = 9; e.stun = 9; e.guard = 0; e.hitId = -9; });
+        for (const o of __T.enemies) if (o.active && !es.includes(o)) { o.active = false; o.m.g.visible = false; } };   // (niente rinforzi a caso)
       place(); es.forEach((e, i) => { e.hp = 20; if (spots[i][2]) T.charge(e); });
       let bolts = 0; const to = []; const off = __T.game.events.on('thunderBolt', b => { bolts++; to.push(es.indexOf(b.to)); });   // to: a chi va il Bolt (diagnosi)
       const P = __T.P; P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = 0;
@@ -1605,9 +1652,9 @@ const tests = {
       return {s0, dur: +(g.tAlive - t0).toFixed(2), moved: +Math.hypot(es[1].pos.x - x0, es[1].pos.z - z0).toFixed(2)};
     });
     assert(st.s0 === 0.8 && st.dur > 0.7 && st.dur < 0.95 && st.moved < 0.05, 'paralisi: ' + JSON.stringify(st));
-    // il colpo scarica e poi carica di nuovo; senza nessuno entro 12 m il Bolt non parte
+    // il colpo scarica e, per il cooldown interno, non ricarica subito; senza nessuno entro 12 m il Bolt non parte
     r = await run([[0, 2.2, 1], [14, 2.2, 0]], 0.01);
-    assert(r.hp.join() === '1,0' && r.charged.join() === 'true,false' && r.bolts === 0, 'scarica e ricarica: ' + JSON.stringify(r));
+    assert(r.hp.join() === '1,0' && r.charged.join() === 'false,false' && r.bolts === 0, 'scarica senza ricaricare: ' + JSON.stringify(r));
     // anche l'esplosione della bruciatura scarica lo stato
     r = await run([[0, 9, 1], [2, 9, 0]], 0.99, 'burn');
     assert(r.hp.join() === '1,1' && r.bolts === 1, 'bruciatura: ' + JSON.stringify(r));
@@ -1622,7 +1669,7 @@ const tests = {
     r = await run([[0, 2.2, 1], [15, 2.2, 0]], 0.99);
     assert(r.hp.join() === '1,1' && r.bolts === 1, 'livello 3, 18 m: ' + JSON.stringify(r));
     await pg.T(() => { __T.game.favors.get('thunder').level = 3; });
-    c = await open(); assert(/40%/.test(c.desc), 'livello 4: ' + JSON.stringify(c));
+    c = await open(); assert(/35%/.test(c.desc), 'livello 4: ' + JSON.stringify(c));
     await pg.click('.fcard[data-id="thunder"]'); await pg.until(() => __T.game.thunderLv === 4);
     const line = [[0, 2.2, 1], [3, 3, 1], [6, 3.8, 1], [9, 4.6, 1], [12, 5.4, 1], [15, 6.2, 1]];
     r = await run(line, 0.99);
@@ -1700,7 +1747,7 @@ const tests = {
       return {ids: [...document.querySelectorAll('#favcards .fcard')].map(c => c.dataset.id).filter(Boolean), name: c.querySelector('.fname').textContent, desc: c.querySelector('.fdesc')?.textContent};
     });
     let c = await open();
-    assert(c.ids.join() === 'ice,heart' && c.name === 'Infuse Ice' && /20%/.test(c.desc), 'scheda Infuse Ice: ' + JSON.stringify(c));
+    assert(c.ids.join() === 'ice,heart' && c.name === 'Infuse Ice' && /15%/.test(c.desc), 'scheda Infuse Ice: ' + JSON.stringify(c));
     await pg.click('.fcard[data-id="ice"]');
     await pg.until(() => __T.game.iceLv === 1);
     const inf = () => pg.evaluate(async () => {
