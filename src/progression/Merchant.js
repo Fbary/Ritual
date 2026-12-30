@@ -17,7 +17,7 @@ import {PIT_R} from '../render/skull.js';
 import {cboxGeo, prismGeo, wedgeGeo} from '../entities/hero.js';
 import {emitPuff} from '../fx/fire.js';
 import {P} from '../entities/Player.js';
-import {HEART_ROWS, heartSvg, potionIconSvg, potionSvg, shieldSvg} from '../ui/icons.js';
+import {potionIconSvg, potionSvg, shieldSvg} from '../ui/icons.js';
 import {POTIONS} from '../data/potions.js';
 import {emitEnergy} from './skull-charge.js';
 import {showCoins} from './pickups.js';
@@ -29,7 +29,7 @@ const SPOTS = [[0, -PED_DIST], [PED_DIST, 0], [0, PED_DIST], [-PED_DIST, 0]];   
 const SEG = [[1.1, 0.75], [0.95, 0.75], [0.8, 0.75]], CAP = [0.95, 0.16];          // tamburi del pilastro: raggio, altezza
 const STEP_T = 0.22, STEP_GAP = 0.1;                                              // uno scatto del meccanismo e la pausa dopo
 const ITEMS = {
-  heart: {name: 'Heart', desc: 'Restore one heart.', svg: heartSvg, cls: 'mheart'},
+  heart: {name: 'Health Potion', desc: 'Restore one heart.', svg: potionSvg('health'), cls: 'mpot'},   // si beve subito (non a cariche)
   shield: {name: 'Shield', desc: 'Fully restore your shield.', svg: shieldSvg, cls: 'mshield'},
 };
 for (const [id, d] of Object.entries(POTIONS)) ITEMS[id] = {name: d.name, desc: d.desc, svg: potionSvg(id), cls: 'mpot', potion: true};
@@ -60,17 +60,7 @@ bakeNode(grooves);   // fermi: una mesh sola
 // ---------- pilastri ----------
 const stoneA = lam(gc(0xb48a58)), stoneB = lam(gc(0xc49a66)), capMat = lam(gc(0xd8b583));
 const glowMat = new THREE.MeshLambertMaterial({color: 0xf2c230, emissive: 0x6a4a00, flatShading: true});
-const heartMat = new THREE.MeshLambertMaterial({color: 0xe8303a, emissive: 0x4a0508, flatShading: true});
 const shieldMat = new THREE.MeshLambertMaterial({color: 0xa889f5, emissive: 0x241048, flatShading: true});
-const voxGeo = new THREE.BoxGeometry(0.2, 0.2, 0.2);
-function heartModel() {
-  const g = new THREE.Group();
-  HEART_ROWS.forEach((row, y) => [...row].forEach((c, x) => {
-    if (c !== 'X') return;
-    const b = new THREE.Mesh(voxGeo, heartMat); b.position.set((x - 3) * 0.2, (2.5 - y) * 0.2, 0); b.castShadow = true; g.add(b);
-  }));
-  g.scale.setScalar(1.25); return g;
-}
 function shieldModel() { const s = makeShield(shieldMat); s.scale.setScalar(1.05); return s; }
 // boccetta: vetro viola scuro col bordo chiaro, tappo, e l'icona della pozione dentro (sempre rivolta alla camera)
 const glassMat = new THREE.MeshLambertMaterial({color: 0x2a1458, emissive: 0x120628, transparent: true, opacity: 0.88, depthWrite: false});
@@ -104,7 +94,7 @@ const peds = SPOTS.map(([x, z]) => {
   const glow = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.6, 8, 1), glowMat);
   glow.rotation.x = -Math.PI / 2; glow.rotation.z = Math.PI / 8; cap.add(glow); glow.position.y = CAP[1] / 2 + 0.005;
   const hold = new THREE.Group(); g.add(hold);
-  const items = {heart: heartModel(), shield: shieldModel()};
+  const items = {heart: potionModel('health'), shield: shieldModel()};
   for (const id of POTION_IDS) items[id] = potionModel(id);
   for (const k in items) { items[k].visible = false; hold.add(items[k]); }
   const tag = document.createElement('div'); tag.className = 'mtag'; tag.hidden = true; tagLayer.appendChild(tag);
@@ -306,7 +296,7 @@ export class Merchant {
   get canCall() { return !this.called && !this.active && game.coins >= this.cheapest; }
   // scelta la scheda: presagio subito, lui arriva a fine ondata (vedi WaveDirector)
   call() { this.called = true; setOmen(true); }
-  // merce della visita: un cuore, uno scudo e due pozioni diverse (fra quelle in vendita adesso), in posizioni a caso
+  // merce della visita: una pozione della salute, uno scudo e due pozioni diverse (fra quelle in vendita adesso), in posizioni a caso
   stock() {
     const pots = POTION_IDS.filter(id => POTIONS[id].ok()).sort(() => Math.random() - 0.5).slice(0, 2);
     const items = ['heart', 'shield', ...pots];
@@ -507,7 +497,7 @@ export class Merchant {
       const it = p.items[p.item]; if (!it) continue;
       for (const k in p.items) p.items[k].visible = k === p.item && p.pop > 0.001;
       const sc = p.sold ? (p.pop = Math.max(0, p.pop - dt * 4)) * 1.6 : easeOut(p.pop);
-      it.scale.setScalar(Math.max(0.001, sc) * (p.item === 'heart' ? 1.25 : 1.05));
+      it.scale.setScalar(Math.max(0.001, sc) * 1.05);
       it.position.y = Math.sin(t * 2.4 + p.x) * 0.12;
       it.rotation.y = Math.sin(t * 1.3 + p.z) * 0.6 + (p.spin || 0);
       p.glow.visible = !p.sold;

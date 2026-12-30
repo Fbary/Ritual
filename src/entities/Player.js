@@ -17,6 +17,7 @@ import {INVULN, damagePlayer} from '../player-health.js';
 import {emitSparks} from '../combat.js';
 import {shardMat} from './enemies/Knight.js';
 import {guardClear} from './guard.js';
+import {stepDust} from '../fx/dust.js';
 export const P_SHIELD_MAX = 3;   // scudo massimo di partenza (il favor Shield lo alza: P.shieldMax)
 class Player extends Entity {
   constructor() {
@@ -76,6 +77,12 @@ class Player extends Entity {
   stopAttackMotion() { if (this.attack) this.attack.stop(this); }
   // mossa spezzata (scontro di lame): niente posa, arma in ricarica
   interruptAttack() { this.stopAttackMotion(); this.atkT = -1; this.weapon.setReady(false); }
+  // camminata di sempre (Entity) più uno sbuffo di polvere a ogni appoggio: quando una gamba arriva in fondo all'oscillazione
+  animateWalk(sp, dt, max) {
+    const prev = this.walk, amt = super.animateWalk(sp, dt, max), k = w => Math.floor((w - Math.PI / 2) / Math.PI);
+    if (amt > 0.5 && k(this.walk) !== k(prev)) stepDust(this.pos.x, this.pos.z, this.yaw, k(this.walk) % 2 ? 1 : -1);
+    return amt;
+  }
   onFall() { guardClear(this); this.teeterT = -1; this.m.body.position.y = 0; game.state = 'fall'; if (this.deadT <= 0) game.events.emit('playerFell', {player: this}); }
 
   // ---------- barcollamento sul bordo ----------

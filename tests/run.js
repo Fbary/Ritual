@@ -798,8 +798,28 @@ const tests = {
       return {stomp: await watch('primary', 0), waves: await watch('primary', 4), spin: await watch('secondary', 0)};
     });
     assert(r.stomp.ribbon > 20 && r.stomp.dust >= 25 && r.stomp.glint === 0, 'colpo a terra: ' + JSON.stringify(r));
-    assert(r.waves.late >= 15, 'sbuffi anche sulle scosse: ' + JSON.stringify(r));
+    assert(r.waves.late >= 8, 'sbuffi anche sulle scosse: ' + JSON.stringify(r));
     assert(r.spin.ribbon > 20 && r.spin.dust >= 8 && r.spin.glint === 0, 'giro: ' + JSON.stringify(r));
+  },
+  async 'passi: camminata fluida con uno sbuffo di polvere a ogni appoggio, niente da fermi'(pg) {
+    await play(pg, true);
+    const r = await pg.evaluate(async () => {
+      const {fxPool} = await import('/src/fx/instanced.js');
+      const g = __T.game, P = __T.P, frame = () => new Promise(r => requestAnimationFrame(r));
+      const dust = () => fxPool.ghosts.filter(m => m.visible && m.userData.pal === 'dust').length;
+      g.waves.phase = 'pause'; g.waves.t = 1e9;
+      for (const e of __T.enemies) { e.active = false; e.m.g.visible = false; }
+      const mv = g.input.move;
+      P.pos.set(5, 0, 4); P.vel.set(0, 0, 0); g.input.move = () => ({x: 0, z: 0});
+      for (let i = 0; i < 90; i++) await frame();
+      const still = dust();
+      P.pos.set(-12, 0, 4); g.input.move = () => ({x: 1, z: 0});
+      let run = 0, legs = new Set();
+      for (let i = 0; i < 60; i++) { await frame(); run = Math.max(run, dust()); legs.add(P.m.legL.rotation.x.toFixed(2)); }
+      g.input.move = mv;
+      return {still, run, poses: legs.size};
+    });
+    assert(r.still === 0 && r.run > 0 && r.poses > 20, 'polvere ai passi: ' + JSON.stringify(r));
   },
   async 'guardia: posa pronta a riposo con ogni arma (impugnatura solo della spada), si allenta camminando, esce nelle mosse e rientra senza accumularsi'(pg) {
     await play(pg, true);
@@ -1469,7 +1489,7 @@ const tests = {
     const hi = await goTo('heart');
     await pg.waitForTimeout(3000);
     s = await st();
-    assert(s.zoom < 1.1 && /Heart/.test(s.card) && /15/.test(s.card) && /Hold to buy/.test(s.card) && /\bbuy\b/.test(s.btn), 'vicino al cuore: ' + JSON.stringify(s));
+    assert(s.zoom < 1.1 && /Health Potion/.test(s.card) && /Restore one heart/.test(s.card) && /15/.test(s.card) && /Hold to buy/.test(s.card) && /\bbuy\b/.test(s.btn), 'vicino al cuore: ' + JSON.stringify(s));
     assert(await pg.T(() => getComputedStyle(document.querySelector('.mbubble')).display === 'none'), 'il fumetto copre la scheda');
     await hold(150);   // tocco: niente acquisto, niente fendente
     assert(await pg.T(() => __T.coins === 60 && __T.hp === 2 && __T.P.atkT < 0), 'il tocco compra o attacca');

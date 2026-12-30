@@ -24,8 +24,9 @@ export const shieldSvg = (() => {
   }));
   return `<svg viewBox="-0.5 -0.5 10 10"><g class="sf">${b}</g><g class="sr">${r}</g></svg>`;
 })();
-// pozioni del mercante: boccetta viola scura con l'icona dentro (spada, calamita, cerchio a tre spicchi degli elementi)
+// pozioni del mercante: boccetta viola scura con l'icona dentro (cuore, spada, calamita, cerchio a tre spicchi degli elementi)
 const POTION_ICON = {
+  health: '<path d="M0 5.8L-5.3 0.5A3.05 3.05 0 0 1 0 -3.7A3.05 3.05 0 0 1 5.3 0.5z" fill="#ff3b4a" stroke="#fff" stroke-width=".9" stroke-linejoin="round"/><path d="M-3.4 -1.2a1.2 1.2 0 0 1 1.6 -1.3" stroke="#ffc2c7" stroke-width=".8" fill="none" stroke-linecap="round"/>',
   strength: '<g transform="rotate(45)"><path d="M-0.95 -6.6h1.9v8.4h-1.9z" fill="#fff"/><path d="M0 -8l1 1.4h-2z" fill="#fff"/><rect x="-3.4" y="1.7" width="6.8" height="1.6" rx=".6" fill="#d9a441"/><rect x="-0.7" y="3.3" width="1.4" height="2.6" fill="#b98a4a"/><circle cy="6.5" r="1" fill="#d9a441"/></g>',
   magnet: '<path d="M-3.6 -0.6v1.4a3.6 3.6 0 0 0 7.2 0v-1.4" stroke="#fff" stroke-width="2.6" fill="none"/><path d="M-3.6 -5.4v4.9" stroke="#ff3b3b" stroke-width="2.6"/><path d="M3.6 -5.4v4.9" stroke="#3f86ff" stroke-width="2.6"/>',
   elemental: (() => {

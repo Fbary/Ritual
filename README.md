@@ -117,6 +117,7 @@ rosso = i nemici e i loro preavvisi; arancio, azzurro e giallo = fuoco, ghiaccio
     (`spearStrike`), un'onda d'aria a mezzaluna davanti alla punta con scintille; la spazzata alza polvere lungo l'arco (`arcDust`).
     Martello: il colpo a terra (e ogni scossa) fa esplodere una corona di polvere, sbuffi lungo il bordo dell'area e sassi
     (`slamDust`); nel giro la testa alza polvere dal pavimento nel verso del giro (`src/fx/hammerFx.js`).
+  - Camminata del player: a ogni appoggio uno sbuffo di polvere dietro il piede (`Player.animateWalk` → `stepDust`).
   - Guardia del player (`src/entities/guard.js`): a riposo e camminando una posa pronta all'attacco invece che eretta. Due strati
     sopra la posa di ogni fotogramma: `STANCE`, comune a tutte le armi (gambe aperte e sfalsate, bacino abbassato perché i piedi restino
     a terra, busto avanti e ruotato, testa che compensa; camminando si allenta di `GUARD_WALK_LOOSEN`), e l'impugnatura dell'arma
@@ -139,7 +140,7 @@ rosso = i nemici e i loro preavvisi; arancio, azzurro e giallo = fuoco, ghiaccio
     `src/fx/runes.js`: rune incise sull'anello esterno dell'arena che pulsano lente di viola durante la chiamata, restano accese fisse
     col mercante in arena e si spengono quando se ne va)
     e lui arriva alla fine dell'ondata in corso al posto della pausa (subito, se l'ondata è già finita); il presagio svanisce con la campana;
-    quattro pilastri (nord, sud, est, ovest, a `PED_DIST` dal centro), cerchi incisi a terra in partita, salgono a scatti con un Heart, uno Shield e due pozioni diverse in vendita (`stock()`)
+    quattro pilastri (nord, sud, est, ovest, a `PED_DIST` dal centro), cerchi incisi a terra in partita, salgono a scatti con una Health Potion (ripristina un cuore, subito), uno Shield e due pozioni diverse in vendita (`stock()`)
     (`MERCHANT_PRICE`, +`MERCHANT_PRICE_STEP` a ogni visita). Due sezioni a scorrimento coprono il teschio (carico ma spento): il cerchio del teschio
     è un pozzetto appena incassato (parete interna in ombra, `PIT_R` in `render/skull.js`) e le sezioni escono da sotto la parete come porte
     scorrevoli nello spessore del pavimento, ritagliate dallo shader al cerchio (si vedono solo dentro); la camera si allarga
