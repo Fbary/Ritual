@@ -12,12 +12,11 @@ import {game} from '../core/game.js';
 import {angDiff} from '../core/math.js';
 import {BODY_R, BUY_T, MERCHANT_PRICE, MERCHANT_PRICE_STEP, MERCHANT_R, MERCHANT_ZOOM, BELL_OFF, BELL_GLOW_T, PED_DIST, PED_NEAR, PED_RAD} from '../data/tuning.js';
 import {gc, lam, scene} from '../render/world.js';
-import {makeShield} from '../entities/models.js';
 import {PIT_R} from '../render/skull.js';
 import {cboxGeo, prismGeo, wedgeGeo} from '../entities/hero.js';
 import {emitPuff} from '../fx/fire.js';
 import {P} from '../entities/Player.js';
-import {potionIconSvg, potionSvg, shieldSvg} from '../ui/icons.js';
+import {potionIconSvg, potionSvg} from '../ui/icons.js';
 import {POTIONS} from '../data/potions.js';
 import {emitEnergy} from './skull-charge.js';
 import {showCoins} from './pickups.js';
@@ -30,7 +29,7 @@ const SEG = [[1.1, 0.75], [0.95, 0.75], [0.8, 0.75]], CAP = [0.95, 0.16];       
 const STEP_T = 0.22, STEP_GAP = 0.1;                                              // uno scatto del meccanismo e la pausa dopo
 const ITEMS = {
   heart: {name: 'Health Potion', desc: 'Restore one heart.', svg: potionSvg('health'), cls: 'mpot'},   // si beve subito (non a cariche)
-  shield: {name: 'Shield', desc: 'Fully restore your shield.', svg: shieldSvg, cls: 'mshield'},
+  shield: {name: 'Shield Oil', desc: 'Repairs one notch of your shield.', svg: potionSvg('oil'), cls: 'mpot'},   // solo con uno scudo addosso (stock)
 };
 for (const [id, d] of Object.entries(POTIONS)) ITEMS[id] = {name: d.name, desc: d.desc, svg: potionSvg(id), cls: 'mpot', potion: true};
 const POTION_IDS = Object.keys(POTIONS);
@@ -60,8 +59,6 @@ bakeNode(grooves);   // fermi: una mesh sola
 // ---------- pilastri ----------
 const stoneA = lam(gc(0xb48a58)), stoneB = lam(gc(0xc49a66)), capMat = lam(gc(0xd8b583));
 const glowMat = new THREE.MeshLambertMaterial({color: 0xf2c230, emissive: 0x6a4a00, flatShading: true});
-const shieldMat = new THREE.MeshLambertMaterial({color: 0xa889f5, emissive: 0x241048, flatShading: true});
-function shieldModel() { const s = makeShield(shieldMat); s.scale.setScalar(1.05); return s; }
 // boccetta: vetro viola scuro col bordo chiaro, tappo, e l'icona della pozione dentro (sempre rivolta alla camera)
 const glassMat = new THREE.MeshLambertMaterial({color: 0x2a1458, emissive: 0x120628, transparent: true, opacity: 0.88, depthWrite: false});
 const rimMat = new THREE.MeshBasicMaterial({color: 0xdccbff, side: THREE.BackSide});
@@ -94,7 +91,7 @@ const peds = SPOTS.map(([x, z]) => {
   const glow = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.6, 8, 1), glowMat);
   glow.rotation.x = -Math.PI / 2; glow.rotation.z = Math.PI / 8; cap.add(glow); glow.position.y = CAP[1] / 2 + 0.005;
   const hold = new THREE.Group(); g.add(hold);
-  const items = {heart: potionModel('health'), shield: shieldModel()};
+  const items = {heart: potionModel('health'), shield: potionModel('oil')};
   for (const id of POTION_IDS) items[id] = potionModel(id);
   for (const k in items) { items[k].visible = false; hold.add(items[k]); }
   const tag = document.createElement('div'); tag.className = 'mtag'; tag.hidden = true; tagLayer.appendChild(tag);
@@ -296,11 +293,12 @@ export class Merchant {
   get canCall() { return !this.called && !this.active && game.coins >= this.cheapest; }
   // scelta la scheda: presagio subito, lui arriva a fine ondata (vedi WaveDirector)
   call() { this.called = true; setOmen(true); }
-  // merce della visita: una pozione della salute, uno scudo e due pozioni diverse (fra quelle in vendita adesso), in posizioni a caso
+  // merce della visita: Health Potion, Shield Oil e due pozioni a cariche diverse (fra quelle in vendita adesso), in posizioni a caso
   stock() {
-    const pots = POTION_IDS.filter(id => POTIONS[id].ok()).sort(() => Math.random() - 0.5).slice(0, 2);
-    const items = ['heart', 'shield', ...pots];
-    while (items.length < 4) items.push(items.length % 2 ? 'shield' : 'heart');
+    const pots = POTION_IDS.filter(id => POTIONS[id].ok()).sort(() => Math.random() - 0.5);
+    // lo Shield Oil solo se all'arrivo il player ha uno scudo addosso (almeno una tacca); al suo posto una pozione in più
+    const items = P.shieldHp > 0 ? ['heart', 'shield', ...pots.slice(0, 2)] : ['heart', ...pots];
+    while (items.length < 4) items.push('heart');
     return items.sort(() => Math.random() - 0.5);
   }
   // arriva: done viene chiamato quando se ne va
@@ -402,7 +400,7 @@ export class Merchant {
     if (!p || this.status(p) !== 'ok') return false;
     game.coins -= this.price(p.item); showCoins(); game.hud.coinPop(); this.payFx();
     if (p.item === 'heart') { game.hp = Math.min(game.maxHp, game.hp + 1); game.hud.flyHeart({x: p.x, z: p.z}); }
-    else if (p.item === 'shield') P.refillShield();
+    else if (p.item === 'shield') P.gainShield(1);
     else { game.potions.add(p.item); game.potions.fly(p.item, p.x, p.hold.position.y, p.z); }
     p.sold = true; p.pop = 1; p.burst = 1; p.chg = 0;
     emitSparks(p.x, p.hold.position.y, p.z, 12); emitEnergy(p.x, p.z, 16, 0.6, 5, 'gold');

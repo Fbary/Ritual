@@ -140,7 +140,8 @@ rosso = i nemici e i loro preavvisi; arancio, azzurro e giallo = fuoco, ghiaccio
     `src/fx/runes.js`: rune incise sull'anello esterno dell'arena che pulsano lente di viola durante la chiamata, restano accese fisse
     col mercante in arena e si spengono quando se ne va)
     e lui arriva alla fine dell'ondata in corso al posto della pausa (subito, se l'ondata è già finita); il presagio svanisce con la campana;
-    quattro pilastri (nord, sud, est, ovest, a `PED_DIST` dal centro), cerchi incisi a terra in partita, salgono a scatti con una Health Potion (ripristina un cuore, subito), uno Shield e due pozioni diverse in vendita (`stock()`)
+    quattro pilastri (nord, sud, est, ovest, a `PED_DIST` dal centro), cerchi incisi a terra in partita, salgono a scatti con una Health Potion (ripristina un cuore, subito), uno Shield Oil (ripara una tacca dello scudo; solo se all'arrivo il player
+    ha uno scudo addosso, altrimenti al suo posto un'altra pozione) e due pozioni a cariche diverse in vendita (`stock()`)
     (`MERCHANT_PRICE`, +`MERCHANT_PRICE_STEP` a ogni visita). Due sezioni a scorrimento coprono il teschio (carico ma spento): il cerchio del teschio
     è un pozzetto appena incassato (parete interna in ombra, `PIT_R` in `render/skull.js`) e le sezioni escono da sotto la parete come porte
     scorrevoli nello spessore del pavimento, ritagliate dallo shader al cerchio (si vedono solo dentro); la camera si allarga

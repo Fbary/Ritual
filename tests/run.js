@@ -821,6 +821,20 @@ const tests = {
     });
     assert(r.still === 0 && r.run > 0 && r.poses > 20, 'polvere ai passi: ' + JSON.stringify(r));
   },
+  async 'mercante: lo Shield Oil esce solo con uno scudo addosso, al suo posto una pozione in più'(pg) {
+    await play(pg, true);
+    const r = await pg.T(() => {
+      const M = __T.game.merchant, P = __T.P, runs = n => Array.from({length: n}, () => M.stock());
+      P.shieldHp = 0; const none = runs(20);
+      P.shieldHp = 1; const one = runs(20);
+      __T.game.flameLv = 1; P.shieldHp = 0; const elem = runs(20);
+      return {none: none.map(x => x.join()), one: one.map(x => x.join()), elem: elem.map(x => x.join())};
+    });
+    const sorted = l => l.map(x => x.split(',').sort().join());
+    assert(r.none.every(x => !x.includes('shield') && x.split(',').length === 4 && x.split(',').filter(i => i === 'heart').length === 2), 'senza scudo (senza elementi: due pozioni, il quarto è un altra Health Potion): ' + JSON.stringify(r.none));
+    assert(r.one.every(x => x.includes('shield') && x.includes('heart') && x.split(',').length === 4 && new Set(x.split(',')).size === 4), 'con uno scudo: ' + JSON.stringify(r.one));
+    assert(sorted(r.elem).every(x => x === 'elemental,heart,magnet,strength'), 'senza scudo con un elemento: tre pozioni a cariche: ' + JSON.stringify(r.elem));
+  },
   async 'guardia: posa pronta a riposo con ogni arma (impugnatura solo della spada), si allenta camminando, esce nelle mosse e rientra senza accumularsi'(pg) {
     await play(pg, true);
     const wait = ms => pg.evaluate(ms => new Promise(r => setTimeout(r, ms)), ms);
@@ -1515,19 +1529,19 @@ const tests = {
     const si = await goTo('shield');
     await pg.waitForTimeout(500);
     s = await st();
-    assert(/Full/.test(s.card) && /nobuy/.test(s.btn), 'scudo pieno: ' + JSON.stringify(s));
+    assert(/Shield Oil/.test(s.card) && /Repairs one notch/.test(s.card) && /Full/.test(s.card) && /nobuy/.test(s.btn), 'scudo pieno: ' + JSON.stringify(s));
     await pg.T(() => __T.game.input.pressStart('key')); await pg.waitForTimeout(300);
     const dn = await pg.evaluate(async i => (await import('/src/progression/Merchant.js')).pedCharge(i), si);
     await pg.T(() => __T.game.input.pressEnd('key'));
     assert(dn.deny > 0.5 && dn.chg === 0 && dn.red && dn.arc === 40, 'tenuto su uno scudo pieno: niente rosso: ' + JSON.stringify(dn));
     await hold(1000);
     assert(await pg.T(i => __T.coins === 45 && !__T.game.merchant.peds[i].sold, si), 'comprato con lo scudo pieno');
-    // scudo: 10 monete, riempie lo scudo
+    // Shield Oil: 10 monete, ripara una tacca dello scudo
     await pg.T(() => { __T.P.shieldHp = 1; __T.game.hud.renderShields(); });
     await pg.waitForTimeout(300);
     await hold(1000);
     b = await pg.T(() => ({c: __T.coins, sh: __T.P.shieldHp}));
-    assert(b.c === 35 && b.sh === 3, 'scudo comprato: ' + JSON.stringify(b));
+    assert(b.c === 35 && b.sh === 2, 'Shield Oil comprato: ' + JSON.stringify(b));
     // pochi soldi: prezzo non pagabile
     await pg.T(() => { __T.game.coins = 5; });
     await goTo('strength');
@@ -1572,8 +1586,8 @@ const tests = {
   },
   async 'pozioni: rotazione (Elemental solo con un elemento), comprate al pilastro, pillole nell\'HUD, Strength doppio danno e Elemental sicura (una carica per attacco), Magnet raggio e richiamo a fine ondata, azzerate a ogni partita'(pg) {
     await play(pg);
-    // rotazione: sempre un cuore, uno scudo e due pozioni diverse; Elemental solo se si ha un elemento
-    const r = await pg.T(() => { const M = __T.game.merchant, set = () => [...new Set(Array.from({length: 60}, () => M.stock().sort().join()))].sort();
+    // rotazione (con uno scudo addosso): sempre Health Potion, Shield Oil e due pozioni diverse; Elemental solo se si ha un elemento
+    const r = await pg.T(() => { __T.P.shieldHp = 1; const M = __T.game.merchant, set = () => [...new Set(Array.from({length: 60}, () => M.stock().sort().join()))].sort();
       const a = set(); __T.game.flameLv = 1; const b = set(); __T.game.flameLv = 0; return {a, b}; });
     assert(r.a.join('|') === 'heart,magnet,shield,strength', 'senza elementi: ' + JSON.stringify(r.a));
     assert(r.b.join('|') === 'elemental,heart,magnet,shield|elemental,heart,shield,strength|heart,magnet,shield,strength', 'con un elemento: ' + JSON.stringify(r.b));
