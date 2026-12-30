@@ -26,6 +26,7 @@ import {enemies} from '../entities/enemies/registry.js';
 import {emitPebbles} from '../fx/debris.js';
 import {makeSpinTrail} from '../fx/spinTrail.js';
 import {makeCrack} from '../fx/crack.js';
+import {slamDust} from '../fx/dust.js';
 import {Attack} from './Attack.js';
 import {Weapon} from './Weapon.js';
 
@@ -155,6 +156,7 @@ class HammerStomp extends Attack {
     if (Math.hypot(cx, cz) <= R) this.cracks[i].show(cx, cz, r * STOMP_CRACK);   // la crepa solo se sotto il centro c'è terra (le onde nel vuoto restano)
     // il colpo a terra si sente anche a vuoto
     for (let k = 0; k < 10; k++) { const a = k / 10 * TAU; emitPebbles(cx + Math.sin(a) * 0.6, cz + Math.cos(a) * 0.6, Math.sin(a), Math.cos(a), 2); }
+    slamDust(cx, cz, r, i ? 0.7 : 1);   // corona di polvere, sbuffi sul bordo e sassi (anche sulle scosse)
     // favor Infuse: la scia dell'elemento si allarga dal centro dell'impatto fino al bordo dell'area (gelo: con i cristalli che spuntano al suo passaggio)
     for (const el of infusions(this)) {
       const s = areaTrail({x: cx, z: cz, yaw: Math.atan2(fwx, fwz), shape: 'sector', r, half: Math.PI, inner: 0, mode: 'radial', pal: el, sweep: 0.12});
@@ -291,6 +293,12 @@ export class Hammer extends Weapon {
     this.lv = 0;       // favor Hammer (colpo a terra)
     this.spinLv = 0;   // favor Spin (giro)
     this.pop = 0;
+  }
+  // nastro sulla testa (senza scintille: l'arma pesante va di polvere): nell'abbattuta del colpo a terra e mentre gira
+  trailTip(a) {
+    const t = this.owner.atkT;
+    const on = a === this.attacks.primary ? t >= 0.2 && t <= STOMP_HIT_AT + 0.03 : a === this.attacks.secondary && a.spinning;
+    return on ? {obj: this.mesh, tip: -1.85, base: -1.25, width: 1, sparks: false} : null;
   }
   show(on) {
     const m = this.owner.m;

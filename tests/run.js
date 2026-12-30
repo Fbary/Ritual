@@ -774,6 +774,32 @@ const tests = {
     assert(r.sweep.ribbon > 30 && r.sweep.glint > 0 && r.sweep.dust >= 8 && r.sweep.lines === 0 && r.sweep.waves === 0 && r.sweep.after === 0, 'spazzata: ' + JSON.stringify(r));
     assert(r.jav.ribbon === 0 && r.jav.lines === 0 && r.jav.waves === 0, 'niente effetti di mischia sul giavellotto: ' + JSON.stringify(r));
   },
+  async 'martello: nastro sulla testa e polvere con sassi su colpo a terra (anche sulle scosse) e giro, senza scintille'(pg) {
+    await play(pg, true);
+    const r = await pg.evaluate(async () => {
+      const {bladeTrailInfo} = await import('/src/fx/bladeTrail.js');
+      const {fxPool, solidPool} = await import('/src/fx/instanced.js');
+      const g = __T.game, P = __T.P, frame = () => new Promise(r => requestAnimationFrame(r));
+      const count = pal => fxPool.ghosts.filter(m => m.visible && m.userData.pal === pal).length;
+      __T.arm('hammer'); for (let i = 0; i < 90; i++) await frame();
+      g.waves.phase = 'pause'; g.waves.t = 1e9;   // niente nemici
+      for (const e of __T.enemies) { e.active = false; e.m.g.visible = false; }
+      g.flameLv = g.iceLv = g.thunderLv = 0;
+      const watch = async (slot, lv) => {
+        const w = P.weapon; w.lv = lv; P.pos.set(5, 0, 0);   // lontano dal teschio al centro (aprirebbe i favor) P.vel.set(0, 0, 0); P.yaw = 0; g.atkCd = 0;
+        for (let i = 0; i < 60; i++) await frame();
+        P.startAttack(slot);
+        let ribbon = 0, glint = 0, dust = [];
+        for (let i = 0; i < 110; i++) { await frame();
+          ribbon = Math.max(ribbon, bladeTrailInfo().verts); glint = Math.max(glint, count('glint')); dust.push(count('dust')); }
+        return {ribbon, glint, dust: Math.max(...dust), late: Math.max(...dust.slice(40, 70))};
+      };
+      return {stomp: await watch('primary', 0), waves: await watch('primary', 4), spin: await watch('secondary', 0)};
+    });
+    assert(r.stomp.ribbon > 20 && r.stomp.dust >= 25 && r.stomp.glint === 0, 'colpo a terra: ' + JSON.stringify(r));
+    assert(r.waves.late >= 15, 'sbuffi anche sulle scosse: ' + JSON.stringify(r));
+    assert(r.spin.ribbon > 20 && r.spin.dust >= 8 && r.spin.glint === 0, 'giro: ' + JSON.stringify(r));
+  },
   async 'guardia: posa pronta a riposo con ogni arma (impugnatura solo della spada), si allenta camminando, esce nelle mosse e rientra senza accumularsi'(pg) {
     await play(pg, true);
     const wait = ms => pg.evaluate(ms => new Promise(r => setTimeout(r, ms)), ms);

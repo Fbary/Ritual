@@ -21,7 +21,7 @@ export class Weapon {
   }
   get steps() { return 1; }
   get grip() { return null; }
-  trailTip(attack) { return null; }   // scia della lama (fx/bladeTrail.js) per questa mossa: {obj, tip, base, width} o null   // impugnatura in guardia (entities/guard.js): null = la presa di sempre
+  trailTip(attack) { return null; }   // scia della lama (fx/bladeTrail.js) per questa mossa: {obj, tip, base, width, sparks?} o null   // impugnatura in guardia (entities/guard.js): null = la presa di sempre
   chainStart(a) { this.chainIdx = this.combo.indexOf(a); this.chainT = 0; this.chainBroken = false; }
   // si può concatenare adesso il colpo successivo della combo?
   chainOpen(p) {

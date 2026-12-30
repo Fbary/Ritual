@@ -46,6 +46,16 @@ export function arcDust(cx, cz, yaw, r, half) {
     puff(cx + Math.sin(a) * rr, cz + Math.cos(a) * rr, Math.sin(a) * sp + Math.cos(a) * 0.8, Math.cos(a) * sp - Math.sin(a) * 0.8, 0.5);
   }
 }
+// colpo a terra del martello (r raggio dell'area, k 1 per la prima area, meno per le scosse): una corona di polvere che esplode
+// dal centro, un anello di sbuffi lungo il bordo dell'area e sassolini che saltano
+export function slamDust(cx, cz, r, k = 1) {
+  const nc = Math.round(12 * k), ne = Math.round(18 * k);
+  for (let j = 0; j < nc; j++) { const a = j / nc * Math.PI * 2 + Math.random() * 0.3, rr = 0.5 + Math.random() * 0.4, sp = 2.5 + Math.random() * 2;
+    puff(cx + Math.sin(a) * rr, cz + Math.cos(a) * rr, Math.sin(a) * sp, Math.cos(a) * sp, 0.6); }
+  for (let j = 0; j < ne; j++) { const a = j / ne * Math.PI * 2 + Math.random() * 0.2, rr = r * (0.85 + Math.random() * 0.15), sp = 1 + Math.random() * 1.5;
+    puff(cx + Math.sin(a) * rr, cz + Math.cos(a) * rr, Math.sin(a) * sp, Math.cos(a) * sp, 0.5); }
+  pebbles(cx, cz, Math.round(10 * k), r * 0.5);
+}
 export function updateDust(dt) {
   for (const b of bits) {
     if (b.life <= 0) continue;

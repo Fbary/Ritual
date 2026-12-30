@@ -48,7 +48,7 @@ export function updateBladeTrail(dt) {
     const s = {t: clock, base: T.obj.localToWorld(vec().set(0, T.base, 0)), tip: T.obj.localToWorld(vec().set(0, T.tip, 0))};
     if (!prev || prev.t < clock) samples.push(s);
     // scintille dalla punta che corre
-    if (prev && dt > 0 && prev.tip.distanceTo(s.tip) / dt > GLINT_SPEED && Math.random() < 0.9)
+    if (T.sparks !== false && prev && dt > 0 && prev.tip.distanceTo(s.tip) / dt > GLINT_SPEED && Math.random() < 0.9)
       emitPuff(wrath ? 'arcane' : 'glint', s.tip.x, s.tip.y, s.tip.z, (Math.random() - 0.5) * 1.5, 0.5 + Math.random(), (Math.random() - 0.5) * 1.5, 0.3, 0.11);
   }
   build();
