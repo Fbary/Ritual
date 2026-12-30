@@ -10,14 +10,17 @@ const TEETER_R = R - 0.3;   // dove si resta in bilico: piedi sulla pietra, bust
 import {emitPebbles} from '../fx/debris.js';
 import {Stats} from '../combat/Stats.js';
 import {makeShield} from './models.js';
-import {makeHero} from './hero.js';
+import {HERO_HIP, makeHero} from './hero.js';
 import {Entity} from './Entity.js';
 import {emitBlood} from '../fx/blood.js';
 import {INVULN, damagePlayer} from '../player-health.js';
 import {emitSparks} from '../combat.js';
 import {shardMat} from './enemies/Knight.js';
 import {guardClear} from './guard.js';
+import {RUN_ARM, RUN_BK, RUN_BOB, RUN_FW, RUN_LEAN, RUN_POSES, RUN_STRIDE} from '../data/tuning.js';
+import {stepDust} from '../fx/dust.js';
 export const P_SHIELD_MAX = 3;   // scudo massimo di partenza (il favor Shield lo alza: P.shieldMax)
+const TAU = Math.PI * 2;
 class Player extends Entity {
   constructor() {
     super(makeHero({shirt: 0x8b9199, shirtDark: 0x6f757d, pants: 0x1b1c1f, pantsLight: 0x34363b, skin: 0xf3b9a6, dark: 0x1b1c1f, hair: 0x15161a,
@@ -76,6 +79,24 @@ class Player extends Entity {
   stopAttackMotion() { if (this.attack) this.attack.stop(this); }
   // mossa spezzata (scontro di lame): niente posa, arma in ricarica
   interruptAttack() { this.stopAttackMotion(); this.atkT = -1; this.weapon.setReady(false); }
+  // corsa a scatti (sostituisce la camminata di Entity): fase continua sulla distanza percorsa, posa mostrata a scatti
+  // (RUN_POSES per ciclo, sfalsate di 45°: nessuna posa a gambe unite); a ogni appoggio uno sbuffo di polvere dietro il piede
+  animateWalk(sp, dt, max) {
+    const m = this.m, amt = Math.min(1, sp / max), prev = this.run || 0;
+    this.run = prev + dt * sp * TAU / RUN_STRIDE;
+    const q = TAU / RUN_POSES, o = Math.PI / 4, ph = Math.floor((this.run - o) / q + 1e-6) * q + o;
+    const s = Math.sin(ph), leg = a => (a > 0 ? -RUN_FW : -RUN_BK) * a * amt;
+    const aL = leg(s), aR = leg(-s);
+    m.legL.rotation.x = aL; m.legR.rotation.x = aR;
+    m.armL.rotation.x = s * RUN_ARM * amt; m.armR.rotation.x = -s * RUN_ARM * amt;
+    // il bacino scende quanto serve perché la gamba dietro tocchi terra, più un piccolo rimbalzo
+    m.body.position.y = (RUN_BOB * Math.abs(Math.cos(ph)) - HERO_HIP * (1 - Math.cos(Math.max(aL, aR))) * 0.85) * amt;
+    m.body.rotation.x = RUN_LEAN * amt;
+    this.walk = ph;   // le pose a riposo delle armi oscillano col passo (a scatti anche loro)
+    if (amt > 0.5 && Math.floor(this.run / Math.PI) !== Math.floor(prev / Math.PI))
+      stepDust(this.pos.x, this.pos.z, this.yaw, Math.floor(this.run / Math.PI) % 2 ? 1 : -1);
+    return amt;
+  }
   onFall() { guardClear(this); this.teeterT = -1; this.m.body.position.y = 0; game.state = 'fall'; if (this.deadT <= 0) game.events.emit('playerFell', {player: this}); }
 
   // ---------- barcollamento sul bordo ----------

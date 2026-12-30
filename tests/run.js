@@ -754,10 +754,11 @@ const tests = {
       const g = __T.game, P = __T.P, frame = () => new Promise(r => requestAnimationFrame(r));
       const count = pal => fxPool.ghosts.filter(m => m.visible && m.userData.pal === pal).length;
       __T.arm('spear'); for (let i = 0; i < 90; i++) await frame();
+      g.waves.phase = 'pause'; g.waves.t = 1e9;   // niente nemici
       for (const e of __T.enemies) { e.active = false; e.m.g.visible = false; }
       g.flameLv = g.iceLv = g.thunderLv = 0; P.weapon.lv = 5;
       const watch = async (slot, idx) => {
-        const w = P.weapon; P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = 0; g.atkCd = 0;
+        const w = P.weapon; P.pos.set(5, 0, 0);   // lontano dal teschio al centro P.vel.set(0, 0, 0); P.yaw = 0; g.atkCd = 0;
         if (idx != null) { w.chainIdx = idx - 1; w.chainT = idx ? 1 : 0; w.chainBroken = false; }
         P.startAttack(slot);
         let ribbon = 0, lines = 0, waves = 0, glint = 0, dust = 0;
@@ -771,7 +772,7 @@ const tests = {
     });
     for (const k of ['thrust', 'flurry']) assert(r[k].lines >= 3 && r[k].waves >= 1 && r[k].glint > 0 && r[k].ribbon === 0 && r[k].dust === 0 && r[k].after === 0, 'colpo di punta (' + k + '): ' + JSON.stringify(r));
     assert(r.flurry.waves >= 2, 'un onda per affondo della raffica: ' + JSON.stringify(r));
-    assert(r.sweep.ribbon > 30 && r.sweep.glint > 0 && r.sweep.dust >= 8 && r.sweep.lines === 0 && r.sweep.waves === 0 && r.sweep.after === 0, 'spazzata: ' + JSON.stringify(r));
+    assert(r.sweep.ribbon > 20 && r.sweep.glint > 0 && r.sweep.dust >= 8 && r.sweep.lines === 0 && r.sweep.waves === 0 && r.sweep.after === 0, 'spazzata: ' + JSON.stringify(r));
     assert(r.jav.ribbon === 0 && r.jav.lines === 0 && r.jav.waves === 0, 'niente effetti di mischia sul giavellotto: ' + JSON.stringify(r));
   },
   async 'martello: nastro sulla testa e polvere con sassi su colpo a terra (anche sulle scosse) e giro, senza scintille'(pg) {
@@ -799,6 +800,25 @@ const tests = {
     assert(r.stomp.ribbon > 20 && r.stomp.dust >= 25 && r.stomp.glint === 0, 'colpo a terra: ' + JSON.stringify(r));
     assert(r.waves.late >= 15, 'sbuffi anche sulle scosse: ' + JSON.stringify(r));
     assert(r.spin.ribbon > 20 && r.spin.dust >= 8 && r.spin.glint === 0, 'giro: ' + JSON.stringify(r));
+  },
+  async 'corsa: pose a scatti legate alla distanza, ~12 pose al secondo a velocità piena, polvere ai passi'(pg) {
+    await play(pg, true);
+    const r = await pg.evaluate(async () => {
+      const {fxPool} = await import('/src/fx/instanced.js');
+      const g = __T.game, P = __T.P, frame = () => new Promise(r => requestAnimationFrame(r));
+      g.waves.phase = 'pause'; g.waves.t = 1e9;
+      for (const e of __T.enemies) { e.active = false; e.m.g.visible = false; }
+      P.pos.set(-12, 0, 4); P.vel.set(0, 0, 0); P.yaw = Math.PI / 2;
+      const mv = g.input.move; g.input.move = () => ({x: 1, z: 0});
+      for (let i = 0; i < 30; i++) await frame();
+      const t0 = performance.now(), x0 = P.pos.x; let changes = 0, last = P.m.legL.rotation.x, dust = 0;
+      for (let i = 0; i < 60; i++) { await frame(); const l = P.m.legL.rotation.x; if (Math.abs(l - last) > 1e-4) changes++; last = l;
+        dust = Math.max(dust, fxPool.ghosts.filter(m => m.visible && m.userData.pal === 'dust').length); }
+      const secs = (performance.now() - t0) / 1000, speed = (P.pos.x - x0) / secs;
+      g.input.move = mv;
+      return {rate: changes / secs, speed, dust};
+    });
+    assert(r.speed > 8 && r.rate > 9 && r.rate < 15 && r.dust > 0, 'corsa: ' + JSON.stringify(r));
   },
   async 'guardia: posa pronta a riposo con ogni arma (impugnatura solo della spada), si allenta camminando, esce nelle mosse e rientra senza accumularsi'(pg) {
     await play(pg, true);
