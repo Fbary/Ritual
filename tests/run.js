@@ -835,6 +835,27 @@ const tests = {
     assert(r.one.every(x => x.includes('shield') && x.includes('heart') && x.split(',').length === 4 && new Set(x.split(',')).size === 4), 'con uno scudo: ' + JSON.stringify(r.one));
     assert(sorted(r.elem).every(x => x === 'elemental,heart,magnet,strength'), 'senza scudo con un elemento: tre pozioni a cariche: ' + JSON.stringify(r.elem));
   },
+  async 'ginocchio: snodo sotto la gamba, piega nella fase di volo camminando, gamba d appoggio quasi tesa, teso da fermi'(pg) {
+    await play(pg, true);
+    const r = await pg.evaluate(async () => {
+      const g = __T.game, P = __T.P, m = P.m, frame = () => new Promise(r => requestAnimationFrame(r));
+      for (const e of __T.enemies) { e.active = false; e.m.g.visible = false; }
+      const rig = m.shinL.parent === m.legL && m.shinR.parent === m.legR && m.shinL.children.length > 0 && Math.abs(m.shinL.position.y + 0.4) < 1e-6;
+      const mv = g.input.move;
+      P.pos.set(-12, 0, 4); P.vel.set(0, 0, 0); g.input.move = () => ({x: 1, z: 0});
+      let max = 0, both = 0, minStance = 9;
+      for (let i = 0; i < 60; i++) { await frame(); const a = m.shinL.rotation.x, b = m.shinR.rotation.x;
+        max = Math.max(max, a, b); if (a > 0.6 && b > 0.6) both++; if (i > 20) minStance = Math.min(minStance, a, b); }
+      g.input.move = () => ({x: 0, z: 0});
+      for (let i = 0; i < 90; i++) await frame();
+      const still = [m.shinL.rotation.x, m.shinR.rotation.x];
+      g.input.move = mv;
+      return {rig, max, both, minStance, still};
+    });
+    assert(r.rig, 'snodo del ginocchio: ' + JSON.stringify(r));
+    assert(r.max > 1.1 && r.max < 1.4 && r.both === 0 && r.minStance < 0.15, 'piega camminando: ' + JSON.stringify(r));
+    assert(r.still.every(v => v < 0.01), 'teso da fermi: ' + JSON.stringify(r));
+  },
   async 'guardia: posa pronta a riposo con ogni arma (impugnatura solo della spada), si allenta camminando, esce nelle mosse e rientra senza accumularsi'(pg) {
     await play(pg, true);
     const wait = ms => pg.evaluate(ms => new Promise(r => setTimeout(r, ms)), ms);

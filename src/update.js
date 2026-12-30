@@ -62,6 +62,7 @@ export function update(dt) {
 
   // --- player ---
   P.pop = Math.min(1, P.pop + dt * 4);
+  P.m.shinL.rotation.x = P.m.shinR.rotation.x = 0;   // ginocchia tese: solo la camminata le piega (Player.animateWalk)
   if (P.st === 'ground') {
     game.tAlive += dt;
     game.atkCd -= dt; game.atkBuf -= dt;

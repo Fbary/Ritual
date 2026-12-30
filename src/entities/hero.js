@@ -89,19 +89,23 @@ export function makeHero(c) {
   armR.rotation.order = 'YXZ';
 
   // ---------- gambe: coscia, ginocchio con ginocchiera sporgente, stinco che si allarga, stivale con risvolto e punta ----------
+// Snodo del ginocchio (shinL/shinR, figlio della gamba): si piega solo all'indietro (rotation.x > 0); a 0 il modello è quello di sempre.
+  const KNEE = -0.4;   // snodo del ginocchio, al centro del pezzo del ginocchio (resta sulla coscia, fa da giuntura)
+  const shins = [];
   const leg = x => {
     const p = pivot(body, x, HIP);
     put(p, prismGeo(0.14, 0.115, 0.34, 6, 1, 1.05), pants, 0, -0.17);                          // coscia
-    put(p, prismGeo(0.13, 0.125, 0.12, 6), pants, 0, -0.4);                                   // ginocchio
-    put(p, cboxGeo(0.2, 0.16, 0.16, 0.1), shirt, 0, -0.4, 0.1).rotation.x = -0.15;             // ginocchiera
-    put(p, prismGeo(0.105, 0.125, 0.26, 6), pants, 0, -0.56);                                 // stinco
-    put(p, cboxGeo(0.25, 0.27, 0.16, 0.28), boot, 0, -HIP + 0.14, 0.01);                       // gambale
-    put(p, cboxGeo(0.28, 0.27, 0.04, 0.3), boot, 0, -HIP + 0.235, 0.01);                       // risvolto
-    put(p, wedgeGeo(0.26, 0.12, 0.38, 0.55, 0.06), boot, 0, -HIP + 0.07, 0.08);                // piede
-    put(p, new THREE.BoxGeometry(0.27, 0.03, 0.4), sole, 0, -HIP + 0.015, 0.08);               // suola
+    put(p, prismGeo(0.13, 0.125, 0.12, 6), pants, 0, KNEE);                                   // ginocchio
+    put(p, cboxGeo(0.2, 0.16, 0.16, 0.1), shirt, 0, KNEE, 0.1).rotation.x = -0.15;             // ginocchiera
+    const k = pivot(p, 0, KNEE); shins.push(k);                                               // stinco e stivale: dal ginocchio in giù
+    put(k, prismGeo(0.105, 0.125, 0.26, 6), pants, 0, -0.56 - KNEE);                          // stinco
+    put(k, cboxGeo(0.25, 0.27, 0.16, 0.28), boot, 0, -HIP + 0.14 - KNEE, 0.01);                // gambale
+    put(k, cboxGeo(0.28, 0.27, 0.04, 0.3), boot, 0, -HIP + 0.235 - KNEE, 0.01);                // risvolto
+    put(k, wedgeGeo(0.26, 0.12, 0.38, 0.55, 0.06), boot, 0, -HIP + 0.07 - KNEE, 0.08);         // piede
+    put(k, new THREE.BoxGeometry(0.27, 0.03, 0.4), sole, 0, -HIP + 0.015 - KNEE, 0.08);        // suola
     return p;
   };
-  const legL = leg(-0.16), legR = leg(0.16);
+  const legL = leg(-0.16), legR = leg(0.16), [shinL, shinR] = shins;
 
   // ---------- spada (supporto "sword" a -0.6: le altre armi del player ci appendono la loro mesh) ----------
   const sword = new THREE.Group(); sword.position.y = -0.6; armR.add(sword);
@@ -116,5 +120,5 @@ export function makeHero(c) {
   part(0.03, 0.86, 0.05, fullerMat, -0.69);  // sguscio
   g.scale.setScalar(1.35);
   scene.add(g);
-  return bakeModel({g, body, head, legL, legR, armL, armR, sword, swordMesh, bladeMat, fullerMat, eyes, eyesX, mats});   // pezzi fusi per nodo (render/bake.js)
+  return bakeModel({g, body, head, legL, legR, shinL, shinR, armL, armR, sword, swordMesh, bladeMat, fullerMat, eyes, eyesX, mats});   // pezzi fusi per nodo (render/bake.js)
 }

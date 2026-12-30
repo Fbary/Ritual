@@ -117,7 +117,8 @@ rosso = i nemici e i loro preavvisi; arancio, azzurro e giallo = fuoco, ghiaccio
     (`spearStrike`), un'onda d'aria a mezzaluna davanti alla punta con scintille; la spazzata alza polvere lungo l'arco (`arcDust`).
     Martello: il colpo a terra (e ogni scossa) fa esplodere una corona di polvere, sbuffi lungo il bordo dell'area e sassi
     (`slamDust`); nel giro la testa alza polvere dal pavimento nel verso del giro (`src/fx/hammerFx.js`).
-  - Camminata del player: a ogni appoggio uno sbuffo di polvere dietro il piede (`Player.animateWalk` → `stepDust`).
+  - Camminata del player: a ogni appoggio uno sbuffo di polvere dietro il piede (`Player.animateWalk` → `stepDust`); la gamba che torna
+    avanti piega il ginocchio (snodo `shinL`/`shinR` del modello, `WALK_KNEE*` in tuning.js), quella d'appoggio resta quasi tesa.
   - Guardia del player (`src/entities/guard.js`): a riposo e camminando una posa pronta all'attacco invece che eretta. Due strati
     sopra la posa di ogni fotogramma: `STANCE`, comune a tutte le armi (gambe aperte e sfalsate, bacino abbassato perché i piedi restino
     a terra, busto avanti e ruotato, testa che compensa; camminando si allenta di `GUARD_WALK_LOOSEN`), e l'impugnatura dell'arma

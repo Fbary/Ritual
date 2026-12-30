@@ -224,3 +224,6 @@ export const MAGNET_WAVES = 3, MAGNET_POTION_MULT = 6;  // Magnet: per 3 ondate 
 export const LOOT_VACUUM_T = 2.5;                       // Magnet: a fine ondata per questi secondi tutto il loot a terra vola al player
 export const POTION_LOW = {hits: 3, waves: 1};          // ultime cariche: la pillola nell'HUD si accende
 
+// piega del ginocchio del player camminando (Player.animateWalk): la gamba che torna avanti piega il ginocchio fino a WALK_KNEE
+// (rad, a metà del volo, ~72°); quella d'appoggio resta appena piegata (WALK_KNEE_BASE); WALK_KNEE_POW stringe la piega attorno al picco
+export const WALK_KNEE = 1.25, WALK_KNEE_BASE = 0.08, WALK_KNEE_POW = 1.4;

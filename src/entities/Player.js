@@ -4,7 +4,7 @@ import {PAL} from '../data/palette.js';
 import {game} from '../core/game.js';
 import {angDiff, lerpAngle} from '../core/math.js';
 import {KB_PLAYER, MAGNET_R, SHIELD_BACK_ARC, SHIELD_COLOR, SHIELD_GUARD_ARC, SHIELD_WORN, STUN_PLAYER,
-        TEETER_BACK, TEETER_MAX_V, TEETER_OUT_RATE, TEETER_SAVE, TEETER_SHOVE, TEETER_T} from '../data/tuning.js';
+        TEETER_BACK, TEETER_MAX_V, TEETER_OUT_RATE, TEETER_SAVE, TEETER_SHOVE, TEETER_T, WALK_KNEE, WALK_KNEE_BASE, WALK_KNEE_POW} from '../data/tuning.js';
 import {EDGE, R} from '../core.js';
 const TEETER_R = R - 0.3;   // dove si resta in bilico: piedi sulla pietra, busto sporto sul vuoto
 import {emitPebbles} from '../fx/debris.js';
@@ -78,9 +78,14 @@ class Player extends Entity {
   // mossa spezzata (scontro di lame): niente posa, arma in ricarica
   interruptAttack() { this.stopAttackMotion(); this.atkT = -1; this.weapon.setReady(false); }
   // camminata di sempre (Entity) più uno sbuffo di polvere a ogni appoggio: quando una gamba arriva in fondo all'oscillazione
+  // e piega del ginocchio: quando una gamba torna avanti (fase di volo) il ginocchio si piega e il piede si alza, al massimo
+  // quando passa sotto il corpo; la gamba d'appoggio resta quasi tesa (WALK_KNEE_BASE)
   animateWalk(sp, dt, max) {
-    const prev = this.walk, amt = super.animateWalk(sp, dt, max), k = w => Math.floor((w - Math.PI / 2) / Math.PI);
-    if (amt > 0.5 && k(this.walk) !== k(prev)) stepDust(this.pos.x, this.pos.z, this.yaw, k(this.walk) % 2 ? 1 : -1);
+    const prev = this.walk, amt = super.animateWalk(sp, dt, max), k = w => Math.floor((w - Math.PI / 2) / Math.PI), w = this.walk;
+    if (amt > 0.5 && k(w) !== k(prev)) stepDust(this.pos.x, this.pos.z, this.yaw, k(w) % 2 ? 1 : -1);
+    const fold = x => Math.max(0, -Math.cos(x)) ** WALK_KNEE_POW;   // sinistra: torna avanti per w in (π/2, 3π/2)
+    this.m.shinL.rotation.x = amt * (WALK_KNEE * fold(w) + WALK_KNEE_BASE);
+    this.m.shinR.rotation.x = amt * (WALK_KNEE * fold(w + Math.PI) + WALK_KNEE_BASE);
     return amt;
   }
   onFall() { guardClear(this); this.teeterT = -1; this.m.body.position.y = 0; game.state = 'fall'; if (this.deadT <= 0) game.events.emit('playerFell', {player: this}); }
