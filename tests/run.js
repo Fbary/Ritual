@@ -801,25 +801,6 @@ const tests = {
     assert(r.waves.late >= 15, 'sbuffi anche sulle scosse: ' + JSON.stringify(r));
     assert(r.spin.ribbon > 20 && r.spin.dust >= 8 && r.spin.glint === 0, 'giro: ' + JSON.stringify(r));
   },
-  async 'corsa: pose a scatti legate alla distanza, ~12 pose al secondo a velocità piena, polvere ai passi'(pg) {
-    await play(pg, true);
-    const r = await pg.evaluate(async () => {
-      const {fxPool} = await import('/src/fx/instanced.js');
-      const g = __T.game, P = __T.P, frame = () => new Promise(r => requestAnimationFrame(r));
-      g.waves.phase = 'pause'; g.waves.t = 1e9;
-      for (const e of __T.enemies) { e.active = false; e.m.g.visible = false; }
-      P.pos.set(-12, 0, 4); P.vel.set(0, 0, 0); P.yaw = Math.PI / 2;
-      const mv = g.input.move; g.input.move = () => ({x: 1, z: 0});
-      for (let i = 0; i < 30; i++) await frame();
-      const t0 = performance.now(), x0 = P.pos.x; let changes = 0, last = P.m.legL.rotation.x, dust = 0;
-      for (let i = 0; i < 60; i++) { await frame(); const l = P.m.legL.rotation.x; if (Math.abs(l - last) > 1e-4) changes++; last = l;
-        dust = Math.max(dust, fxPool.ghosts.filter(m => m.visible && m.userData.pal === 'dust').length); }
-      const secs = (performance.now() - t0) / 1000, speed = (P.pos.x - x0) / secs;
-      g.input.move = mv;
-      return {rate: changes / secs, speed, dust};
-    });
-    assert(r.speed > 8 && r.rate > 9 && r.rate < 15 && r.dust > 0, 'corsa: ' + JSON.stringify(r));
-  },
   async 'guardia: posa pronta a riposo con ogni arma (impugnatura solo della spada), si allenta camminando, esce nelle mosse e rientra senza accumularsi'(pg) {
     await play(pg, true);
     const wait = ms => pg.evaluate(ms => new Promise(r => setTimeout(r, ms)), ms);

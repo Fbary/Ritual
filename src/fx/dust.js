@@ -56,13 +56,6 @@ export function slamDust(cx, cz, r, k = 1) {
     puff(cx + Math.sin(a) * rr, cz + Math.cos(a) * rr, Math.sin(a) * sp, Math.cos(a) * sp, 0.5); }
   pebbles(cx, cz, Math.round(10 * k), r * 0.5);
 }
-// passo di corsa del player: uno sbuffo piccolo dietro il piede che spinge (side ±1: destro / sinistro)
-export function stepDust(x, z, yaw, side) {
-  const fx = Math.sin(yaw), fz = Math.cos(yaw), rx = fz, rz = -fx;
-  const px = x + rx * side * 0.22 - fx * 0.15, pz = z + rz * side * 0.22 - fz * 0.15;
-  puff(px, pz, -fx * 1.6 + (Math.random() - 0.5) * 0.8, -fz * 1.6 + (Math.random() - 0.5) * 0.8, 0.45);
-  if (Math.random() < 0.6) puff(px + rx * 0.15, pz + rz * 0.15, -fx * 0.9 + rx * 0.6, -fz * 0.9 + rz * 0.6, 0.36);
-}
 export function updateDust(dt) {
   for (const b of bits) {
     if (b.life <= 0) continue;

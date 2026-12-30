@@ -224,9 +224,3 @@ export const MAGNET_WAVES = 3, MAGNET_POTION_MULT = 6;  // Magnet: per 3 ondate 
 export const LOOT_VACUUM_T = 2.5;                       // Magnet: a fine ondata per questi secondi tutto il loot a terra vola al player
 export const POTION_LOW = {hits: 3, waves: 1};          // ultime cariche: la pillola nell'HUD si accende
 
-// corsa del player (Player.animateWalk): pose da corsa a scatti, come uno sprite. Il cambio di posa segue la distanza percorsa
-// (i piedi non pattinano; velocità e controllo non cambiano). La gamba avanti sale alta (ginocchio su), quella dietro spinge corta.
-export const RUN_STRIDE = 4.25;               // m per ciclo (due passi): a velocità piena ~0.5 s
-export const RUN_POSES = 6;                   // pose per ciclo: a velocità piena ~12 pose al secondo
-export const RUN_FW = 1.05, RUN_BK = 0.6;     // rad: gamba avanti · gamba dietro
-export const RUN_ARM = 1, RUN_LEAN = 0.34, RUN_BOB = 0.07;   // braccia che pompano · busto in avanti · rimbalzo
