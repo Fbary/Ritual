@@ -835,7 +835,7 @@ const tests = {
     assert(r.one.every(x => x.includes('shield') && x.includes('heart') && x.split(',').length === 4 && new Set(x.split(',')).size === 4), 'con uno scudo: ' + JSON.stringify(r.one));
     assert(sorted(r.elem).every(x => x === 'elemental,heart,magnet,strength'), 'senza scudo con un elemento: tre pozioni a cariche: ' + JSON.stringify(r.elem));
   },
-  async 'ginocchio: snodo sotto la gamba, piega nella fase di volo camminando, gamba d appoggio quasi tesa, teso da fermi'(pg) {
+  async 'ginocchio: snodo sotto la gamba, piega nella fase di volo camminando, gamba d appoggio poco piegata, da fermi la piega della guardia'(pg) {
     await play(pg, true);
     const r = await pg.evaluate(async () => {
       const g = __T.game, P = __T.P, m = P.m, frame = () => new Promise(r => requestAnimationFrame(r));
@@ -853,8 +853,27 @@ const tests = {
       return {rig, max, both, minStance, still};
     });
     assert(r.rig, 'snodo del ginocchio: ' + JSON.stringify(r));
-    assert(r.max > 1.1 && r.max < 1.4 && r.both === 0 && r.minStance < 0.15, 'piega camminando: ' + JSON.stringify(r));
-    assert(r.still.every(v => v < 0.01), 'teso da fermi: ' + JSON.stringify(r));
+    // camminando: piega del passo più quella della guardia allentata (60%); da fermi resta solo quella della guardia
+    assert(r.max > 1.3 && r.max < 1.65 && r.both === 0 && r.minStance < 0.4, 'piega camminando: ' + JSON.stringify(r));
+    assert(r.still.every(v => Math.abs(v - 0.6) < 0.01), 'da fermi la piega della guardia: ' + JSON.stringify(r));
+  },
+  async 'guardia: ginocchia piegate con il piede più basso a terra, con tutte le armi'(pg) {
+    await play(pg, true);
+    const r = await pg.evaluate(async () => {
+      const g = __T.game, P = __T.P, m = P.m, frame = () => new Promise(r => requestAnimationFrame(r));
+      for (const e of __T.enemies) { e.active = false; e.m.g.visible = false; }
+      const out = {};
+      for (const w of ['sword', 'spear', 'hammer']) {
+        __T.arm(w); for (let i = 0; i < 400 && (g.arming.on || i < 100); i++) { await frame(); for (const e of __T.enemies) { e.active = false; e.m.g.visible = false; } }
+        P.pos.set(5, 0, 0); P.vel.set(0, 0, 0);
+        for (let i = 0; i < 60; i++) { await frame(); for (const e of __T.enemies) { e.active = false; e.m.g.visible = false; } }
+        P.m.g.updateMatrixWorld(true);
+        const sole = s => s.localToWorld(new THREE.Vector3(0, -0.84 + 0.4, 0.08)).y;   // fondo della suola nello stinco
+        out[w] = {st: P.st, guard: +P.guard.toFixed(2), knee: +m.shinL.rotation.x.toFixed(2), foot: +Math.min(sole(m.shinL), sole(m.shinR)).toFixed(3), by: +m.body.position.y.toFixed(3)};
+      }
+      return out;
+    });
+    for (const w in r) assert(r[w].st === 'ground' && r[w].guard === 1 && r[w].knee > 0.55 && Math.abs(r[w].foot) < 0.03 && r[w].by < -0.035, 'guardia ' + w + ': ' + JSON.stringify(r));
   },
   async 'guardia: posa pronta a riposo con ogni arma (impugnatura solo della spada), si allenta camminando, esce nelle mosse e rientra senza accumularsi'(pg) {
     await play(pg, true);

@@ -119,6 +119,7 @@ rosso = i nemici e i loro preavvisi; arancio, azzurro e giallo = fuoco, ghiaccio
     (`slamDust`); nel giro la testa alza polvere dal pavimento nel verso del giro (`src/fx/hammerFx.js`).
   - Camminata del player: a ogni appoggio uno sbuffo di polvere dietro il piede (`Player.animateWalk` → `stepDust`); la gamba che torna
     avanti piega il ginocchio (snodo `shinL`/`shinR` del modello, `WALK_KNEE*` in tuning.js), quella d'appoggio resta quasi tesa.
+    In guardia (`src/entities/guard.js`, `STANCE.knee`) le ginocchia si piegano (~35°) e il bacino scende quanto serve al piede più basso.
   - Guardia del player (`src/entities/guard.js`): a riposo e camminando una posa pronta all'attacco invece che eretta. Due strati
     sopra la posa di ogni fotogramma: `STANCE`, comune a tutte le armi (gambe aperte e sfalsate, bacino abbassato perché i piedi restino
     a terra, busto avanti e ruotato, testa che compensa; camminando si allenta di `GUARD_WALK_LOOSEN`), e l'impugnatura dell'arma
