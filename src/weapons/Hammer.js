@@ -21,6 +21,7 @@ import {infusions} from '../combat/infusion.js';
 import {areaTrail} from '../fx/swingTrail.js';
 import {crystalRing} from '../fx/frost.js';
 import {makeHammer, makeImpact, setHammerPose} from '../entities/models.js';
+import {HERO_HIP} from '../entities/hero.js';
 import {deflectArrows} from '../entities/enemies/Archer.js';
 import {enemies} from '../entities/enemies/registry.js';
 import {emitPebbles} from '../fx/debris.js';
@@ -104,6 +105,35 @@ const STOMP_KEYS = [
   [0.72, [0.72, 0.36, -0.14, 0.00, -0.72, 0.52, -0.85, -0.95, 0.9, -0.74, 0.85]],   // tiene: il peso si sente
   [1, 'idle'],
 ];
+// ginocchia nel colpo a terra: appena piegate nella carica, in affondo all'impatto (avanti la sinistra, dietro la destra),
+// restano giù finché la mossa tiene il peso, poi si rialzano. Il piede avanti resta a terra, quello dietro sulle punte (stompKnees).
+const STOMP_KNEE_L = [[0, 0], [S1, 0.35], [S2, 0.4], [SI, 1.0], [0.72, 0.95], [1, 0]];
+const STOMP_KNEE_R = [[0, 0], [S1, 0.3], [S2, 0.35], [SI, 0.8], [0.72, 0.75], [1, 0]];
+const THIGH = 0.4, SHIN = HERO_HIP - THIGH, STOMP_LIFT = 0.08;   // dall'anca al ginocchio, dal ginocchio a terra (hero.js)
+function stompKnees(m, u) {
+  const kL = tableAt(STOMP_KNEE_L, u), kR = tableAt(STOMP_KNEE_R, u), bx = m.body.rotation.x;
+  m.shinL.rotation.x = kL; m.shinR.rotation.x = kR;
+  // altezza dell'anca sul piede (il busto inclinato porta con sé le gambe)
+  const reach = (a, k) => THIGH * Math.cos(a + bx) + SHIN * Math.cos(a + bx + k);
+  const rL = reach(m.legL.rotation.x, kL), rR = reach(m.legR.rotation.x, kR), H = HERO_HIP * Math.cos(bx);
+  m.body.position.y = Math.min(m.body.position.y, Math.max(rL, rR) - H);   // il bacino scende almeno fino al piede più basso
+  const T = H + m.body.position.y, w = Math.min(1, (kL + kR) / 0.3);   // senza piega la posa resta quella di sempre
+  const solve = (f, lo, hi) => { for (let i = 0; i < 14; i++) { const mid = (lo + hi) / 2; if (f(mid)) lo = mid; else hi = mid; } return (lo + hi) / 2; };
+  const best = k => -bx - k / 2;   // coscia e stinco simmetrici attorno alla verticale: la gamba arriva più in basso
+  const [front, back] = rL > rR ? [[m.legL, m.shinL], [m.legR, m.shinR]] : [[m.legR, m.shinR], [m.legL, m.shinL]];
+  // gamba avanti: se il piede andrebbe sotto terra (la posa del colpo abbassa il bacino) il ginocchio si piega di più
+  { const [leg, shin] = front, a = leg.rotation.x, k0 = shin.rotation.x;
+    if (reach(a, k0) > T) shin.rotation.x = k0 + (solve(x => reach(a, x) > T, k0, 2.2) - k0) * w; }
+  // gamba dietro: il piede può staccarsi di poco (STOMP_LIFT, sulle punte dell'affondo); oltre, la coscia va verso la
+  // verticale tenendo la piega, e se non basta si distende anche il ginocchio
+  { const [leg, shin] = back, a0 = leg.rotation.x, k0 = shin.rotation.x, Tb = T - STOMP_LIFT;
+    let a = a0, k = k0;
+    if (reach(a0, k0) < Tb) {
+      if (reach(best(k0), k0) >= Tb) a = solve(x => reach(x, k0) < Tb, a0, best(k0));
+      else { k = solve(x => reach(best(x), x) < Tb, k0, 0); a = best(k); }
+    }
+    leg.rotation.x = a0 + (a - a0) * w; shin.rotation.x = k0 + (k - k0) * w; }
+}
 const STOMP_SLIDE_HIT = -0.25;
 const STOMP_SLIDE = [[0, GRIP], [S1, 0], [S2, 0], [SI, STOMP_SLIDE_HIT], [0.72, STOMP_SLIDE_HIT], [1, GRIP]];
 const STOMP_LEFT = [[0, LEFT_IDLE], [S1, 0.4], [SI, 0.4], [0.72, 0.4], [1, LEFT_IDLE]];
@@ -137,7 +167,7 @@ class HammerStomp extends Attack {
     const d = Math.atan2(Math.sin(Math.atan2(ix, iz) - p.yaw), Math.cos(Math.atan2(ix, iz) - p.yaw)), m = STOMP_TURN * dt;
     p.yaw += Math.max(-m, Math.min(m, d));
   }
-  pose(m, u) { keyedPose(STOMP_KEYS, m, u); this.weapon.slide = tableAt(STOMP_SLIDE, u); this.weapon.left = tableAt(STOMP_LEFT, u); }
+  pose(m, u) { keyedPose(STOMP_KEYS, m, u); stompKnees(m, u); this.weapon.slide = tableAt(STOMP_SLIDE, u); this.weapon.left = tableAt(STOMP_LEFT, u); }
   center(p) { return [p.pos.x + Math.sin(p.yaw) * STOMP_REACH, p.pos.z + Math.cos(p.yaw) * STOMP_REACH]; }
   hit(p) { this.slam(p); }
   // impatto: la prima area subito, poi le scosse in avanti una dopo l'altra (STOMP_WAVE_DELAY)

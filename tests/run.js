@@ -875,6 +875,28 @@ const tests = {
     });
     for (const w in r) assert(r[w].st === 'ground' && r[w].guard === 1 && r[w].knee > 0.55 && Math.abs(r[w].foot) < 0.03 && r[w].by < -0.035, 'guardia ' + w + ': ' + JSON.stringify(r));
   },
+  async 'martello: ginocchia nel colpo a terra, affondo all impatto con il piede avanti a terra e quello dietro sulle punte, poi si rialza'(pg) {
+    await play(pg, true);
+    const r = await pg.evaluate(async () => {
+      const g = __T.game, P = __T.P, m = P.m, frame = () => new Promise(r => requestAnimationFrame(r));
+      const calm = () => { for (const e of __T.enemies) { e.active = false; e.m.g.visible = false; } };
+      __T.arm('hammer'); for (let i = 0; i < 400 && (g.arming.on || i < 100); i++) { await frame(); calm(); }
+      P.pos.set(5, 0, 0); P.vel.set(0, 0, 0); P.yaw = 0; g.atkCd = 0;
+      for (let i = 0; i < 30; i++) { await frame(); calm(); }
+      P.startAttack('primary');
+      const sole = s => s.localToWorld(new THREE.Vector3(0, -0.44, 0)).y;   // centro della suola (il piede segue lo stinco: le punte si inclinano)
+      let hit = null;
+      for (let i = 0; i < 90 && P.atkT >= 0; i++) { await frame(); calm();
+        if (!hit && P.atkT > 0.4 && P.atkT < 0.6) { P.m.g.updateMatrixWorld(true);
+          hit = {kL: m.shinL.rotation.x, kR: m.shinR.rotation.x, fL: sole(m.shinL), fR: sole(m.shinR), by: m.body.position.y}; } }
+      for (let i = 0; i < 40; i++) { await frame(); calm(); }
+      return {hit, after: m.shinL.rotation.x};
+    });
+    const h = r.hit;
+    assert(h && h.kL > 0.9 && h.kR > 0.5 && h.by < -0.12, 'affondo all impatto: ' + JSON.stringify(r));
+    assert(Math.abs(h.fL) < 0.02 && h.fR > -0.02 && h.fR < 0.13, 'piede avanti a terra, dietro appena staccato: ' + JSON.stringify(r));
+    assert(Math.abs(r.after - 0.6) < 0.02, 'dopo il colpo torna la guardia: ' + JSON.stringify(r));
+  },
   async 'guardia: posa pronta a riposo con ogni arma (impugnatura solo della spada), si allenta camminando, esce nelle mosse e rientra senza accumularsi'(pg) {
     await play(pg, true);
     const wait = ms => pg.evaluate(ms => new Promise(r => setTimeout(r, ms)), ms);
