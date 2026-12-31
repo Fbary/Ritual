@@ -2,7 +2,7 @@
 import {GRAV} from '../core.js';
 import {StatusSet} from '../combat/status/StatusEffect.js';
 import {BODIES} from '../data/bodies.js';
-import {BODY_R} from '../data/tuning.js';
+import {BODY_R} from '../data/tuning/combat.js';
 export class Entity {
   constructor(model) {
     this.m = model;

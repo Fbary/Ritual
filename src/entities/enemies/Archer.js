@@ -1,7 +1,7 @@
 // Ritual — Archer: tiene le distanze, mira a lungo, scocca frecce lente che si possono deviare
 import {DANGER_GLOW, PAL} from '../../data/palette.js';
 import {ease} from '../../core/math.js';
-import {AIM_LEN, A_AIM, A_CD, A_FAR, A_LOCK, A_LOOSE, A_NEAR, A_RANGE, A_SPEED} from '../../data/tuning.js';
+import {AIM_LEN, A_AIM, A_CD, A_FAR, A_LOCK, A_LOOSE, A_NEAR, A_RANGE, A_SPEED} from '../../data/tuning/enemies.js';
 import {scene} from '../../render/world.js';
 import {makeFoe} from '../foes.js';
 import {P} from '../Player.js';

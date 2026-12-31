@@ -5,7 +5,9 @@
 import {EDGE, R} from '../../core.js';
 import {game} from '../../core/game.js';
 import {ease, lerpAngle} from '../../core/math.js';
-import {BASH_KB, BASH_STUN, BODY_R, FRICTION, F_ACC, HURT_STUN, KB} from '../../data/tuning.js';
+import {BODY_R, FRICTION, HURT_STUN, KB} from '../../data/tuning/combat.js';
+import {F_ACC} from '../../data/tuning/enemies.js';
+import {BASH_KB, BASH_STUN} from '../../data/tuning/weapons.js';
 import {BODIES} from '../../data/bodies.js';
 import {byOf} from '../../combat/Hit.js';
 import {Stats} from '../../combat/Stats.js';

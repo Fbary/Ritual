@@ -2,7 +2,9 @@
 import {ACC_K, DEC_K, EDGE, MAX_SPEED} from './core.js';
 import {game} from './core/game.js';
 import {ease, lerpAngle} from './core/math.js';
-import {FRICTION, F_GONE, MERCHANT_CAM_K} from './data/tuning.js';
+import {FRICTION} from './data/tuning/combat.js';
+import {F_GONE} from './data/tuning/enemies.js';
+import {MERCHANT_CAM_K} from './data/tuning/merchant.js';
 import {clouds} from './render/world.js';
 import {P} from './entities/Player.js';
 import {HERO_HIP} from './entities/hero.js';

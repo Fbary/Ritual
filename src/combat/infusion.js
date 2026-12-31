@@ -8,7 +8,7 @@
 // Bolt, blocco di ghiaccio sciolto per il tempo) l'elemento non si riapplica a quel nemico per INFUSE_CD secondi (status/infuseCd.js).
 import {game} from '../core/game.js';
 import '../core/events.js';
-import {INFUSE_CHANCE} from '../data/tuning.js';
+import {INFUSE_CHANCE} from '../data/tuning/elements.js';
 import {burn} from './status/Burning.js';
 import {chill} from './status/Chilled.js';
 import {charge} from './status/Thunder.js';

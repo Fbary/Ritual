@@ -8,8 +8,8 @@ import {PAL} from '../../data/palette.js';
 import {R} from '../../core.js';
 import {game} from '../../core/game.js';
 import {ease} from '../../core/math.js';
-import {AIM_LEN, ORB_DEFLECT, ORB_HIT_R, ORB_SPEED, SO_CAST, SO_FAR, SO_LOCK, SO_LOOSE, SO_NEAR,
-  SO_RANGE, SO_SHIELD_R, SO_SHIELD_T, SO_SPEED, SO_STEP_T, SO_TP_DIST, SO_TP_RECOVER, SO_WARD} from '../../data/tuning.js';
+import {AIM_LEN, ORB_DEFLECT, ORB_HIT_R, ORB_SPEED, SO_CAST, SO_FAR, SO_LOCK, SO_LOOSE, SO_NEAR, SO_RANGE, SO_SHIELD_R,
+  SO_SHIELD_T, SO_SPEED, SO_STEP_T, SO_TP_DIST, SO_TP_RECOVER, SO_WARD} from '../../data/tuning/enemies.js';
 import {Hit, resolveHit} from '../../combat/Hit.js';
 import {scene} from '../../render/world.js';
 import {makeFoe} from '../foes.js';

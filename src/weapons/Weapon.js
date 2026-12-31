@@ -8,7 +8,7 @@
 // La combo è una macchina a stati (CHAIN, stato in chain, si cambia con combo.go): off, strike (un colpo in corso), broken
 // (interrotto: non si concatena più), grace (colpo finito: finestra breve per il successivo).
 import {StateMachine} from '../core/StateMachine.js';
-import {COMBO_AT, COMBO_GRACE} from '../data/tuning.js';
+import {COMBO_AT, COMBO_GRACE} from '../data/tuning/weapons.js';
 import {tiersOf} from '../data/weaponLevels.js';
 import {SecondaryFlare} from '../fx/secondaryFlare.js';
 // open: da qui si può concatenare il colpo seguente · ctx {p, on}: on = il player sta eseguendo un colpo della combo

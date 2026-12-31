@@ -11,7 +11,7 @@ import {game} from '../core/game.js';
 import {StateMachine} from '../core/StateMachine.js';
 import {ARCHETYPES} from '../data/archetypes.js';
 import {FIRST_WAVE_DELAY, RANDOM_WAVE, SPECIAL_WAVES, WAVES, WAVE_PAUSE} from '../data/waves.js';
-import {MERCHANT_DELAY} from '../data/tuning.js';
+import {MERCHANT_DELAY} from '../data/tuning/merchant.js';
 import {P} from '../entities/Player.js';
 import {strike} from '../fx/lightning.js';
 import {spawnEnemyAt} from '../entities/enemies/registry.js';

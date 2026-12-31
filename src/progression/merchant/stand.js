@@ -6,7 +6,7 @@ import {gc, lam, scene} from '../../render/world.js';
 import {PIT_R} from '../../render/skull.js';
 import {potionIconSvg} from '../../ui/icons.js';
 import {SHOP} from '../../data/shop.js';
-import {PED_DIST, PED_RAD} from '../../data/tuning.js';
+import {PED_DIST, PED_RAD} from '../../data/tuning/merchant.js';
 import {easeInOut, easeOut} from '../../core/math.js';
 
 const SPOTS = [[0, -PED_DIST], [PED_DIST, 0], [0, PED_DIST], [-PED_DIST, 0]];   // nord (in alto sullo schermo), est, sud, ovest

@@ -1,7 +1,7 @@
 // Ritual — Slime: si avvicina lento, in range si ferma e carica (occhi che lampeggiano), poi salta addosso al player
 import {DANGER_GLOW, PAL} from '../../data/palette.js';
 import {game} from '../../core/game.js';
-import {S_CD, S_HIT_R, S_JUMP_H, S_JUMP_MAX, S_JUMP_OVER, S_JUMP_T, S_RANGE, S_RECOVER, S_SPEED, S_TURN, S_WINDUP} from '../../data/tuning.js';
+import {S_CD, S_HIT_R, S_JUMP_H, S_JUMP_MAX, S_JUMP_OVER, S_JUMP_T, S_RANGE, S_RECOVER, S_SPEED, S_TURN, S_WINDUP} from '../../data/tuning/enemies.js';
 import {Hit, resolveHit} from '../../combat/Hit.js';
 import {SLIME_EYE, makeSlime} from '../models.js';
 import {P} from '../Player.js';

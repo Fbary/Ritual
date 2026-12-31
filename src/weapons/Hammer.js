@@ -13,9 +13,8 @@ import {game} from '../core/game.js';
 import {R} from '../core.js';
 import {ease} from '../core/math.js';
 import {PAL} from '../data/palette.js';
-import {HAMMER_AIM, HAMMER_CD, HAMMER_R, HSPIN_END, HSPIN_FORCE, HSPIN_MOVE, HSPIN_REV,
-        STOMP_CD, STOMP_FORCE, STOMP_HIT_AT, STOMP_HIT_KB, STOMP_REACH, STOMP_T, STOMP_TURN,
-        STOMP_CRACK, STOMP_WAVE_DELAY, STOMP_WAVE_STEP} from '../data/tuning.js';
+import {HAMMER_AIM, HAMMER_CD, HAMMER_R, HSPIN_END, HSPIN_FORCE, HSPIN_MOVE, HSPIN_REV, STOMP_CD, STOMP_FORCE, STOMP_HIT_AT,
+  STOMP_HIT_KB, STOMP_REACH, STOMP_T, STOMP_TURN, STOMP_CRACK, STOMP_WAVE_DELAY, STOMP_WAVE_STEP} from '../data/tuning/weapons.js';
 import {Hit, resolveHit} from '../combat/Hit.js';
 import {infusions} from '../combat/infusion.js';
 import {areaTrail} from '../fx/swingTrail.js';

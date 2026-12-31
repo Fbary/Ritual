@@ -2,7 +2,8 @@
 import {DANGER_GLOW, PAL} from '../../data/palette.js';
 import {game} from '../../core/game.js';
 import {ease} from '../../core/math.js';
-import {ACTIVE_T, ATK_ARC, ATK_RANGE, ATK_T, F_CD, F_ORBIT, F_RECOVER, F_RETREAT, F_SPEED, F_TRIGGER, F_WINDUP, F_WINDUP_FAST, F_DAZE, HIT_AT, LUNGE} from '../../data/tuning.js';
+import {ACTIVE_T, ATK_ARC, ATK_RANGE, ATK_T, HIT_AT, LUNGE} from '../../data/tuning/combat.js';
+import {F_CD, F_ORBIT, F_RECOVER, F_RETREAT, F_SPEED, F_TRIGGER, F_WINDUP, F_WINDUP_FAST, F_DAZE} from '../../data/tuning/enemies.js';
 import {Hit, resolveHit} from '../../combat/Hit.js';
 import {slashPose} from '../models.js';
 import {makeFoe} from '../foes.js';

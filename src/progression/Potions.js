@@ -6,7 +6,7 @@
 import {game} from '../core/game.js';
 import '../core/events.js';
 import {POTIONS} from '../data/potions.js';
-import {LOOT_VACUUM_T, MAGNET_POTION_MULT, POTION_LOW, STRENGTH_MULT} from '../data/tuning.js';
+import {LOOT_VACUUM_T, MAGNET_POTION_MULT, POTION_LOW, STRENGTH_MULT} from '../data/tuning/merchant.js';
 import {potionSvg} from '../ui/icons.js';
 import {P} from '../entities/Player.js';
 import {emitPuff} from '../fx/fire.js';

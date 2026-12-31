@@ -2,7 +2,8 @@
 // Le mosse vere e proprie stanno nelle armi (src/weapons/).
 import {game} from './core/game.js';
 import {angDiff} from './core/math.js';
-import {AIM_ARC, F_CD, F_DAZE, F_RETREAT, KB_CLASH, PARRY_KB, PARRY_STAGGER, PARRY_TO_DAZE, PARRY_WINDOW} from './data/tuning.js';
+import {AIM_ARC, KB_CLASH, PARRY_KB, PARRY_STAGGER, PARRY_TO_DAZE, PARRY_WINDOW} from './data/tuning/combat.js';
+import {F_CD, F_DAZE, F_RETREAT} from './data/tuning/enemies.js';
 import {P} from './entities/Player.js';
 import {setImpact} from './core/juice.js';
 import {enemies} from './entities/enemies/pool.js';

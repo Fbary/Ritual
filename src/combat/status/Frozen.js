@@ -6,7 +6,7 @@ import {game} from '../../core/game.js';
 import {StatusEffect} from './StatusEffect.js';
 import {scene} from '../../render/world.js';
 import {addPool, ghost} from '../../fx/instanced.js';
-import {ICE_SPREAD_R} from '../../data/tuning.js';
+import {ICE_SPREAD_R} from '../../data/tuning/elements.js';
 import {infuseCooldown} from './infuseCd.js';
 import {hitstop, shake} from '../../core/juice.js';
 import {system} from '../../core/systems.js';

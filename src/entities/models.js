@@ -1,7 +1,7 @@
 // Ritual — modelli: slime, scudo, armi, scia del fendente, pose d'attacco (gli umanoidi sono in hero.js e foes.js)
 import {DEG} from '../core.js';
 import {ease} from '../core/math.js';
-import {SHIELD_COLOR} from '../data/tuning.js';
+import {SHIELD_COLOR} from '../data/tuning/player.js';
 import {lam, scene} from '../render/world.js';
 import {flat, prismGeo} from './hero.js';
 import {bakeModel} from '../render/bake.js';

@@ -3,7 +3,7 @@
 // Dal livello 5 di Infuse Ice chi muore in Freeze lo passa ai vicini entro ICE_SPREAD_R (solo Freeze, riparte da capo: niente blocco).
 import {game} from '../../core/game.js';
 import '../../core/events.js';
-import {CHILL_SPEED, CHILL_T, ICE_SPREAD_R} from '../../data/tuning.js';
+import {CHILL_SPEED, CHILL_T, ICE_SPREAD_R} from '../../data/tuning/elements.js';
 import {emitFrost} from '../../fx/fire.js';
 import {Frozen} from './Frozen.js';
 import {StatusEffect} from './StatusEffect.js';

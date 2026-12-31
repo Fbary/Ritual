@@ -2522,7 +2522,7 @@ const tests = {
     const sp = await pg.evaluate(async () => {
       const e = window.__e, P = __T.P; P.pos.set(0, 0, 0); e.pos.set(0, 0, 9); e.vel.set(0, 0, 0); e.cd = 9; e.ai = 'approach'; e.stun = 0;
       let v = 0; await new Promise(r => { let n = 0; const t = () => { v = Math.max(v, Math.hypot(e.vel.x, e.vel.z)); if (++n > 30) r(); else requestAnimationFrame(t); }; t(); });
-      const B = await import('/src/data/tuning.js'); return {v, max: B.F_SPEED};
+      const B = await import('/src/data/tuning/enemies.js'); return {v, max: B.F_SPEED};
     });
     assert(sp.v > 0 && sp.v <= sp.max * 0.5 + 0.01, 'velocità in Freeze: ' + JSON.stringify(sp));
     // seconda applicazione mentre è in Freeze: blocco di ghiaccio (come l'Ice Storm)

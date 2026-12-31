@@ -3,7 +3,8 @@
 import {$, restartAnim} from '../core.js';
 import {flareSvg} from '../ui/icons.js';
 import {game} from '../core/game.js';
-import {BUY_T, HOLD_T} from '../data/tuning.js';
+import {HOLD_T} from '../data/tuning/player.js';
+import {BUY_T} from '../data/tuning/merchant.js';
 const STICK_R = 54;        // raggio dello stick virtuale in px
 const PAD_DEAD = 0.2;      // zona morta della levetta del gamepad
 

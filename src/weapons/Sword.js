@@ -3,9 +3,9 @@
 import {game} from '../core/game.js';
 import {PAL} from '../data/palette.js';
 import {DEG} from '../core.js';
-import {ACTIVE_T, AIM_RANGE, ATK_ARC, ATK_CD, ATK_RANGE, ATK_T, BACK_HIT_AT, BACK_T, BASH_DASH_AT, BASH_DASH_T, BASH_DASH_V, BASH_T,
-        COMBO_KB, FIN_CD, FIN_HIT_AT, FIN_LUNGE, FIN_T, FIN_W,
-        GALE_ARC, GALE_FORCE, GALE_LEN, GALE_T, GUARD_ARC, GUARD_RANGE, HIT_AT, LUNGE} from '../data/tuning.js';
+import {ACTIVE_T, AIM_RANGE, ATK_ARC, ATK_CD, ATK_RANGE, ATK_T, HIT_AT, LUNGE} from '../data/tuning/combat.js';
+import {BACK_HIT_AT, BACK_T, BASH_DASH_AT, BASH_DASH_T, BASH_DASH_V, BASH_T, COMBO_KB, FIN_CD, FIN_HIT_AT, FIN_LUNGE, FIN_T,
+  FIN_W, GALE_ARC, GALE_FORCE, GALE_LEN, GALE_T, GUARD_ARC, GUARD_RANGE} from '../data/tuning/weapons.js';
 import {inArc, knockDir, showSweep} from '../combat.js';
 import {backslashPose, bashPose, finisherPose, makeStab, makeSweep, slashPose} from '../entities/models.js';
 import {makeRam, updateRam} from '../fx/ram.js';

@@ -2,7 +2,7 @@
 // (il bersaglio intanto è paralizzato). Segue i due nemici; lo zigzag cambia a scatti (tremolio), sul bersaglio crepitano schegge.
 import {emitSpark} from './fire.js';
 import {fxPool, ghost} from './instanced.js';
-import {THUNDER_STUN} from '../data/tuning.js';
+import {THUNDER_STUN} from '../data/tuning/elements.js';
 import {system} from '../core/systems.js';
 import {strikeLight} from './glow.js';
 const SEGS = 14;           // segmenti della saetta

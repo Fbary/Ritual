@@ -3,9 +3,9 @@
 // Le armi leggono i valori con weapon.tier(move) (weapons/Weapon.js), i favor le schede (favors/SwordFavor.js).
 // Per ritoccare o aggiungere un livello si cambia solo la sua riga; max del favor (data/favors.js) = numero di righe.
 // steps: colpi della combo sbloccati · una chiave col nome della mossa (slash, thrust, ...) vale solo per quella mossa.
-import {BASH_ARC, BASH_DASH_T, BASH_RANGE, FIN_BIG_KB, FIN_BIG_RANGE, FIN_KB, FIN_RANGE, FLURRY_JABS, FLURRY_LONG_JABS, FLURRY_LONG_T, FLURRY_T,
-        GUARD_ARC, GUARD_RANGE, HEAVY_IMPACT, HSPIN_WIDE, JAV_STUN, LONG_DASH, SPEAR_LONG, STOMP_R, STOMP_WAVE_BIG_R, STOMP_WAVE_R, STOMP_WIDE,
-        WIDE_ARC, WIDE_RANGE} from './tuning.js';
+import {BASH_ARC, BASH_DASH_T, BASH_RANGE, FIN_BIG_KB, FIN_BIG_RANGE, FIN_KB, FIN_RANGE, FLURRY_JABS, FLURRY_LONG_JABS,
+  FLURRY_LONG_T, FLURRY_T, GUARD_ARC, GUARD_RANGE, HEAVY_IMPACT, HSPIN_WIDE, JAV_STUN, LONG_DASH, SPEAR_LONG, STOMP_R,
+  STOMP_WAVE_BIG_R, STOMP_WAVE_R, STOMP_WIDE, WIDE_ARC, WIDE_RANGE} from './tuning/weapons.js';
 export const WEAPON_LEVELS = {
   sword: {
     // range, arc: × portata e apertura del player · kb: spinta del colpo se chiude la combo · gale: onda d'urto davanti

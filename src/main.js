@@ -6,7 +6,6 @@ import './core/events.js';
 import './core/save.js';
 import './core/math.js';
 import './ui/icons.js';
-import './data/tuning.js';
 import './data/archetypes.js';
 import './data/favors.js';
 import './data/waves.js';

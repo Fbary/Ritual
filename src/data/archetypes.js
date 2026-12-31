@@ -7,7 +7,7 @@
 // phases (soglie della vita rimasta che fanno cambiare fase: Enemy.onPhase) · immune (id degli stati che non accetta).
 // Il comportamento è nella classe dell'archetipo (src/entities/enemies/).
 // L'ordine conta: è il pool da cui pescano le ondate casuali.
-import {A_HP, F_HP, K_HP, S_HP, SO_HP} from './tuning.js';
+import {A_HP, F_HP, K_HP, S_HP, SO_HP} from './tuning/enemies.js';
 export const ARCHETYPES = {
   fighter: {hp: F_HP, charge: 0.20, coins: [1, 2]},
   archer:  {hp: A_HP, charge: 0.15, coins: [1, 2]},

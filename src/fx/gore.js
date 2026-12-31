@@ -1,7 +1,7 @@
 // Ritual — teste mozzate, busti tagliati, knight diviso
 import {R} from '../core.js';
 import {game} from '../core/game.js';
-import {FRICTION, KB} from '../data/tuning.js';
+import {FRICTION, KB} from '../data/tuning/combat.js';
 import {scene} from '../render/world.js';
 import {emitBlood, emitFountain} from './blood.js';
 

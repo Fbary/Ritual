@@ -3,8 +3,8 @@
 import {PAL} from '../data/palette.js';
 import {game} from '../core/game.js';
 import {angDiff, lerpAngle} from '../core/math.js';
-import {KB_PLAYER, MAGNET_R, SHIELD_BACK_ARC, SHIELD_COLOR, SHIELD_GUARD_ARC, SHIELD_WORN, STUN_PLAYER, INVULN,
-        TEETER_BACK, TEETER_MAX_V, TEETER_OUT_RATE, TEETER_SAVE, TEETER_SHOVE, TEETER_T, WALK_KNEE, WALK_KNEE_BASE, WALK_KNEE_POW} from '../data/tuning.js';
+import {KB_PLAYER, MAGNET_R, SHIELD_BACK_ARC, SHIELD_COLOR, SHIELD_GUARD_ARC, SHIELD_WORN, STUN_PLAYER, INVULN, TEETER_BACK,
+  TEETER_MAX_V, TEETER_OUT_RATE, TEETER_SAVE, TEETER_SHOVE, TEETER_T, WALK_KNEE, WALK_KNEE_BASE, WALK_KNEE_POW} from '../data/tuning/player.js';
 import {R} from '../core.js';
 const TEETER_R = R - 0.3;   // dove si resta in bilico: piedi sulla pietra, busto sporto sul vuoto
 import {emitPebbles} from '../fx/debris.js';

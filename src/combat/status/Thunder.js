@@ -6,7 +6,7 @@
 // direttamente): nessuno prende due volte danno dalla stessa mossa e i Bolt non tornano indietro.
 // La scarica passa dall'evento enemyDamage (Enemy.hurt / charDeath, prima del danno): niente import circolari con i nemici.
 import {game} from '../../core/game.js';
-import {THUNDER_BOLTS, THUNDER_R, THUNDER_STUN, THUNDER_T} from '../../data/tuning.js';
+import {THUNDER_BOLTS, THUNDER_R, THUNDER_STUN, THUNDER_T} from '../../data/tuning/elements.js';
 import {emitSpark} from '../../fx/fire.js';
 import {bolt} from '../../fx/bolt.js';
 import {infuseCooldown} from './infuseCd.js';

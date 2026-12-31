@@ -3,7 +3,7 @@
 // e lo stato finisce. Dal livello 5 l'esplosione fa un danno anche ai nemici entro BURN_SPLASH_R (senza bruciarli).
 // Già in fiamme: una nuova bruciatura non fa ripartire il conto (vedi burn()).
 import {game} from '../../core/game.js';
-import {BURN_SPLASH_R, BURN_T} from '../../data/tuning.js';
+import {BURN_SPLASH_R, BURN_T} from '../../data/tuning/elements.js';
 import {emitFlame, fireNova, fireSplash} from '../../fx/fire.js';
 import {StatusEffect} from './StatusEffect.js';
 import {infuseCooldown} from './infuseCd.js';

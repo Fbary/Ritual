@@ -2,7 +2,7 @@
 // spirito, pulsante d'attacco che diventa "compra" o "campana", monete che volano. Che cosa mostrare lo dice Merchant.js
 import {game} from '../../core/game.js';
 import {SHOP} from '../../data/shop.js';
-import {BUY_T} from '../../data/tuning.js';
+import {BUY_T} from '../../data/tuning/merchant.js';
 import {camera} from '../../render/camera.js';
 import {potionSvg} from '../../ui/icons.js';
 import {peds} from './stand.js';

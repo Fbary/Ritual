@@ -3,7 +3,10 @@
 import {DANGER_GLOW, PAL} from '../../data/palette.js';
 import {game} from '../../core/game.js';
 import {angDiff, ease} from '../../core/math.js';
-import {ATK_ARC, ATK_RANGE, ATK_T, F_WINDUP_FAST, HIT_AT, K_ATK_T, K_CD, K_GUARD_ARC, K_HOLD, K_RECOVER, K_SHIELD_HP, K_SPEED, K_SPEED_BROKEN, K_TRIGGER, K_TURN_BROKEN, K_TURN_FAST, K_TURN_SNAP, K_TURN_STEP, K_WINDUP, LUNGE, PARRY_KB, PARRY_STAGGER, SHIELD_COLOR, SHIELD_WORN} from '../../data/tuning.js';
+import {ATK_ARC, ATK_RANGE, ATK_T, HIT_AT, LUNGE, PARRY_KB, PARRY_STAGGER} from '../../data/tuning/combat.js';
+import {SHIELD_COLOR, SHIELD_WORN} from '../../data/tuning/player.js';
+import {F_WINDUP_FAST, K_ATK_T, K_CD, K_GUARD_ARC, K_HOLD, K_RECOVER, K_SHIELD_HP, K_SPEED, K_SPEED_BROKEN, K_TRIGGER,
+  K_TURN_BROKEN, K_TURN_FAST, K_TURN_SNAP, K_TURN_STEP, K_WINDUP} from '../../data/tuning/enemies.js';
 import {Hit, resolveHit} from '../../combat/Hit.js';
 import {lam} from '../../render/world.js';
 import {makeShield, shardMat, slashPose} from '../models.js';
