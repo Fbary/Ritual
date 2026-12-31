@@ -46,26 +46,28 @@ export class Sorcerer extends Enemy {
   initialCd() { return 0; }
   onSpawn() {
     const e = this;
-    e.ai = 'spawn'; e.shield = true; e.shieldT = 0; e.shieldK = 1; e.tpT = 0; e.wardUntil = -1; e.m.orb.visible = false;
-    e.bubble.visible = true; e.bubble.scale.setScalar(1); e.m.g.scale.setScalar(MODEL_S); e.m.hat.visible = true;
+    e.ai = 'spawn'; e.bubbleOn = true; e.bubbleT = 0; e.bubbleK = 1; e.tpT = 0; e.wardUntil = -1; e.m.orb.visible = false;
+    e.bubble.visible = true; e.bubble.scale.setScalar(1); e.squash = null; e.m.hat.visible = true;
   }
   hideAim() { this.aim.visible = false; this.m.orb.visible = false; }
   onHurt() { this.ai = 'step'; this.aiT = 0.8; this.hideAim(); }
   onKilled() { this.hideAim(); this.bubble.visible = false; }
   onFall() { this.bubble.visible = false; this.hideAim(); super.onFall(); }
   onFreeze() { super.onFreeze(); this.hideAim(); }
-  get shielded() { return this.shield && !this.has('frozen'); }
+  get bubbleUp() { return this.bubbleOn && !this.has('frozen'); }
   get warded() { return game.tAlive < this.wardUntil; }   // appena rotta la bolla: niente lo tocca
-  get magicWard() { return this.warded || !!this.shielded; }
+  get magicWard() { return this.warded || !!this.bubbleUp; }
   // la bolla para tutto ciò che si può parare...
-  blockHit(hit) { if (this.warded) return true; if (!this.shielded) return false; this.breakShield(); return true; }
+  blockHit(hit) { if (this.warded) return true; if (!this.bubbleUp) return false; this.popBubble(); return true; }
   // ...e anche i colpi imparabili (furia, colpo a terra): non c'è danno, solo la bolla che scoppia
-  hurt(hit) { if (this.warded) return; if (this.shielded) { this.breakShield(); return; } super.hurt(hit); }
-  shove(kx, kz, force = 1) { if (this.warded) return; if (this.shielded) { this.breakShield(); return; } super.shove(kx, kz, force); }
-  rejects(status) { return this.warded; }   // nessuno stato nel colpo che rompe la bolla (StatusSet.add)
-  breakShield() {
+  hurt(hit) { if (this.warded) return; if (this.bubbleUp) { this.popBubble(); return; } super.hurt(hit); }
+  shove(kx, kz, force = 1) { if (this.warded) return; if (this.bubbleUp) { this.popBubble(); return; } super.shove(kx, kz, force); }
+  rejects(status) { return this.warded; }
+  // tempesta di fuoco (un'area che non si para): con la bolla su, la bolla scoppia e lui non brucia
+  absorbsArea() { if (!this.bubbleUp) return false; this.popBubble(); return true; }   // nessuno stato nel colpo che rompe la bolla (StatusSet.add)
+  popBubble() {
     const e = this;
-    e.shield = false; e.shieldT = SO_SHIELD_T; e.hideAim();
+    e.bubbleOn = false; e.bubbleT = SO_SHIELD_T; e.hideAim();
     e.wardUntil = game.tAlive + SO_WARD;
     e.statuses.remove('stunned');   // si porta via anche uno stordimento di prima
     const x = e.pos.x, z = e.pos.z;
@@ -163,23 +165,24 @@ export class Sorcerer extends Enemy {
       e.aim.position.set(e.pos.x, 0, e.pos.z); e.aim.rotation.y = e.yaw;
       e.aimMat.opacity = e.aiT < 0.35 ? (blink ? 0.75 : 0.25) : 0.12 + 0.3 * u;
     }
-    this.animShield(dt);
+    this.animBubble(dt);
     if (Math.hypot(e.pos.x, e.pos.z) > EDGE) e.startFall();
   }
   startStep(T) { const e = this; e.ai = 'step'; e.aiT = T; e.side = Math.random() < 0.5 ? 1 : -1; e.hideAim(); }
   startCast() { const e = this; e.ai = 'cast'; e.aiT = SO_CAST; }
   // bolla: si riforma dopo SO_SHIELD_T (cresce con un tremolio), a riposo pulsa piano; ricomparsa dopo il teletrasporto
-  animShield(dt) {
+  animBubble(dt) {
     const e = this;
-    if (!e.shield) { e.shieldT -= dt; if (e.shieldT <= 0) { e.shield = true; arcaneBurst(e.pos.x, e.pos.z, 8); } }
-    e.shieldK += ((e.shield ? 1 : 0) - e.shieldK) * (1 - Math.exp(-(e.shield ? 6 : 30) * dt));
-    const k = e.shieldK, pulse = 1 + Math.sin(game.tAlive * 3 + e.side) * 0.03;
+    if (!e.bubbleOn) { e.bubbleT -= dt; if (e.bubbleT <= 0) { e.bubbleOn = true; arcaneBurst(e.pos.x, e.pos.z, 8); } }
+    e.bubbleK += ((e.bubbleOn ? 1 : 0) - e.bubbleK) * (1 - Math.exp(-(e.bubbleOn ? 6 : 30) * dt));
+    const k = e.bubbleK, pulse = 1 + Math.sin(game.tAlive * 3 + e.side) * 0.03;
     e.bubble.visible = k > 0.02;
     e.bubble.scale.setScalar(Math.max(0.01, k * pulse));
-    const flick = e.shield && k < 0.95 && Math.random() < 0.4 ? 0.4 : 1;
+    const flick = e.bubbleOn && k < 0.95 && Math.random() < 0.4 ? 0.4 : 1;
     e.bubbleMat.opacity = BUBBLE_A * flick; e.edgeMat.opacity = 0.5 * flick;
-    if (e.tpT > 0) { e.tpT = Math.max(0, e.tpT - dt); e.m.g.scale.set(MODEL_S * (1 - e.tpT * 1.2), MODEL_S * (1 + e.tpT * 2), MODEL_S * (1 - e.tpT * 1.2)); }
-    else e.m.g.scale.setScalar(MODEL_S);
+    // ricomparsa dal teletrasporto: stretto e allungato, poi torna normale (e.squash: la scala la applica update.js)
+    if (e.tpT > 0) { e.tpT = Math.max(0, e.tpT - dt); e.squash = [1 - e.tpT * 1.2, 1 + e.tpT * 2]; }
+    else e.squash = null;
   }
 }
 // nuvola di particelle bianche e rosse (teletrasporto, bolla che scoppia o si riforma)

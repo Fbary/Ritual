@@ -27,6 +27,7 @@ export class Enemy extends Entity {
   get roamAi() { return 'approach'; }
   // attesa prima del primo attacco
   initialCd() { return 0.6 + Math.random() * 1.4; }
+  absorbsArea() { return false; }   // un effetto ad area che non si para (Flame Storm): true se lo assorbe senza subirlo (bolla del Sorcerer)
   spawn(x, z) {
     const F = this;
     F.statuses.clear(); restoreBody(F);

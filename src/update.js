@@ -205,8 +205,8 @@ export function update(dt) {
     if (e.active === false) { if (e.sweep) e.sweep.mat.opacity = 0; continue; }
     e.m.g.position.copy(e.pos);
     e.m.g.rotation.y = e.yaw;
-    const s = 1.35 * (e.pop < 1 ? (e.st === 'ground' ? 1 - Math.pow(1 - e.pop, 3) : e.pop) : 1);
-    e.m.g.scale.setScalar(Math.max(0.01, s));
+    const s = Math.max(0.01, 1.35 * (e.pop < 1 ? (e.st === 'ground' ? 1 - Math.pow(1 - e.pop, 3) : e.pop) : 1)), q = e.squash;   // squash: [larghezza, altezza] (ricomparsa del Sorcerer)
+    if (q) e.m.g.scale.set(s * q[0], s * q[1], s * q[0]); else e.m.g.scale.setScalar(s);
     e.flash = Math.max(0, e.flash - dt);
     const fl = e.flash > 0 ? 0.9 : 0;
     for (const mt of e.m.mats) mt.emissive.setScalar(fl);

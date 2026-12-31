@@ -15,7 +15,7 @@ export class FlameFavor extends Favor {
     const s = STEPS[this.level]; return {...super.card(), name: s[0], desc: s[1]};
   }
   choose() {
-    if (this.maxed) { flameStorm(e => burn(e)); return; }   // Flame Storm
+    if (this.maxed) { flameStorm(e => e.absorbsArea() || burn(e)); return; }   // Flame Storm (la bolla del Sorcerer scoppia e lo protegge)
     this.level++; game.flameLv = this.level;
     game.screenFx.flash('radial-gradient(ellipse at center,rgba(255,170,60,.1) 30%,rgba(230,90,20,.4) 100%)');
   }

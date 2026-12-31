@@ -302,23 +302,23 @@ const tests = {
       const s = __T.enemies.find(e => e.active && e.type === 'sorcerer'), x = s.pos.x, z = s.pos.z;
       __T.P.yaw = Math.atan2(x, z); s.pos.set(Math.sin(__T.P.yaw) * 1.4, 0, Math.cos(__T.P.yaw) * 1.4); const x0 = s.pos.x, z0 = s.pos.z;
       __T.playerHits();
-      return {hp: s.hp, max: s.arch.hp, shield: s.shield, active: s.active, ai: s.ai, jump: Math.hypot(s.pos.x - x0, s.pos.z - z0), far: Math.hypot(s.pos.x, s.pos.z), r: Math.hypot(s.pos.x, s.pos.z)};
+      return {hp: s.hp, max: s.arch.hp, shield: s.bubbleOn, active: s.active, ai: s.ai, jump: Math.hypot(s.pos.x - x0, s.pos.z - z0), far: Math.hypot(s.pos.x, s.pos.z), r: Math.hypot(s.pos.x, s.pos.z)};
     });
     assert(h.active && h.hp === h.max && !h.shield, 'la bolla non ha parato il colpo: ' + JSON.stringify(h));
     assert(h.ai === 'appear' && h.jump > 5 && h.far >= 10, 'non si è teletrasportato lontano: ' + JSON.stringify(h));
     // la bolla si riforma dopo SO_SHIELD_T
     const r = await pg.evaluate(async () => {
       const s = __T.enemies.find(e => e.active && e.type === 'sorcerer');
-      s.shieldT = 0.15;
-      await new Promise(res => { const t0 = performance.now(); const k = () => (s.shield || performance.now() - t0 > 5000) ? res() : requestAnimationFrame(k); k(); });
+      s.bubbleT = 0.15;
+      await new Promise(res => { const t0 = performance.now(); const k = () => (s.bubbleOn || performance.now() - t0 > 5000) ? res() : requestAnimationFrame(k); k(); });
       await new Promise(res => setTimeout(res, 500));
-      return {shield: s.shield, vis: s.bubble.visible, k: s.shieldK};
+      return {shield: s.bubbleOn, vis: s.bubble.visible, k: s.bubbleK};
     });
     assert(r.shield && r.vis && r.k > 0.5, 'la bolla non si è riformata: ' + JSON.stringify(r));
     // senza bolla il colpo va a segno (1 hp: muore)
     const k = await pg.T(() => {
       const s = __T.enemies.find(e => e.active && e.type === 'sorcerer');
-      __T.game.atkId++; s.shield = false; s.shieldT = 99; __T.P.yaw = Math.atan2(s.pos.x, s.pos.z); s.pos.set(Math.sin(__T.P.yaw) * 1.4, 0, Math.cos(__T.P.yaw) * 1.4);
+      __T.game.atkId++; s.bubbleOn = false; s.bubbleT = 99; __T.P.yaw = Math.atan2(s.pos.x, s.pos.z); s.pos.set(Math.sin(__T.P.yaw) * 1.4, 0, Math.cos(__T.P.yaw) * 1.4);
       __T.playerHits();
       const lower = s.m.body.children.filter(c => c.userData.lower), top = s.m.body.children.filter(c => !c.userData.lower && c !== s.m.legL && c !== s.m.legR);
       return {hp: s.hp, st: s.st, cut: s.cut, fount: s.fount > 0, splat: !!s.splatAt, hat: s.m.hat.visible,
@@ -349,7 +349,7 @@ const tests = {
       g.flameLv = g.iceLv = g.thunderLv = 0; if (W.javLv != null) W.javLv = 0;
       __T.spawnEnemyAt('sorcerer', 0, z); await new Promise(r => setTimeout(r, 300));
       const s = __T.enemies.find(e => e.active && e.type === 'sorcerer');
-      s.pos.set(0, 0, z); s.vel.set(0, 0, 0); s.shield = true; s.ai = 'cast'; s.aiT = 9;
+      s.pos.set(0, 0, z); s.vel.set(0, 0, 0); s.bubbleOn = true; s.ai = 'cast'; s.aiT = 9;
       P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = 0; P.inv = 9; g.atkCd = 0;
       if (setup === 'stun') W.javLv = 1;
       const {charge} = await import('/src/combat/status/Thunder.js');
@@ -363,7 +363,7 @@ const tests = {
       window.__tp = []; const tpf = s.teleport.bind(s); s.teleport = () => { window.__tp.push(+s.pos.z.toFixed(1)); tpf(); };   // da dove è partito (rotta dal Bolt: ancora dietro lo slime)
       const hp0 = s.hp; P.startAttack(setup === 'thunder' ? 'primary' : (setup === 'stun' || weapon === 'spear') ? 'secondary' : 'primary');
       for (let i = 0; i < 90 && !at; i++) { await frames(1); maxPuffs = Math.max(maxPuffs, fxPool.ghosts.filter(m => m.visible && m.userData.pal === 'arcane').length);
-        if (!s.shield) { delete s.teleport; await frames(2); at = {from: window.__tp[0], v: +Math.hypot(s.vel.x, s.vel.z).toFixed(2), stun: +s.stun.toFixed(2), stunned: s.has('stunned'), ai: s.ai, hp: s.hp, statuses: s.statuses.list.map(x => x.id)}; } }
+        if (!s.bubbleOn) { delete s.teleport; await frames(2); at = {from: window.__tp[0], v: +Math.hypot(s.vel.x, s.vel.z).toFixed(2), stun: +s.stun.toFixed(2), stunned: s.has('stunned'), ai: s.ai, hp: s.hp, statuses: s.statuses.list.map(x => x.id)}; } }
       for (let i = 0; i < 15; i++) { await frames(1); maxPuffs = Math.max(maxPuffs, fxPool.ghosts.filter(m => m.visible && m.userData.pal === 'arcane').length); }
       const later = {v: +Math.hypot(s.vel.x, s.vel.z).toFixed(2), stun: +s.stun.toFixed(2), stunned: s.has('stunned')};
       return {at, later, hp0, puffs: maxPuffs - puffs0, alpha: s.bubbleMat.opacity};
@@ -378,6 +378,36 @@ const tests = {
     }
     const a = await pg.T(() => __T.enemies.find(e => e.type === 'sorcerer').bubbleMat.opacity);
     assert(a > 0 && a <= 0.2, 'bianco della bolla troppo opaco: ' + a);
+  },
+  async 'sorcerer: ucciso da congelato non lascia scudi, ricompare deformato dal teletrasporto, Flame Storm gli fa scoppiare la bolla senza bruciarlo'(pg) {
+    await play(pg, true);
+    const frames = n => pg.evaluate(n => new Promise(r => { let k = 0; const t = () => ++k > n ? r() : requestAnimationFrame(t); t(); }), n);
+    const fresh = () => pg.T(() => { for (const d of __T.enemies) if (d.active) d.active = false, d.m.g.visible = false; __T.game.waves.phase = 'pause'; __T.game.waves.t = 999;
+      for (const k of __T.shieldDrops) k.on = false; __T.P.pos.set(0, 0, 0); __T.P.vel.set(0, 0, 0); __T.P.inv = 99; __T.spawnEnemyAt('sorcerer', 0, -6);
+      const s = __T.enemies.find(e => e.active && e.type === 'sorcerer'); s.ai = 'cast'; s.aiT = 99; return s.bubbleOn; });
+    // ucciso da congelato con la bolla ancora carica: niente scudo a terra per il player
+    assert(await fresh(), 'il sorcerer nasce con la bolla');
+    await frames(40);
+    await pg.T(() => { const s = __T.enemies.find(e => e.active && e.type === 'sorcerer'); s.statuses.add(new __T.Frozen()); __T.hurtEnemy(s, 0, -1); });
+    await pg.waitForTimeout(2500);
+    let r = await pg.T(() => ({dead: !__T.enemies.some(e => e.active && e.type === 'sorcerer' && e.st === 'ground'), shields: __T.shieldDrops.filter(k => k.on).length}));
+    assert(r.dead && r.shields === 0, 'congelato e ucciso: ' + JSON.stringify(r));
+    // teletrasporto: ricompare stretto e allungato, poi torna alla scala normale
+    await fresh(); await frames(40);
+    await pg.T(() => { const s = __T.enemies.find(e => e.active && e.type === 'sorcerer'); s.popBubble(); });
+    await frames(2);
+    r = await pg.T(() => { const g = __T.enemies.find(e => e.active && e.type === 'sorcerer').m.g.scale; return {x: g.x, y: g.y}; });
+    assert(r.y > r.x * 1.3, 'ricomparsa senza deformazione: ' + JSON.stringify(r));
+    await pg.waitForTimeout(800);
+    r = await pg.T(() => { const g = __T.enemies.find(e => e.active && e.type === 'sorcerer').m.g.scale; return {x: +g.x.toFixed(3), y: +g.y.toFixed(3)}; });
+    assert(r.x === 1.35 && r.y === 1.35, 'dopo la ricomparsa la scala torna normale: ' + JSON.stringify(r));
+    // Flame Storm: con la bolla su, la bolla scoppia e lui non brucia; un Fighter nello stesso giro brucia
+    await fresh(); await frames(40);
+    await pg.T(() => { __T.spawnEnemyAt('fighter', 3, 0); const F = __T.game.favors.get('flame'); F.level = F.max; __T.game.flameLv = F.max; F.choose(); });
+    await pg.waitForTimeout(1500);
+    r = await pg.T(() => { const s = __T.enemies.find(e => e.type === 'sorcerer'), f = __T.enemies.find(e => e.type === 'fighter');
+      return {sAlive: s.active && s.st === 'ground' && !s.charred, sHp: s.hp, bubble: s.bubbleOn, sBurn: s.has('burn'), fBurned: f.has('burn') || f.charred || !f.active}; });
+    assert(r.sAlive && r.sHp === 1 && !r.bubble && !r.sBurn && r.fBurned, 'Flame Storm sul sorcerer con la bolla: ' + JSON.stringify(r));
   },
   async 'sorcerer: la sfera colpisce il player e le armi non la respingono'(pg) {
     await play(pg);
@@ -395,7 +425,7 @@ const tests = {
       for (let i = 0; i < 4; i++) await new Promise(res => requestAnimationFrame(res));
       const same = !o.deflected && (o.v.x * v0[0] + o.v.z * v0[1]) > 0;
       await wait(() => !o.on);
-      return {same, deflected: o.deflected, hurt: P.inv > 0, shield: s.shield};
+      return {same, deflected: o.deflected, hurt: P.inv > 0, shield: s.bubbleOn};
     });
     assert(typeof r === 'object', 'sfera non lanciata: ' + r);
     assert(r.same && !r.deflected, 'un attacco con l\'arma ha respinto la sfera: ' + JSON.stringify(r));
