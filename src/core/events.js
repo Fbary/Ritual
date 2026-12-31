@@ -1,7 +1,8 @@
 // Ritual — bus degli eventi: chi fa qualcosa lo annuncia (emit), chi deve reagire si iscrive (on)
 // Così un sistema nuovo (audio, statistiche, achievement...) si aggancia agli eventi senza toccare il codice che li genera.
 // Eventi: enemyKilled {enemy, fell}, enemyFell {enemy}, hitLanded, parry, clash, shieldHit, arrowDeflected, knightSplit,
-//         playerBlocked, playerHurt, playerKilled, levelUp {level}, favorUsed {favor}
+//         playerBlocked, playerHurt, playerKilled {by, cut}, levelUp {level}, favorUsed {favor},
+//         runStart (partita iniziata), runEnd {cause: 'killed'|'fell', by, cut, level, wave, kills, time, coins, weapon} (vedi game.js runStats)
 import {game} from './game.js';
 class EventBus {
   constructor() { this.handlers = {}; }

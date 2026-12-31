@@ -85,6 +85,7 @@ export function startGame() {
   P.pop = 0; P.flash = 0.2; P.m.g.visible = true;
   fillCharge();
   game.state = 'play';
+  game.events.emit('runStart');   // partita nuova: ogni sistema è già ripulito (reset)
 }
 function resize() {
   renderer.setSize(innerWidth, innerHeight, false);

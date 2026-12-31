@@ -11,7 +11,8 @@ rosso = i nemici e i loro preavvisi; arancio, azzurro e giallo = fuoco, ghiaccio
   - `src/core/game.js` — registro `game`: i sistemi creati in `main.js` (`game.input`, `game.hud`, `game.menu`, ...)
     e lo stato condiviso della partita (`game.state`, `game.hp`, `game.shake`, `game.hitstop`, ...)
   - `src/core/events.js` — bus degli eventi (`game.events`): uccisioni, colpi, level up, favor... la vibrazione, il punteggio
-    e i drop reagiscono agli eventi invece di essere chiamati a mano
+    e i drop reagiscono agli eventi invece di essere chiamati a mano. `runStart` a inizio partita e `runEnd` alla fine, con il riepilogo
+    (`game.js` `runStats()`: morto o caduto, archetipo che ha ucciso, tagliato, livello, ondata, uccisioni, durata, coin, arma): la base per achievement e salvataggi
   - `src/core/systems.js` — registro dei sistemi: ogni effetto o sistema (particelle, pickup, proiettili, scie, tempeste, teschio...)
     si registra da solo con `system({name, phase, order, update, reset})`; `update.js` li aggiorna per fase (`fx`, `projectiles`, `post`),
     il loop di `main.js` quelli in tempo reale (`ui`, `realtime`) e il reset della partita li ripulisce tutti. Un effetto nuovo è un file solo

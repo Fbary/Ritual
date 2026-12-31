@@ -1173,6 +1173,31 @@ const tests = {
     await pg.until(() => document.getElementById('over').classList.contains('show'), null, 30000);
     assert(await pg.T(() => document.getElementById('otitle').textContent) === 'Defeated', 'titolo errato');
   },
+  async 'eventi della partita: runStart all inizio, runEnd con il riepilogo (ucciso da chi, tagliato, caduto, ondata, uccisioni, arma)'(pg) {
+    await pg.T(() => { window.__runs = []; for (const n of ['runStart', 'runEnd', 'playerKilled']) __T.game.events.on(n, d => __runs.push([n, d || null])); });
+    await play(pg, true);
+    // ucciso dalla spada di un Fighter, dopo due uccisioni
+    await pg.T(() => {
+      const at = (x, z) => { __T.spawnEnemyAt('fighter', x, z); return __T.enemies.find(e => e.active && e.st === 'ground' && e.pos.x === x && e.pos.z === z); };
+      for (const [x, z] of [[4, 0], [-4, 0]]) { const d = at(x, z); d.hp = 1; __T.hurtEnemy(d, 1, 0); }
+      const f = at(1.5, 0); __T.hp = 1; __T.P.shieldHp = 0; __T.P.inv = 0;
+      __T.resolveHit(new __T.Hit(f, __T.P, -1, 0));
+    });
+    await pg.until(() => __runs.some(r => r[0] === 'runEnd'), null, 30000);
+    let r = await pg.T(() => __runs);
+    assert(r[0][0] === 'runStart', 'prima runStart: ' + JSON.stringify(r));
+    const k = r.find(x => x[0] === 'playerKilled')[1], e = r.find(x => x[0] === 'runEnd')[1];
+    assert(k.by === 'fighter' && k.cut === true, 'playerKilled: ' + JSON.stringify(k));
+    assert(e.cause === 'killed' && e.by === 'fighter' && e.cut && e.kills === 2 && e.wave >= 1 && e.level === 1 && e.weapon === 'sword' && e.time > 0, 'runEnd: ' + JSON.stringify(e));
+    // nuova partita, caduta dal bordo senza arma: niente killer, arma nulla
+    await pg.T(() => { __runs = []; __T.startGame(); });
+    await pg.until(() => __T.state === 'play');
+    await pg.T(() => __T.P.pos.set(__T.EDGE + 0.3, 0, 0));
+    await pg.until(() => __runs.some(r => r[0] === 'runEnd'), null, 30000);
+    r = await pg.T(() => __runs);
+    const f = r.find(x => x[0] === 'runEnd')[1];
+    assert(r[0][0] === 'runStart' && f.cause === 'fell' && f.by === null && f.kills === 0 && f.weapon === null, 'caduta: ' + JSON.stringify(r));
+  },
   async 'caduta dal bordo: You fell'(pg) {
     await play(pg);
     await pg.T(() => { __T.P.pos.set(__T.EDGE + 0.3, 0, 0); });

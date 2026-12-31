@@ -8,7 +8,7 @@ import {showCoins} from './progression/pickups.js';
 import {camTarget, showMenu, startGame} from './render/camera.js';
 import {enemies} from './entities/enemies/registry.js';
 import {guardClear} from './entities/guard.js';
-export let overAt = 0, kills = 0; game.tAlive = 0;
+export let overAt = 0, kills = 0; game.tAlive = 0; game.killedBy = null;
 game.atkCd = 0; game.atkBuf = 0; game.atkId = 0;   // shake, hitstop e slowmo: core/juice.js
 
 export function reset() {
@@ -30,12 +30,19 @@ export function reset() {
   game.waves.reset(); game.merchant.reset(); game.potions.reset();
   camTarget.set(0, 0.6, 0);
   game.gameOver.hide(); game.hud.setWave(1);
-  game.pLevel = 1; game.hud.setLevel(1);
+  game.pLevel = 1; game.hud.setLevel(1); game.killedBy = null;
   resetSystems();   // effetti e sistemi registrati (core/systems.js): particelle, pickup, proiettili, scie, teschio...
+}
+// riepilogo della partita, per la schermata finale e per chi ascolta runEnd (statistiche, achievement, salvataggi)
+export function runStats() {
+  return {cause: P.deadT > 0 ? 'killed' : 'fell', by: game.killedBy, cut: !!P.cut, level: game.pLevel, wave: game.waves.wave, kills,
+          time: game.tAlive, coins: game.coins, weapon: game.armed ? P.weapon.id : null};
 }
 export function gameOver(title) {
   game.state = 'over'; overAt = performance.now();
-  game.gameOver.show(title || 'You fell', {level: game.pLevel, wave: game.waves.wave, kills});
+  const run = runStats();
+  game.gameOver.show(title || 'You fell', {level: run.level, wave: run.wave, kills});
+  game.events.emit('runEnd', run);
 }
 // fine partita: Back riporta al menu (senza rifare l'intro), così si possono spendere i coin prima del prossimo match
 export function backToMenu() {

@@ -56,7 +56,8 @@ function killPlayer(hit) {
   setImpact(0.24, 0.6);
   slowmo(DEATH_SLOW_T, DEATH_SLOW_SCALE); game.camZoomTo = DEATH_ZOOM;
   game.screenFx.death();
-  game.events.emit('playerKilled');
+  game.killedBy = hit && hit.attacker && hit.attacker.type || null;   // archetipo che ha dato il colpo di morte (riepilogo, achievement)
+  game.events.emit('playerKilled', {by: game.killedBy, cut: P.cut});
 }
 
 // cuori raccoglibili a terra (modello voxel fluttuante)
