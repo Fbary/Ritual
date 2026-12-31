@@ -4,11 +4,11 @@
 // Già in fiamme: una nuova bruciatura non fa ripartire il conto (vedi burn()).
 import {game} from '../../core/game.js';
 import {BURN_SPLASH_R, BURN_T} from '../../data/tuning.js';
-import {enemies} from '../../entities/enemies/registry.js';
 import {emitFlame, fireNova, fireSplash} from '../../fx/fire.js';
 import {StatusEffect} from './StatusEffect.js';
 import {infuseCooldown} from './infuseCd.js';
 import {hitstop, shake} from '../../core/juice.js';
+import {enemies} from '../../entities/enemies/pool.js';
 export class Burning extends StatusEffect {
   constructor() { super('burn', BURN_T[game.flameLv || 0]); }
   update(e, dt) {

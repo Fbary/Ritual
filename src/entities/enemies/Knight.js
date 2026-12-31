@@ -12,10 +12,10 @@ import {makeFoe} from '../foes.js';
 import {P} from '../Player.js';
 import {emitBlood} from '../../fx/blood.js';
 import {splitKnight} from '../../fx/gore.js';
-import {emitSparks, inArc, knockDir, showSweep} from '../../combat.js';
+import {inArc, knockDir, showSweep} from '../../combat.js';
 import {Enemy} from './Enemy.js';
 import {setImpact} from '../../core/juice.js';
-export const shardMat = new THREE.MeshLambertMaterial({color: SHIELD_COLOR, flatShading: true});
+import {emitSparks} from '../../fx/sparks.js';
 export class Knight extends Enemy {
   constructor() {
     // armatura argentata, elmo chiuso con pennacchio azzurro, spada e grande scudo azzurrino

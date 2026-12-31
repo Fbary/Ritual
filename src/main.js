@@ -74,14 +74,13 @@ import {heads, tops} from './fx/gore.js';
 import {deathBloodPieces} from './fx/deathBlood.js';
 import {systemNames, updateSystems} from './core/systems.js';
 import {startAbsorb} from './progression/skull-charge.js';
-import {dropHeart, pickups} from './player-health.js';
-import {dropShield, shieldDrops, showCoins} from './progression/pickups.js';
+import {dropHeart, dropShield, pickups, shieldDrops, showCoins} from './progression/pickups.js';
 import {renderFrame, retro} from './render/retro.js';
-import {camTarget, camera, placeCamera, showMenu, startGame, updateMenu} from './render/camera.js';
-import {backToMenu, kills, pressAttack} from './game.js';
+import {camTarget, placeCamera, updateMenu} from './render/camera.js';
+import {backToMenu, kills, pressAttack, showMenu, startGame} from './game.js';
 import {updateYells} from './fx/yells.js';
 import {getWeapon} from './data/weapons.js';
-import {enemies, spawnEnemyAt} from './entities/enemies/registry.js';
+import {spawnEnemyAt} from './entities/enemies/registry.js';
 import {FavorManager} from './favors/FavorManager.js';
 import {Upgrades} from './progression/Upgrades.js';
 import {WaveDirector} from './progression/WaveDirector.js';
@@ -105,6 +104,7 @@ import {BUST_SVG, CHAMPIONS, LOCK_SVG, REQUESTS} from './data/codex.js';
 import {FavorPanel} from './ui/FavorPanel.js';
 import {GameOverScreen} from './ui/GameOverScreen.js';
 import {decayShake} from './core/juice.js';
+import {enemies} from './entities/enemies/pool.js';
 
 // ---------- loop ----------
 // arma impugnata dal player

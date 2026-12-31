@@ -23,8 +23,6 @@ import {crystalRing} from '../fx/frost.js';
 import {makeHammer, makeImpact, setHammerPose} from '../entities/models.js';
 import {ELBOW, HERO_HIP, HERO_SHOULDER} from '../entities/hero.js';
 import {runArm, runElbow} from '../entities/run.js';
-import {deflectArrows} from '../entities/enemies/Archer.js';
-import {enemies} from '../entities/enemies/registry.js';
 import {emitPebbles} from '../fx/debris.js';
 import {makeSpinTrail} from '../fx/spinTrail.js';
 import {makeCrack} from '../fx/crack.js';
@@ -32,6 +30,8 @@ import {slamDust} from '../fx/dust.js';
 import {Attack} from './Attack.js';
 import {Weapon} from './Weapon.js';
 import {hitstop, shake} from '../core/juice.js';
+import {enemies} from '../entities/enemies/pool.js';
+import {deflectArrows} from '../entities/enemies/arrows.js';
 
 const TAU = Math.PI * 2;
 // Presa (spostamento del martello lungo il braccio): a riposo le mani stanno vicine a metà manico davanti al petto,

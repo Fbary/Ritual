@@ -227,3 +227,4 @@ export const POTION_LOW = {hits: 3, waves: 1};          // ultime cariche: la pi
 // piega del ginocchio del player camminando (Player.animateWalk): la gamba che torna avanti piega il ginocchio fino a WALK_KNEE
 // (rad, a metà del volo, ~72°); quella d'appoggio resta appena piegata (WALK_KNEE_BASE); WALK_KNEE_POW stringe la piega attorno al picco
 export const WALK_KNEE = 1.25, WALK_KNEE_BASE = 0.08, WALK_KNEE_POW = 1.4;
+export const INVULN = 0.8;               // invulnerabilità del player dopo un colpo subito (evita colpi doppi simultanei)

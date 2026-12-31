@@ -5,12 +5,12 @@ import {game} from '../core/game.js';
 import {ease} from '../core/math.js';
 import {scene} from '../render/world.js';
 import {P} from '../entities/Player.js';
-import {add} from '../fx/lightning.js';
 import {CHARGE_PER_PULSE, SKULL_BASE, SKULL_DARK_BASE, SKULL_DARK_GLOW, SKULL_GLOW, fillMat, setFill, skullDark, skullG, skullMat} from '../render/skull.js';
-import {emitSparks} from '../combat.js';
 import {addPool, fxPool, ghost} from '../fx/instanced.js';
 import {setImpact, shake} from '../core/juice.js';
 import {system} from '../core/systems.js';
+import {add} from '../fx/glow.js';
+import {emitSparks} from '../fx/sparks.js';
 
 // ---------- macchia a terra + energia assorbita dal pattern fino al centro ----------
 // geometria del pattern (stessa usata per disegnarlo): anelli e 16 raggi

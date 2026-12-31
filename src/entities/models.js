@@ -1,6 +1,7 @@
 // Ritual — modelli: slime, scudo, armi, scia del fendente, pose d'attacco (gli umanoidi sono in hero.js e foes.js)
 import {DEG} from '../core.js';
 import {ease} from '../core/math.js';
+import {SHIELD_COLOR} from '../data/tuning.js';
 import {lam, scene} from '../render/world.js';
 import {flat, prismGeo} from './hero.js';
 import {bakeModel} from '../render/bake.js';
@@ -234,3 +235,5 @@ export function slashPose(m, u) {
   m.armR.rotation.y = ay; m.armR.rotation.x = ax; m.sword.rotation.x = wr;
   m.body.rotation.y = by; m.armL.rotation.x = 0.5; m.body.rotation.x = 0.18;
 }
+// schegge dello scudo rotto (Knight, scudo del player)
+export const shardMat = new THREE.MeshLambertMaterial({color: SHIELD_COLOR, flatShading: true});

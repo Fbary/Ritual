@@ -14,12 +14,10 @@ import {makeGale} from '../fx/gale.js';
 import {arcDust} from '../fx/dust.js';
 import {spearStrike} from '../fx/spearFx.js';
 import {Hit, resolveHit} from '../combat/Hit.js';
-import {emitSparks, inArc, knockDir, showSweep} from '../combat.js';
+import {inArc, knockDir, showSweep} from '../combat.js';
 import {makeSpear, makeStab, makeSweep, spearSweepPose, spearThrowPose, thrustPose} from '../entities/models.js';
-import {arrows, backDir, deflectArrows, turnArrow} from '../entities/enemies/Archer.js';
 import {scene} from '../render/world.js';
 import {angDiff} from '../core/math.js';
-import {enemies} from '../entities/enemies/registry.js';
 import {infusions} from '../combat/infusion.js';
 import {areaTrail, swingTrail} from '../fx/swingTrail.js';
 import {crystal, crystalRect, frostSwing} from '../fx/frost.js';
@@ -27,6 +25,9 @@ import {stun} from '../combat/status/Stunned.js';
 import {Attack} from './Attack.js';
 import {Weapon} from './Weapon.js';
 import {hitstop, shake} from '../core/juice.js';
+import {enemies} from '../entities/enemies/pool.js';
+import {emitSparks} from '../fx/sparks.js';
+import {arrows, backDir, deflectArrows, turnArrow} from '../entities/enemies/arrows.js';
 
 // "b" è nel rettangolo davanti ad "a": lungo len, largo 2·halfW (un filo anche dietro, per chi è addosso)
 export function inRect(a, b, len, halfW) {

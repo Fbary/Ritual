@@ -1,16 +1,13 @@
 // Ritual — fulmine di spawn
-import {game} from '../core/game.js';
 import {ease} from '../core/math.js';
 import {scene} from '../render/world.js';
 import {P} from '../entities/Player.js';
 import {shake} from '../core/juice.js';
 import {system} from '../core/systems.js';
+import {add, strikeLight} from './glow.js';
 
 // ---------- fulmine di spawn ----------
-export const add = (mat) => Object.assign(mat, {transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false});
 const strikes = [];
-export const strikeLight = new THREE.PointLight(0xbfe6ff, 0, 16, 2);
-scene.add(strikeLight);
 function makeStrike() {
   const g = new THREE.Group();
   const H = 70;

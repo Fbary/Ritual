@@ -1,13 +1,8 @@
 // Ritual — camera
-import {DEG, R, VIEW_H} from '../core.js';
+import {DEG, VIEW_H} from '../core.js';
 import {game} from '../core/game.js';
 import {cloudPassage, clouds, renderer, scene, sun} from './world.js';
-import {P} from '../entities/Player.js';
-import {strike, updateStrikes} from '../fx/lightning.js';
-import {showCoins} from '../progression/pickups.js';
-import {reset} from '../game.js';
-import {fillCharge} from '../progression/skull-charge.js';
-const START_R = (1.7 + R) / 2;   // punto di comparsa: a metà tra il bordo del teschio e il ciglio dell'arena
+import {updateStrikes} from '../fx/lightning.js';
 
 // ---------- camere ----------
 export const CAM_PITCH = 62, CAM_FOV = 38;          // vista 3/4 fissa
@@ -45,7 +40,7 @@ export function placeCamera() {
 export const INTRO_T = 5.5;                         // durata della salita
 const easeIO = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const _from = new THREE.Vector3(), _to = new THREE.Vector3(), _look = new THREE.Vector3();
-function introCamera() {
+export function introCamera() {
   const u = easeIO(Math.min(1, game.introT / INTRO_T));
   // da sotto, a lato del fusto, girando un poco attorno al pilastro mentre sale
   const end = _to.copy(camTarget).add(camOff);
@@ -59,13 +54,6 @@ function introCamera() {
   sun.target.position.set(0, 0, 0); sun.position.set(10, 30, 12);
   cloudPassage(y);
 }
-export function showMenu(skipIntro) {
-  reset();
-  game.state = 'menu'; game.introT = skipIntro ? INTRO_T : 0;
-  P.m.g.visible = false;
-  game.menu.enter(skipIntro); showCoins();
-  introCamera();
-}
 export function updateMenu(dt) {
   if (game.introT < INTRO_T) {
     game.introT += dt;
@@ -74,18 +62,6 @@ export function updateMenu(dt) {
   introCamera();
   updateStrikes(dt);
   clouds.rotation.y += dt * 0.006;
-}
-export function startGame() {
-  reset();
-  game.menu.leave();
-  // il player arriva come i nemici, col suo fulmine: a nord (in alto sullo schermo), a metà strada tra il teschio
-  // e il bordo, rivolto al teschio, senza arma. Il teschio è già carico: il primo tocco fa scegliere l'arma (vedi levelUp / Arming)
-  P.pos.set(0, 0, -START_R); P.yaw = 0; camTarget.set(0, 0.6, -START_R);
-  strike(0, -START_R);
-  P.pop = 0; P.flash = 0.2; P.m.g.visible = true;
-  fillCharge();
-  game.state = 'play';
-  game.events.emit('runStart');   // partita nuova: ogni sistema è già ripulito (reset)
 }
 function resize() {
   renderer.setSize(innerWidth, innerHeight, false);

@@ -16,12 +16,15 @@ rosso = i nemici e i loro preavvisi; arancio, azzurro e giallo = fuoco, ghiaccio
   - `src/core/systems.js` — registro dei sistemi: ogni effetto o sistema (particelle, pickup, proiettili, scie, tempeste, teschio...)
     si registra da solo con `system({name, phase, order, update, reset})`; `update.js` li aggiorna per fase (`fx`, `projectiles`, `post`),
     il loop di `main.js` quelli in tempo reale (`ui`, `realtime`) e il reset della partita li ripulisce tutti. Un effetto nuovo è un file solo
+  - Nessun ciclo di import tra i moduli: ognuno dipende solo da quelli più in basso (`player-health.js` riceve il colpo dal bus, evento
+    `playerDamaged`; i drop dei nemici, cuori compresi, sono in `progression/pickups.js`; `startGame` e `showMenu` sono in `game.js`)
   - `src/core/juice.js` — impatto: `shake(v)`, `hitstop(v)`, `setImpact(stop, shake)`, `slowmo(t, scala)`; nessuno scrive più quei valori a mano
   - `src/input/` — `Input` (stick virtuale, tastiera, mouse, gamepad), `GamepadNav` (menu col pad), `Haptics` (vibrazione e rumble)
   - `src/ui/` — `Hud`, `MenuScreen` (Start Ritual, God's Champions, God's Requests, Exit), `ListPanel` (liste scorrevoli del menu), `UpgradesPanel` (nascosto), `FavorPanel` (le schede arma hanno in cima una fascia: viola "Primary · Tap" per la mossa al tocco,
     scura "Secondary · Hold" per quella tenuta, con il bordo dello stesso colore e in fondo la stellina del lampo della secondaria (fx/secondaryFlare.js); `move` in `data/favors.js`), `GameOverScreen`, `ScreenFx`, icone pixel-art
   - `src/entities/` — `Entity` (base di tutti i personaggi), `Player`, modelli (`models.js`: slime, scudo, armi, pose; `foes.js`: Fighter, Archer, Knight, Sorcerer); `enemies/`: `Enemy` e un file per
-    archetipo (`Fighter`, `Archer`, `Knight`, `Slime`, `Sorcerer`) che ridefinisce IA, stile di morte e parate
+    archetipo (`Fighter`, `Archer`, `Knight`, `Slime`, `Sorcerer`) che ridefinisce IA, stile di morte e parate; `pool.js` è la lista dei nemici
+    in gioco (la legge chiunque senza importare gli archetipi), `registry.js` li crea e riusa, `arrows.js` le frecce (anche quelle respinte dalle armi)
     Il player ha un modello suo (`hero.js`): low poly faccettato (prismi, scatole smussate, cunei), avambracci sottili, mani grandi,
     ginocchiere, stivali, spallaccio viola; stessi pivot del modello a cubi, quindi stesse animazioni e armi. In più ha lo snodo del ginocchio
     (`shinL`/`shinR`) e del gomito (`foreL`/`foreR`, `ELBOW`; l'arma è nella mano destra, sotto il gomito): a 0 il modello è quello di sempre.
@@ -105,6 +108,7 @@ rosso = i nemici e i loro preavvisi; arancio, azzurro e giallo = fuoco, ghiaccio
     nella mano finché la mossa parte (`Attack.releaseAt`), poi un lampo a stella all'impugnatura (giavellotto al lancio, colpo d'elsa allo scatto,
     giro del martello appena inizia); quando la secondaria parte la stessa stellina si accende anche sul tasto d'attacco (`Input.flareButton`)
     e la si trova sulla fascia delle schede dei favor dei secondari (`ui/icons.js`: `flareSvg`). Il tocco non ce l'ha mai: si capisce subito quale mossa è partita.
+  - `src/fx/glow.js` — la luce dei lampi (`strikeLight`) e il materiale additivo (`add`); `src/fx/sparks.js` — scintille (`emitSparks`)
   - `src/fx/instanced.js` — particelle istanziate: fiamme, gelo, schegge, saette (Bolt e scosse del tuono), scintille, sangue e detriti
     non sono più una mesh (e una draw call) ciascuno. Il codice degli effetti resta com'era: ogni particella è un "fantasma"
     (`ghost(pool, forma, misure, material)`: un Object3D fuori scena con posizione, rotazione, scala, visibilità e un `material {color, opacity}`)

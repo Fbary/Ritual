@@ -15,13 +15,13 @@ import {scene} from '../../render/world.js';
 import {makeFoe} from '../foes.js';
 import {P} from '../Player.js';
 import {emitPuff} from '../../fx/fire.js';
-import {emitSparks} from '../../combat.js';
 import {Enemy} from './Enemy.js';
 import {CUT_Y, launchPiece, launchTop} from '../../fx/gore.js';
 import {emitBlood} from '../../fx/blood.js';
-import {enemies} from './registry.js';
 import {hitstop, setImpact, shake} from '../../core/juice.js';
 import {system} from '../../core/systems.js';
+import {enemies} from './pool.js';
+import {emitSparks} from '../../fx/sparks.js';
 
 const MODEL_S = 1.35;   // scala del modello (la bolla è figlia del modello)
 const BUBBLE = 0xfffaf6, BUBBLE_EDGE = 0xffd2ca;   // bolla di luce bianca, spigoli appena rosati

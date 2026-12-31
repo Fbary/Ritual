@@ -4,10 +4,10 @@
 import {game} from '../../core/game.js';
 import '../../core/events.js';
 import {CHILL_SPEED, CHILL_T, ICE_SPREAD_R} from '../../data/tuning.js';
-import {enemies} from '../../entities/enemies/registry.js';
 import {emitFrost} from '../../fx/fire.js';
 import {Frozen} from './Frozen.js';
 import {StatusEffect} from './StatusEffect.js';
+import {enemies} from '../../entities/enemies/pool.js';
 export class Chilled extends StatusEffect {
   constructor() { super('chill', CHILL_T); this.speed = CHILL_SPEED[game.iceLv || 0]; }
   update(e, dt) {

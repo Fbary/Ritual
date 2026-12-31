@@ -20,10 +20,10 @@ import {potionIconSvg, potionSvg} from '../ui/icons.js';
 import {POTIONS} from '../data/potions.js';
 import {emitEnergy} from './skull-charge.js';
 import {showCoins} from './pickups.js';
-import {emitSparks} from '../combat.js';
 import {camera} from '../render/camera.js';
 import {resetOmen, setOmen} from '../fx/omen.js';
 import {shake} from '../core/juice.js';
+import {emitSparks} from '../fx/sparks.js';
 
 const SPOTS = [[0, -PED_DIST], [PED_DIST, 0], [0, PED_DIST], [-PED_DIST, 0]];   // nord (in alto sullo schermo), est, sud, ovest
 const SEG = [[1.1, 0.75], [0.95, 0.75], [0.8, 0.75]], CAP = [0.95, 0.16];          // tamburi del pilastro: raggio, altezza

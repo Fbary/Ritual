@@ -4,8 +4,8 @@
 // radial: spinge via dal centro (onda circolare) invece che in avanti · fire(o): parte da o.pos verso o.yaw (il player, o un punto qualsiasi)
 import {game} from '../core/game.js';
 import {angDiff} from '../core/math.js';
-import {enemies} from '../entities/enemies/registry.js';
 import {scene} from '../render/world.js';
+import {enemies} from '../entities/enemies/pool.js';
 const DEG = Math.PI / 180;
 export function makeGale({arc, len, t: dur, force, r0: start = 1.2, radial = false}) {
   const mat = new THREE.MeshBasicMaterial({color: 0xb79cff, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide});

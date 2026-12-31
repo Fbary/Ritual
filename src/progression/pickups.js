@@ -1,15 +1,14 @@
-// Ritual — coin, scudi, cuori a terra, magnete
-import {DEG} from '../core.js';
+// Ritual — drop dei nemici uccisi: coin, scudi, cuori a terra, magnete
+import {DEG, R} from '../core.js';
 import {game} from '../core/game.js';
-import {SHIELD_COLOR} from '../data/tuning.js';
 import {scene} from '../render/world.js';
 import {makeShield} from '../entities/models.js';
 import {P} from '../entities/Player.js';
 import {startAbsorb} from './skull-charge.js';
-import {HEART_BLINK, HEART_LIFE, HEART_PICK_R, pickShadow, pickups} from '../player-health.js';
+import {HEART_ROWS} from '../ui/icons.js';
 import {CAM_PITCH} from '../render/camera.js';
-import {emitSparks} from '../combat.js';
 import {system} from '../core/systems.js';
+import {emitSparks} from '../fx/sparks.js';
 
 // ---------- coin (progressione persistente) ----------
 // ogni nemico eliminato lancia a parabola dei gettoni d'oro; si raccolgono solo dopo l'atterraggio
@@ -185,3 +184,77 @@ export function updatePickups(dt) {
 system({name: 'hearts', phase: 'fx', order: 110, update: updatePickups, reset() { for (const k of pickups) { k.on = false; k.g.visible = false; } }});
 system({name: 'coins', phase: 'fx', order: 130, update: updateCoins, reset() { for (const c of coinItems) { c.on = false; c.g.visible = false; } }});
 system({name: 'shieldDrops', phase: 'fx', order: 140, update: updateShieldDrops, reset() { for (const k of shieldDrops) { k.on = false; k.g.visible = false; } }});
+
+// ---------- cuori raccoglibili a terra (modello voxel fluttuante) ----------
+const HEART_DROP = 0.1;           // probabilità che un Fighter ucciso lasci un cuore
+export const HEART_LIFE = 10, HEART_BLINK = 3, HEART_PICK_R = 1.3;
+const pickMat = new THREE.MeshLambertMaterial({color: 0xe8303a, emissive: 0x4a0508, flatShading: true});
+const pickGeo = new THREE.BoxGeometry(0.2, 0.2, 0.2);
+export const pickShadow = new THREE.MeshBasicMaterial({color: 0x000000, transparent: true, opacity: 0.22, depthWrite: false});
+export const pickups = [];
+function makePickup() {
+  const g = new THREE.Group(), h = new THREE.Group(), sway = new THREE.Group();
+  h.add(sway);
+  HEART_ROWS.forEach((row, y) => [...row].forEach((c, x) => {
+    if (c !== 'X') return;
+    const b = new THREE.Mesh(pickGeo, pickMat);
+    b.position.set((x - 3) * 0.2, (2.5 - y) * 0.2, 0); b.castShadow = true; sway.add(b);
+  }));
+  const sh = new THREE.Mesh(new THREE.CircleGeometry(0.55, 12), pickShadow);
+  sh.rotation.x = -Math.PI / 2; sh.position.y = 0.02;
+  g.add(h, sh); scene.add(g);
+  return {g, h, sway, sh, on: false};
+}
+// drop: partono DROP_DELAY dopo il colpo e atterrano su una corona attorno al punto d'impatto,
+// lontano dal corpo (così il colpo e la raccolta non avvengono nello stesso istante)
+const DROP_DELAY = 0.5, DROP_MIN = 2.4, DROP_MAX = 4.2, DROP_AWAY_P = 2;
+function dropPoint(x, z, ang) {
+  const lim = R - 2;
+  let best = null, bestD = -1;
+  for (let k = 0; k < 12; k++) {           // vicino al bordo: ruota l'angolo finché il punto non resta lontano dall'impatto
+    const a = ang + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (Math.PI / 6);
+    const rr = DROP_MIN + Math.random() * (DROP_MAX - DROP_MIN);
+    let tx = x + Math.sin(a) * rr, tz = z + Math.cos(a) * rr;
+    const r = Math.hypot(tx, tz);
+    if (r > lim) { tx *= lim / r; tz *= lim / r; }
+    // lontano dall'impatto e non addosso al player (niente raccolta istantanea)
+    const d = Math.min(Math.hypot(tx - x, tz - z), Math.hypot(tx - P.pos.x, tz - P.pos.z) + DROP_MIN - DROP_AWAY_P);
+    if (d >= DROP_MIN) return [tx, tz];
+    if (d > bestD) { bestD = d; best = [tx, tz]; }
+  }
+  return best;
+}
+export const pendingDrops = [];
+game.events.on('enemyKilled', ({enemy}) => scheduleDrops(enemy));
+function scheduleDrops(e) {
+  const items = [];
+  const [a, b] = e.arch.coins;
+  const n = a + Math.floor(Math.random() * (b - a + 1));
+  for (let i = 0; i < n; i++) items.push('coin');
+  if (e.shield) items.push('shield');   // morto con lo scudo intatto
+  if (e.st === 'dead' && Math.random() < HEART_DROP) items.push('heart');
+  pendingDrops.push({t: DROP_DELAY, x: e.pos.x, z: e.pos.z, items});
+}
+export function updatePendingDrops(dt) {
+  for (let i = pendingDrops.length - 1; i >= 0; i--) {
+    const d = pendingDrops[i];
+    if ((d.t -= dt) > 0) continue;
+    pendingDrops.splice(i, 1);
+    // oggetti distribuiti su direzioni equidistanti, così non si sovrappongono
+    const base = Math.random() * Math.PI * 2, m = d.items.length;
+    d.items.forEach((it, j) => {
+      const [tx, tz] = dropPoint(d.x, d.z, base + j / m * Math.PI * 2 + (Math.random() - 0.5) * 0.4);
+      if (it === 'coin') dropCoin(d.x, d.z, tx, tz);
+      else if (it === 'shield') dropShield(d.x, d.z, tx, tz);
+      else dropHeart(d.x, d.z, tx, tz);
+    });
+  }
+}
+export function dropHeart(x0, z0, x, z) {
+  let k = pickups.find(p => !p.on);
+  if (!k) { k = makePickup(); pickups.push(k); }
+  Object.assign(k, {on: true, t: 0, x, z, x0, z0, fly: 0, gone: 0, mag: false});
+  k.g.position.set(x0, 0.4, z0); k.g.visible = true;
+}
+// registro dei sistemi (core/systems.js): aggiornamento e pulizia a ogni nuova partita
+system({name: 'pendingDrops', phase: 'fx', order: 120, update: updatePendingDrops, reset() { pendingDrops.length = 0; }});

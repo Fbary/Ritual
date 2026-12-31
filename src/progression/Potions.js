@@ -9,10 +9,10 @@ import {POTIONS} from '../data/potions.js';
 import {LOOT_VACUUM_T, MAGNET_POTION_MULT, POTION_LOW, STRENGTH_MULT} from '../data/tuning.js';
 import {potionSvg} from '../ui/icons.js';
 import {P} from '../entities/Player.js';
-import {emitSparks} from '../combat.js';
 import {emitPuff} from '../fx/fire.js';
 import {camera} from '../render/camera.js';
 import {vacuumLoot} from './pickups.js';
+import {emitSparks} from '../fx/sparks.js';
 
 const ORDER = ['strength', 'elemental', 'magnet'];
 const ELEMENT_FX = [['fire', () => game.flameLv], ['frost', () => game.iceLv], ['spark', () => game.thunderLv]];

@@ -12,10 +12,10 @@ import {bolt} from '../../fx/bolt.js';
 import {infuseCooldown} from './infuseCd.js';
 import {strike} from '../../fx/lightning.js';
 import {R} from '../../core.js';
-import {enemies} from '../../entities/enemies/registry.js';
 import {StatusEffect} from './StatusEffect.js';
 import {hitstop} from '../../core/juice.js';
 import {system} from '../../core/systems.js';
+import {enemies} from '../../entities/enemies/pool.js';
 export class Charged extends StatusEffect {
   constructor() { super('thunder', THUNDER_T); }
   update(e, dt) {

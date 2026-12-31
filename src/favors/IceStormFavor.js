@@ -3,9 +3,9 @@
 // Al massimo la scheda diventa Ice Storm: folata istantanea, tutti i nemici a terra chiusi nel ghiaccio nello stesso momento.
 import {game} from '../core/game.js';
 import {Frozen} from '../combat/status/Frozen.js';
-import {enemies} from '../entities/enemies/registry.js';
 import {Favor} from './Favor.js';
 import {shake} from '../core/juice.js';
+import {enemies} from '../entities/enemies/pool.js';
 const STEPS = [['Infuse Ice', 'Your strikes chill foes: 15% chance. Chill twice to freeze.'], ['Infuse Ice', 'Chill chance rises to 25%.'],
   ['Infuse Ice', 'Chilled foes are slowed even more.'], ['Infuse Ice', 'Chill chance rises to 35%.'],
   ['Infuse Ice', 'Chilled foes pass the chill on when they die. Shattered ice freezes nearby foes.']];

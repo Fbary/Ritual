@@ -3,11 +3,11 @@
 import {game} from '../core/game.js';
 import {R} from '../core.js';
 import {scene} from '../render/world.js';
-import {strikeLight} from './lightning.js';
 import {fxPool, ghost} from './instanced.js';
-import {enemies} from '../entities/enemies/registry.js';
 import {shake} from '../core/juice.js';
 import {system} from '../core/systems.js';
+import {enemies} from '../entities/enemies/pool.js';
+import {strikeLight} from './glow.js';
 // due tavolozze di particelle: fuoco (cubetti che salgono e passano dal giallo al rosso) e gelo (nuvolette azzurre,
 // sfere sfaccettate che salgono appena e restano più a lungo grandi). Stesso sistema, pool separati per forma.
 const PALS = {

@@ -3,9 +3,9 @@ import {game} from '../core/game.js';
 import {P} from '../entities/Player.js';
 import {emitEnergy} from '../progression/skull-charge.js';
 import {Wrath} from '../combat/status/Wrath.js';
-import {emitSparks} from '../combat.js';
 import {Favor} from './Favor.js';
 import {shake} from '../core/juice.js';
+import {emitSparks} from '../fx/sparks.js';
 export class WrathFavor extends Favor {
   apply() {
     P.statuses.add(new Wrath());

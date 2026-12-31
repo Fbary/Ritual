@@ -3,14 +3,14 @@ import {R} from '../core.js';
 import {game} from '../core/game.js';
 import {FRICTION, KB} from '../data/tuning.js';
 import {scene} from '../render/world.js';
-import {add} from './lightning.js';
 import {emitBlood, emitFountain} from './blood.js';
-import {emitSparks} from '../combat.js';
 
 // ---------- teste mozzate: rimbalzano, rotolano, possono cadere dal bordo ----------
 import {crumpleLegs} from '../entities/death.js';
 import {hitstop, shake} from '../core/juice.js';
 import {system} from '../core/systems.js';
+import {add} from './glow.js';
+import {emitSparks} from './sparks.js';
 export const heads = [];
 const HEAD_R = 0.31, HEAD_LIFE = 4;
 export const _q = new THREE.Quaternion(), _ax = new THREE.Vector3();

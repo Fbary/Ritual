@@ -242,7 +242,7 @@ const tests = {
     await pg.T(() => { for (const d of __T.enemies) if (d.active) d.active = false, d.m.g.visible = false; __T.game.waves.phase = 'pause'; __T.game.waves.t = 999;
       __T.P.pos.set(0, 0, 0); __T.P.vel.set(0, 0, 0); __T.spawnEnemyAt('archer', 6, 8); });
     const r = await pg.evaluate(async () => {
-      const A = await import('/src/entities/enemies/Archer.js'), P = __T.P;
+      const A = await import('/src/entities/enemies/arrows.js'), P = __T.P;
       return await new Promise(res => {
         const t0 = performance.now(); let a = null, inc = null;
         const tick = () => {
@@ -1066,6 +1066,23 @@ const tests = {
       if (id === 'spear') assert(s.aRz === 0 && s.aLz === 0 && s.sz === 0, 'la lancia tiene la presa di sempre: ' + JSON.stringify(s));
     }
   },
+  async 'architettura: nessun ciclo di import tra i moduli di src'() {
+    // grafo degli import statici relativi, poi ricerca di un ciclo (DFS a tre colori): ogni modulo dipende solo da quelli più in basso
+    const files = [], walk = d => { for (const f of fs.readdirSync(d)) { const p = path.join(d, f); if (fs.statSync(p).isDirectory()) walk(p); else if (p.endsWith('.js')) files.push(p); } };
+    walk(path.join(ROOT, 'src'));
+    const deps = new Map(files.map(f => [f, [...fs.readFileSync(f, 'utf8').matchAll(/^import\s+(?:[^'"]*?from\s+)?['"](\.[^'"]+)['"]/gm)].map(m => path.resolve(path.dirname(f), m[1]))]));
+    const color = new Map(), stack = [];
+    const visit = f => {
+      color.set(f, 1); stack.push(f);
+      for (const d of deps.get(f) || []) {
+        if (!deps.has(d)) continue;
+        if (color.get(d) === 1) return stack.slice(stack.indexOf(d)).concat(d);
+        if (!color.get(d)) { const c = visit(d); if (c) return c; }
+      }
+      color.set(f, 2); stack.pop(); return null;
+    };
+    for (const f of files) if (!color.get(f)) { const c = visit(f); assert(!c, 'ciclo: ' + (c || []).map(x => path.relative(ROOT, x)).join(' -> ')); }
+  },
   async 'registro dei sistemi: ogni effetto si registra con la sua fase e il suo ordine, una nuova partita li ripulisce tutti'(pg) {
     await play(pg, true);
     const names = await pg.T(() => __T.systemNames());
@@ -1074,7 +1091,7 @@ const tests = {
     assert(of('projectiles') === 'arrows,orbs' && of('post') === 'bladeTrail,spearFx,hammerFx,dust' && of('ui') === 'omen,runes' && of('realtime') === 'deathBlood', 'fasi: ' + names.join());
     // un po' di effetti in scena (sangue, scintille, una freccia in volo), poi nuova partita: spariscono
     const k = await pg.evaluate(async () => {
-      const {drops, emitBlood} = await import('/src/fx/blood.js'), {sparks, emitSparks} = await import('/src/combat.js'), {arrows} = await import('/src/entities/enemies/Archer.js');
+      const {drops, emitBlood} = await import('/src/fx/blood.js'), {sparks, emitSparks} = await import('/src/fx/sparks.js'), {arrows} = await import('/src/entities/enemies/arrows.js');
       const live = () => ({drops: drops.filter(d => d.life > 0).length, sparks: sparks.filter(k => k.life > 0).length, arrows: arrows.filter(a => a.on).length});
       emitBlood(0, 1, 0, 1, 0, 20); emitSparks(0, 1, 0, 20);
       if (!arrows.length) arrows.push({on: false, g: new THREE.Group()});
@@ -1361,7 +1378,7 @@ const tests = {
     assert(r.early < 0.1 && r.back < -3 && r.back > -4.5 && Math.abs(r.side) < 0.2, 'rinculo all\'indietro al lancio (~3.7 m con lo scivolamento, fermo durante la carica): ' + JSON.stringify(r));
     // le frecce toccate dal giavellotto vengono respinte
     const defl = await pg.evaluate(async () => {
-      const A = await import('/src/entities/enemies/Archer.js');
+      const A = await import('/src/entities/enemies/arrows.js');
       for (const e of __T.enemies) { e.active = false; e.m.g.visible = false; }
       __T.P.pos.set(0, 0, 0); __T.spawnEnemyAt('archer', 0, 14);
       const archer = __T.enemies.find(e => e.active);
@@ -2416,7 +2433,7 @@ const tests = {
     await pg.click('.fcard[data-id="heart"]');
     await pg.T(() => { __T.P.pos.set(0, 0, 0); __T.P.vel.set(0, 0, 0); __T.spawnEnemyAt('archer', 0, 11); });
     const defl = await pg.evaluate(async () => {
-      const A = await import('/src/entities/enemies/Archer.js'), P = __T.P;
+      const A = await import('/src/entities/enemies/arrows.js'), P = __T.P;
       return await new Promise(res => {
         const t0 = performance.now();
         const tick = () => {

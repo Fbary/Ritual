@@ -12,7 +12,8 @@ import {FIRST_WAVE_DELAY, RANDOM_WAVE, WAVES, WAVE_PAUSE} from '../data/waves.js
 import {MERCHANT_DELAY} from '../data/tuning.js';
 import {P} from '../entities/Player.js';
 import {strike} from '../fx/lightning.js';
-import {enemies, spawnEnemyAt} from '../entities/enemies/registry.js';
+import {spawnEnemyAt} from '../entities/enemies/registry.js';
+import {enemies} from '../entities/enemies/pool.js';
 export class WaveDirector {
   constructor(waves = WAVES, random = RANDOM_WAVE) {
     this.waves = waves; this.random = random;

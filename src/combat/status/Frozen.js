@@ -5,14 +5,14 @@ import {EDGE} from '../../core.js';
 import {game} from '../../core/game.js';
 import {StatusEffect} from './StatusEffect.js';
 import {scene} from '../../render/world.js';
-import {add, strikeLight} from '../../fx/lightning.js';
 import {addPool, ghost} from '../../fx/instanced.js';
-import {emitSparks} from '../../combat.js';
 import {ICE_SPREAD_R} from '../../data/tuning.js';
-import {enemies} from '../../entities/enemies/registry.js';
 import {infuseCooldown} from './infuseCd.js';
 import {hitstop, shake} from '../../core/juice.js';
 import {system} from '../../core/systems.js';
+import {enemies} from '../../entities/enemies/pool.js';
+import {add, strikeLight} from '../../fx/glow.js';
+import {emitSparks} from '../../fx/sparks.js';
 const ICE_T = 8, ICE_BLINK = 3, ICE_FRICTION = 4;   // ultimi 3 s: il ghiaccio lampeggia
 const iceMat = add(new THREE.MeshBasicMaterial({color: 0x7fd0ff, opacity: 0.42}));
 const iceShardMat = add(new THREE.MeshBasicMaterial({color: 0x5fbcff}));

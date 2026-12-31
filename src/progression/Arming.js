@@ -9,11 +9,11 @@ import {FIRST_WAVE_DELAY} from '../data/waves.js';
 import {getWeapon, showWeaponUI} from '../data/weapons.js';
 import {P} from '../entities/Player.js';
 import {HERO_HIP, SWORD_Y} from '../entities/hero.js';
-import {emitSparks} from '../combat.js';
-import {add, strikeLight} from '../fx/lightning.js';
 import {scene} from '../render/world.js';
 import {emitEnergy, resetCharge} from './skull-charge.js';
 import {hitstop, shake} from '../core/juice.js';
+import {add, strikeLight} from '../fx/glow.js';
+import {emitSparks} from '../fx/sparks.js';
 
 const RAISE_T = 0.24;      // il braccio sale al cielo
 const FALL_AT = 0.12;      // l'arma inizia a scendere (mentre il braccio sale)

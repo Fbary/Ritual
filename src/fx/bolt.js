@@ -1,11 +1,11 @@
 // Ritual — Bolt dello stato Thunder: una saetta a zigzag tra due nemici, bianca dentro e gialla attorno, per THUNDER_STUN secondi
 // (il bersaglio intanto è paralizzato). Segue i due nemici; lo zigzag cambia a scatti (tremolio), sul bersaglio crepitano schegge.
 import {scene} from '../render/world.js';
-import {strikeLight} from './lightning.js';
 import {emitSpark} from './fire.js';
 import {fxPool, ghost} from './instanced.js';
 import {THUNDER_STUN} from '../data/tuning.js';
 import {system} from '../core/systems.js';
+import {strikeLight} from './glow.js';
 const SEGS = 14;           // segmenti della saetta
 const BOLT_T = THUNDER_STUN;   // durata (s)
 const RELAY = 0.045;           // ogni quanto cambia lo zigzag (s)

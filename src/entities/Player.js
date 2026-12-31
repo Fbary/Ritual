@@ -3,23 +3,21 @@
 import {PAL} from '../data/palette.js';
 import {game} from '../core/game.js';
 import {angDiff, lerpAngle} from '../core/math.js';
-import {KB_PLAYER, MAGNET_R, SHIELD_BACK_ARC, SHIELD_COLOR, SHIELD_GUARD_ARC, SHIELD_WORN, STUN_PLAYER,
+import {KB_PLAYER, MAGNET_R, SHIELD_BACK_ARC, SHIELD_COLOR, SHIELD_GUARD_ARC, SHIELD_WORN, STUN_PLAYER, INVULN,
         TEETER_BACK, TEETER_MAX_V, TEETER_OUT_RATE, TEETER_SAVE, TEETER_SHOVE, TEETER_T, WALK_KNEE, WALK_KNEE_BASE, WALK_KNEE_POW} from '../data/tuning.js';
 import {EDGE, R} from '../core.js';
 const TEETER_R = R - 0.3;   // dove si resta in bilico: piedi sulla pietra, busto sporto sul vuoto
 import {emitPebbles} from '../fx/debris.js';
 import {Stats} from '../combat/Stats.js';
-import {makeShield} from './models.js';
+import {makeShield, shardMat} from './models.js';
 import {makeHero} from './hero.js';
 import {Entity} from './Entity.js';
 import {emitBlood} from '../fx/blood.js';
-import {INVULN, damagePlayer} from '../player-health.js';
-import {emitSparks} from '../combat.js';
-import {shardMat} from './enemies/Knight.js';
 import {guardClear} from './guard.js';
 import {stepDust} from '../fx/dust.js';
 import {applyRun, runAmount} from './run.js';
 import {setImpact, shake, slowmo} from '../core/juice.js';
+import {emitSparks} from '../fx/sparks.js';
 export const P_SHIELD_MAX = 3;   // scudo massimo di partenza (il favor Shield lo alza: P.shieldMax)
 class Player extends Entity {
   constructor() {
@@ -204,7 +202,7 @@ class Player extends Entity {
     this.stun = STUN_PLAYER; this.flash = 0.12;
     emitBlood(this.pos.x, 1.6, this.pos.z, kx, kz, 7);
     setImpact(0.04, 0.14);
-    this.inv = INVULN; this.invShield = false; damagePlayer(hit);
+    this.inv = INVULN; this.invShield = false; game.events.emit('playerDamaged', hit);   // perde un cuore (player-health.js)
     game.events.emit('playerHurt');
     this.knockedOffEdge(kx, kz);
   }

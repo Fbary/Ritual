@@ -3,13 +3,10 @@
 import {game} from './core/game.js';
 import {angDiff} from './core/math.js';
 import {AIM_ARC, F_CD, F_DAZE, F_RETREAT, KB_CLASH, PARRY_KB, PARRY_STAGGER, PARRY_TO_DAZE, PARRY_WINDOW} from './data/tuning.js';
-import {scene} from './render/world.js';
 import {P} from './entities/Player.js';
-import {strikeLight} from './fx/lightning.js';
-import {addPool, ghost} from './fx/instanced.js';
-import {enemies} from './entities/enemies/registry.js';
 import {setImpact} from './core/juice.js';
-import {system} from './core/systems.js';
+import {enemies} from './entities/enemies/pool.js';
+import {emitSparks} from './fx/sparks.js';
 
 // colpo in arco davanti ad "a": restituisce true se "b" è dentro
 export function inArc(a, b, range, arc) {
@@ -35,29 +32,6 @@ export function playerAttack(slot, ix, iz) {
   const mf = game.merchant.strike(face); if (mf != null) face = mf;   // un colpo al mercante lo congeda
   P.yaw = face;
   P.startAttack(slot);
-}
-// --- scintille (parry / scontro di lame) ---
-const sparkMat = {color: new THREE.Color(0xfff1b0), opacity: 1};   // additive, istanziate (fx/instanced.js)
-export const sparks = [];
-export function emitSparks(x, y, z, n) {
-  for (let i = 0; i < n; i++) {
-    let k = sparks.find(p => p.life <= 0);
-    if (!k) { k = {m: ghost(addPool, 'box', [0.07, 0.07, 0.38], sparkMat), v: new THREE.Vector3(), life: 0}; sparks.push(k); }
-    const a = Math.random() * Math.PI * 2, up = Math.random() * 1.2 - 0.2, sp = 6 + Math.random() * 7;
-    k.v.set(Math.cos(a) * sp, up * sp * 0.7 + 2, Math.sin(a) * sp);
-    k.m.position.set(x, y, z); k.life = k.max = 0.22 + Math.random() * 0.2; k.m.visible = true;
-  }
-  strikeLight.position.set(x, y + 0.5, z); strikeLight.intensity = Math.max(strikeLight.intensity, 2.5);
-}
-export function updateSparks(dt) {
-  for (const k of sparks) {
-    if (k.life <= 0) continue;
-    k.life -= dt; k.v.y -= 22 * dt;
-    k.m.position.addScaledVector(k.v, dt);
-    k.m.lookAt(k.m.position.x + k.v.x, k.m.position.y + k.v.y, k.m.position.z + k.v.z);
-    k.m.scale.setScalar(Math.max(0.01, k.life / k.max));
-    if (k.life <= 0) k.m.visible = false;
-  }
 }
 const midPt = (a, b) => [(a.pos.x + b.pos.x) / 2, 1.5, (a.pos.z + b.pos.z) / 2];
 function push(e, from, kb, stun) {
@@ -96,5 +70,3 @@ export function clash(e) {
   setImpact(0.09, 0.25);
   game.events.emit('clash');
 }
-// registro dei sistemi (core/systems.js): aggiornamento e pulizia a ogni nuova partita
-system({name: 'sparks', phase: 'fx', order: 150, update: updateSparks, reset() { for (const k of sparks) { k.life = 0; k.m.visible = false; } }});

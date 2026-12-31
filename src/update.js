@@ -8,7 +8,6 @@ import {P} from './entities/Player.js';
 import {HERO_HIP} from './entities/hero.js';
 import {deathJoints, headOnFloor, headReset} from './entities/death.js';
 import {guardPost, guardPre} from './entities/guard.js';
-import {strikeLight} from './fx/lightning.js';
 import {CENTER_TOUCH_R} from './render/skull.js';
 import {emitBlood} from './fx/blood.js';
 import {CUT_GONE} from './fx/gore.js';
@@ -17,9 +16,10 @@ import {levelUp, startAbsorb} from './progression/skull-charge.js';
 import {camTarget, placeCamera} from './render/camera.js';
 import {gameOver} from './game.js';
 import {playerAttack} from './combat.js';
-import {enemies} from './entities/enemies/registry.js';
 import {decayShake, shake} from './core/juice.js';
 import {updateSystems} from './core/systems.js';
+import {enemies} from './entities/enemies/pool.js';
+import {strikeLight} from './fx/glow.js';
 const _hip = new THREE.Vector3(), _hipR = new THREE.Vector3();   // anca del player diviso (morte da arma)
 
 

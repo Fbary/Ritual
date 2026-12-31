@@ -9,8 +9,6 @@ import {ACTIVE_T, AIM_RANGE, ATK_ARC, ATK_CD, ATK_RANGE, ATK_T, BACK_HIT_AT, BAC
 import {Hit, resolveHit} from '../combat/Hit.js';
 import {inArc, knockDir, showSweep} from '../combat.js';
 import {backslashPose, bashPose, finisherPose, makeStab, makeSweep, slashPose} from '../entities/models.js';
-import {deflectArrows} from '../entities/enemies/Archer.js';
-import {enemies} from '../entities/enemies/registry.js';
 import {makeRam, updateRam} from '../fx/ram.js';
 import {makeGale} from '../fx/gale.js';
 import {thrustDust} from '../fx/dust.js';
@@ -23,6 +21,8 @@ import {Weapon} from './Weapon.js';
 import {SWORD_GRIP, SWORD_RUN_GRIP} from '../entities/guard.js';
 import {runArm} from '../entities/run.js';
 import {hitstop, shake} from '../core/juice.js';
+import {enemies} from '../entities/enemies/pool.js';
+import {deflectArrows} from '../entities/enemies/arrows.js';
 
 // ---------- fendente e combo: arco davanti, danno; devia le frecce e incrocia le lame ----------
 // Lo stesso attacco fa da primo colpo (fendente), secondo (rovescio) e terzo (chiusura: affondo rapido e frontale), secondo idx.
