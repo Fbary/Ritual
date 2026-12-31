@@ -24,7 +24,7 @@ flat(new THREE.CircleGeometry(0.22, 3), skullDark, 0, 0.42, 0.01, -Math.PI / 2);
 for (const x of [-0.4, 0, 0.4]) flat(new THREE.PlaneGeometry(0.09, 0.55), skullDark, x, 1.2, 0.011); // denti
 // ---------- pozzetto: il cerchio del teschio sembra appena incassato nel pavimento ----------
 // parete interna in ombra subito dentro l'anello inciso a r = 3 (world.js); più chiara sul lato che guarda il sole
-// (la parete opposta al sole è illuminata). Le sezioni del mercante escono da qui (Merchant.js, ritagliate a PIT_R).
+// (la parete opposta al sole è illuminata). Le sezioni del mercante escono da qui (progression/merchant/stand.js, ritagliate a PIT_R).
 export const PIT_R = 2.66;
 {
   const geo = new THREE.RingGeometry(PIT_R, 2.83, 72, 1), col = [], pos = geo.attributes.position;

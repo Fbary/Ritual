@@ -2112,11 +2112,11 @@ const tests = {
     await hold(150);   // tocco: niente acquisto, niente fendente
     assert(await pg.T(() => __T.coins === 60 && __T.hp === 2 && __T.P.atkT < 0), 'il tocco compra o attacca');
     // la carica si vede anche sul pilastro: un anello sospeso intorno alla cima si riempie; a piena carica lampeggia e si allarga
-    const chg = i => pg.evaluate(async i => (await import('/src/progression/Merchant.js')).pedCharge(i), hi);
+    const chg = i => pg.evaluate(async i => (await import('/src/progression/merchant/stand.js')).pedCharge(i), hi);
     await pg.T(() => __T.game.input.pressStart('key'));
     await pg.waitForTimeout(60);
     const mid = await pg.evaluate(async i => { __T.game.input.held.t = 0.05; await new Promise(r => requestAnimationFrame(r));
-      return (await import('/src/progression/Merchant.js')).pedCharge(i); }, hi);
+      return (await import('/src/progression/merchant/stand.js')).pedCharge(i); }, hi);
     assert(mid.chg > 0.1 && mid.chg < 0.75 && mid.shown && mid.arc > 4 && mid.arc < 30 && !mid.red, 'carica a metà sul pilastro: ' + JSON.stringify(mid));
     await pg.T(() => __T.game.input.pressEnd('key'));
     await pg.waitForTimeout(400);
@@ -2135,7 +2135,7 @@ const tests = {
     s = await st();
     assert(/Shield Oil/.test(s.card) && /Repairs one notch/.test(s.card) && /Full/.test(s.card) && /nobuy/.test(s.btn), 'scudo pieno: ' + JSON.stringify(s));
     await pg.T(() => __T.game.input.pressStart('key')); await pg.waitForTimeout(300);
-    const dn = await pg.evaluate(async i => (await import('/src/progression/Merchant.js')).pedCharge(i), si);
+    const dn = await pg.evaluate(async i => (await import('/src/progression/merchant/stand.js')).pedCharge(i), si);
     await pg.T(() => __T.game.input.pressEnd('key'));
     assert(dn.deny > 0.5 && dn.chg === 0 && dn.red && dn.arc === 40, 'tenuto su uno scudo pieno: niente rosso: ' + JSON.stringify(dn));
     await hold(1000);
@@ -2163,7 +2163,7 @@ const tests = {
     await pg.until(() => document.querySelector('.mbubble').textContent === 'The bell.', null, 4000);
     assert(await pg.T(() => __T.game.merchant.phase === 'open'), 'colpito lo spirito: se ne è andato');
     // la campana è più grande (×1.2) e la gemma in cima pulsa: alone e dimensione salgono e scendono
-    const gem = () => pg.evaluate(async () => (await import('/src/progression/Merchant.js')).bellGem());
+    const gem = () => pg.evaluate(async () => (await import('/src/progression/merchant/spirit.js')).bellGem());
     let gl = [];
     for (let i = 0; i < 16; i++) { gl.push(await gem()); await pg.waitForTimeout(100); }
     const gLv = gl.map(g => g.level), gSc = gl.map(g => g.scale);

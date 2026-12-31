@@ -81,7 +81,7 @@ import {spawnEnemyAt} from './entities/enemies/registry.js';
 import {FavorManager} from './favors/FavorManager.js';
 import {WaveDirector} from './progression/WaveDirector.js';
 import {Arming} from './progression/Arming.js';
-import {Merchant} from './progression/Merchant.js';
+import {Merchant} from './progression/merchant/Merchant.js';
 import {Potions} from './progression/Potions.js';
 import './fx/omen.js';
 import './fx/bladeTrail.js';   // effetti che si aggiornano da soli (core/systems.js): vanno solo caricati

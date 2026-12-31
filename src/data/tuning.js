@@ -203,7 +203,7 @@ export const INFUSE_FX = {
   ],
 };
 
-// Mercante (progression/Merchant.js)
+// Mercante (progression/merchant/)
 export const MERCHANT_DELAY = 1.5;            // s tra "Wave cleared" e l'arrivo
 export const PED_DIST = 14, PED_RAD = 1.1;    // pilastri del negozio: distanza dal centro, raggio
 export const PED_NEAR = 3.6;                  // entro questa distanza da un pilastro: camera stretta, scheda, si compra
@@ -213,8 +213,7 @@ export const BELL_GLOW_T = 20;                // s dopo i quali la campana brill
 export const MERCHANT_ZOOM = 1.55;            // camera larga sull'arena durante il negozio
 export const MERCHANT_CAM_K = 1.3;            // rapidità (1/s) con cui la camera del negozio stringe e si allarga: bassa = morbida e lenta
 export const BUY_T = 0.5;                     // s di pressione tenuta per comprare
-export const MERCHANT_PRICE = {heart: 15, shield: 10, strength: 20, magnet: 20, elemental: 20};   // prezzi alla prima visita
-export const MERCHANT_PRICE_STEP = 5;         // in più a ogni visita successiva
+export const MERCHANT_PRICE_STEP = 5;         // prezzi (data/shop.js): in più a ogni visita successiva
 
 // Pozioni del mercante (progression/Potions.js): effetti a cariche, non a tempo (non si consumano in pausa, nelle scelte o nel negozio)
 // Un attacco che colpisce almeno un nemico consuma una carica (tutti i nemici di quell'attacco ne godono); le scosse del martello,
