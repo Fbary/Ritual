@@ -4,6 +4,7 @@
 //   busto inclinato in avanti e un po' ruotato, testa che compensa e guarda avanti; camminando si allenta (GUARD_WALK_LOOSEN);
 //   ginocchia piegate (knee, cosce in avanti di kneeThigh × la piega): il bacino scende di quanto serve al piede più basso (coscia + stinco);
 // - impugnatura, propria dell'arma (Weapon.grip; null: la presa di sempre): scarti di braccio dell'arma, braccio libero e lama.
+// In corsa (P.run, entities/run.js) STANCE si scioglie del tutto e l'impugnatura passa a Weapon.runGrip (se c'è).
 // Il peso (P.guard, 0..1) scende in un lampo quando parte una mossa (le mosse partono dalla posa eretta di sempre) e risale
 // a fine mossa: si entra e si esce dalle mosse senza scatti. Fuori dal gioco armato (senz'arma, scena di presa, in bilico) è 0.
 // Canali additivi (camminata e pose li riscrivono quasi sempre): lo scarto del fotogramma prima si toglie prima della posa
@@ -18,6 +19,8 @@ export const GUARD_WALK_LOOSEN = 0.6;          // camminando la guardia si allen
 export const GUARD_IN_T = 0.25, GUARD_OUT_T = 0.07;   // rientro in guardia a fine mossa · uscita all'inizio di una mossa
 // impugnatura della spada (guardia media): lama in avanti e in su con la punta verso il centro, braccia aperte
 export const SWORD_GRIP = {armR: {x: -0.2, z: 0.3}, armL: {x: -0.2, z: -0.45}, sword: {x: -0.3, z: -0.22}};
+// in corsa: braccia lungo i fianchi e lama un po' in fuori, lontana dalla testa (l'inclinazione in avanti: Sword.idlePose)
+export const SWORD_RUN_GRIP = {armR: {x: 0, z: 0.08}, armL: {x: 0, z: -0.08}, sword: {x: 0, z: 0.5}};
 const ADD = ['lLx', 'lRx', 'by', 'bx', 'bry', 'aRx', 'aLx', 'sx'];
 const zero = () => Object.fromEntries(ADD.map(k => [k, 0]));
 
@@ -41,7 +44,8 @@ export function guardPost(P, dt, target, amt) {
   // fuori dalla guardia da più di un fotogramma: non tocca niente (le pose come la presa dell'arma tengono gambe larghe e testa)
   const idle = P.guard === 0 && !P.gripOn, was = P.gIdle; P.gIdle = idle;
   if (idle && was) return;
-  const w = ease(P.guard), k = w * (1 - GUARD_WALK_LOOSEN * amt), S = STANCE, m = P.m, off = P.gOff;
+  const r = P.run || 0;   // in corsa (entities/run.js) la guardia si scioglie del tutto e l'impugnatura passa a quella da corsa
+  const w = ease(P.guard), k = w * (1 - GUARD_WALK_LOOSEN * amt) * (1 - r), S = STANCE, m = P.m, off = P.gOff;
   const kn = S.knee * k, th = -kn * S.kneeThigh;   // piega delle ginocchia e cosce in avanti
   // altezza dell'anca sul piede di una gamba (angolo della coscia a, ginocchio kn, apertura laterale splay)
   // (il busto inclinato di bx porta con sé le gambe: l'anca gira attorno ai piedi e le cosce si inclinano di bx in più)
@@ -51,10 +55,11 @@ export function guardPost(P, dt, target, amt) {
   m.shinL.rotation.x += kn; m.shinR.rotation.x += kn;   // (azzerate a ogni fotogramma in update.js: solo camminata e guardia le piegano)
   m.legL.rotation.z = -S.splay * k; m.legR.rotation.z = S.splay * k;
   m.head.rotation.y = -S.twist * k * S.headTwist; m.head.rotation.x = -S.lean * k * S.headLean;
-  const g = P.weapon && P.weapon.grip;
+  const g = P.weapon && P.weapon.grip, rg = P.weapon && P.weapon.runGrip;
   if (g) {
-    add.aRx = g.armR.x * w; add.aLx = g.armL.x * w; add.sx = g.sword.x * w;
-    m.armR.rotation.z = g.armR.z * w; m.armL.rotation.z = g.armL.z * w; m.sword.rotation.z = g.sword.z * w;
+    const v = (p, ax) => rg && r ? g[p][ax] + (rg[p][ax] - g[p][ax]) * r : g[p][ax];
+    add.aRx = v('armR', 'x') * w; add.aLx = v('armL', 'x') * w; add.sx = v('sword', 'x') * w;
+    m.armR.rotation.z = v('armR', 'z') * w; m.armL.rotation.z = v('armL', 'z') * w; m.sword.rotation.z = v('sword', 'z') * w;
     P.gripOn = true;
   } else if (P.gripOn) { m.armR.rotation.z = m.armL.rotation.z = m.sword.rotation.z = 0; P.gripOn = false; }   // cambio d'arma
   const ch = channels(m);

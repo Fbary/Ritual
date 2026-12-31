@@ -842,7 +842,7 @@ const tests = {
       for (const e of __T.enemies) { e.active = false; e.m.g.visible = false; }
       const rig = m.shinL.parent === m.legL && m.shinR.parent === m.legR && m.shinL.children.length > 0 && Math.abs(m.shinL.position.y + 0.4) < 1e-6;
       const mv = g.input.move;
-      P.pos.set(-12, 0, 4); P.vel.set(0, 0, 0); g.input.move = () => ({x: 1, z: 0});
+      P.pos.set(-12, 0, 4); P.vel.set(0, 0, 0); g.input.move = () => ({x: 0.55, z: 0});   // camminata (sotto la soglia della corsa)
       let max = 0, both = 0, minStance = 9;
       for (let i = 0; i < 60; i++) { await frame(); const a = m.shinL.rotation.x, b = m.shinR.rotation.x;
         max = Math.max(max, a, b); if (a > 0.6 && b > 0.6) both++; if (i > 20) minStance = Math.min(minStance, a, b); }
@@ -853,9 +853,84 @@ const tests = {
       return {rig, max, both, minStance, still};
     });
     assert(r.rig, 'snodo del ginocchio: ' + JSON.stringify(r));
-    // camminando: piega del passo più quella della guardia allentata (60%); da fermi resta solo quella della guardia
-    assert(r.max > 1.3 && r.max < 1.65 && r.both === 0 && r.minStance < 0.4, 'piega camminando: ' + JSON.stringify(r));
+    // camminando al 55%: piega del passo più quella della guardia allentata (di 0.6 × 0.55); da fermi resta solo quella della guardia
+    assert(r.max > 1.0 && r.max < 1.3 && r.both === 0 && r.minStance < 0.5, 'piega camminando: ' + JSON.stringify(r));
     assert(r.still.every(v => Math.abs(v - 0.6) < 0.01), 'da fermi la piega della guardia: ' + JSON.stringify(r));
+  },
+  async 'corsa: oltre il 60% della velocità la camminata sfuma nella corsa, gomiti piegati, guardia sciolta, piedi a terra e porto dell arma da corsa, con tutte le armi'(pg) {
+    await play(pg, true);
+    const r = await pg.evaluate(async () => {
+      const g = __T.game, P = __T.P, m = P.m, frame = () => new Promise(r => requestAnimationFrame(r));
+      // (fotogrammi lenti: la strada percorsa varia; vicino al bordo si torna indietro senza fermarsi)
+      const calm = () => { for (const e of __T.enemies) { e.active = false; e.m.g.visible = false; } if (P.pos.x > 6) P.pos.x = -12; };
+      const mv = g.input.move, out = {};
+      const sole = s => s.localToWorld(new THREE.Vector3(0, -0.44, 0)).y;
+      // distanza dal riquadro della testa di un punto dell'arma (spazio dell'arma)
+      const toHead = (o, y) => { const v = o.localToWorld(new THREE.Vector3(0, y, 0)); m.head.worldToLocal(v);
+        return Math.hypot(Math.max(0, Math.abs(v.x) - 0.17), Math.max(0, Math.abs(v.y - 0.02) - 0.36), Math.max(0, Math.abs(v.z + 0.04) - 0.24)); };
+      for (const w of ['sword', 'spear', 'hammer']) {
+        __T.arm(w); for (let i = 0; i < 400 && (g.arming.on || i < 100); i++) { await frame(); calm(); }
+        P.pos.set(-12, 0, 4); P.vel.set(0, 0, 0); P.yaw = Math.PI / 2;
+        let k = 0.5; g.input.move = () => ({x: k, z: 0});
+        const o = {walkRun: 0, walkFore: 0, run: 1, knee: 0, bx: 9, fore: 0, splay: 0, footLow: 9, footHigh: -9, head: 9, st: ''};
+        for (let i = 0; i < 50; i++) { await frame(); calm(); o.walkRun = Math.max(o.walkRun, P.run); o.walkFore = Math.max(o.walkFore, Math.abs(m.foreL.rotation.x), Math.abs(m.foreR.rotation.x)); }
+        k = 1;
+        for (let i = 0; i < 70; i++) { await frame(); calm(); if (i < 40) continue;
+          m.g.updateMatrixWorld(true);
+          o.run = Math.min(o.run, P.run); o.knee = Math.max(o.knee, m.shinL.rotation.x, m.shinR.rotation.x); o.bx = Math.min(o.bx, m.body.rotation.x);
+          o.fore = Math.min(o.fore, m.foreL.rotation.x); o.splay = Math.max(o.splay, Math.abs(m.legL.rotation.z));
+          const f = Math.min(sole(m.shinL), sole(m.shinR)); o.footLow = Math.min(o.footLow, f); o.footHigh = Math.max(o.footHigh, f);
+          const W = P.weapon, obj = W.mesh || m.sword, ys = w === 'sword' ? [-0.2, -0.6, -1.0, -1.3] : w === 'spear' ? [-1.8, -1.2, -0.6, 0, 0.7] : [0.8, 0, -0.8, -1.4];
+          for (const y of ys) o.head = Math.min(o.head, toHead(obj, y));
+          if (w === 'spear') o.out = m.sword.rotation.z;
+          if (w === 'hammer') {   // presa scivolata verso la testa, sinistra lontana dal manico, testa del martello dietro e sopra la spalla
+            const hb = m.body.worldToLocal(W.mesh.localToWorld(new THREE.Vector3(0, -1.5, 0))), hl = m.foreL.localToWorld(new THREE.Vector3(0, -0.33, 0));
+            const a = W.mesh.localToWorld(new THREE.Vector3(0, 0.86, 0)), b = W.mesh.localToWorld(new THREE.Vector3(0, -1.37, 0)), ab = b.clone().sub(a);
+            const t = Math.max(0, Math.min(1, hl.clone().sub(a).dot(ab) / ab.lengthSq())), dl = hl.distanceTo(a.addScaledVector(ab, t));
+            o.slide = W.slide; o.hz = Math.max(o.hz ?? -9, hb.z); o.hy = Math.min(o.hy ?? 9, hb.y); o.left = Math.min(o.left ?? 9, dl);
+          }
+        }
+        k = 0.5;
+        for (let i = 0; i < 70; i++) { await frame(); calm(); }
+        o.st = P.st; o.after = [P.run, m.foreL.rotation.x, m.foreR.rotation.x, w === 'spear' ? m.sword.rotation.z : 0].map(v => +v.toFixed(3)).join();
+        out[w] = o;
+      }
+      g.input.move = mv;
+      return out;
+    });
+    for (const w in r) {
+      const o = r[w], s = w + ': ' + JSON.stringify(o);
+      assert(o.st === 'ground' && o.walkRun === 0 && o.walkFore === 0, 'camminando al 50% resta la camminata di sempre ' + s);
+      assert(o.run > 0.99 && o.knee > 1.7 && o.bx > 0.3 && o.fore < -0.9 && o.splay < 1e-3, 'corsa piena: ginocchia, busto, gomiti, guardia sciolta ' + s);
+      assert(o.footLow > -0.03 && o.footHigh > 0.02, 'piedi: mai sotto terra, un attimo di volo ' + s);
+      assert(o.head > 0.1, 'l arma non tocca la testa ' + s);
+      assert(o.after === '0,0,0,0', 'rallentando torna la camminata ' + s);
+    }
+    assert(Math.abs(r.spear.out + 0.2) < 0.01, 'lancia un po in fuori: ' + JSON.stringify(r.spear));
+    const h = r.hammer;
+    assert(Math.abs(h.slide + 0.3) < 0.03 && h.hz < -0.3 && h.hy > 1.6 && h.left > 0.25, 'martello in spalla: ' + JSON.stringify(h));
+  },
+  async 'corsa: le mosse partono a gomiti tesi anche correndo'(pg) {
+    await play(pg, true);
+    const r = await pg.evaluate(async () => {
+      const g = __T.game, P = __T.P, m = P.m, frame = () => new Promise(r => requestAnimationFrame(r));
+      const calm = () => { for (const e of __T.enemies) { e.active = false; e.m.g.visible = false; } if (P.pos.x > 6) P.pos.x = -12; };
+      const mv = g.input.move, out = {};
+      for (const w of ['sword', 'spear', 'hammer']) {
+        __T.arm(w); for (let i = 0; i < 400 && (g.arming.on || i < 100); i++) { await frame(); calm(); }
+        P.pos.set(-12, 0, 4); P.vel.set(0, 0, 0); P.yaw = Math.PI / 2; g.input.move = () => ({x: 1, z: 0});
+        for (let i = 0; i < 50; i++) { await frame(); calm(); }
+        const before = P.run; g.atkCd = 0; P.startAttack('primary');
+        let fore = 0, n = 0;
+        for (let i = 0; i < 90 && P.atkT >= 0; i++) { await frame(); calm(); if (P.atkT >= 0) { n++; fore = Math.max(fore, Math.abs(m.foreL.rotation.x), Math.abs(m.foreR.rotation.x)); } }
+        g.input.move = () => ({x: 0, z: 0});
+        for (let i = 0; i < 40; i++) { await frame(); calm(); }
+        out[w] = {before, n, fore};
+      }
+      g.input.move = mv;
+      return out;
+    });
+    for (const w in r) assert(r[w].before > 0.99 && r[w].n > 5 && r[w].fore === 0, 'mossa dalla corsa ' + w + ': ' + JSON.stringify(r));
   },
   async 'guardia: ginocchia piegate con il piede più basso a terra, con tutte le armi'(pg) {
     await play(pg, true);
@@ -943,11 +1018,16 @@ const tests = {
     await pg.until(() => __T.P.atkT < 0, null, 10000); await still(); await wait(700);
     const s2 = await snap();
     for (const k of Object.keys(s1)) assert(Math.abs(s1[k] - s2[k]) < 2e-3, 'dopo la mossa la guardia torna identica (' + k + '): ' + JSON.stringify([s1, s2]));
-    // camminando si allenta
-    await pg.T(() => { __T.game.input.move = () => ({x: 1, z: 0}); });
+    // camminando si allenta (al 55% della velocità: sotto la soglia della corsa, allentata di GUARD_WALK_LOOSEN × 0.55)
+    await pg.T(() => { __T.P.pos.set(-8, 0, 4); __T.game.input.move = () => ({x: 0.55, z: 0}); });
     await wait(500);
     s = await snap(); await still();
-    assert(s.lLz < -0.02 && s.lLz > s1.lLz * 0.6, 'camminando la guardia si allenta: ' + JSON.stringify(s));
+    assert(s.lLz < -0.02 && s.lLz > s1.lLz * 0.75, 'camminando la guardia si allenta: ' + JSON.stringify(s));
+    // correndo si scioglie del tutto e l'impugnatura passa a quella da corsa (braccia lungo i fianchi, lama in fuori)
+    await pg.T(() => { __T.P.pos.set(-8, 0, 4); __T.game.input.move = () => ({x: 1, z: 0}); });
+    await wait(600);
+    s = await snap(); await still();
+    assert(s.g === 1 && Math.abs(s.lLz) < 1e-3 && Math.abs(s.aRz - 0.08) < 1e-3 && Math.abs(s.aLz + 0.08) < 1e-3 && Math.abs(s.sz - 0.5) < 1e-3, 'correndo la guardia si scioglie: ' + JSON.stringify(s));
     // lancia e martello: stance sì, impugnatura no (la presa di sempre)
     for (const id of ['spear', 'hammer']) {
       await pg.T(id => __T.arm(id), id); await still(); await wait(700);
@@ -1745,8 +1825,8 @@ const tests = {
       M.sword.traverse(o => { if (o.material) sw.add(o.material); }); __T.P.shieldG.traverse(o => { if (o.material) sw.add(o.material); });   // arma e scudo raccolto: lampi a parte
       M.body.traverse(o => { if (o.material && !sw.has(o.material)) body.add(o.material); });
       return {arms: [M.armL.position.y, M.armR.position.y, M.armL.position.x, M.armR.position.x], legs: [M.legL.position.y, M.legR.position.y, M.legL.position.x, M.legR.position.x],
-        hand: M.sword.position.y, headY: M.head.position.y, missing: [...body].filter(x => !M.mats.includes(x)).length, mats: M.mats.length, eyes: M.eyes.length + M.eyesX.length}; });
-    assert(m.arms.join() === '1.52,1.52,-0.43,0.43' && m.legs.join() === '0.84,0.84,-0.16,0.16' && m.hand === -0.6 && m.missing === 0 && m.eyes === 4, 'modello: ' + JSON.stringify(m));
+        hand: +(M.sword.position.y + M.foreR.position.y).toFixed(6), elbow: [M.foreL.position.y, M.foreR.position.y, M.foreL.parent === M.armL, M.sword.parent === M.foreR].join(), headY: M.head.position.y, missing: [...body].filter(x => !M.mats.includes(x)).length, mats: M.mats.length, eyes: M.eyes.length + M.eyesX.length}; });
+    assert(m.arms.join() === '1.52,1.52,-0.43,0.43' && m.legs.join() === '0.84,0.84,-0.16,0.16' && m.hand === -0.6 && m.elbow === '-0.29,-0.29,true,true' && m.missing === 0 && m.eyes === 4, 'modello: ' + JSON.stringify(m));
     // ucciso da una freccia: cade intero
     const kill = ranged => pg.T(r => { __T.hp = 1; __T.P.inv = 0; __T.P.pos.set(0, 0, 0);
       for (const d of __T.enemies) if (d.active) d.active = false, d.m.g.visible = false;

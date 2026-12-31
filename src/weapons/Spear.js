@@ -37,6 +37,8 @@ export function inRect(a, b, len, halfW) {
 // presa: la mano stringe la lancia a metà (gruppo spostato in su lungo l'asse). Negli attacchi la lancia scorre
 // nella mano e si allunga: nell'affondo la punta arriva in fondo all'impronta a terra, poi torna compatta.
 const GRIP = 1.15;
+// porto in corsa (vedi Spear.idlePose): braccio (scarto, oscillazione), gomito, angolo della lancia rispetto al busto eretto, in fuori
+const SPEAR_RUN = {arm: -0.1, swing: 0.3, elbow: 0.45, angle: -1.75, out: -0.2};
 const THRUST_REACH = -0.22, SWEEP_REACH = 0.1;
 const LONG_REACH = -0.7;   // affondo lungo (favor): la mano scorre verso il fondo dell'asta   // spostamento a lancia distesa (affondo / spazzata)
 // [u, spostamento]: interpolati con ease
@@ -346,6 +348,19 @@ export class Spear extends Weapon {
   // nastro in punta solo sulla spazzata (affondo e raffica sono dritti: linee di velocità e onda in punta, fx/spearFx.js)
   trailTip(a) { return a === this.attacks.sweepStrike ? {obj: this.mesh, tip: -2.4, base: -1.6, width: 1} : null; }
   show(on) { this.mesh.visible = on; }
+  // in corsa (p.run): braccio quasi disteso lungo il fianco che oscilla poco, gomito appena piegato; il polso tiene la lancia
+  // ferma, inclinata con la punta avanti un po' più alta del fondo, un po' in fuori: l'asta non passa mai per braccio e fianco
+  idlePose(p, amt) {
+    p.idleSwordPose(amt);
+    const a = p.run, m = p.m;
+    if (!a) { if (this.runOut) { m.sword.rotation.z = 0; this.runOut = false; } return; }
+    const armX = SPEAR_RUN.arm + Math.sin(p.walk) * SPEAR_RUN.swing;   // indietro quando la gamba destra è avanti (braccia opposte alle gambe)
+    m.armR.rotation.x += (armX - m.armR.rotation.x) * a; m.armR.rotation.y *= 1 - a;
+    m.foreR.rotation.x = -SPEAR_RUN.elbow * a;
+    const want = SPEAR_RUN.angle - (m.body.rotation.x + m.armR.rotation.x + m.foreR.rotation.x);
+    m.sword.rotation.x += (want - m.sword.rotation.x) * a;
+    m.sword.rotation.z = SPEAR_RUN.out * a; this.runOut = true;
+  }
   setReady(ready) {
     super.setReady(ready);
     this.headMat.color.copy(ready ? HEAD_READY : HEAD_COOL);

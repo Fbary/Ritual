@@ -20,7 +20,8 @@ import {areaTrail, swingTrail} from '../fx/swingTrail.js';
 import {inRect} from './Spear.js';
 import {Attack} from './Attack.js';
 import {Weapon} from './Weapon.js';
-import {SWORD_GRIP} from '../entities/guard.js';
+import {SWORD_GRIP, SWORD_RUN_GRIP} from '../entities/guard.js';
+import {runArm} from '../entities/run.js';
 
 // ---------- fendente e combo: arco davanti, danno; devia le frecce e incrocia le lame ----------
 // Lo stesso attacco fa da primo colpo (fendente), secondo (rovescio) e terzo (chiusura: affondo rapido e frontale), secondo idx.
@@ -34,6 +35,7 @@ const SPEC = [
   {t: BACK_T, hitAt: BACK_HIT_AT, pose: backslashPose},
   {t: FIN_T, hitAt: FIN_HIT_AT, pose: finisherPose},
 ];
+const SWORD_RUN_TILT = 0.5;   // in corsa: lama inclinata in avanti (rad dalla verticale)
 class SwordSlash extends Attack {
   constructor(weapon, idx = 0) {
     super(weapon, KINDS[idx]);
@@ -177,6 +179,16 @@ const BLADE_READY = new THREE.Color(PAL.player), BLADE_COOL = new THREE.Color(0x
 const FULLER_READY = new THREE.Color(PAL.playerDark), FULLER_COOL = new THREE.Color(0xb9c4cc);
 export class Sword extends Weapon {
   get grip() { return SWORD_GRIP; }   // guardia media (entities/guard.js)
+  get runGrip() { return SWORD_RUN_GRIP; }
+  // in corsa (p.run) la mano destra pompa come la sinistra e il polso tiene la lama inclinata in avanti di SWORD_RUN_TILT
+  // dalla verticale, qualunque sia l'angolo di braccio e avambraccio: niente lama che ondeggia verso la testa
+  idlePose(p, amt) {
+    p.idleSwordPose(amt);
+    const a = p.run, m = p.m; if (!a) return;
+    m.armR.rotation.x += (runArm(-Math.sin(p.walk)) - m.armR.rotation.x) * a; m.armR.rotation.y *= 1 - a;
+    const want = -Math.PI + SWORD_RUN_TILT - (m.body.rotation.x + m.armR.rotation.x + m.foreR.rotation.x);
+    m.sword.rotation.x += (want - m.sword.rotation.x) * a;
+  }
   // scia della lama sui colpi della combo (non sul colpo d'elsa)
   trailTip(a) { return this.combo.includes(a) ? {obj: this.owner.m.sword, tip: -1.28, base: -0.3, width: 0.4} : null; }
   constructor(owner) {

@@ -18,6 +18,7 @@ import {emitSparks} from '../combat.js';
 import {shardMat} from './enemies/Knight.js';
 import {guardClear} from './guard.js';
 import {stepDust} from '../fx/dust.js';
+import {applyRun, runAmount} from './run.js';
 export const P_SHIELD_MAX = 3;   // scudo massimo di partenza (il favor Shield lo alza: P.shieldMax)
 class Player extends Entity {
   constructor() {
@@ -25,6 +26,7 @@ class Player extends Entity {
                     leather: 0x5a4334, leatherDark: 0x3a2b22, boot: 0x2c2e33, sole: 0x141518,
                     guard: 0xd9a441, blade: PAL.player, fuller: PAL.playerDark, accent: PAL.player, accentDark: PAL.playerDark}));
     // scudo (raccolto da un Knight): tenuto davanti come il Knight, para i colpi frontali
+    this.run = 0;   // quanta corsa (0 camminata .. 1 corsa piena): da animateWalk, la leggono guardia e porto dell'arma
     this.shieldHp = 0; this.shFlash = 0; this.shieldMax = P_SHIELD_MAX;
     this.shieldMat = new THREE.MeshLambertMaterial({color: 0xa889f5, flatShading: true});
     this.shieldG = makeShield(this.shieldMat); this.shieldG.position.set(-0.08, 1.3, 0.52); this.shieldG.rotation.x = -0.45;
@@ -86,6 +88,7 @@ class Player extends Entity {
     const fold = x => Math.max(0, -Math.cos(x)) ** WALK_KNEE_POW;   // sinistra: torna avanti per w in (π/2, 3π/2)
     this.m.shinL.rotation.x = amt * (WALK_KNEE * fold(w) + WALK_KNEE_BASE);
     this.m.shinR.rotation.x = amt * (WALK_KNEE * fold(w + Math.PI) + WALK_KNEE_BASE);
+    this.run = runAmount(sp, max); applyRun(this.m, w, this.run);   // veloce: la camminata sfuma nella corsa (entities/run.js)
     return amt;
   }
   onFall() { guardClear(this); this.teeterT = -1; this.m.body.position.y = 0; game.state = 'fall'; if (this.deadT <= 0) game.events.emit('playerFell', {player: this}); }

@@ -8,7 +8,7 @@ import {PAL} from '../data/palette.js';
 import {FIRST_WAVE_DELAY} from '../data/waves.js';
 import {getWeapon, showWeaponUI} from '../data/weapons.js';
 import {P} from '../entities/Player.js';
-import {HERO_HIP} from '../entities/hero.js';
+import {HERO_HIP, SWORD_Y} from '../entities/hero.js';
 import {emitSparks} from '../combat.js';
 import {add, strikeLight} from '../fx/lightning.js';
 import {scene} from '../render/world.js';
@@ -86,7 +86,7 @@ export class Arming {
     game.armed = false; document.body.classList.add('unarmed');
     // l'arma della partita prima (martello, lancia) lascerebbe la sua posa: si torna alla spada di partenza, non impugnata
     if (P.weapon && P.weapon.id !== 'sword') { const w = getWeapon('sword', P); P.equip(w); w.reset(P); }
-    P.m.sword.visible = false; P.m.sword.position.y = -0.6;
+    P.m.sword.visible = false; P.m.sword.position.y = SWORD_Y;
     P.m.head.rotation.x = 0; P.m.legL.rotation.z = P.m.legR.rotation.z = 0; P.m.armL.rotation.z = P.m.armR.rotation.z = 0;
   }
   // si apre la scelta dell'arma: comunque sia stato toccato il teschio, il player si ferma rivolto alla camera,
@@ -101,7 +101,7 @@ export class Arming {
     const w = getWeapon(def.id, P);
     P.equip(w); w.reset(P); showWeaponUI(def.id);
     P.vel.set(0, 0, 0); P.atkT = -1;
-    P.m.sword.visible = true; P.m.sword.position.y = -0.6 - FALL_H;
+    P.m.sword.visible = true; P.m.sword.position.y = SWORD_Y - FALL_H;
     shaft.visible = true; shaft.material.opacity = 0; core.material.opacity = 0;
     game.camZoomTo = CINE_ZOOM;
     game.events.emit('weaponChosen', {weapon: w});
@@ -116,10 +116,10 @@ export class Arming {
     applyKnees(m, kneeAt(t));
     // l'arma scende: parte lenta e accelera fino alla mano
     const u = Math.min(1, Math.max(0, (t - FALL_AT) / FALL_T));
-    m.sword.position.y = -0.6 - FALL_H * (1 - u * u);
+    m.sword.position.y = SWORD_Y - FALL_H * (1 - u * u);
     // raggio di luce sopra la mano
     m.g.updateMatrixWorld(true);
-    m.armR.localToWorld(_hand.set(0, -0.6, 0));
+    m.foreR.localToWorld(_hand.set(0, SWORD_Y, 0));
     shaft.position.set(_hand.x, _hand.y + 20, _hand.z);
     if (!this.caught) {
       const k = Math.min(1, t / 0.2);
@@ -165,7 +165,7 @@ export class Arming {
     resetCharge();
     this.start({id, name: ''});
     this.on = false; shaft.visible = false;
-    P.m.sword.position.y = -0.6; P.weapon.setReady(true);
+    P.m.sword.position.y = SWORD_Y; P.weapon.setReady(true);
     applyRaise(P.m, 0);
     game.armed = true; document.body.classList.remove('unarmed');
     game.camZoomTo = game.camZoom = 1;

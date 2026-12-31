@@ -18,7 +18,8 @@ rosso = i nemici e i loro preavvisi; arancio, azzurro e giallo = fuoco, ghiaccio
   - `src/entities/` — `Entity` (base di tutti i personaggi), `Player`, modelli (`models.js`: slime, scudo, armi, pose; `foes.js`: Fighter, Archer, Knight, Sorcerer); `enemies/`: `Enemy` e un file per
     archetipo (`Fighter`, `Archer`, `Knight`, `Slime`, `Sorcerer`) che ridefinisce IA, stile di morte e parate
     Il player ha un modello suo (`hero.js`): low poly faccettato (prismi, scatole smussate, cunei), avambracci sottili, mani grandi,
-    ginocchiere, stivali, spallaccio viola; stessi pivot del modello a cubi, quindi stesse animazioni e armi.
+    ginocchiere, stivali, spallaccio viola; stessi pivot del modello a cubi, quindi stesse animazioni e armi. In più ha lo snodo del ginocchio
+    (`shinL`/`shinR`) e del gomito (`foreL`/`foreR`, `ELBOW`; l'arma è nella mano destra, sotto il gomito): a 0 il modello è quello di sempre.
     Ucciso da un'arma da taglio (`cutByWeapon` in `player-health.js`: spada di Fighter o Knight, non frecce) è diviso all'anca:
     le gambe restano e cadono, il busto vola via perdendo sangue e si posa a terra.
     Fighter, Archer e Knight (`foes.js`) sono nello stesso stile, con gli stessi pivot: brigante col cappuccio e la maschera,
@@ -127,6 +128,14 @@ rosso = i nemici e i loro preavvisi; arancio, azzurro e giallo = fuoco, ghiaccio
     a terra, busto avanti e ruotato, testa che compensa; camminando si allenta di `GUARD_WALK_LOOSEN`), e l'impugnatura dell'arma
     (`Weapon.grip`: la spada ha `SWORD_GRIP`, lancia e martello la presa di sempre). Il peso `P.guard` esce in `GUARD_OUT_T` quando parte
     una mossa e rientra in `GUARD_IN_T` a fine mossa; niente guardia senz'arma, in bilico, nella scena di presa, da morto o in caduta.
+  - Corsa del player (`src/entities/run.js`): la velocità decide l'animazione. Fino a `RUN_FROM` (60%) della velocità massima è la
+    camminata, tra `RUN_FROM` e `RUN_TO` (90%) sfuma nella corsa (`P.run` da 0 a 1), poi è corsa piena: cosce ampie, ginocchio che si
+    chiude nel ritorno, busto inclinato, un attimo di volo, braccia che pompano coi gomiti piegati. Velocità, accelerazione e comandi
+    non cambiano (con la tastiera si attraversa la camminata in mezzo secondo). Stesso ritmo dei passi della camminata, bacino
+    ricalcolato sulle gambe miste. In corsa la guardia si scioglie e l'impugnatura passa a `Weapon.runGrip`; ogni arma ha il suo
+    porto (`idlePose`): spada col polso che tiene la lama inclinata in avanti e un po' in fuori (`SWORD_RUN_TILT`, `SWORD_RUN_GRIP`),
+    lancia lungo il fianco, inclinata, col braccio quasi disteso (`SPEAR_RUN`), martello in spalla con la presa scivolata verso la testa
+    e la sinistra libera (`HAM_RUN`). Le mosse partono a gomiti tesi dalla posa di sempre.
   - Assorbimento (`src/progression/skull-charge.js`): dalla macchia a terra una scia viola corre lungo anelli e raggi fino al teschio;
     dalla sua testa esce polvere magica viola (`pathSparks`, istanziate: quasi tutte a fusione normale, qualche bagliore additivo), emessa lungo
     il tratto percorso in ogni fotogramma, che la segue, resta indietro salendo e svanisce.

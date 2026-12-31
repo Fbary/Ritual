@@ -63,6 +63,7 @@ export function update(dt) {
   // --- player ---
   P.pop = Math.min(1, P.pop + dt * 4);
   P.m.shinL.rotation.x = P.m.shinR.rotation.x = 0;   // ginocchia tese: solo la camminata le piega (Player.animateWalk)
+  P.m.foreL.rotation.x = P.m.foreR.rotation.x = 0;   // gomiti tesi: solo la corsa e il porto dell'arma li piegano
   if (P.st === 'ground') {
     game.tAlive += dt;
     game.atkCd -= dt; game.atkBuf -= dt;
@@ -94,6 +95,7 @@ export function update(dt) {
       const amtW = P.animateWalk(P.stun > 0 ? 0 : sp, dt, MAX_SPEED);
       const posed = P.atkT >= 0 && P.attackStep(dt);   // (uno scontro di lame può aver interrotto la mossa)
       if (!posed) P.weapon.idlePose(P, amtW);
+      else P.m.foreL.rotation.x = P.m.foreR.rotation.x = 0;   // le mosse partono a gomiti tesi (la corsa resta alle gambe)
       guardPost(P, dt, game.armed && P.atkT < 0 && P.stun <= 0 ? 1 : 0, amtW);   // in guardia a riposo e camminando, non durante le mosse
       if (P.shieldHp > 0) m_shieldPose();
       if (P.stun > 0) P.m.body.rotation.x = -0.3;

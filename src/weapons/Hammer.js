@@ -21,7 +21,8 @@ import {infusions} from '../combat/infusion.js';
 import {areaTrail} from '../fx/swingTrail.js';
 import {crystalRing} from '../fx/frost.js';
 import {makeHammer, makeImpact, setHammerPose} from '../entities/models.js';
-import {HERO_HIP} from '../entities/hero.js';
+import {ELBOW, HERO_HIP, HERO_SHOULDER} from '../entities/hero.js';
+import {runArm, runElbow} from '../entities/run.js';
 import {deflectArrows} from '../entities/enemies/Archer.js';
 import {enemies} from '../entities/enemies/registry.js';
 import {emitPebbles} from '../fx/debris.js';
@@ -40,7 +41,10 @@ const GRIP = 0.35, SPIN_REACH = -0.8;
 const IDLE_ARM_X = -1.1, IDLE_ARM_Y = -1.0;
 const IDLE_DIR = new THREE.Vector3(0.55, 0.8, 0.3).normalize();
 const ARM_LEN = 0.6;      // dalla spalla alla mano (unità del modello)
-const DOWN = new THREE.Vector3(0, -1, 0), _d = new THREE.Vector3(), _q = new THREE.Quaternion(), _v = new THREE.Vector3();
+const DOWN = new THREE.Vector3(0, -1, 0), _d = new THREE.Vector3(), _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _q2 = new THREE.Quaternion();
+// in spalla, in corsa (vedi Hammer.idlePose): mano destra (altezza, avanti nel busto), punto della spalla dove poggia il manico
+// (busto), scorrimento del martello nella mano (meno di GRIP: la presa più verso la testa)
+const HAM_RUN = {hand: [1.5, 0.3], shoulder: [0.48, 1.68, -0.3], slide: -0.3};
 const _p0 = new THREE.Vector3(), _ax = new THREE.Vector3();
 // orienta l'arma nella mano: dir nello spazio del busto (il braccio destro è figlio diretto del busto)
 function aimInBody(m, dir) {
@@ -337,7 +341,26 @@ export class Hammer extends Weapon {
     if (!on) { m.armL.rotation.y = 0; m.armR.rotation.y = 0; m.sword.rotation.z = 0; }
   }
   // impugnato a due mani, di traverso davanti al corpo (busto e gambe: dalla camminata)
-  idlePose(p, amt) { p.m.body.rotation.y = 0; idleArms(p.m, Math.sin(p.walk) * 0.1 * amt); }
+  // in corsa (p.run) va in spalla: mano destra davanti alla spalla col gomito chiuso, il manico passa sopra la spalla destra
+  // e la testa resta dietro; la presa scivola un po' verso la testa (si vede il manico sotto la mano); la sinistra corre libera (update)
+  idlePose(p, amt) {
+    const m = p.m, a = p.run;
+    m.body.rotation.y = 0; idleArms(m, Math.sin(p.walk) * 0.1 * amt);
+    if (!a) return;
+    _q2.copy(m.sword.quaternion);
+    // centro della mano in HAM_RUN.hand (altezza, avanti nel busto; sobbalza appena col passo): due segmenti, spalla-gomito e gomito-mano
+    const L1 = -ELBOW, L2 = 0.62 + ELBOW, ty = HAM_RUN.hand[0] - HERO_SHOULDER + Math.sin(p.walk * 2) * 0.02, tz = HAM_RUN.hand[1], d = Math.min(L1 + L2 - 1e-3, Math.hypot(ty, tz));
+    const el = -Math.acos(Math.max(-1, Math.min(1, (d * d - L1 * L1 - L2 * L2) / (2 * L1 * L2))));
+    const ax = Math.atan2(-tz, -ty) - Math.atan2(L2 * Math.sin(el), L1 + L2 * Math.cos(el));
+    m.armR.rotation.x += (ax - m.armR.rotation.x) * a; m.armR.rotation.y *= 1 - a; m.armR.rotation.z *= 1 - a;
+    m.foreR.rotation.x = el * a;
+    // il manico punta dalla mano al punto della spalla dove poggia
+    m.g.updateMatrixWorld(true);
+    m.sword.getWorldPosition(_v); m.body.localToWorld(_d.fromArray(HAM_RUN.shoulder)).sub(_v).normalize();
+    m.sword.parent.getWorldQuaternion(_q); _d.applyQuaternion(_q.invert());
+    _q.setFromUnitVectors(DOWN, _d);
+    m.sword.quaternion.copy(_q2).slerp(_q, a);
+  }
   setReady(ready) {
     super.setReady(ready);
     this.bandMat.color.copy(ready ? BAND_READY : BAND_COOL);
@@ -346,12 +369,18 @@ export class Hammer extends Weapon {
   update(p, dt) {
     super.update(p, dt);
     // fuori dalle mosse (anche se interrotte) il martello torna raccolto
-    if (!(p.attacking && p.attack.weapon === this)) {
-      const k = Math.exp(-18 * dt);
-      this.slide = GRIP + (this.slide - GRIP) * k; this.left = LEFT_IDLE + (this.left - LEFT_IDLE) * k;
+    const free = !(p.attacking && p.attack.weapon === this), run = free && p.st === 'ground' && !p.teetering ? p.run : 0;
+    if (free) {
+      const k = Math.exp(-18 * dt), rest = GRIP + (HAM_RUN.slide - GRIP) * run;   // in corsa la presa scivola verso la testa
+      this.slide = rest + (this.slide - rest) * k; this.left = LEFT_IDLE + (this.left - LEFT_IDLE) * k;
     }
     this.mesh.position.y = this.slide;
     if (p.st === 'ground' && !p.teetering) gripLeft(p.m, this.left, this.slide);   // la sinistra sempre sul manico (non mentre barcolla o muore)
+    if (run && !p.attacking) {   // in corsa la sinistra lascia il manico e corre come nella corsa a mani libere
+      const m = p.m, sL = Math.sin(p.walk);
+      m.armL.rotation.x += (runArm(sL) - m.armL.rotation.x) * run; m.armL.rotation.y *= 1 - run; m.armL.rotation.z *= 1 - run;
+      m.foreL.rotation.x = runElbow(sL) * run;
+    }
     this.pop = Math.max(0, this.pop - dt);
     this.bandMat.emissive.setRGB(0.05, 0.25, 0.45).multiplyScalar(this.ready ? 0.6 + this.pop * 4 : 0);
   }

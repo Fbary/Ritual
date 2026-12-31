@@ -7,6 +7,10 @@ import {scene} from '../render/world.js';
 import {bakeModel} from '../render/bake.js';
 
 export const HERO_HIP = 0.84, HERO_SHOULDER = 1.52;
+// snodo del gomito (foreL/foreR, figlio del braccio, sotto la spalla): si piega in avanti con rotation.x < 0; a 0 il braccio è
+// quello di sempre (avambraccio, bracciale e mano sono figli dello snodo). Il supporto dell'arma (sword) è nella mano destra:
+// HAND_Y sotto la spalla, cioè SWORD_Y sotto il gomito.
+export const ELBOW = -0.29, HAND_Y = -0.6, SWORD_Y = HAND_Y - ELBOW;
 // normali per faccia: ogni faccia piatta (Lambert r128 non ha flatShading), look a poligoni
 export const flat = g => { g = g.toNonIndexed(); g.computeVertexNormals(); return g; };
 // prisma a n lati con una faccia piatta davanti, rastremato (rt in alto, rb in basso); sx/sz lo allungano in larghezza/profondità
@@ -70,22 +74,25 @@ export function makeHero(c) {
     for (const r of [0.785, -0.785]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.032, 0.02), dark); b.rotation.z = r; xg.add(b); }
   }
 
-  // ---------- braccia: spalla tonda, braccio, avambraccio sottile, bracciale, mano grande a blocco (centro a -0.62) ----------
+  // ---------- braccia: spalla tonda, braccio, avambraccio sottile, bracciale, mano grande a blocco (centro a -0.62); gomito: ELBOW ----------
+  const fores = [];
   const arm = (x, side) => {
     const p = pivot(body, x, SH);
     put(p, prismGeo(0.13, 0.12, 0.2, 6), shirt, 0, -0.04);                                   // spalla
     put(p, prismGeo(0.09, 0.075, 0.2, 6), shirt, 0, -0.2);                                   // braccio
-    put(p, prismGeo(0.075, 0.06, 0.2, 6), skin, 0, -0.37);                                   // avambraccio
-    put(p, prismGeo(0.1, 0.1, 0.1, 6), leather, 0, -0.5);                                    // bracciale
-    put(p, cboxGeo(0.2, 0.2, 0.17, 0.2), leatherDk, 0, -0.62);                                // mano (guanto)
-    put(p, new THREE.BoxGeometry(0.21, 0.04, 0.21), leather, 0, -0.56);                      // nocche
+    const f = pivot(p, 0, ELBOW); fores.push(f);
+    put(f, prismGeo(0.085, 0.085, 0.07, 6), skin, 0, 0);                                      // gomito (giuntura)
+    put(f, prismGeo(0.075, 0.06, 0.2, 6), skin, 0, -0.37 - ELBOW);                           // avambraccio
+    put(f, prismGeo(0.1, 0.1, 0.1, 6), leather, 0, -0.5 - ELBOW);                            // bracciale
+    put(f, cboxGeo(0.2, 0.2, 0.17, 0.2), leatherDk, 0, -0.62 - ELBOW);                        // mano (guanto)
+    put(f, new THREE.BoxGeometry(0.21, 0.04, 0.21), leather, 0, -0.56 - ELBOW);              // nocche
     if (side < 0) {   // spallaccio viola sulla spalla libera (la sinistra)
       put(p, prismGeo(0.2, 0.16, 0.12, 6, 1, 0.9), accent, -0.03, 0.04).rotation.z = 0.35;
       put(p, prismGeo(0.16, 0.2, 0.06, 6, 1, 0.9), accentDk, -0.05, -0.05).rotation.z = 0.35;
     }
     return p;
   };
-  const armL = arm(-0.43, -1), armR = arm(0.43, 1);
+  const armL = arm(-0.43, -1), armR = arm(0.43, 1), [foreL, foreR] = fores;
   armR.rotation.order = 'YXZ';
 
   // ---------- gambe: coscia, ginocchio con ginocchiera sporgente, stinco che si allarga, stivale con risvolto e punta ----------
@@ -108,7 +115,7 @@ export function makeHero(c) {
   const legL = leg(-0.16), legR = leg(0.16), [shinL, shinR] = shins;
 
   // ---------- spada (supporto "sword" a -0.6: le altre armi del player ci appendono la loro mesh) ----------
-  const sword = new THREE.Group(); sword.position.y = -0.6; armR.add(sword);
+  const sword = new THREE.Group(); sword.position.y = SWORD_Y; foreR.add(sword);
   const swordMesh = new THREE.Group(); sword.add(swordMesh);
   const part = (w, h, d, mat, y) => put(swordMesh, new THREE.BoxGeometry(w, h, d), mat, 0, y);
   const grip = lam(0x3a2a1e), bladeMat = lam(c.blade), fullerMat = lam(c.fuller), guardMat = lam(c.guard);
@@ -120,5 +127,5 @@ export function makeHero(c) {
   part(0.03, 0.86, 0.05, fullerMat, -0.69);  // sguscio
   g.scale.setScalar(1.35);
   scene.add(g);
-  return bakeModel({g, body, head, legL, legR, shinL, shinR, armL, armR, sword, swordMesh, bladeMat, fullerMat, eyes, eyesX, mats});   // pezzi fusi per nodo (render/bake.js)
+  return bakeModel({g, body, head, legL, legR, shinL, shinR, armL, armR, foreL, foreR, sword, swordMesh, bladeMat, fullerMat, eyes, eyesX, mats});   // pezzi fusi per nodo (render/bake.js)
 }
