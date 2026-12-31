@@ -6,6 +6,7 @@ import {BODY_R, FRICTION, F_GONE, MERCHANT_CAM_K} from './data/tuning.js';
 import {clouds} from './render/world.js';
 import {P} from './entities/Player.js';
 import {HERO_HIP} from './entities/hero.js';
+import {deathJoints} from './entities/death.js';
 import {guardPost, guardPre} from './entities/guard.js';
 import {strikeLight, updateStrikes} from './fx/lightning.js';
 import {CENTER_TOUCH_R} from './render/skull.js';
@@ -128,6 +129,7 @@ export function update(dt) {
     m.armR.rotation.set(-2.2 + (air ? Math.cos(P.deadT * 18) * 0.5 : 0), 0, 1.1);
     m.legL.rotation.set(air ? Math.sin(P.deadT * 16) * 0.6 : 0.15, 0, -0.35);
     m.legR.rotation.set(air ? -Math.sin(P.deadT * 16) * 0.6 : -0.1, 0, 0.3);
+    deathJoints(P, air);                            // ginocchia e gomiti: scalciano in volo, cedono all'impatto, a terra restano piegati
     if (P.cut) {
       // diviso all'anca: il busto ruota attorno al taglio (non ai piedi che non ha più) e a terra si appoggia al pavimento
       _hip.set(0, HERO_HIP, 0); _hipR.copy(_hip).applyEuler(m.body.rotation);

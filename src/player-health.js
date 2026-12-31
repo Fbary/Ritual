@@ -6,6 +6,7 @@ import {scene} from './render/world.js';
 import {P} from './entities/Player.js';
 import {emitBlood, emitFountain} from './fx/blood.js';
 import {launchPiece, launchTop} from './fx/gore.js';
+import {legRig} from './entities/death.js';
 import {HERO_HIP} from './entities/hero.js';
 import {guardClear} from './entities/guard.js';
 import {dropCoin, dropShield} from './progression/pickups.js';
@@ -32,7 +33,7 @@ function killPlayer(hit) {
   P.st = 'dead'; P.deadT = 0; game.state = 'fall';
   P.setDeadEyes(true);   // occhi a X, come i nemici
   guardClear(P);
-  P.stopAttackMotion(); P.atkT = -1; P.inv = 0; P.landed = 0; P.flash = 0.05;
+  P.stopAttackMotion(); P.atkT = -1; P.inv = 0; P.landed = 0; P.deadLand = -1; P.flash = 0.05;
   const vl = Math.hypot(P.vel.x, P.vel.z);
   const kx = vl > 0.01 ? P.vel.x / vl : -Math.sin(P.yaw), kz = vl > 0.01 ? P.vel.z / vl : -Math.cos(P.yaw);
   P.yaw = Math.atan2(-kx, -kz);                     // guarda da dove è arrivato il colpo: cade all'indietro
@@ -42,7 +43,7 @@ function killPlayer(hit) {
   launchPiece(P.m.sword, -kx * 0.4 + kz * 0.8, -kz * 0.4 - kx * 0.8, 0.06, false, 0.8);
   P.cut = cutByWeapon(hit);
   if (P.cut) {
-    launchTop(P, kx, kz, 'legs', 0.12);                 // le gambe: un passo indietro, poi crollano
+    launchTop(P, kx, kz, 'legs', 0.12).crumple = legRig(P.m);   // le gambe: un passo indietro, poi crollano sulle ginocchia
     P.m.legL.visible = P.m.legR.visible = false;          // sul player resta il busto
     emitFountain(P.pos.x, HERO_HIP * 1.35, P.pos.z, 18);
     emitBlood(P.pos.x, HERO_HIP * 1.35, P.pos.z, kx, kz, 20);

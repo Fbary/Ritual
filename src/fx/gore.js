@@ -8,6 +8,7 @@ import {emitBlood, emitFountain} from './blood.js';
 import {emitSparks} from '../combat.js';
 
 // ---------- teste mozzate: rimbalzano, rotolano, possono cadere dal bordo ----------
+import {crumpleLegs} from '../entities/death.js';
 export const heads = [];
 const HEAD_R = 0.31, HEAD_LIFE = 4;
 export const _q = new THREE.Quaternion(), _ax = new THREE.Vector3();
@@ -73,6 +74,7 @@ export function launchTop(e, kx, kz, part = 'top', speed = 1) {
     t.w.add(t.tip); scene.add(t.w); tops.push(t);
   }
   if (t.g) t.tip.remove(t.g);
+  t.crumple = null;   // gambe del player: crollano sulle ginocchia (entities/death.js crumpleLegs)
   const body = e.m.body, legs = body.children.map((c, i) => (c === e.m.legL || c === e.m.legR || c.userData.lower) ? i : -1).filter(i => i >= 0);
   t.g = e.m.g.clone(); t.tip.add(t.g);
   const cb = t.g.children[0].children;
@@ -89,10 +91,11 @@ export function launchTop(e, kx, kz, part = 'top', speed = 1) {
   t.g.position.set(0, -CUT_Y * 1.35, 0); t.g.rotation.set(0, e.yaw - py, 0); t.g.scale.setScalar(1.35);
   t.v.set(kx * KB * 0.6 * speed, 3.5, kz * KB * 0.6 * speed);
   t.on = true; t.t = 0; t.trail = 0;
-  if (part === 'legs' || e.shattered) return;
+  if (part === 'legs' || e.shattered) return t;
   // Fighter: sul posto restano solo le gambe
   e.cutHidden = body.children.filter((c, i) => c.visible && !legs.includes(i));
   e.cutHidden.forEach(c => { c.visible = false; });
+  return t;
 }
 const _cut = new THREE.Vector3();
 export function updateTops(dt) {
@@ -104,6 +107,7 @@ export function updateTops(dt) {
     p.addScaledVector(t.v, dt);
     // cade all'indietro nel verso della spinta; oltre il bordo continua a ruotare mentre precipita
     t.tip.rotation.x = over ? t.tip.rotation.x + dt * 4 : Math.min(1.5, t.tip.rotation.x + dt * 5);
+    if (t.crumple) crumpleLegs(t, over);
     if (!over && p.y <= 0.3) {
       p.y = 0.3;
       if (t.v.y < -3) { t.v.y *= -0.25; emitBlood(p.x, 0.4, p.z, t.v.x, t.v.z, 4); } else t.v.y = 0;

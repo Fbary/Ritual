@@ -70,7 +70,7 @@ import {Hit, resolveHit} from './combat/Hit.js';
 import {Frozen} from './combat/status/Frozen.js';
 import {Wrath} from './combat/status/Wrath.js';
 import {P} from './entities/Player.js';
-import {heads} from './fx/gore.js';
+import {heads, tops} from './fx/gore.js';
 import {startAbsorb} from './progression/skull-charge.js';
 import {dropHeart, pickups} from './player-health.js';
 import {dropShield, shieldDrops, showCoins} from './progression/pickups.js';
@@ -132,7 +132,7 @@ showCoins();
 showMenu();
 // accesso per i test automatici (tests/): attivo solo con ?test nell'indirizzo
 if (/[?&]test\b/.test(location.search)) window.__T = {
-  get P() { return P; }, enemies, heads, pickups, shieldDrops, UPGRADES, EDGE,
+  get P() { return P; }, enemies, heads, tops, pickups, shieldDrops, UPGRADES, EDGE,
   get state() { return game.state; }, set state(v) { game.state = v; },
   get hp() { return game.hp; }, set hp(v) { game.hp = v; }, get maxHp() { return game.maxHp; },
   get favorOpen() { return game.favors.isOpen; }, get atkBuf() { return game.atkBuf; }, get introT() { return game.introT; },

@@ -136,6 +136,10 @@ rosso = i nemici e i loro preavvisi; arancio, azzurro e giallo = fuoco, ghiaccio
     porto (`idlePose`): spada col polso che tiene la lama inclinata in avanti e un po' in fuori (`SWORD_RUN_TILT`, `SWORD_RUN_GRIP`),
     lancia lungo il fianco, inclinata, col braccio quasi disteso (`SPEAR_RUN`), martello in spalla con la presa scivolata verso la testa
     e la sinistra libera (`HAM_RUN`). Le mosse partono a gomiti tesi dalla posa di sempre.
+  - Morte del player con le giunture (`src/entities/death.js`, intensità `DEATH_S`): in volo ginocchia e gomiti scalciano scomposti,
+    all'impatto cedono e rimbalzano, a terra resta il ginocchio sinistro alzato col piede sul pavimento (poi si affloscia di lato) e le
+    braccia ruotano sulla spalla perché i gomiti si pieghino sul piano del pavimento. Tagliato all'anca, le gambe rimaste
+    (`launchTop(...).crumple`) cedono in ginocchio coi piedi a terra e poi si accasciano all'indietro, appoggiate al pavimento.
   - Assorbimento (`src/progression/skull-charge.js`): dalla macchia a terra una scia viola corre lungo anelli e raggi fino al teschio;
     dalla sua testa esce polvere magica viola (`pathSparks`, istanziate: quasi tutte a fusione normale, qualche bagliore additivo), emessa lungo
     il tratto percorso in ogni fotogramma, che la segue, resta indietro salendo e svanisce.
