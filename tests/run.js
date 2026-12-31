@@ -1092,6 +1092,30 @@ const tests = {
     assert(k.legs && k.legs.knee > 0.8 && k.legs.tip > 0.9 && k.legs.tip < 1.3 && k.legs.low > -0.05, 'gambe tagliate: ' + JSON.stringify(k.legs));
     await pg.until(() => __T.state === 'over', null, 8000);
   },
+  async 'morte del player: schizzi all impatto, strisciata e pozza dove si ferma il corpo; con il taglio pozza anche sotto le gambe; ripulito a ogni partita'(pg) {
+    await play(pg, true);
+    const kill = ranged => pg.T(r => { const P = __T.P; __T.hp = 1; P.inv = 0; P.shieldHp = 0; P.pos.set(0, 0, 0);
+      for (const d of __T.enemies) if (d.active) d.active = false, d.m.g.visible = false;
+      __T.spawnEnemyAt(r ? 'archer' : 'fighter', 0, 4); const e = __T.enemies.find(d => d.active);
+      __T.resolveHit(new __T.Hit(e, P, 0, -1, {ranged: r})); return __T.deathBloodPieces().length; }, ranged);
+    // pezzi a terra: quanti, i più grandi vicino al corpo fermo, al punto d'impatto e (taglio) al punto del colpo
+    const look = () => pg.T(() => { const P = __T.P, ps = __T.deathBloodPieces(), b = new THREE.Box3(), v = new THREE.Vector3();
+      const near = (x, z, r) => ps.filter(o => Math.hypot(o.position.x - x, o.position.z - z) < r).length;
+      let big = 0; for (const o of ps) { b.setFromObject(o); b.getSize(v); big = Math.max(big, Math.max(v.x, v.z)); }
+      return {n: ps.length, body: near(P.pos.x, P.pos.z, 1.6), hit: near(0, 0, 0.9), big, y: Math.max(...ps.map(o => o.position.y)), flat: ps.every(o => Math.abs(o.rotation.x + Math.PI / 2) < 1e-6)}; });
+    assert(await kill(true) === 0, 'prima dell impatto niente macchie');
+    await pg.until(() => __T.state === 'over', null, 10000);
+    await pg.waitForTimeout(1500);   // la pozza si allarga in tempo reale
+    let k = await look();
+    assert(k.n > 30 && k.body >= 8 && k.big > 2.2 && k.y <= 0.03 && k.flat, 'intero: ' + JSON.stringify(k));
+    await play(pg, true);
+    assert(await pg.T(() => __T.deathBloodPieces().length) === 0, 'nuova partita: macchie non ripulite');
+    await kill(false);
+    await pg.until(() => __T.state === 'over', null, 10000);
+    await pg.waitForTimeout(1500);
+    k = await look();
+    assert(k.n > 30 && k.body >= 8 && k.hit >= 3, 'tagliato: ' + JSON.stringify(k));
+  },
   async 'ucciso vicino al bordo: Defeated'(pg) {
     await play(pg);
     await pg.T(() => { __T.P.pos.set(__T.EDGE - 0.8, 0, 0); __T.hp = 1; __T.P.shieldHp = 0; __T.P.inv = 0; __T.hurtPlayer(1, 0); });

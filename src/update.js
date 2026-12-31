@@ -18,6 +18,7 @@ import {updateSpearFx} from './fx/spearFx.js';
 import {updateHammerFx} from './fx/hammerFx.js';
 import {updateDust} from './fx/dust.js';
 import {CUT_GONE, updateHeads, updateShock, updateTops} from './fx/gore.js';
+import {deathBloodStep} from './fx/deathBlood.js';
 import {levelUp, startAbsorb, updateAbsorbs, updateCharge, updateEnergy} from './progression/skull-charge.js';
 import {updateIceBits} from './combat/status/Frozen.js';
 import {updateFrost} from './fx/frost.js';
@@ -119,6 +120,7 @@ export function update(dt) {
       } else P.vel.y = 0;
       const f = Math.exp(-7 * dt); P.vel.x *= f; P.vel.z *= f;
     }
+    deathBloodStep(P);
     const t = Math.min(1, P.deadT / 0.3);
     // in volo: si ribalta all'indietro con gli arti scomposti; a terra: steso, braccia e gambe aperte
     m.body.rotation.x = -1.55 * ease(t) - (air ? Math.sin(P.deadT * 9) * 0.15 : 0);

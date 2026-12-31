@@ -71,6 +71,7 @@ import {Frozen} from './combat/status/Frozen.js';
 import {Wrath} from './combat/status/Wrath.js';
 import {P} from './entities/Player.js';
 import {heads, tops} from './fx/gore.js';
+import {deathBloodPieces, updateDeathBlood} from './fx/deathBlood.js';
 import {startAbsorb} from './progression/skull-charge.js';
 import {dropHeart, pickups} from './player-health.js';
 import {dropShield, shieldDrops, showCoins} from './progression/pickups.js';
@@ -132,7 +133,7 @@ showCoins();
 showMenu();
 // accesso per i test automatici (tests/): attivo solo con ?test nell'indirizzo
 if (/[?&]test\b/.test(location.search)) window.__T = {
-  get P() { return P; }, enemies, heads, tops, pickups, shieldDrops, UPGRADES, EDGE,
+  get P() { return P; }, enemies, heads, tops, deathBloodPieces, pickups, shieldDrops, UPGRADES, EDGE,
   get state() { return game.state; }, set state(v) { game.state = v; },
   get hp() { return game.hp; }, set hp(v) { game.hp = v; }, get maxHp() { return game.maxHp; },
   get favorOpen() { return game.favors.isOpen; }, get atkBuf() { return game.atkBuf; }, get introT() { return game.introT; },
@@ -154,7 +155,8 @@ function frame(now) {
     else if (game.hitstop > 0) { game.hitstop -= dt; game.shake = Math.max(0, game.shake - dt); placeCamera(); }
     else if (game.slowmo > 0) { game.slowmo -= dt; update(dt * game.slowScale); }
     else update(dt);
-    if (!game.favors.isOpen && game.state !== 'menu') { updateOmen(dt); updateRunes(dt); }   // presagio del mercante: tempo reale, cambia subito alla scelta
+    if (!game.favors.isOpen && game.state !== 'menu') { updateOmen(dt); updateRunes(dt); }
+    updateDeathBlood(dt);   // sangue della morte: si allarga in tempo reale   // presagio del mercante: tempo reale, cambia subito alla scelta
   }
   updateYells();
   renderFrame();

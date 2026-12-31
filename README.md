@@ -140,6 +140,9 @@ rosso = i nemici e i loro preavvisi; arancio, azzurro e giallo = fuoco, ghiaccio
     all'impatto cedono e rimbalzano, a terra resta il ginocchio sinistro alzato col piede sul pavimento (poi si affloscia di lato) e le
     braccia ruotano sulla spalla perché i gomiti si pieghino sul piano del pavimento. Tagliato all'anca, le gambe rimaste
     (`launchTop(...).crumple`) cedono in ginocchio coi piedi a terra e poi si accasciano all'indietro, appoggiate al pavimento.
+  - Sangue della morte del player (`src/fx/deathBlood.js`): all'impatto una chiazza a lobi e schizzi a goccia (più lunghi e numerosi
+    nel verso della spinta), una strisciata lungo la scivolata e, dove il corpo si ferma, una pozza che si allarga in tempo reale
+    con rivoli; tagliato all'anca, una pozza anche sotto le gambe rimaste. Resta a terra fino alla nuova partita.
   - Assorbimento (`src/progression/skull-charge.js`): dalla macchia a terra una scia viola corre lungo anelli e raggi fino al teschio;
     dalla sua testa esce polvere magica viola (`pathSparks`, istanziate: quasi tutte a fusione normale, qualche bagliore additivo), emessa lungo
     il tratto percorso in ogni fotogramma, che la segue, resta indietro salendo e svanisce.

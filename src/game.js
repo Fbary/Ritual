@@ -5,6 +5,7 @@ import {scene} from './render/world.js';
 import {P} from './entities/Player.js';
 import {drops} from './fx/blood.js';
 import {heads, shockRing, tops} from './fx/gore.js';
+import {clearDeathBlood} from './fx/deathBlood.js';
 import {absorbs, energy, lvlRing, resetCharge, resetPathSparks} from './progression/skull-charge.js';
 import {clearIceBits} from './combat/status/Frozen.js';
 import {clearFrost} from './fx/frost.js';
@@ -56,6 +57,7 @@ export function reset() {
   pendingDrops.length = 0; game.shockT = -1; shockRing.visible = false; game.slowmo = 0;
   for (const h of heads) if (h.on) { h.on = false; scene.remove(h.g); }
   for (const t of tops) { t.on = false; t.w.visible = false; }
+  clearDeathBlood();
   for (const k of sparks) { k.life = 0; k.m.visible = false; }
   game.skullGlow = 0;
   game.waves.reset(); game.merchant.reset(); game.potions.reset(); resetRunes();
