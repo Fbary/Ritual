@@ -13,7 +13,6 @@ export class StateMachine {
   constructor(owner, states, {key = 'state', timer = 't', name = 'stati'} = {}) {
     this.o = owner; this.states = states; this.key = key; this.timer = timer; this.name = name;
   }
-  get current() { return this.o[this.key]; }
   get def() { return this.states[this.o[this.key]]; }
   go(name, t) {
     const st = this.states[name];

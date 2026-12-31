@@ -22,7 +22,7 @@ export const PARRY_WINDOW = 2, PARRY_TO_DAZE = 2;   // 2 parate entro 2 secondi 
 export const F_DAZE = 2;                    // durata dello stordimento (completamente vulnerabile)
 export const F_RECOVER = 0.45;              // recovery: spada ferma a terra dopo il fendente (scoperto)
 export const ACTIVE_T = ATK_T * 0.6;        // finestra in cui la lama è "attiva": due lame attive si scontrano
-export const KB_PARRY = 10, KB_CLASH = 11;
+export const KB_CLASH = 11;
 export const F_CD = 3.0;                    // ricarica tra due attacchi
 export const F_RETREAT = 1.2;               // quanto si allontana dopo l'attacco
 export const F_ORBIT = 5;                   // distanza a cui gira attorno mentre ricarica

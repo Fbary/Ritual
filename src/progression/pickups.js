@@ -31,7 +31,7 @@ function magPull(k, dt, ok) {
   k.x += dx / d * step; k.z += dz / d * step; k.g.position.x = k.x; k.g.position.z = k.z;
 }
 game.coins = 0;   // coin della partita: si azzerano a ogni partita (si spenderanno dal negoziante)
-export function showCoins() { game.hud.setCoins(game.coins); game.menu.setCoins(game.coins); }
+export function showCoins() { game.hud.setCoins(game.coins); }
 const coinMat = new THREE.MeshLambertMaterial({color: 0xf2c230, emissive: 0x5a3c00, flatShading: true});
 const coinEdge = new THREE.MeshLambertMaterial({color: 0xc8901a, emissive: 0x2a1a00, flatShading: true});
 const coinGeo = new THREE.CylinderGeometry(0.36, 0.36, 0.1, 10);

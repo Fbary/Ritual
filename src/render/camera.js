@@ -39,7 +39,7 @@ export function placeCamera() {
 }
 export const INTRO_T = 5.5;                         // durata della salita
 const easeIO = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-const _from = new THREE.Vector3(), _to = new THREE.Vector3(), _look = new THREE.Vector3();
+const _to = new THREE.Vector3(), _look = new THREE.Vector3();
 export function introCamera() {
   const u = easeIO(Math.min(1, game.introT / INTRO_T));
   // da sotto, a lato del fusto, girando un poco attorno al pilastro mentre sale

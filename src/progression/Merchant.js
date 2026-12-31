@@ -112,7 +112,6 @@ const peds = SPOTS.map(([x, z]) => {
   wave.rotation.x = -Math.PI / 2; wave.renderOrder = 3; halo.add(wave);
   return {x, z, g, segs, cap, glow, hold, items, tag, halo, track, fill, wave, chg: 0, burst: 0, deny: 0, item: null, sold: false, s: [0, 0, 0], pop: 0};
 });
-const TOP = SEG.reduce((a, s) => a + s[1], 0) + CAP[1];
 // posa dei tamburi: s[j] = avanzamento dello scatto j (0 sotto terra, 1 fuori)
 function posePed(p) {
   let base = 0;

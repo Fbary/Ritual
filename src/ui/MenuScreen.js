@@ -1,13 +1,12 @@
-// Ritual — menu principale (Start Ritual, God's Champions, God's Requests, Exit; Power-up nascosto), pulsante schermo intero
+// Ritual — menu principale (Start Ritual, God's Champions, God's Requests, Exit), pulsante schermo intero
 import {$} from '../core.js';
 import {game} from '../core/game.js';
 import {INTRO_T} from '../render/camera.js';
 export class MenuScreen {
   constructor() {
     this.onStart = () => {};
-    this.el = $('menu'); this.coinsEl = $('mcoinsN');
+    this.el = $('menu');
     $('start').addEventListener('click', () => this.onStart());
-    $('upgbtn').addEventListener('click', () => game.upgradesPanel.open());
     $('exit').addEventListener('click', () => {
       window.close();                            // funziona nell'app installata; nel browser può essere bloccato
       setTimeout(() => { const n = $('mnote'); n.style.opacity = 1; setTimeout(() => n.style.opacity = 0, 2200); }, 300);
@@ -35,5 +34,4 @@ export class MenuScreen {
   isShown() { return this.el.classList.contains('show'); }
   // tocco / A durante la salita della camera: salta l'intro
   skipIntro() { if (game.introT < INTRO_T) { game.introT = INTRO_T; this.reveal(); } }
-  setCoins(n) { this.coinsEl.textContent = n; }
 }

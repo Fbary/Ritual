@@ -10,8 +10,8 @@ import {guardClear} from './entities/guard.js';
 import {setImpact, slowmo} from './core/juice.js';
 
 // ---------- vita del player (cuori) ----------
-export const MAX_HP = 3;                 // parametro espandibile
-game.maxHp = MAX_HP;                // MAX_HP + livello dell'upgrade Max Health
+export const MAX_HP = 3;            // cuori a inizio partita
+game.maxHp = MAX_HP;                // cresce col favor Heart
 game.hp = MAX_HP; game.hpShown = MAX_HP;   // hpShown: cuori pieni disegnati (quelli in volo non contano ancora)
 game.events.on('playerDamaged', hit => damagePlayer(hit));   // colpo subito (Player.hurt)
 export function damagePlayer(hit) {

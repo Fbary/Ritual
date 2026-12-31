@@ -14,8 +14,7 @@ import {emitSparks} from '../fx/sparks.js';
 
 // ---------- macchia a terra + energia assorbita dal pattern fino al centro ----------
 // geometria del pattern (stessa usata per disegnarlo): anelli e 16 raggi
-const RINGS = [3, 7.5, 12, 16], RAYS = 16, RAY_END = R - 1.2, SKULL_R = 1.7;
-const rayStart = i => (i % 2 ? 7.5 : 3);
+const RAYS = 16, RAY_END = R - 1.2, SKULL_R = 1.7;
 const rayPt = (i, r) => { const a = i / RAYS * Math.PI * 2; return [Math.sin(a) * r, Math.cos(a) * r]; };
 function buildPath(x, z) {
   const step = Math.PI * 2 / RAYS, th = Math.atan2(x, z);
@@ -57,7 +56,6 @@ const cometGeo = new THREE.PlaneGeometry(0.5, COMET_STEP * 1.25);
 export const absorbs = [];
 function makeSplatGeo() {
   // macchia irregolare: un poligono dai raggi casuali + qualche goccia attorno
-  const g = new THREE.Group();
   const shape = new THREE.Shape(), n = 14;
   for (let k = 0; k <= n; k++) {
     const a = k / n * Math.PI * 2, r = 0.9 + Math.random() * 0.55;

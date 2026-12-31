@@ -1,7 +1,7 @@
 // Ritual — gestione delle scelte: al tocco del teschio carico, dopo una breve pausa, il gioco si ferma e si sceglie una scheda.
 // Il primo tocco della partita sceglie l'arma (poi parte la cinematica, vedi progression/Arming.js); i successivi un favor.
 import {game} from '../core/game.js';
-import {FAVORS, FORCED_OFFERS} from '../data/favors.js';
+import {FAVORS} from '../data/favors.js';
 import {WEAPON_CHOICES} from '../data/weapons.js';
 import {IceFavor} from './IceStormFavor.js';
 import {WrathFavor} from './WrathFavor.js';
@@ -24,11 +24,9 @@ export class FavorManager {
   constructor() {
     this.all = FAVORS.map(d => new FAVOR_CLASSES[d.id](d));
     this.pool = this.all.filter(f => !f.support && !f.weapon && !f.off); this.support = this.all.filter(f => f.support);
-    this.offer = []; this.jump = new Map(); this.turn = 0; this.seen = new Map();   // seen: favor → ultima scelta in cui è stato proposto
+    this.offer = []; this.turn = 0; this.seen = new Map();   // seen: favor → ultima scelta in cui è stato proposto
     this.isOpen = false; this.delayT = 0; this.resumeT = 0;
     this.mode = 'favor';   // 'favor' | 'weapon'
-    // PROVVISORIO (data/favors.js): scelte forzate a inizio partita; spente nei test automatici (?test), che le riaccendono a mano
-    this.forced = /[?&]test\b/.test(location.search) ? [] : FORCED_OFFERS;
   }
   resetLevels() { for (const f of this.all) f.reset(); this.turn = 0; this.seen.clear(); }
   get(id) { return this.all.find(f => f.id === id); }
@@ -57,37 +55,10 @@ export class FavorManager {
       game.favorPanel.show({kind: 'weapon', title: 'Choose your weapon', sub: 'The ritual is ready. Claim the weapon you will fight with.', cards: this.offer});
     } else {
       this.turn++;
-      const forced = this.forcedOffer(this.forced[this.turn - 1] || []);   // PROVVISORIO: scelta forzata
-      this.offer = forced.length ? forced : [...this.cycle(this.candidates(), FAVOR_CHOICES), ...this.cycle(this.support.filter(f => f.available), 1)];
+      this.offer = [...this.cycle(this.candidates(), FAVOR_CHOICES), ...this.cycle(this.support.filter(f => f.available), 1)];
       for (const f of this.offer) this.seen.set(f, this.turn);
-      game.favorPanel.show({kind: 'favor', title: "God's Favor", sub: 'The god rewards you for filling the ritual with the energy of the fallen. Choose one.', cards: this.offer.map(f => this.cardOf(f))});
+      game.favorPanel.show({kind: 'favor', title: "God's Favor", sub: 'The god rewards you for filling the ritual with the energy of the fallen. Choose one.', cards: this.offer.map(f => f.card())});
     }
-  }
-  // PROVVISORIO (data/favors.js): le schede di una scelta forzata. 'id' o 'primary' / 'secondary' (arma impugnata), ':N' = salto al livello N
-  // (in this.jump). Fuori le schede di altre armi e quelle già al livello chiesto (o al massimo)
-  forcedOffer(list) {
-    this.jump.clear();
-    const out = [];
-    for (const e of list) {
-      const [key, n] = e.split(':');
-      const f = key === 'primary' || key === 'secondary'
-        ? (game.armed ? this.all.find(f => f.weapon === P.weapon.id && f.move === key) : null)
-        : this.get(key);
-      if (!f || (f.weapon && (!game.armed || f.weapon !== P.weapon.id)) || out.includes(f)) continue;
-      const to = n ? Math.min(+n, f.max || 1) : 0;
-      if (to ? f.level >= to : f.maxed) continue;
-      if (to > f.level + 1) this.jump.set(f, to);
-      out.push(f);
-    }
-    return out;
-  }
-  // scheda come appare: con un salto di livello mostra il livello d'arrivo (nome, descrizione, pallini) e lo dice
-  cardOf(f) {
-    const to = this.jump.get(f);
-    if (!to) return f.card();
-    const lv = f.level; f.level = to - 1; const c = f.card(); f.level = lv;
-    c.desc = `Debug: levels ${lv + 1}-${to} at once. ` + (c.desc || '');
-    return c;
   }
   close() {
     this.isOpen = false; this.delayT = 0; this.resumeT = 0; game.favorPanel.hide();
@@ -99,8 +70,7 @@ export class FavorManager {
     if (!f) return;
     if (mode === 'weapon') { this.resumeT = 0.15; game.arming.start(f); return; }   // si torna subito in gioco: parte la cinematica
     this.resumeT = FAVOR_RESUME;
-    const to = this.jump.get(f) || 0; this.jump.clear();
-    do f.choose(); while (f.level < to);   // salto di livello (scelta forzata): tutti i livelli fino a quello chiesto
+    f.choose();
     game.events.emit('favorUsed', {favor: f});
   }
   // ripresa dopo la scelta: scala del tempo 0 → 1 (ease-in-out)

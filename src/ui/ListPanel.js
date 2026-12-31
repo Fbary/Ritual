@@ -17,11 +17,11 @@ export class ListPanel {
   }
   open() {
     this.render(); this.list.scrollTop = 0;
-    this.el.hidden = false; document.body.classList.add('upgopen');
+    this.el.hidden = false; document.body.classList.add('listopen');
     this.back.focus();
   }
   close() {
-    this.el.hidden = true; document.body.classList.remove('upgopen');
+    this.el.hidden = true; document.body.classList.remove('listopen');
     this.opener.focus();
   }
   isOpen() { return !this.el.hidden; }

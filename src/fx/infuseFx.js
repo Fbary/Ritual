@@ -14,5 +14,3 @@ export function fxStep(pal) {
 }
 // i moltiplicatori dell'elemento al gradino attuale
 export const infuseFx = pal => INFUSE_FX[pal][fxStep(pal)];
-// quante particelle su n con il moltiplicatore k (la parte frazionaria a caso: in media n · k)
-export const scaled = (n, k) => { const v = n * k, f = Math.floor(v); return f + (Math.random() < v - f ? 1 : 0); };

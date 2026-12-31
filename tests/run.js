@@ -602,42 +602,6 @@ const tests = {
       assert(hm.length >= 1 && hm.every(k => !k.rect && k.radial && k.up && k.half === 3.14 && k.pal === el), 'martello ' + el + ': ' + JSON.stringify(hm));
     }
   },
-  async 'favor forzato (provvisorio): la prima scelta propone spada al livello 5 e due infuse, la seconda i tre infuse, poi le regole normali; spento con ?test'(pg) {
-    await play(pg, true);
-    const cards = () => pg.T(() => [...document.querySelectorAll('#favcards .fcard')].map(c => c.dataset.id).filter(Boolean));
-    // nei test automatici è spento: la prima scelta segue le regole normali
-    await pg.T(() => __T.openFavor());
-    let c = await cards();
-    assert(c.length === 3 && c.join() !== 'sword,flame,ice', 'spento con ?test: ' + c);
-    // acceso (come nel gioco): nuova partita
-    await pg.T(() => { __T.game.favorPanel.hide(); __T.game.favors.isOpen = false; });
-    const forced = await pg.T(async () => (await import('/src/data/favors.js')).FORCED_OFFERS);
-    assert(JSON.stringify(forced) === '[["primary:5","flame","ice"],["flame","ice","thunder"]]', 'scelte forzate: ' + JSON.stringify(forced));
-    await pg.T(() => { __T.startGame(); });
-    await pg.until(() => __T.state === 'play');
-    await pg.T(f => { __T.game.favors.forced = f; __T.arm('sword'); __T.game.waves.phase = 'pause'; __T.game.waves.t = 1e9; __T.openFavor(); }, forced);
-    c = await cards();
-    assert(c.join() === 'sword,flame,ice', 'prima scelta: ' + c);
-    // la scheda della spada mostra il livello d'arrivo: Gale Finisher, 4 pallini pieni, Lv 5
-    const sw = await pg.T(() => { const q = document.querySelector('.fcard[data-id="sword"]');
-      return {name: q.querySelector('.fname').textContent, desc: q.querySelector('.fdesc').textContent, on: q.querySelectorAll('.pip.on').length, lv: q.querySelector('.flv').textContent}; });
-    assert(sw.name === 'Gale Finisher' && /levels 1-5/.test(sw.desc) && sw.on === 4 && sw.lv === 'Lv 5', 'scheda spada: ' + JSON.stringify(sw));
-    await pg.click('.fcard[data-id="sword"]');
-    await pg.until(() => !__T.favorOpen);
-    const lv = await pg.T(() => ({w: __T.P.weapon.lv, f: __T.game.favors.get('sword').level, steps: __T.P.weapon.steps}));
-    assert(lv.w === 5 && lv.f === 5 && lv.steps === 3, 'spada al massimo: ' + JSON.stringify(lv));
-    // seconda scelta: i tre infuse
-    await pg.T(() => __T.openFavor());
-    c = await cards();
-    assert(c.join() === 'flame,ice,thunder', 'seconda scelta: ' + c);
-    await pg.click('.fcard[data-id="ice"]');
-    await pg.until(() => __T.elv.ice === 1 && !__T.favorOpen);
-    // terza scelta: regole normali (arma impugnata ed elementi a ciclo, poi il supporto; Sword al massimo non esce più)
-    await pg.T(() => __T.openFavor());
-    c = await cards();
-    const sup = await pg.T(() => __T.game.favors.offer.map(f => !!f.support));
-    assert(c.length === 3 && !c.includes('sword') && sup.join() === 'false,false,true', 'terza scelta: ' + c + ' ' + sup);
-  },
   async 'terreno: lastricato desaturato (GROUND_SAT), ma il viola acceso di rune, teschio e riempimento resta quello della palette'(pg) {
     await pg.goto(base + '/index.html?test'); await pg.until(() => window.__T);
     const r = await pg.evaluate(async () => {
@@ -1518,7 +1482,7 @@ const tests = {
   },
   async 'magnete: attira cuori e scudi'(pg) {
     await play(pg);
-    await pg.T(() => { __T.P.stats.setBase('magnet', __T.UPGRADES[0].value(5)); __T.hp = 1; __T.P.shieldHp = 0;
+    await pg.T(() => { __T.P.stats.setBase('magnet', 8.1); __T.hp = 1; __T.P.shieldHp = 0;
       const p = __T.P.pos; __T.dropHeart(p.x + 6, p.z, p.x + 7, p.z); __T.dropShield(p.x - 6, p.z, p.x - 7, p.z); });
     await pg.until(() => __T.hp === 2 && __T.P.shieldHp > 0, null, 30000);
   },
@@ -1743,14 +1707,8 @@ const tests = {
     assert(sp.kind === 'spin' && sp.d.join() === '0,0,0' && sp.v[0] > 20 && sp.v[1] > 20 && sp.v[2] < 1, 'giro: ' + JSON.stringify(sp));
     assert(sp.dx > 1.5, 'movimento durante il giro: ' + JSON.stringify(sp));
   },
-  async 'power-up: acquisto'(pg) {
-    await pg.mouse.click(450, 225);
-    await pg.until(() => document.getElementById('menu').classList.contains('show'));
+  async 'coin salvati da vecchie versioni azzerati al caricamento'(pg) {
     assert(await pg.T(() => __T.coins) === 0 && await pg.T(() => localStorage.getItem('ritual.coins')) === null, 'coin salvati non azzerati');
-    await pg.T(() => { __T.game.coins = 100; __T.game.upgradesPanel.open(); });   // pannello nascosto: i power-up passano nei favor
-    await pg.click('.urow[data-id="magnet"] .ubuy');
-    const r = await pg.T(() => ({c: __T.coins, lv: __T.game.upgrades.level('magnet')}));
-    assert(r.c === 90 && r.lv === 1, JSON.stringify(r));
   },
   async 'gamepad: menu, liste, favor, movimento, rumble'(pg) {
     await pg.T(() => press(0)); await sleep(300);             // salta l'intro
@@ -1869,9 +1827,7 @@ const tests = {
   async 'menu: Start Ritual, God\'s Champions e God\'s Requests'(pg) {
     await pg.mouse.click(450, 225);
     await pg.until(() => document.getElementById('menu').classList.contains('show'));
-    const m = await pg.T(() => ({start: document.getElementById('start').textContent, upg: document.getElementById('upgbtn').offsetParent === null,
-      coins: document.querySelector('.menu .mcoins').offsetParent === null}));
-    assert(m.start === 'Start Ritual' && m.upg && m.coins, 'menu: ' + JSON.stringify(m));
+    assert(await pg.T(() => document.getElementById('start').textContent) === 'Start Ritual', 'menu');
     for (const [btn, id, n, name] of [['#champbtn', 'champ', 8, 'Boss 1'], ['#reqbtn', 'req', 20, 'Achievement 1']]) {
       await pg.click(btn);
       const r = await pg.T(id => ({open: !document.getElementById(id).hidden, rows: document.querySelectorAll('#' + id + 'list .lrow').length,

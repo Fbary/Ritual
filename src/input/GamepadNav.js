@@ -1,4 +1,4 @@
-// Ritual — navigazione dei menu con il gamepad: pulsante a fuoco, spostamento spaziale, conferma / indietro / info
+// Ritual — navigazione dei menu con il gamepad: pulsante a fuoco, spostamento spaziale, conferma / indietro
 import {$} from '../core.js';
 import {game} from '../core/game.js';
 export class GamepadNav {
@@ -6,16 +6,14 @@ export class GamepadNav {
   // pulsanti navigabili nel contesto attuale
   list() {
     if (game.favors.isOpen) return [...document.querySelectorAll('#favcards .fcard:not([disabled])')];
-    if (game.upgradesPanel.isOpen()) return [...document.querySelectorAll('#upglist .ubuy, #upgback')];
     for (const lp of [game.champions, game.requests]) if (lp.isOpen()) return lp.items();
-    if (game.state === 'menu' && game.menu.isShown()) return [$('start'), $('champbtn'), $('reqbtn'), $('upgbtn'), $('exit')].filter(b => b.offsetParent);
+    if (game.state === 'menu' && game.menu.isShown()) return [$('start'), $('champbtn'), $('reqbtn'), $('exit')].filter(b => b.offsetParent);
     if (game.state === 'over' && game.gameOver.isShown()) return [$('again')];
     return [];
   }
   setFocus(el) {
     if (this.focus === el) return;
     if (this.focus) this.focus.classList.remove('padfocus');
-    if (game.upgradesPanel.held) game.upgradesPanel.hideInfo();
     this.focus = el;
     if (el) { el.classList.add('padfocus'); try { el.focus({preventScroll: false}); } catch (_) {} }
   }
@@ -36,9 +34,9 @@ export class GamepadNav {
   }
   // un frame con un menu aperto; c: stato del gamepad (btn, down, ax, ay, m, active)
   update(list, c, dt) {
-    if (!list.includes(this.focus)) {   // nuovo contesto: riparte dal pulsante già a fuoco (es. Power-up al ritorno), altrimenti dal primo
+    if (!list.includes(this.focus)) {   // nuovo contesto: riparte dal pulsante già a fuoco (es. Champions al ritorno), altrimenti dal primo
       const ae = document.activeElement;
-      this.setFocus(c.active ? (list.includes(ae) && ae.id !== 'upgback' && !ae.classList.contains('lback') ? ae : list[0]) : null);
+      this.setFocus(c.active ? (list.includes(ae) && !ae.classList.contains('lback') ? ae : list[0]) : null);
     }
     if (c.active && !this.focus) this.setFocus(list[0]);
     const {ax, ay} = c;
@@ -51,12 +49,7 @@ export class GamepadNav {
     }
     this.dir = dir;
     if ((c.down(0) || c.down(9)) && this.focus) this.focus.click();
-    const up = game.upgradesPanel;
-    if (c.down(1) && up.isOpen()) up.close();
     for (const lp of [game.champions, game.requests]) if (c.down(1) && lp.isOpen()) lp.close();
-    const row = this.focus && this.focus.closest('.urow');
-    if (c.btn(2) && row && !up.held) up.showInfo(row.querySelector('.uinfo'));
-    else if (!c.btn(2) && up.held) up.hideInfo();
   }
   // nessun menu aperto: si gioca
   idle() {

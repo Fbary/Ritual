@@ -9,7 +9,6 @@ import './ui/icons.js';
 import './data/tuning.js';
 import './data/archetypes.js';
 import './data/favors.js';
-import './data/upgrades.js';
 import './data/waves.js';
 import './combat/Stats.js';
 import './combat/status/StatusEffect.js';
@@ -46,7 +45,6 @@ import './favors/WrathFavor.js';
 import './favors/HeartFavor.js';
 import './favors/SwordFavor.js';
 import './favors/FavorManager.js';
-import './progression/Upgrades.js';
 import './progression/Progress.js';
 import './progression/WaveDirector.js';
 import './data/weapons.js';
@@ -58,7 +56,6 @@ import './input/Haptics.js';
 import './ui/Hud.js';
 import './ui/ScreenFx.js';
 import './ui/MenuScreen.js';
-import './ui/UpgradesPanel.js';
 import './ui/ListPanel.js';
 import './data/codex.js';
 import './ui/FavorPanel.js';
@@ -66,7 +63,6 @@ import './ui/GameOverScreen.js';
 
 import {EDGE} from './core.js';
 import {game} from './core/game.js';
-import {UPGRADES} from './data/upgrades.js';
 import {Hit, resolveHit} from './combat/Hit.js';
 import {Frozen} from './combat/status/Frozen.js';
 import {Wrath} from './combat/status/Wrath.js';
@@ -83,7 +79,6 @@ import {updateYells} from './fx/yells.js';
 import {getWeapon} from './data/weapons.js';
 import {spawnEnemyAt} from './entities/enemies/registry.js';
 import {FavorManager} from './favors/FavorManager.js';
-import {Upgrades} from './progression/Upgrades.js';
 import {WaveDirector} from './progression/WaveDirector.js';
 import {Arming} from './progression/Arming.js';
 import {Merchant} from './progression/Merchant.js';
@@ -99,7 +94,6 @@ import {Haptics} from './input/Haptics.js';
 import {Hud} from './ui/Hud.js';
 import {ScreenFx} from './ui/ScreenFx.js';
 import {MenuScreen} from './ui/MenuScreen.js';
-import {UpgradesPanel} from './ui/UpgradesPanel.js';
 import {ListPanel} from './ui/ListPanel.js';
 import {Progress} from './progression/Progress.js';
 import {BUST_SVG, CHAMPIONS, LOCK_SVG, REQUESTS} from './data/codex.js';
@@ -118,13 +112,11 @@ game.waves = new WaveDirector();
 game.arming = new Arming();
 game.merchant = new Merchant();
 game.potions = new Potions();
-game.upgrades = new Upgrades(UPGRADES);
 game.nav = new GamepadNav();
 game.haptics = new Haptics();
 game.hud = new Hud();
 game.screenFx = new ScreenFx();
 game.menu = new MenuScreen();
-game.upgradesPanel = new UpgradesPanel();
 game.progress = new Progress(REQUESTS, CHAMPIONS);   // richieste, campioni e statistiche salvate
 game.champions = new ListPanel('champ', 'champbtn', () => CHAMPIONS.map(c => ({icon: BUST_SVG, name: c.name, sub: game.progress.defeated(c.id) ? 'Defeated' : 'Hint: ' + c.hint, on: game.progress.defeated(c.id) > 0})));
 game.requests = new ListPanel('req', 'reqbtn', () => REQUESTS.map(r => ({icon: LOCK_SVG, name: r.name, sub: r.desc, on: game.progress.done(r.id)})));
@@ -140,7 +132,7 @@ showCoins();
 showMenu();
 // accesso per i test automatici (tests/): attivo solo con ?test nell'indirizzo
 if (/[?&]test\b/.test(location.search)) window.__T = {
-  get P() { return P; }, enemies, heads, tops, deathBloodPieces, systemNames, pickups, shieldDrops, UPGRADES, EDGE,
+  get P() { return P; }, enemies, heads, tops, deathBloodPieces, systemNames, pickups, shieldDrops, EDGE,
   get state() { return game.state; }, set state(v) { game.state = v; },
   get hp() { return game.hp; }, set hp(v) { game.hp = v; }, get maxHp() { return game.maxHp; },
   get favorOpen() { return game.favors.isOpen; }, get atkBuf() { return game.atkBuf; }, get introT() { return game.introT; },

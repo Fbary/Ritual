@@ -29,7 +29,6 @@ export class SecondaryFlare {
     this.flashT = -1; this.pos = new THREE.Vector3();
     this.swing = -1; this.last = -1;   // esecuzione della mossa seguita (attack.swing) e il suo tempo al frame prima
   }
-  get flashing() { return this.flashT >= 0; }
   // a: la mossa secondaria dell'arma
   update(p, a, dt) {
     const on = !!a && p.attack === a && p.atkT >= 0, rel = a ? a.releaseAt : 0;
