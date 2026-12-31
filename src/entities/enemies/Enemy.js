@@ -1,7 +1,7 @@
 // Ritual — base dei nemici: spawn, colpi subiti, morte, corpo a terra
-// Ogni archetipo (Fighter, Archer, Knight, Slime) estende Enemy e ridefinisce solo ciò che lo distingue:
-// step() (IA e animazione), die() (stile della morte), blockHit() (parate), gli hook onSpawn / onHurt / onKilled / onFreeze.
-// Un archetipo a stati dichiara static STATES (core/StateMachine.js) e animate(): il giro di ogni fotogramma (step) è qui.
+// Ogni archetipo (Fighter, Archer, Knight, Slime, Sorcerer) estende Enemy e ridefinisce solo ciò che lo distingue:
+// static STATES (IA: tabella di stati, core/StateMachine.js), animate() (pose), die() (stile della morte), blockHit() (parate), gli hook onSpawn / onHurt / onKilled / onFreeze.
+// Il giro di ogni fotogramma (step) è qui, uguale per tutti.
 import {EDGE, R} from '../../core.js';
 import {game} from '../../core/game.js';
 import {ease, lerpAngle} from '../../core/math.js';
@@ -27,12 +27,11 @@ export class Enemy extends Entity {
     this.stats = new Stats({dmg: this.arch.dmg ?? 1});   // danno dei suoi colpi (Hit)
     this.active = false;
     this.sweep = makeSweep(PAL.danger);   // il colpo nemico è rosso come il suo preavviso
-    const S = this.constructor.STATES;   // IA a stati: stato in e.ai, timer in e.aiT
-    this.sm = S ? new StateMachine(this, S, {key: 'ai', timer: 'aiT', name: type}) : null;
+    this.sm = new StateMachine(this, this.constructor.STATES, {key: 'ai', timer: 'aiT', name: type});   // IA: stato in e.ai, timer in e.aiT
     this._c = {dx: 0, dz: 0, dist: 1, toP: 0, blink: 0};   // contesto del fotogramma passato agli stati
   }
-  // cambio di stato dell'IA (t: durata, al posto di quella dello stato). Archetipi non ancora a stati: solo il nome
-  go(name, t) { if (this.sm) this.sm.go(name, t); else { this.ai = name; if (t != null) this.aiT = t; } }
+  // cambio di stato dell'IA (t: durata, al posto di quella dello stato)
+  go(name, t) { this.sm.go(name, t); }
   // stato in cui si muove liberamente (dopo lo spawn, un colpo o il disgelo)
   get roamAi() { return 'approach'; }
   // attesa prima del primo attacco
@@ -66,12 +65,11 @@ export class Enemy extends Entity {
     while (this.phase < n) { this.phase++; this.onPhase(this.phase); game.events.emit('enemyPhase', {enemy: this, phase: this.phase}); }
   }
   onPhase(n) {}
-  // IA e animazione a terra, un fotogramma. Archetipi a stati: timer, player fuori gioco → 'idle', stordimento (solo attrito)
-  // oppure lo stato corrente, poi movimento, camminata, animate() dell'archetipo, caduta dal bordo. Gli altri ridefiniscono step.
+  // IA e animazione a terra, un fotogramma: timer, player fuori gioco → 'idle', stordimento (solo attrito)
+  // oppure lo stato corrente, poi movimento, camminata, animate() dell'archetipo, caduta dal bordo.
   // Uno stato con air: true (salto) va fino in fondo anche a player morto, si muove da sé e non cade dal bordo
   step(dt) {
     const e = this;
-    if (!e.sm) return;
     e.cd -= dt; e.aiT -= dt;
     const c = e._c, dx = c.dx = P.pos.x - e.pos.x, dz = c.dz = P.pos.z - e.pos.z;
     c.dist = Math.hypot(dx, dz) || 0.001; c.toP = Math.atan2(dx, dz); c.blink = 0;

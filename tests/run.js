@@ -1132,7 +1132,7 @@ const tests = {
       const b = at('fighter', 6, 6); b.hp = 9; burn(b);
       const c1 = at('fighter', -6, 6), c2 = at('fighter', -7, 6); c1.hp = c2.hp = 9; charge(c1);
       resolveHit(new Hit(P, c1, 1, 0));
-      await new Promise(r => setTimeout(r, 3600));
+      for (const t0 = __T.game.tAlive; __T.game.tAlive - t0 < 3.6;) await new Promise(r => setTimeout(r, 50));   // tempo di gioco: a macchina carica scorre più piano
       off(); out.seen = seen; out.hp = [b.hp, c2.hp];
       return out;
     });
@@ -1232,6 +1232,27 @@ const tests = {
     assert(/prova.*zzz/.test(r.err) && /fighter.*volare/.test(r.ferr), 'stato sconosciuto: ' + JSON.stringify(r));
     assert(r.seen.slice(0, 6).join() === 'spawn,approach,windup,attack,recover,retreat', 'giro del Fighter: ' + JSON.stringify(r));
     assert(r.wt === 1, 'durata della guardia (F_WINDUP): ' + JSON.stringify(r));
+  },
+  async 'nemici a stati: ogni archetipo ha una tabella completa (idle, spawn, stato libero, stati seguenti esistenti) e rifiuta gli stati sconosciuti'(pg) {
+    await play(pg, true);
+    const r = await pg.evaluate(async () => {
+      const {ARCHETYPES} = await import('/src/data/archetypes.js'), out = {};
+      for (const type of Object.keys(ARCHETYPES)) {
+        __T.spawnEnemyAt(type, 6, 0);
+        const e = __T.enemies.find(e => e.active && e.type === type), S = e.constructor.STATES, bad = [];
+        for (const n of ['idle', 'spawn', e.roamAi]) if (!S[n]) bad.push('manca ' + n);
+        for (const [n, st] of Object.entries(S)) {
+          if (st.then && !S[st.then]) bad.push(n + ' porta a ' + st.then);
+          if (typeof st.update !== 'function') bad.push(n + ' senza update');
+        }
+        let err = ''; try { e.go('volare'); } catch (x) { err = x.message; }
+        if (!err.includes(type)) bad.push('stato sconosciuto accettato');
+        if (Object.hasOwn(e.constructor.prototype, 'step') && type !== 'slime') bad.push('step proprio');
+        out[type] = bad;
+      }
+      return out;
+    });
+    assert(Object.keys(r).length >= 5 && Object.values(r).every(b => b.length === 0), 'tabelle: ' + JSON.stringify(r));
   },
   async 'registro dei sistemi: ogni effetto si registra con la sua fase e il suo ordine, una nuova partita li ripulisce tutti'(pg) {
     await play(pg, true);

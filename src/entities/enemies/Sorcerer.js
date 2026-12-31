@@ -4,11 +4,11 @@
 // senza danno e lui si teletrasporta lontano dal player; la bolla si riforma dopo SO_SHIELD_T. Congelato, la bolla non lo salva.
 // Il colpo che rompe la bolla non lascia niente: né danno, né spinta, né stati (stordimento, gelo...). Per SO_WARD secondi dopo
 // la rottura ignora tutto (le mosse che dopo il colpo spingono o stordiscono, es. martello e giavellotto, lo troverebbero già senza bolla).
-import {DANGER_GLOW, PAL} from '../../data/palette.js';
-import {EDGE, R} from '../../core.js';
+import {PAL} from '../../data/palette.js';
+import {R} from '../../core.js';
 import {game} from '../../core/game.js';
-import {ease, lerpAngle} from '../../core/math.js';
-import {AIM_LEN, FRICTION, ORB_DEFLECT, ORB_HIT_R, ORB_SPEED, SO_CAST, SO_FAR, SO_LOCK, SO_LOOSE, SO_NEAR,
+import {ease} from '../../core/math.js';
+import {AIM_LEN, ORB_DEFLECT, ORB_HIT_R, ORB_SPEED, SO_CAST, SO_FAR, SO_LOCK, SO_LOOSE, SO_NEAR,
   SO_RANGE, SO_SHIELD_R, SO_SHIELD_T, SO_SPEED, SO_STEP_T, SO_TP_DIST, SO_TP_RECOVER, SO_WARD} from '../../data/tuning.js';
 import {Hit, resolveHit} from '../../combat/Hit.js';
 import {scene} from '../../render/world.js';
@@ -48,11 +48,11 @@ export class Sorcerer extends Enemy {
   initialCd() { return 0; }
   onSpawn() {
     const e = this;
-    e.ai = 'spawn'; e.bubbleOn = true; e.bubbleT = 0; e.bubbleK = 1; e.tpT = 0; e.wardUntil = -1; e.m.orb.visible = false;
+    e.bubbleOn = true; e.bubbleT = 0; e.bubbleK = 1; e.tpT = 0; e.wardUntil = -1; e.m.orb.visible = false;
     e.bubble.visible = true; e.bubble.scale.setScalar(1); e.squash = null; e.m.hat.visible = true;
   }
   hideAim() { this.aim.visible = false; this.m.orb.visible = false; }
-  onHurt() { this.ai = 'step'; this.aiT = 0.8; this.hideAim(); }
+  onHurt() { this.go('step', 0.8); this.hideAim(); }
   onKilled() { this.hideAim(); this.bubble.visible = false; }
   onFall() { this.bubble.visible = false; this.hideAim(); super.onFall(); }
   onFreeze() { super.onFreeze(); this.hideAim(); }
@@ -91,7 +91,7 @@ export class Sorcerer extends Enemy {
       if (sc > bs) { bs = sc; best = [x, z]; }
     }
     e.pos.set(best[0], 0, best[1]); e.vel.set(0, 0, 0);
-    e.ai = 'appear'; e.aiT = SO_TP_RECOVER; e.stun = 0; e.tpT = 0.3; e.atkT = -1;
+    e.go('appear'); e.stun = 0; e.tpT = 0.3; e.atkT = -1;
     e.yaw = Math.atan2(P.pos.x - e.pos.x, P.pos.z - e.pos.z);
     arcaneBurst(e.pos.x, e.pos.z, 16);
   }
@@ -109,47 +109,15 @@ export class Sorcerer extends Enemy {
     d.kill(false);
     launchTop(d, kx, kz);
   }
-  step(dt) {
-    const e = this, m = e.m;
-    e.aiT -= dt;
-    const dx = P.pos.x - e.pos.x, dz = P.pos.z - e.pos.z, dist = Math.hypot(dx, dz) || 0.001, toP = Math.atan2(dx, dz);
-    const brake = k => { const f = Math.exp(-k * dt); e.vel.x *= f; e.vel.z *= f; };
-    if (game.state !== 'play' && e.ai !== 'idle') { e.ai = 'idle'; e.hideAim(); }
-    if (e.ai === 'idle' && e.stun <= 0) brake(6);
-    else if (e.stun > 0) { e.stun -= dt; brake(FRICTION); }
-    else if (e.ai === 'spawn') {
-      brake(5); e.yaw = lerpAngle(e.yaw, toP, 1 - Math.exp(-4 * dt));
-      if (e.aiT <= 0) this.startStep(0.4 + Math.random() * 0.6);
-    } else if (e.ai === 'appear') {   // appena ricomparso: si orienta, poi torna a lanciare
-      brake(8); e.yaw = lerpAngle(e.yaw, toP, 1 - Math.exp(-8 * dt));
-      if (e.aiT <= 0) this.startCast();
-    } else if (e.ai === 'step') {
-      // pochi passi per riposizionarsi: si allontana se il player è vicino, si avvicina se è troppo lontano, se no di lato
-      const ux = dx / dist, uz = dz / dist, tx = -uz * e.side, tz = ux * e.side;
-      let mx, mz, sp = SO_SPEED;
-      if (dist < SO_NEAR) { mx = -ux + tx * 0.4; mz = -uz + tz * 0.4; }
-      else if (dist > SO_FAR) { mx = ux + tx * 0.3; mz = uz + tz * 0.3; sp *= 0.8; }
-      else { mx = -ux * 0.4 + tx; mz = -uz * 0.4 + tz; sp *= 0.6; }
-      e.steer(mx, mz, sp, dt);
-      e.yaw = lerpAngle(e.yaw, toP, 1 - Math.exp(-8 * dt));
-      if (e.aiT <= 0) { if (dist < SO_RANGE) this.startCast(); else e.aiT = 0.5; }
-    } else if (e.ai === 'cast') {
-      brake(8);
-      if (e.aiT > SO_LOCK) { e.yaw = lerpAngle(e.yaw, toP, 1 - Math.exp(-10 * dt)); e.tx = P.pos.x; e.tz = P.pos.z; }
-      if (e.aiT <= 0) { shootOrb(e); e.ai = 'loose'; e.aiT = SO_LOOSE; }
-    } else if (e.ai === 'loose') {
-      brake(8);
-      if (e.aiT <= 0) this.startStep(SO_STEP_T[0] + Math.random() * (SO_STEP_T[1] - SO_STEP_T[0]));
-    }
-    e.pos.x += e.vel.x * dt; e.pos.z += e.vel.z * dt;
-    const sp = Math.hypot(e.vel.x, e.vel.z);
-    e.animateWalk(e.stun > 0 ? 0 : sp, dt, SO_SPEED);
+  get walkSpeed() { return SO_SPEED; }
+  // qualche passo per riposizionarsi, per T secondi, da un lato a caso
+  startStep(T) { this.go('step', T); this.side = Math.random() < 0.5 ? 1 : -1; this.hideAim(); }
+  // posa del cast: mani avanti e vicine quanto dice lo stato (hands: 0 a riposo .. 1; stordito mentre lancia: giù), la sfera cresce fra le mani
+  animate(dt) {
+    const e = this, m = e.m, st = STATES[e.ai];
     m.body.rotation.y = 0; m.body.rotation.z = 0;
-    // posa del cast: mani avanti e vicine, la sfera cresce fra le mani
-    let t = 0;
     const casting = e.ai === 'cast' && e.stun <= 0;
-    if (casting) t = ease(Math.min(1, (SO_CAST - e.aiT) / 0.3));
-    else if (e.ai === 'loose') t = Math.max(0, e.aiT / SO_LOOSE);
+    const t = st.hands ? st.hands(e) : 0;
     if (t > 0) {
       m.armL.rotation.x = m.armR.rotation.x = -1.2 * t; m.armL.rotation.z = 0.38 * t; m.armR.rotation.z = -0.38 * t; m.armR.rotation.y = 0;
       m.body.rotation.x = -0.06 * t;
@@ -167,11 +135,8 @@ export class Sorcerer extends Enemy {
       e.aim.position.set(e.pos.x, 0, e.pos.z); e.aim.rotation.y = e.yaw;
       e.aimMat.opacity = e.aiT < 0.35 ? (blink ? 0.75 : 0.25) : 0.12 + 0.3 * u;
     }
-    this.animBubble(dt);
-    if (Math.hypot(e.pos.x, e.pos.z) > EDGE) e.startFall();
+    e.animBubble(dt);
   }
-  startStep(T) { const e = this; e.ai = 'step'; e.aiT = T; e.side = Math.random() < 0.5 ? 1 : -1; e.hideAim(); }
-  startCast() { const e = this; e.ai = 'cast'; e.aiT = SO_CAST; }
   // bolla: si riforma dopo SO_SHIELD_T (cresce con un tremolio), a riposo pulsa piano; ricomparsa dopo il teletrasporto
   animBubble(dt) {
     const e = this;
@@ -187,6 +152,53 @@ export class Sorcerer extends Enemy {
     else e.squash = null;
   }
 }
+// IA del Sorcerer (core/StateMachine.js): spawn → step → cast → loose → step. Bolla rotta: teletrasporto, appear → cast.
+// Colpito, spinto o disgelato: step
+const STATES = {
+  idle: { enter(e) { e.hideAim(); }, update(e, dt) { e.brake(6, dt); } },   // player morto o caduto: fermo
+  spawn: {   // appena comparso: si gira verso il player
+    update(e, dt, c) {
+      e.brake(5, dt); e.turnTo(c.toP, 4, dt);
+      if (e.aiT <= 0) e.startStep(0.4 + Math.random() * 0.6);
+    },
+  },
+  appear: {   // appena ricomparso: si orienta, poi torna a lanciare
+    t: SO_TP_RECOVER, then: 'cast',
+    update(e, dt, c) { e.brake(8, dt); e.turnTo(c.toP, 8, dt); },
+  },
+  step: {   // pochi passi per riposizionarsi: si allontana se il player è vicino, si avvicina se è troppo lontano, se no di lato
+    update(e, dt, c) {
+      const {dist} = c, ux = c.dx / dist, uz = c.dz / dist, tx = -uz * e.side, tz = ux * e.side;
+      let mx, mz, sp = SO_SPEED;
+      if (dist < SO_NEAR) { mx = -ux + tx * 0.4; mz = -uz + tz * 0.4; }
+      else if (dist > SO_FAR) { mx = ux + tx * 0.3; mz = uz + tz * 0.3; sp *= 0.8; }
+      else { mx = -ux * 0.4 + tx; mz = -uz * 0.4 + tz; sp *= 0.6; }
+      e.steer(mx, mz, sp, dt);
+      e.turnTo(c.toP, 8, dt);
+      if (e.aiT > 0) return;
+      if (dist < SO_RANGE) return 'cast';
+      e.aiT = 0.5;   // troppo lontano: altri passi
+    },
+  },
+  cast: {   // piantato, la sfera cresce fra le mani, linea di mira. Negli ultimi istanti la mira si blocca
+    t: SO_CAST, then: 'loose',
+    update(e, dt, c) {
+      e.brake(8, dt);
+      if (e.aiT > SO_LOCK) { e.turnTo(c.toP, 10, dt); e.tx = P.pos.x; e.tz = P.pos.z; }
+    },
+    hands: e => e.stun > 0 ? 0 : ease(Math.min(1, (SO_CAST - e.aiT) / 0.3)),
+  },
+  loose: {   // scaglia la sfera, poi abbassa le mani
+    t: SO_LOOSE,
+    enter(e) { shootOrb(e); },
+    update(e, dt) {
+      e.brake(8, dt);
+      if (e.aiT <= 0) e.startStep(SO_STEP_T[0] + Math.random() * (SO_STEP_T[1] - SO_STEP_T[0]));
+    },
+    hands: e => Math.max(0, e.aiT / SO_LOOSE),
+  },
+};
+Sorcerer.STATES = STATES;
 // nuvola di particelle bianche e rosse (teletrasporto, bolla che scoppia o si riforma)
 // la bolla che scoppia: frammenti bianchi e rosati che partono dal suo guscio verso l'esterno
 function bubblePop(x, z) {
