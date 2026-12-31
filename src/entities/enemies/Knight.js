@@ -7,7 +7,7 @@ import {angDiff, ease, lerpAngle} from '../../core/math.js';
 import {ATK_ARC, ATK_RANGE, ATK_T, FRICTION, F_WINDUP_FAST, HIT_AT, K_ATK_T, K_CD, K_GUARD_ARC, K_HOLD, K_RECOVER, K_SHIELD_HP, K_SPEED, K_SPEED_BROKEN, K_TRIGGER, K_TURN_BROKEN, K_TURN_FAST, K_TURN_SNAP, K_TURN_STEP, K_WINDUP, LUNGE, PARRY_KB, PARRY_STAGGER, SHIELD_COLOR, SHIELD_WORN} from '../../data/tuning.js';
 import {Hit, resolveHit} from '../../combat/Hit.js';
 import {lam} from '../../render/world.js';
-import {makeShield, slashPose} from '../models.js';
+import {makeShield, shardMat, slashPose} from '../models.js';
 import {makeFoe} from '../foes.js';
 import {P} from '../Player.js';
 import {emitBlood} from '../../fx/blood.js';

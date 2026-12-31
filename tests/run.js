@@ -702,6 +702,22 @@ const tests = {
     const r = await pg.T(() => { const h = __T.hp; __T.P.shieldHp = 0; __T.P.inv = 0; __T.hurtPlayer(1, 0); return {w: __T.P.statuses.time('wrath'), dh: h - __T.hp, rng: __T.atkRange()}; });
     assert(r.w > 0 && r.dh === 0 && Math.abs(r.rng - 3.2 * 1.4) < 1e-6, JSON.stringify(r));
   },
+  async 'knight: lo scudo si consuma e si rompe, il gioco prosegue e poi il corpo si colpisce'(pg) {
+    await play(pg);
+    const r = await pg.evaluate(async () => {
+      const {Hit, resolveHit} = await import('/src/combat/Hit.js');
+      const P = __T.P; P.pos.set(0, 0, 0); P.inv = 99;
+      __T.spawnEnemyAt('knight', 0, 3);
+      const k = __T.enemies.find(e => e.active && e.type === 'knight'); k.yaw = Math.PI;
+      const hp = k.hp, n = k.shieldHp;
+      for (let i = 0; i < n; i++) { k.yaw = Math.PI; k.pos.set(0, 0, 3); resolveHit(new Hit(P, k, 0, 1)); }
+      const out = {shield: k.shield, vis: k.shieldG.visible, dhp0: hp - k.hp};
+      const t0 = __T.game.tAlive; await new Promise(r => setTimeout(r, 700)); out.alive = __T.game.tAlive > t0;
+      k.yaw = Math.PI; resolveHit(new Hit(P, k, 0, 1)); out.dhp1 = hp - k.hp;
+      return out;
+    });
+    assert(r.shield === false && r.vis === false && r.dhp0 === 0 && r.alive && r.dhp1 === 1, 'rottura dello scudo: ' + JSON.stringify(r));
+  },
   async 'infusioni: tiro per colpo anche se parato da scudo (non dalla bolla del Sorcerer), cooldown interno dopo esplosione, Bolt e blocco di ghiaccio'(pg) {
     await play(pg, true);
     const r = await pg.evaluate(async () => {
