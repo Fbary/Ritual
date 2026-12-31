@@ -1,4 +1,5 @@
 // Ritual — regia delle ondate: pausa → comparsa dei nemici (fulmine + spawn) → combattimento → ondata superata
+// Le fasi sono stati (STATES in fondo, core/StateMachine.js): idle → pause → spawning → fighting → pause, oppure → merchant → pause.
 // 'spawning': in campo al massimo cur.max nemici; quando ne muore uno, dopo cur.reinforce arriva il prossimo della coda (rinforzi).
 // 'fighting': coda vuota, restano quelli in campo.
 // Se il mercante è stato chiamato (sua scheda tra i favor) la pausa dopo l'ondata è sua ('merchant'): si riparte quando se ne va.
@@ -7,6 +8,7 @@
 // A inizio partita resta ferma ('idle') finché il player non ha la sua arma: begin() fa partire il conto alla rovescia.
 import {R} from '../core.js';
 import {game} from '../core/game.js';
+import {StateMachine} from '../core/StateMachine.js';
 import {ARCHETYPES} from '../data/archetypes.js';
 import {FIRST_WAVE_DELAY, RANDOM_WAVE, SPECIAL_WAVES, WAVES, WAVE_PAUSE} from '../data/waves.js';
 import {MERCHANT_DELAY} from '../data/tuning.js';
@@ -17,11 +19,13 @@ import {enemies} from '../entities/enemies/pool.js';
 export class WaveDirector {
   constructor(waves = WAVES, random = RANDOM_WAVE, special = SPECIAL_WAVES) {
     this.waves = waves; this.random = random; this.special = special;
-    this.wave = 1; this.phase = 'pause'; this.t = 0;
+    this.sm = new StateMachine(this, STATES, {key: 'phase', timer: 't', name: 'ondate'});   // fase in phase, timer in t
+    this.wave = 1; this.go('pause', 0);
     this.cur = null; this.queue = []; this.spawnT = 0; this.full = false;
   }
-  reset() { this.wave = 1; this.phase = 'idle'; this.t = 0; this.queue = []; }
-  begin(delay = FIRST_WAVE_DELAY) { this.phase = 'pause'; this.t = delay; }
+  go(phase, t) { this.sm.go(phase, t); }
+  reset() { this.wave = 1; this.go('idle', 0); this.queue = []; }
+  begin(delay = FIRST_WAVE_DELAY) { this.go('pause', delay); }
   // definizione dell'ondata n (da 1): speciale se ce n'è una per n, altrimenti fissa finché ce ne sono, poi casuale
   def(n) {
     const sp = this.special.find(s => s.at === n || (s.every && n % s.every === 0));
@@ -52,46 +56,52 @@ export class WaveDirector {
              enemies.some(e => e.active && e.st === 'ground' && Math.hypot(x - e.pos.x, z - e.pos.z) < 4)));
     return [x, z];
   }
-  start() {
-    const w = this.cur = this.def(this.wave);
-    this.queue = w.spawns.slice(); this.spawnT = w.intro || 0; this.full = false;
-    this.phase = 'spawning';
-    game.hud.banner(w.banner || 'Wave ' + this.wave);
-    game.events.emit('waveStart', {wave: this.wave, id: w.id || null});
-  }
+  start() { this.go('spawning'); }
   update(dt) {
     if (game.state !== 'play') return;
-    if (this.phase === 'pause' && game.merchant.called) { this.phase = 'merchant'; this.t = MERCHANT_DELAY; }   // chiamato a ondata finita
-    if (this.phase === 'pause') {
-      this.t -= dt;
-      if (this.t <= 0) this.start();
-    } else if (this.phase === 'spawning') {
-      const max = this.cur.max ?? Infinity, n = this.alive();
-      // campo pieno: si aspetta; appena si libera un posto parte l'attesa del rinforzo
-      if (n >= max) { this.full = true; this.spawnT = Math.max(this.spawnT, 0); }
-      else {
-        if (this.full) { this.full = false; const [r0, r1] = this.cur.reinforce || this.cur.delay; this.spawnT = r0 + Math.random() * (r1 - r0); }
-        this.spawnT -= dt;
-        if (this.spawnT <= 0 && this.queue.length) {
-          const type = this.queue.shift(), [x, z] = this.spawnPoint();
-          strike(x, z);
-          spawnEnemyAt(type, x, z);
-          const [d0, d1] = this.cur.delay;
-          this.spawnT = d0 + Math.random() * (d1 - d0);
-        }
-      }
-      if (!this.queue.length) this.phase = 'fighting';
-    } else if (this.phase === 'fighting') {
-      if (!enemies.some(e => e.active && e.st === 'ground')) {
-        const done = {wave: this.wave, id: (this.cur && this.cur.id) || null};
-        this.wave++; game.hud.setWave(this.wave);
-        if (game.merchant.called) { this.phase = 'merchant'; this.t = MERCHANT_DELAY; }
-        else { this.phase = 'pause'; this.t = WAVE_PAUSE; }
-        game.hud.banner('Wave cleared');
-        game.events.emit('waveCleared', done);
-      }
-    } else if (this.phase === 'merchant') {
-      if (this.t > 0 && (this.t -= dt) <= 0) game.merchant.arrive(() => { this.phase = 'pause'; this.t = WAVE_PAUSE; });
-    }
+    if (this.phase === 'pause' && game.merchant.called) this.go('merchant');   // chiamato a ondata finita
+    this.sm.update(dt);
   }
 }
+const between = ([a, b]) => a + Math.random() * (b - a);   // attesa a caso fra due estremi
+const STATES = {
+  idle: {},   // il player non ha ancora la sua arma: si aspetta begin()
+  pause: { t: WAVE_PAUSE, then: 'spawning', update(w, dt) { w.t -= dt; } },   // conto alla rovescia
+  spawning: {   // l'ondata compare: fulmine e nemico, uno alla volta
+    enter(w) {
+      const d = w.cur = w.def(w.wave);
+      w.queue = d.spawns.slice(); w.spawnT = d.intro || 0; w.full = false;
+      game.hud.banner(d.banner || 'Wave ' + w.wave);
+      game.events.emit('waveStart', {wave: w.wave, id: d.id || null});
+    },
+    update(w, dt) {
+      const {max = Infinity, delay, reinforce = delay} = w.cur;
+      if (w.alive() >= max) { w.full = true; w.spawnT = Math.max(w.spawnT, 0); }   // campo pieno: si aspetta
+      else {
+        if (w.full) { w.full = false; w.spawnT = between(reinforce); }   // si è liberato un posto: parte l'attesa del rinforzo
+        w.spawnT -= dt;
+        if (w.spawnT <= 0 && w.queue.length) {
+          const type = w.queue.shift(), [x, z] = w.spawnPoint();
+          strike(x, z);
+          spawnEnemyAt(type, x, z);
+          w.spawnT = between(delay);
+        }
+      }
+      if (!w.queue.length) return 'fighting';
+    },
+  },
+  fighting: {   // coda vuota: finché resta qualcuno in campo; poi la pausa, o il mercante se è stato chiamato
+    update(w) {
+      if (w.alive()) return;
+      const done = {wave: w.wave, id: (w.cur && w.cur.id) || null};
+      w.wave++; game.hud.setWave(w.wave);
+      w.go(game.merchant.called ? 'merchant' : 'pause');
+      game.hud.banner('Wave cleared');
+      game.events.emit('waveCleared', done);
+    },
+  },
+  merchant: {   // la pausa è sua: arriva dopo MERCHANT_DELAY, si riparte quando se ne va
+    t: MERCHANT_DELAY,
+    update(w, dt) { if (w.t > 0 && (w.t -= dt) <= 0) game.merchant.arrive(() => w.go('pause')); },
+  },
+};
