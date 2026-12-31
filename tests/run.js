@@ -1,6 +1,7 @@
 // Test di regressione: avvia un piccolo server locale, apre il gioco con ?test e verifica le meccaniche principali.
 // Uso:  node tests/run.js            (tutti i test)
 //       node tests/run.js favor      (solo i test il cui nome contiene "favor")
+//       SHARD=1/3 node tests/run.js  (una parte su tre: le parti si possono lanciare insieme)
 // Serve Playwright con Chromium (già presente nell'ambiente cloud).
 const http = require('http'), fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
@@ -2882,9 +2883,10 @@ const OPTS = {'power-up: acquisto': {coins: 100}, 'gamepad: menu, liste, favor, 
   base = 'http://localhost:' + server.address().port;
   browser = await chromium.launch({args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']});
   const filter = process.argv[2] || '';
-  let fail = 0;
+  const [part, parts] = (process.env.SHARD || '1/1').split('/').map(Number);
+  let fail = 0, n = 0;
   for (const [name, fn] of Object.entries(tests)) {
-    if (!name.includes(filter)) continue;
+    if (!name.includes(filter) || n++ % parts !== part - 1) continue;
     const t0 = Date.now(); let pg;
     try {
       pg = await open(OPTS[name]);

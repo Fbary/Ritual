@@ -1,7 +1,7 @@
 // Ritual — Fighter (brigante): si avvicina, para i colpi in guardia, fendente con preavviso
 import {DANGER_GLOW, PAL} from '../../data/palette.js';
 import {game} from '../../core/game.js';
-import {ease, lerpAngle} from '../../core/math.js';
+import {ease} from '../../core/math.js';
 import {ACTIVE_T, ATK_ARC, ATK_RANGE, ATK_T, F_CD, F_ORBIT, F_RECOVER, F_RETREAT, F_SPEED, F_TRIGGER, F_WINDUP, F_WINDUP_FAST, F_DAZE, HIT_AT, LUNGE} from '../../data/tuning.js';
 import {Hit, resolveHit} from '../../combat/Hit.js';
 import {slashPose} from '../models.js';
@@ -63,18 +63,16 @@ export class Fighter extends Enemy {
     m.bladeMat.color.setHex(c.blink ? PAL.danger : 0xeef2f5);
   }
 }
-const drag = (e, k, dt) => { const f = Math.exp(-k * dt); e.vel.x *= f; e.vel.z *= f; };   // frenata
-const turn = (e, yaw, k, dt) => { e.yaw = lerpAngle(e.yaw, yaw, 1 - Math.exp(-k * dt)); };
 // IA del Fighter (core/StateMachine.js): spawn → approach → windup → attack → recover → retreat → approach.
 // Parato in guardia due volte: daze (combat.js parry); scontro di lame: retreat (combat.js clash); colpito o spinto: approach (Enemy)
 const STATES = {
   idle: {   // player morto o caduto: fermo
     enter(e) { e.atkT = -1; },
-    update(e, dt) { drag(e, 6, dt); },
+    update(e, dt) { e.brake(6, dt); },
   },
   spawn: {   // appena comparso: si gira verso il player
     then: 'approach',
-    update(e, dt, c) { e.vel.multiplyScalar(0.8); turn(e, c.toP, 4, dt); },
+    update(e, dt, c) { e.vel.multiplyScalar(0.8); e.turnTo(c.toP, 4, dt); },
   },
   approach: {   // si avvicina e, a distanza, parte la guardia; in ricarica gira attorno al player
     update(e, dt, c) {
@@ -88,14 +86,14 @@ const STATES = {
         e.steer(tx + dx / dist * radial, tz + dz / dist * radial, F_SPEED * 0.6, dt);
         if (Math.random() < dt * 0.3) e.side *= -1;
       }
-      if (Math.hypot(e.vel.x, e.vel.z) > 0.5) turn(e, e.cd <= 0 ? Math.atan2(e.vel.x, e.vel.z) : c.toP, 10, dt);
+      if (Math.hypot(e.vel.x, e.vel.z) > 0.5) e.turnTo(e.cd <= 0 ? Math.atan2(e.vel.x, e.vel.z) : c.toP, 10, dt);
       return next;
     },
   },
   windup: {   // anticipation: si pianta, spada dritta davanti che lampeggia, segue il player con lo sguardo (qui para: blockHit)
     t: F_WINDUP, then: 'attack',
     update(e, dt, c) {
-      drag(e, 7, dt); turn(e, c.toP, 8, dt);
+      e.brake(7, dt); e.turnTo(c.toP, 8, dt);
       c.blink = Math.floor((F_WINDUP - e.aiT) / (e.aiT < F_WINDUP_FAST ? 0.06 : 0.16)) % 2 === 0 ? 1 : 0;
     },
     pose(e, m) {   // spada dritta, verticale davanti al volto
@@ -111,7 +109,7 @@ const STATES = {
       e.vel.x += Math.sin(e.yaw) * LUNGE; e.vel.z += Math.cos(e.yaw) * LUNGE;
     },
     update(e, dt) {
-      drag(e, 5, dt);
+      e.brake(5, dt);
       const prev = e.atkT; e.atkT += dt;
       if (prev < HIT_AT && e.atkT >= HIT_AT) {
         showSweep(e);
@@ -130,7 +128,7 @@ const STATES = {
     t: F_RECOVER,
     enter(e) { e.atkT = -1; },
     update(e, dt) {
-      drag(e, 14, dt);
+      e.brake(14, dt);
       if (e.aiT <= 0) { e.side = Math.random() < 0.5 ? 1 : -1; return 'retreat'; }
     },
     pose(e, m) {   // lama ferma a terra, sul lato dove ha finito il fendente
@@ -143,7 +141,7 @@ const STATES = {
     t: F_DAZE,
     enter(e) { e.atkT = -1; },
     update(e, dt) {
-      drag(e, 6, dt);
+      e.brake(6, dt);
       if (e.aiT <= 0) { e.go('retreat', F_RETREAT * 0.7); e.cd = Math.max(e.cd, 1); e.side = Math.random() < 0.5 ? 1 : -1; }
     },
     pose(e, m) {
@@ -158,7 +156,7 @@ const STATES = {
     update(e, dt, c) {
       const ax = -c.dx / c.dist, az = -c.dz / c.dist, tx = -az * e.side, tz = ax * e.side;
       e.steer(ax + tx * 0.7, az + tz * 0.7, F_SPEED * 0.9, dt);
-      if (Math.hypot(e.vel.x, e.vel.z) > 0.5) turn(e, Math.atan2(e.vel.x, e.vel.z), 10, dt);
+      if (Math.hypot(e.vel.x, e.vel.z) > 0.5) e.turnTo(Math.atan2(e.vel.x, e.vel.z), 10, dt);
     },
   },
 };

@@ -4,7 +4,7 @@
 // Un archetipo a stati dichiara static STATES (core/StateMachine.js) e animate(): il giro di ogni fotogramma (step) è qui.
 import {EDGE, R} from '../../core.js';
 import {game} from '../../core/game.js';
-import {ease} from '../../core/math.js';
+import {ease, lerpAngle} from '../../core/math.js';
 import {BASH_KB, BASH_STUN, BODY_R, FRICTION, F_ACC, HURT_STUN, KB} from '../../data/tuning.js';
 import {BODIES} from '../../data/bodies.js';
 import {Stats} from '../../combat/Stats.js';
@@ -76,8 +76,7 @@ export class Enemy extends Entity {
     c.dist = Math.hypot(dx, dz) || 0.001; c.toP = Math.atan2(dx, dz); c.blink = 0;
     if (game.state !== 'play' && e.ai !== 'idle') e.go('idle');   // player morto o caduto: i nemici si fermano
     if (e.stun > 0) {                            // sbalzato: nessun controllo, solo attrito
-      e.stun -= dt;
-      const f = Math.exp(-FRICTION * dt); e.vel.x *= f; e.vel.z *= f;
+      e.stun -= dt; e.brake(FRICTION, dt);
     } else e.sm.update(dt, c);
     e.pos.x += e.vel.x * dt; e.pos.z += e.vel.z * dt;
     const sp = Math.hypot(e.vel.x, e.vel.z);
@@ -87,6 +86,8 @@ export class Enemy extends Entity {
   }
   get walkSpeed() { return 1; }   // velocità di corsa piena per l'animazione della camminata
   animate(dt, c, amt) {}          // pose dell'archetipo (dopo movimento e camminata)
+  brake(k, dt) { const f = Math.exp(-k * dt); this.vel.x *= f; this.vel.z *= f; }                    // frena
+  turnTo(yaw, k, dt) { this.yaw = lerpAngle(this.yaw, yaw, 1 - Math.exp(-k * dt)); }                // si gira verso yaw
   // movimento verso (dx, dz): evita il bordo; vicino al ciglio toglie la componente verso l'esterno e spinge verso il centro
   steer(dx, dz, speed, dt) {
     const e = this;
