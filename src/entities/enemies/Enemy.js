@@ -4,7 +4,7 @@
 import {EDGE, R} from '../../core.js';
 import {game} from '../../core/game.js';
 import {ease} from '../../core/math.js';
-import {BASH_KB, BASH_STUN, FRICTION, F_ACC, HURT_STUN, KB} from '../../data/tuning.js';
+import {BASH_KB, BASH_STUN, BODY_R, FRICTION, F_ACC, HURT_STUN, KB} from '../../data/tuning.js';
 import {BODIES} from '../../data/bodies.js';
 import {Stats} from '../../combat/Stats.js';
 import {ARCHETYPES} from '../../data/archetypes.js';
@@ -31,11 +31,16 @@ export class Enemy extends Entity {
   // attesa prima del primo attacco
   initialCd() { return 0.6 + Math.random() * 1.4; }
   get body() { return BODIES[this.arch.body || 'human']; }
+  get size() { return this.arch.scale ?? 1; }
+  get radius() { return this.arch.radius ?? BODY_R * this.size; }
+  get hpFrac() { return Math.max(0, this.hp) / this.maxHp; }   // vita rimasta (0..1): per una barra della vita
+  // stati che l'archetipo non accetta (arch.immune: id degli stati, es. 'frozen', 'stunned', o 'stun' per lo stordimento dei Bolt)
+  rejects(status) { const im = this.arch.immune; return !!im && im.includes(typeof status === 'string' ? status : status.id); }
   absorbsArea() { return false; }   // un effetto ad area che non si para (Flame Storm): true se lo assorbe senza subirlo (bolla del Sorcerer)
   spawn(x, z) {
     const F = this;
     F.statuses.clear(); restoreBody(F);
-    Object.assign(F, {active: true, charred: false, st: 'ground', hp: F.arch.hp, ai: 'spawn', aiT: 0.55, cd: F.initialCd(),
+    Object.assign(F, {active: true, charred: false, st: 'ground', hp: F.arch.hp, maxHp: F.arch.hp, phase: 0, ai: 'spawn', aiT: 0.55, cd: F.initialCd(),
                       atkT: -1, stun: 0, flash: 0.2, pop: 0, deadT: 0, hitId: -1, splat: false, parries: [], infCd: {}, side: Math.random() < 0.5 ? 1 : -1});
     F.pos.set(x, 0, z); F.vel.set(0, 0, 0); F.setDeadEyes(false);
     F.yaw = Math.atan2(P.pos.x - x, P.pos.z - z);
@@ -43,8 +48,17 @@ export class Enemy extends Entity {
     F.m.g.visible = true; F.m.head.visible = true; F.fount = 0; F.fountY = 0; F.splatAt = null; F.cut = false; F.shattered = false;
     if (F.cutHidden) { F.cutHidden.forEach(c => { c.visible = true; }); F.cutHidden = null; }
     this.onSpawn();
+    if (this.arch.boss) game.events.emit('bossStart', {enemy: this});
   }
   onSpawn() {}
+  // fasi legate alla vita (arch.phases: soglie decrescenti della vita rimasta, es. [0.5, 0.25]): passata una soglia, onPhase(n)
+  // con n = 1, 2... e l'evento enemyPhase. Il comportamento di ogni fase lo decide l'archetipo
+  checkPhase() {
+    const th = this.arch.phases; if (!th) return;
+    let n = 0; while (n < th.length && this.hpFrac <= th[n]) n++;
+    while (this.phase < n) { this.phase++; this.onPhase(this.phase); game.events.emit('enemyPhase', {enemy: this, phase: this.phase}); }
+  }
+  onPhase(n) {}
   // IA e animazione a terra (ogni archetipo ha la sua)
   step(dt) {}
   // movimento verso (dx, dz): evita il bordo; vicino al ciglio toglie la componente verso l'esterno e spinge verso il centro
@@ -71,6 +85,7 @@ export class Enemy extends Entity {
     if (hit.element === 'fire' && d.hp <= dmg) { d.charDeath(); return; }   // fuoco letale: annerito, niente sangue
     game.events.emit('enemyDamage', {enemy: d, hit});   // prima del danno: scarica lo stato Thunder (combat/status/Thunder.js)
     d.hp -= dmg;
+    if (d.hp > 0) d.checkPhase();
     if (d.hp <= 0) {
       d.setDeadEyes(true);   // prima di staccare testa / busto: le copie hanno già le X
       const fz = d.statuses.get('frozen'); if (fz) fz.shatter(d, kx, kz);
@@ -115,6 +130,7 @@ export class Enemy extends Entity {
     e.onKilled();
     if (!fell) e.st = 'dead';
     game.events.emit('enemyKilled', {enemy: e, fell});   // punteggio, drop
+    if (e.arch.boss) game.events.emit('bossDefeated', {enemy: e, fell});
   }
   onKilled() {}
   // morte per bruciatura: annerito di colpo nella posa che aveva, poi si sbriciola in carbone (deadStep). Niente sangue

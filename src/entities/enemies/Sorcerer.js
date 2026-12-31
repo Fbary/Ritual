@@ -64,7 +64,7 @@ export class Sorcerer extends Enemy {
   // ...e anche i colpi imparabili (furia, colpo a terra): non c'è danno, solo la bolla che scoppia
   hurt(hit) { if (this.warded) return; if (this.bubbleUp) { this.popBubble(); return; } super.hurt(hit); }
   shove(kx, kz, force = 1) { if (this.warded) return; if (this.bubbleUp) { this.popBubble(); return; } super.shove(kx, kz, force); }
-  rejects(status) { return this.warded; }
+  rejects(status) { return this.warded || super.rejects(status); }
   // tempesta di fuoco (un'area che non si para): con la bolla su, la bolla scoppia e lui non brucia
   absorbsArea() { if (!this.bubbleUp) return false; this.popBubble(); return true; }   // nessuno stato nel colpo che rompe la bolla (StatusSet.add)
   popBubble() {
@@ -267,7 +267,7 @@ export function updateOrbs(dt) {
       }
     } else {
       for (const n of enemies) {
-        if (!n.active || n.st !== 'ground' || Math.hypot(n.pos.x - p.x, n.pos.z - p.z) > ORB_HIT_R + 0.2) continue;
+        if (!n.active || n.st !== 'ground' || Math.hypot(n.pos.x - p.x, n.pos.z - p.z) > ORB_HIT_R + 0.2 + n.reach) continue;
         resolveHit(new Hit(null, n, vx, vz, {ranged: true, from: [p.x - vx * 3, p.z - vz * 3]}));
         setImpact(0.07, 0.22);
         orbBurst(o);

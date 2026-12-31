@@ -80,7 +80,7 @@ export class Frozen extends StatusEffect {
     }
     emitSparks(e.pos.x, 1.2, e.pos.z, 10);
     // livello 5: le schegge chiudono nel blocco chi è vicino (gelato o no)
-    if (elementLevel('frost') >= 5) for (const o of enemies) if (o !== e && o.active && o.st === 'ground' && !o.has('frozen') && Math.hypot(o.pos.x - e.pos.x, o.pos.z - e.pos.z) < ICE_SPREAD_R) {
+    if (elementLevel('frost') >= 5) for (const o of enemies) if (o !== e && o.active && o.st === 'ground' && !o.has('frozen') && Math.hypot(o.pos.x - e.pos.x, o.pos.z - e.pos.z) < ICE_SPREAD_R + o.reach) {
       o.statuses.remove('chill'); o.statuses.add(new Frozen()); game.events.emit('iceBlock', {enemy: o});
     }
     strikeLight.color.setHex(0x9fdcff);

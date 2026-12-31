@@ -8,22 +8,24 @@
 import {R} from '../core.js';
 import {game} from '../core/game.js';
 import {ARCHETYPES} from '../data/archetypes.js';
-import {FIRST_WAVE_DELAY, RANDOM_WAVE, WAVES, WAVE_PAUSE} from '../data/waves.js';
+import {FIRST_WAVE_DELAY, RANDOM_WAVE, SPECIAL_WAVES, WAVES, WAVE_PAUSE} from '../data/waves.js';
 import {MERCHANT_DELAY} from '../data/tuning.js';
 import {P} from '../entities/Player.js';
 import {strike} from '../fx/lightning.js';
 import {spawnEnemyAt} from '../entities/enemies/registry.js';
 import {enemies} from '../entities/enemies/pool.js';
 export class WaveDirector {
-  constructor(waves = WAVES, random = RANDOM_WAVE) {
-    this.waves = waves; this.random = random;
+  constructor(waves = WAVES, random = RANDOM_WAVE, special = SPECIAL_WAVES) {
+    this.waves = waves; this.random = random; this.special = special;
     this.wave = 1; this.phase = 'pause'; this.t = 0;
     this.cur = null; this.queue = []; this.spawnT = 0; this.full = false;
   }
   reset() { this.wave = 1; this.phase = 'idle'; this.t = 0; this.queue = []; }
   begin(delay = FIRST_WAVE_DELAY) { this.phase = 'pause'; this.t = delay; }
-  // definizione dell'ondata n (da 1): fissa finché ce ne sono, poi casuale
+  // definizione dell'ondata n (da 1): speciale se ce n'è una per n, altrimenti fissa finché ce ne sono, poi casuale
   def(n) {
+    const sp = this.special.find(s => s.at === n || (s.every && n % s.every === 0));
+    if (sp) return sp;
     if (n <= this.waves.length) return this.waves[n - 1];
     const r = this.random, k = n - this.waves.length - 1;   // 0 alla prima ondata casuale
     return {spawns: this.randomSpawns(Math.min(r.sizeCap, r.size + k * r.grow)), max: Math.min(r.maxCap, r.max + Math.floor(k / r.maxEvery)),
@@ -32,7 +34,7 @@ export class WaveDirector {
   randomSpawns(size) {
     const out = [], count = {};
     while (out.length < size) {
-      const pool = Object.keys(ARCHETYPES).filter(t => (count[t] || 0) < (ARCHETYPES[t].waveMax ?? Infinity));   // tetto per archetipo
+      const pool = Object.keys(ARCHETYPES).filter(t => ARCHETYPES[t].wave !== false && (count[t] || 0) < (ARCHETYPES[t].waveMax ?? Infinity));   // tetto per archetipo; wave: false = mai a caso
       const t = pool[Math.floor(Math.random() * pool.length)];
       count[t] = (count[t] || 0) + 1; out.push(t);
     }
@@ -52,9 +54,10 @@ export class WaveDirector {
   }
   start() {
     const w = this.cur = this.def(this.wave);
-    this.queue = w.spawns.slice(); this.spawnT = 0; this.full = false;
+    this.queue = w.spawns.slice(); this.spawnT = w.intro || 0; this.full = false;
     this.phase = 'spawning';
-    game.hud.banner('Wave ' + this.wave);
+    game.hud.banner(w.banner || 'Wave ' + this.wave);
+    game.events.emit('waveStart', {wave: this.wave, id: w.id || null});
   }
   update(dt) {
     if (game.state !== 'play') return;
@@ -80,11 +83,12 @@ export class WaveDirector {
       if (!this.queue.length) this.phase = 'fighting';
     } else if (this.phase === 'fighting') {
       if (!enemies.some(e => e.active && e.st === 'ground')) {
+        const done = {wave: this.wave, id: (this.cur && this.cur.id) || null};
         this.wave++; game.hud.setWave(this.wave);
         if (game.merchant.called) { this.phase = 'merchant'; this.t = MERCHANT_DELAY; }
         else { this.phase = 'pause'; this.t = WAVE_PAUSE; }
         game.hud.banner('Wave cleared');
-        game.events.emit('waveCleared');
+        game.events.emit('waveCleared', done);
       }
     } else if (this.phase === 'merchant') {
       if (this.t > 0 && (this.t -= dt) <= 0) game.merchant.arrive(() => { this.phase = 'pause'; this.t = WAVE_PAUSE; });

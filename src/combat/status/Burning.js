@@ -29,7 +29,7 @@ export class Burning extends StatusEffect {
       // livello 5: l'esplosione colpisce anche chi è vicino
       const lv = elementLevel('fire');
       if (lv >= 5) { fireNova(x, z, BURN_SPLASH_R); shake(0.22); }   // l'area si vede: anello di fuoco fino al raggio
-      if (lv >= 5) for (const o of enemies) if (o !== e && o.active && o.st === 'ground' && Math.hypot(o.pos.x - x, o.pos.z - z) < BURN_SPLASH_R) {
+      if (lv >= 5) for (const o of enemies) if (o !== e && o.active && o.st === 'ground' && Math.hypot(o.pos.x - x, o.pos.z - z) < BURN_SPLASH_R + o.reach) {
         scorch(o); fireSplash(o.pos.x, o.pos.z, o.body.flame);
       }
     }

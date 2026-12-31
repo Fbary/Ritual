@@ -25,7 +25,7 @@ export function makeGale({arc, len, t: dur, force, r0: start = 1.2, radial = fal
       for (const d of enemies) {
         if (!d.active || d.st !== 'ground' || this.hits.has(d)) continue;
         const dx = d.pos.x - this.x, dz = d.pos.z - this.z, dist = Math.hypot(dx, dz);
-        if (dist > r + 0.6 || dist < r0 - 1.2 || angDiff(this.yaw, Math.atan2(dx, dz)) > arc + 0.15) continue;
+        if (dist > r + 0.6 + d.reach || dist < r0 - 1.2 - d.reach || angDiff(this.yaw, Math.atan2(dx, dz)) > arc + 0.15) continue;
         this.hits.add(d);
         const w = radial ? 0 : 1;   // circolare: solo via dal centro
         let kx = fx * w + dx / (dist || 1) * 0.4, kz = fz * w + dz / (dist || 1) * 0.4; const l = Math.hypot(kx, kz) || 1; kx /= l; kz /= l;

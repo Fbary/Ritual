@@ -24,6 +24,12 @@ rosso = i nemici e i loro preavvisi; arancio, azzurro e giallo = fuoco, ghiaccio
     `addHitMod(fn)` aggiunge un modificatore ai colpi a segno (le pozioni lo usano; le passive future pure). Il livello di fuoco, gelo e tuono
     è quello del loro favor (`combat/elements.js`, `elementLevel`). La forma del corpo per gli effetti attaccati (stelline, fiammella, brina,
     scosse, saette, carbone, ghiaccio) è in `data/bodies.js` (`e.body`); `e.rejects(stato)` dice se un nemico rifiuta uno stato o lo stordimento
+  - Setup per nemici grandi e boss (nessun boss ancora: solo la struttura). Ogni archetipo può dichiarare in `data/archetypes.js`:
+    `scale` (taglia: modello, raggio del corpo e pezzi tagliati), `radius`, `wave: false` (mai nelle ondate casuali), `boss` (eventi `bossStart` /
+    `bossDefeated`), `phases` (soglie della vita rimasta: `Enemy.onPhase(n)` ed evento `enemyPhase`), `immune` (stati rifiutati), oltre a `dmg`,
+    `stun`, `kbTaken`, `body`. Collisioni e controlli dei colpi (archi, rettangoli, aree del martello, onde, tempeste, frecce, sfere, giavellotto,
+    schizzi di fuoco e gelo, Bolt) aggiungono `e.reach`, quanto il corpo è più largo del normale. `e.maxHp` e `e.hpFrac` per una futura barra della vita.
+    Ondate speciali in `data/waves.js` (`SPECIAL_WAVES`: al numero `at` o ogni `every` ondate, con `id`, `banner`, `intro`); eventi `waveStart` e `waveCleared` con `{wave, id}`
   - `src/core/juice.js` — impatto: `shake(v)`, `hitstop(v)`, `setImpact(stop, shake)`, `slowmo(t, scala)`; nessuno scrive più quei valori a mano
   - `src/input/` — `Input` (stick virtuale, tastiera, mouse, gamepad), `GamepadNav` (menu col pad), `Haptics` (vibrazione e rumble)
   - `src/ui/` — `Hud`, `MenuScreen` (Start Ritual, God's Champions, God's Requests, Exit), `ListPanel` (liste scorrevoli del menu), `UpgradesPanel` (nascosto), `FavorPanel` (le schede arma hanno in cima una fascia: viola "Primary · Tap" per la mossa al tocco,

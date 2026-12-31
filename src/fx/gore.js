@@ -88,9 +88,10 @@ export function launchTop(e, kx, kz, part = 'top', speed = 1) {
   aL.rotation.set(-0.5 - Math.random() * 0.4, 0, -(side > 0 ? 1.5 : 0.6) - Math.random() * 0.2);
   aR.rotation.set(0.3 + Math.random() * 0.4, 0, (side > 0 ? 0.6 : 1.5) + Math.random() * 0.2);
   const py = Math.atan2(kx, kz);
-  t.w.position.set(e.pos.x, CUT_Y * 1.35, e.pos.z); t.w.rotation.y = py; t.w.visible = true;
+  const S = t.s = 1.35 * e.size;   // scala del modello (taglia dell'archetipo)
+  t.w.position.set(e.pos.x, CUT_Y * S, e.pos.z); t.w.rotation.y = py; t.w.visible = true;
   t.tip.rotation.set(0, 0, 0);
-  t.g.position.set(0, -CUT_Y * 1.35, 0); t.g.rotation.set(0, e.yaw - py, 0); t.g.scale.setScalar(1.35);
+  t.g.position.set(0, -CUT_Y * S, 0); t.g.rotation.set(0, e.yaw - py, 0); t.g.scale.setScalar(S);
   t.v.set(kx * KB * 0.6 * speed, 3.5, kz * KB * 0.6 * speed);
   t.on = true; t.t = 0; t.trail = 0;
   if (part === 'legs' || e.shattered) return t;
@@ -122,7 +123,7 @@ export function updateTops(dt) {
       emitBlood(_cut.x, _cut.y, _cut.z, -t.v.x, -t.v.z, 2);
     }
     const k = t.t > CUT_GONE - 0.3 ? Math.max(0, (CUT_GONE - t.t) / 0.3) : 1;
-    t.g.scale.setScalar(1.35 * k);
+    t.g.scale.setScalar(t.s * k);
     if (k <= 0 || p.y < -40) { t.on = false; t.w.visible = false; }
   }
 }

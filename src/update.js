@@ -2,7 +2,7 @@
 import {ACC_K, DEC_K, EDGE, MAX_SPEED} from './core.js';
 import {game} from './core/game.js';
 import {ease, lerpAngle} from './core/math.js';
-import {BODY_R, FRICTION, F_GONE, MERCHANT_CAM_K} from './data/tuning.js';
+import {FRICTION, F_GONE, MERCHANT_CAM_K} from './data/tuning.js';
 import {clouds} from './render/world.js';
 import {P} from './entities/Player.js';
 import {HERO_HIP} from './entities/hero.js';
@@ -25,7 +25,7 @@ const _hip = new THREE.Vector3(), _hipR = new THREE.Vector3();   // anca del pla
 
 const _mt = new THREE.Vector3();
 function collide(a, b) {
-  const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, dist = Math.hypot(dx, dz), min = BODY_R * 2;
+  const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, dist = Math.hypot(dx, dz), min = a.radius + b.radius;
   if (dist >= min || dist < 1e-5) return;
   const nx = dx / dist, nz = dz / dist, push = (min - dist) / 2;
   a.pos.x -= nx * push; a.pos.z -= nz * push; b.pos.x += nx * push; b.pos.z += nz * push;
@@ -181,7 +181,7 @@ export function update(dt) {
     if (e.active === false) { if (e.sweep) e.sweep.mat.opacity = 0; continue; }
     e.m.g.position.copy(e.pos);
     e.m.g.rotation.y = e.yaw;
-    const s = Math.max(0.01, 1.35 * (e.pop < 1 ? (e.st === 'ground' ? 1 - Math.pow(1 - e.pop, 3) : e.pop) : 1)), q = e.squash;   // squash: [larghezza, altezza] (ricomparsa del Sorcerer)
+    const s = Math.max(0.01, 1.35 * e.size * (e.pop < 1 ? (e.st === 'ground' ? 1 - Math.pow(1 - e.pop, 3) : e.pop) : 1)), q = e.squash;   // squash: [larghezza, altezza] (ricomparsa del Sorcerer)
     if (q) e.m.g.scale.set(s * q[0], s * q[1], s * q[0]); else e.m.g.scale.setScalar(s);
     e.flash = Math.max(0, e.flash - dt);
     const fl = e.flash > 0 ? 0.9 : 0;

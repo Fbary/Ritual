@@ -32,8 +32,8 @@ import {arrows, backDir, deflectArrows, turnArrow} from '../entities/enemies/arr
 // "b" è nel rettangolo davanti ad "a": lungo len, largo 2·halfW (un filo anche dietro, per chi è addosso)
 export function inRect(a, b, len, halfW) {
   const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, s = Math.sin(a.yaw), c = Math.cos(a.yaw);
-  const f = dx * s + dz * c, l = dx * c - dz * s;
-  return f >= -0.3 && f <= len && Math.abs(l) <= halfW;
+  const f = dx * s + dz * c, l = dx * c - dz * s, r = b.reach;   // r: bersaglio più grande del normale
+  return f >= -0.3 - r && f <= len + r && Math.abs(l) <= halfW + r;
 }
 
 // presa: la mano stringe la lancia a metà (gruppo spostato in su lungo l'asse). Negli attacchi la lancia scorre
@@ -301,7 +301,7 @@ class SpearThrow extends Attack {
     };
     // in ordine di distanza lungo il volo: il primo toccato è davvero il primo sulla linea
     const along = d => (d.pos.x - x0) * j.dx + (d.pos.z - z0) * j.dz;
-    const met = enemies.filter(d => d.active && d.st === 'ground' && !j.hits.has(d) && near(d.pos.x, d.pos.z, JAV_R)).sort((a, b) => along(a) - along(b));
+    const met = enemies.filter(d => d.active && d.st === 'ground' && !j.hits.has(d) && near(d.pos.x, d.pos.z, JAV_R + d.reach)).sort((a, b) => along(a) - along(b));
     let pushed = false, firstHit = false, stop = false;
     for (const d of met) {
       const first = j.hits.size === 0; firstHit = firstHit || first;

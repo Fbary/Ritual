@@ -114,7 +114,7 @@ export function updateArrows(dt) {
       }
     } else {
       for (const n of enemies) {
-        if (!n.active || n.st !== 'ground' || Math.hypot(n.pos.x - p.x, n.pos.z - p.z) > ARROW_HIT_R + 0.2) continue;
+        if (!n.active || n.st !== 'ground' || Math.hypot(n.pos.x - p.x, n.pos.z - p.z) > ARROW_HIT_R + 0.2 + n.reach) continue;
         resolveHit(new Hit(null, n, vx / sp, vz / sp, {ranged: true, from: [p.x - vx / sp * 3, p.z - vz / sp * 3]}));   // come una spadata del player
         setImpact(0.07, 0.22);
         a.on = false; a.g.visible = false;

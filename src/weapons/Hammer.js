@@ -202,7 +202,7 @@ class HammerStomp extends Attack {
     for (const d of enemies) {
       if (!d.active || d.st !== 'ground' || d.hitId === id) continue;
       const dx = d.pos.x - cx, dz = d.pos.z - cz, dist = Math.hypot(dx, dz);
-      if (dist > r) continue;
+      if (dist > r + d.reach) continue;
       d.hitId = id;
       // spinta: via dal player (non dal centro dell'area: chi è addosso al player non deve essere tirato verso di lui),
       // con un po' di avanti per chi sta davanti
@@ -295,7 +295,7 @@ class HammerSpin extends Attack {
     for (const d of enemies) {
       if (!d.active || d.st !== 'ground') continue;
       const dx = d.pos.x - p.pos.x, dz = d.pos.z - p.pos.z, dist = Math.hypot(dx, dz);
-      if (dist > r) continue;
+      if (dist > r + d.reach) continue;
       const need = ((this.yaw0 - Math.atan2(dx, dz)) % TAU + TAU) % TAU;   // quanto deve girare il martello per arrivarci
       if (need > sw) continue;
       const passes = Math.floor((sw - need) / TAU) + 1;

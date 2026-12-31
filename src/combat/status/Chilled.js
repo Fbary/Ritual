@@ -36,7 +36,7 @@ export function chill(e) {
 game.events.on('enemyKilled', ({enemy: e}) => {
   if (elementLevel('frost') < 5 || !e.has('chill')) return;
   for (let i = 0; i < 10; i++) emitFrost(e.pos.x + (Math.random() - 0.5), 0.4 + Math.random(), e.pos.z + (Math.random() - 0.5), (Math.random() - 0.5) * 5, 0.6, (Math.random() - 0.5) * 5, 0.6, 0.4);
-  for (const o of enemies) if (o !== e && o.active && o.st === 'ground' && !o.has('frozen') && Math.hypot(o.pos.x - e.pos.x, o.pos.z - e.pos.z) < ICE_SPREAD_R) {
+  for (const o of enemies) if (o !== e && o.active && o.st === 'ground' && !o.has('frozen') && Math.hypot(o.pos.x - e.pos.x, o.pos.z - e.pos.z) < ICE_SPREAD_R + o.reach) {
     o.statuses.add(new Chilled());
     for (let i = 0; i < 6; i++) emitFrost(o.pos.x + (Math.random() - 0.5), 0.4 + Math.random(), o.pos.z + (Math.random() - 0.5), 0, 0.5, 0, 0.6, 0.34);
   }

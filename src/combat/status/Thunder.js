@@ -62,7 +62,7 @@ game.events.on('enemyDamage', ({enemy: e, hit}) => {
   for (const o of enemies) {
     if (o === e || !o.active || o.st !== 'ground' || ctx.hit.has(o)) continue;
     const d = Math.hypot(o.pos.x - e.pos.x, o.pos.z - e.pos.z), c = o.has('thunder');
-    if (d > R0 || (mag && !c)) continue;
+    if (d > R0 + o.reach || (mag && !c)) continue;
     if ((c && !mag) || d <= bd) { bd = d; best = o; mag = c; }
   }
   if (!best) return;

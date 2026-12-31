@@ -14,5 +14,10 @@ export const WAVES = [
 // ondate casuali (dalla WAVES.length + 1): size nemici alla prima, +grow a ogni ondata fino a sizeCap;
 // in campo insieme: max, +1 ogni maxEvery ondate fino a maxCap
 export const RANDOM_WAVE = {size: 9, grow: 1, sizeCap: 16, max: 5, maxEvery: 3, maxCap: 7, delay: [0.2, 0.6], reinforce: [0.7, 1.3]};
+// ondate speciali (es. un boss): prendono il posto dell'ondata normale al numero at (o a ogni every ondate, dalla every-esima).
+// Come le altre (spawns, max, delay, reinforce) più: id (nome, negli eventi waveStart / waveCleared) · banner (scritta d'inizio,
+// di base 'Wave N') · intro (secondi prima della prima comparsa: spazio per un'entrata). Vuoto: il gioco va come sempre.
+// es. {at: 10, id: 'warden', banner: 'The Warden', spawns: ['warden'], max: 1, delay: [0, 0], reinforce: [0, 0], intro: 2}
+export const SPECIAL_WAVES = [];
 export const WAVE_PAUSE = 3;          // pausa tra un'ondata e la successiva
 export const FIRST_WAVE_DELAY = 3;    // dopo la comparsa del player, qualche secondo prima della prima ondata

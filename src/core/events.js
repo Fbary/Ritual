@@ -2,7 +2,8 @@
 // Così un sistema nuovo (audio, statistiche, achievement...) si aggancia agli eventi senza toccare il codice che li genera.
 // Eventi: enemyKilled {enemy, fell}, enemyFell {enemy}, hitLanded, parry, clash, shieldHit, arrowDeflected, knightSplit,
 //         playerBlocked, playerDamaged (hit: toglie il cuore, player-health.js), playerHurt, playerKilled {by, cut}, levelUp {level}, favorUsed {favor},
-//         runStart (partita iniziata), runEnd {cause: 'killed'|'fell', by, cut, level, wave, kills, time, coins, weapon} (vedi game.js runStats)
+//         waveStart {wave, id}, waveCleared {wave, id} (id: ondata speciale, data/waves.js), bossStart {enemy}, bossDefeated {enemy, fell},
+//         enemyPhase {enemy, phase} (fasi legate alla vita, arch.phases), runStart (partita iniziata), runEnd {cause: 'killed'|'fell', by, cut, level, wave, kills, time, coins, weapon} (vedi game.js runStats)
 import {game} from './game.js';
 class EventBus {
   constructor() { this.handlers = {}; }

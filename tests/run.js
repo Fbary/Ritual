@@ -1144,6 +1144,51 @@ const tests = {
     for (const w of ['sword', 'spear', 'hammer']) assert(r[w].join() === '2,1,2,1,0,0', w + ': ' + JSON.stringify(r));
     assert(r.err, 'mossa sconosciuta: deve dare errore');
   },
+  async 'setup per i boss: taglia per archetipo (modello, collisioni, colpi), fasi della vita, eventi del boss, immunita, archetipi fuori dalle ondate casuali, ondate speciali'(pg) {
+    await play(pg, true);
+    const r = await pg.evaluate(async () => {
+      const {ARCHETYPES} = await import('/src/data/archetypes.js'), {inArc} = await import('/src/combat.js');
+      const {WaveDirector} = await import('/src/progression/WaveDirector.js'), {WAVES, RANDOM_WAVE} = await import('/src/data/waves.js');
+      const {Hit, resolveHit} = await import('/src/combat/Hit.js');
+      const P = __T.P, out = {}, ev = [];
+      for (const n of ['bossStart', 'bossDefeated', 'enemyPhase', 'waveStart']) __T.game.events.on(n, d => ev.push([n, d.phase ?? d.id ?? d.enemy?.type ?? null]));
+      const at = (type, x, z) => { __T.spawnEnemyAt(type, x, z); const e = __T.enemies.find(e => e.active && e.st === 'ground' && e.pos.x === x && e.pos.z === z); return e; };
+      // valori di sempre per chi non dichiara niente
+      const f = at('fighter', -6, 0); out.normal = [f.size, f.radius, f.reach, P.reach];
+      // un archetipo grande, boss, a fasi, immune al ghiaccio, mai nelle ondate casuali
+      Object.assign(ARCHETYPES.knight, {scale: 2, boss: true, phases: [0.5, 0.25], immune: ['frozen'], wave: false});
+      const k = at('knight', 6, 0); k.ai = 'idle';
+      await new Promise(r => setTimeout(r, 500));
+      out.big = [k.size, k.radius, +k.reach.toFixed(3), +k.m.g.scale.x.toFixed(3)];
+      // colpi: un arco che arriva a 2.5 m tocca il grande a 3 m, non uno normale
+      P.pos.set(0, 0, 0); P.yaw = Math.PI / 2; k.pos.set(3, 0, 0); f.pos.set(0, 0, 3); P.yaw = Math.PI / 2;
+      out.arc = [inArc(P, k, 2.5, 0.5), (() => { P.yaw = 0; return inArc(P, f, 2.5, 0.5); })()];
+      // collisioni: due corpi si separano fino alla somma dei raggi
+      f.pos.set(6, 0, 1.2); k.pos.set(6, 0, 0); f.ai = k.ai = 'idle'; f.vel.set(0, 0, 0); k.vel.set(0, 0, 0);
+      await new Promise(r => setTimeout(r, 300));
+      out.gap = +Math.hypot(f.pos.x - k.pos.x, f.pos.z - k.pos.z).toFixed(2);
+      // fasi: vita 8, colpi da 3
+      k.hp = k.maxHp = 8;
+      for (let i = 0; i < 2; i++) resolveHit(new Hit(P, k, 1, 0, {dmg: 3, unblockable: true}));
+      out.phase = [k.phase, +k.hpFrac.toFixed(3)];
+      out.immune = __T.game.waves && k.statuses.add(new __T.Frozen()) === null;
+      resolveHit(new Hit(P, k, 1, 0, {dmg: 9, unblockable: true}));
+      // ondate
+      const W = new WaveDirector(WAVES, RANDOM_WAVE, [{at: 2, id: 'test', banner: 'Test', spawns: ['knight'], max: 1, delay: [0, 0], reinforce: [0, 0]}, {every: 7, id: 'seven', spawns: ['fighter'], max: 1, delay: [0, 0], reinforce: [0, 0]}]);
+      out.waves = [W.def(1) === WAVES[0], W.def(2).id, W.def(14).id, W.def(9).id ?? null, W.randomSpawns(300).includes('knight')];
+      __T.game.waves.special = [{at: 1, id: 'test', banner: 'Test', spawns: [], max: 1, delay: [0, 0], reinforce: [0, 0]}]; __T.game.waves.start();
+      out.ev = ev;
+      return out;
+    });
+    assert(r.normal.join() === '1,0.75,0,0', 'valori di base: ' + JSON.stringify(r));
+    assert(r.big.join() === '2,1.5,0.75,2.7', 'taglia: ' + JSON.stringify(r));
+    assert(r.arc[0] && !r.arc[1], 'portata dei colpi: ' + JSON.stringify(r));
+    assert(r.gap >= 2.2, 'collisioni: ' + JSON.stringify(r));
+    assert(r.phase.join() === '2,0.25' && r.immune, 'fasi e immunita: ' + JSON.stringify(r));
+    assert(r.waves.join() === 'true,test,seven,,false', 'ondate: ' + JSON.stringify(r));
+    const evs = r.ev.map(e => e.join(':')).join();
+    assert(evs === 'bossStart:knight,enemyPhase:1,enemyPhase:2,bossDefeated:knight,waveStart:test', 'eventi: ' + evs);
+  },
   async 'registro dei sistemi: ogni effetto si registra con la sua fase e il suo ordine, una nuova partita li ripulisce tutti'(pg) {
     await play(pg, true);
     const names = await pg.T(() => __T.systemNames());

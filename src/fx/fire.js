@@ -155,7 +155,7 @@ export function updateFlameStorm(dt) {
     emitFlame(Math.sin(a) * r, 0.3 + Math.random() * 0.8, Math.cos(a) * r, Math.sin(a) * 3, 2 + Math.random() * 3, Math.cos(a) * 3, 0.45, 0.5);
   }
   for (const e of enemies) {
-    if (!e.active || e.st !== 'ground' || storm.hit.has(e) || Math.hypot(e.pos.x, e.pos.z) > r) continue;
+    if (!e.active || e.st !== 'ground' || storm.hit.has(e) || Math.hypot(e.pos.x, e.pos.z) > r + e.reach) continue;
     storm.hit.add(e); storm.onHit?.(e);
   }
   if (u >= 1) { storm.t = -1; stormWall.visible = false; }

@@ -10,8 +10,8 @@ import {emitSparks} from './fx/sparks.js';
 
 // colpo in arco davanti ad "a": restituisce true se "b" è dentro
 export function inArc(a, b, range, arc) {
-  const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, dist = Math.hypot(dx, dz);
-  return dist <= range && angDiff(a.yaw, Math.atan2(dx, dz)) <= arc;
+  const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, dist = Math.hypot(dx, dz), r = b.reach;   // r: bersaglio più grande del normale
+  return dist <= range + r && angDiff(a.yaw, Math.atan2(dx, dz)) <= arc + Math.atan2(r, dist);
 }
 export function knockDir(a, b) {
   const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, d = Math.hypot(dx, dz) || 1;

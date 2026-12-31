@@ -2,6 +2,7 @@
 import {GRAV} from '../core.js';
 import {StatusSet} from '../combat/status/StatusEffect.js';
 import {BODIES} from '../data/bodies.js';
+import {BODY_R} from '../data/tuning.js';
 export class Entity {
   constructor(model) {
     this.m = model;
@@ -14,6 +15,11 @@ export class Entity {
   hasFlag(f) { return this.statuses.hasFlag(f); }
   // colpo in arrivo (vedi resolveHit): parato? subito? ignorato da immune?
   blockHit(hit) { return false; }
+  // taglia: size moltiplica la scala del modello (1.35); radius è il raggio del corpo (collisioni); reach quanto è più largo
+  // di un corpo normale: i controlli dei colpi (aree, archi, frecce...) lo aggiungono alla loro portata. Di base: 1, BODY_R, 0
+  get size() { return 1; }
+  get radius() { return BODY_R; }
+  get reach() { return this.radius - BODY_R; }
   get body() { return BODIES.human; }   // forma per gli effetti attaccati al corpo (data/bodies.js)
   rejects(status) { return false; }      // non accetta questo stato (oggetto o id; anche 'stun'): es. Sorcerer appena rotta la bolla
   get magicWard() { return false; }   // scudo magico (bolla del Sorcerer): i colpi parati lì non portano infusioni
