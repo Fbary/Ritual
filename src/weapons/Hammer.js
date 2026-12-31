@@ -317,6 +317,10 @@ class HammerSpin extends Attack {
 
 const BAND_READY = new THREE.Color(PAL.player), BAND_COOL = new THREE.Color(0xe4ebf0);
 export class Hammer extends Weapon {
+  get lv() { return this.levels.primary; }   // livello del favor Hammer: colpo a terra (0..5)
+  set lv(v) { this.levels.primary = v; }
+  get spinLv() { return this.levels.secondary; }   // livello del favor Spin: giro (0..3)
+  set spinLv(v) { this.levels.secondary = v; }
   constructor(owner) {
     super(owner, 'hammer', {cooldown: HAMMER_CD, stats: {atkRange: HAMMER_R, aimRange: HAMMER_AIM}});
     this.twoHanded = true;
@@ -325,8 +329,6 @@ export class Hammer extends Weapon {
     this.slide = GRIP; this.mesh.position.y = GRIP; this.left = LEFT_IDLE;
     this.attacks.primary = new HammerStomp(this);
     this.attacks.secondary = new HammerSpin(this);
-    this.lv = 0;       // favor Hammer (colpo a terra)
-    this.spinLv = 0;   // favor Spin (giro)
     this.pop = 0;
   }
   // nastro sulla testa (senza scintille: l'arma pesante va di polvere): nell'abbattuta del colpo a terra e mentre gira

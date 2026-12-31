@@ -333,6 +333,10 @@ class SpearThrow extends Attack {
 
 const HEAD_READY = new THREE.Color(PAL.player), HEAD_COOL = new THREE.Color(0xe4ebf0);
 export class Spear extends Weapon {
+  get lv() { return this.levels.primary; }   // livello del favor Spear (0..5)
+  set lv(v) { this.levels.primary = v; }
+  get javLv() { return this.levels.secondary; }   // livello del favor Javelin (0..3)
+  set javLv(v) { this.levels.secondary = v; }
   constructor(owner) {
     super(owner, 'spear', {cooldown: ATK_CD, stats: {atkRange: SPEAR_RANGE, atkWidth: SPEAR_WIDTH, aimRange: SPEAR_AIM}});
     this.headMat = new THREE.MeshLambertMaterial({color: PAL.player, flatShading: true});
@@ -342,8 +346,6 @@ export class Spear extends Weapon {
     this.attacks.flurry = new SpearFlurry(this); this.attacks.sweepStrike = new SpearSweep(this);
     this.attacks.secondary = new SpearThrow(this);   // giavellotto
     this.combo = [this.attacks.primary, this.attacks.flurry, this.attacks.sweepStrike];
-    this.lv = 0;   // livello del favor Spear (0..5)
-    this.javLv = 0;   // livello del favor Javelin (0..3)
     this.pop = 0;
   }
   get steps() { return this.lv >= 4 ? 3 : this.lv >= 2 ? 2 : 1; }

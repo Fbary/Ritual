@@ -58,6 +58,8 @@ rosso = i nemici e i loro preavvisi; arancio, azzurro e giallo = fuoco, ghiaccio
     additive, e la macchia che resta sotto (quella che il teschio assorbe) è di gelatina (`splatColor`).
   - `src/weapons/` — armi del player: `Weapon` (due mosse — primaria al tocco, secondaria tenendo premuto —, cooldown,
     statistiche di base, aspetto pronta/in ricarica) e `Attack` (una mossa: tempi, colpo, posa, movimento proprio, effetti).
+    I favor dell'arma scrivono il livello per mossa (`weapon.setLevel('primary' | 'secondary', n)`, `move` in `data/favors.js`);
+    `lv` / `bashLv` / `javLv` / `spinLv` sono i nomi con cui le mosse di ogni arma lo leggono.
     `Sword`: fendente (`SwordSlash`) e colpo d'elsa (`PommelBash`, scatto in avanti che spinge). Il favor Sword (5 livelli, `Sword.lv`) la potenzia:
     fendente ampio, rovescio, rovescio ampio, chiusura (affondo rapido e frontale: rettangolo davanti come l'affondo della lancia, `inRect`,
     lungo `FIN_RANGE`, mezza larghezza `FIN_W`), chiusura più lunga con un'onda d'urto stretta (`GALE_ARC`). Combo: un tocco dopo `COMBO_AT` del colpo

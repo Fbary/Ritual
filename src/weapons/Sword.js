@@ -192,6 +192,10 @@ export class Sword extends Weapon {
   }
   // scia della lama sui colpi della combo (non sul colpo d'elsa)
   trailTip(a) { return this.combo.includes(a) ? {obj: this.owner.m.sword, tip: -1.28, base: -0.3, width: 0.4} : null; }
+  get lv() { return this.levels.primary; }   // livello del favor Sword (0..5)
+  set lv(v) { this.levels.primary = v; }
+  get bashLv() { return this.levels.secondary; }   // livello del favor Pommel (0..3)
+  set bashLv(v) { this.levels.secondary = v; }
   constructor(owner) {
     super(owner, 'sword', {cooldown: ATK_CD, stats: {atkRange: ATK_RANGE, atkArc: ATK_ARC, aimRange: AIM_RANGE}});
     this.slashes = [0, 1, 2].map(i => new SwordSlash(this, i));
@@ -200,8 +204,6 @@ export class Sword extends Weapon {
     this.attacks.secondary = new PommelBash(this);
     this.gale = makeGale({arc: GALE_ARC, len: GALE_LEN, t: GALE_T, force: GALE_FORCE});   // onda della chiusura al massimo
     this.pop = 0;   // lampo della lama quando torna pronta
-    this.lv = 0;    // livello del favor Sword (0..5)
-    this.bashLv = 0; // livello del favor Pommel (0..3)
     this.combo = this.slashes;
   }
   // colpi della combo sbloccati: 1, 2 (livello 2) o 3 (livello 4)

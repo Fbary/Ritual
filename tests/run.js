@@ -1128,6 +1128,22 @@ const tests = {
     assert(r.lv === 3 && r.body[0] === 1.35 && r.body[1] === 2.75, 'livello e forma: ' + JSON.stringify(r));
     assert(r.seen.includes('fire') && r.seen.includes('lightning') && r.hp[0] === 8 && r.hp[1] === 8, 'bruciatura e tuono da resolveHit: ' + JSON.stringify(r));
   },
+  async 'livelli delle armi: i favor scrivono il livello per mossa (primaria / secondaria), le mosse lo leggono'(pg) {
+    await play(pg, true);
+    const r = await pg.evaluate(async () => {
+      const {getWeapon} = await import('/src/data/weapons.js'), P = __T.P, fav = id => __T.game.favors.get(id), out = {};
+      for (const [w, pri, sec, fp, fs] of [['sword', 'lv', 'bashLv', 'sword', 'pommel'], ['spear', 'lv', 'javLv', 'spear', 'javelin'], ['hammer', 'lv', 'spinLv', 'hammer', 'spin']]) {
+        const W = getWeapon(w, P);
+        fav(fp).level = 2; fav(fp).apply(); fav(fs).level = 1; fav(fs).apply();
+        out[w] = [W.level('primary'), W.level('secondary'), W[pri], W[sec]];
+        fav(fp).reset(); fav(fs).reset(); out[w].push(W.level('primary'), W.level('secondary'));
+      }
+      try { getWeapon('sword', P).setLevel('tertiary', 1); out.err = false; } catch (e) { out.err = true; }
+      return out;
+    });
+    for (const w of ['sword', 'spear', 'hammer']) assert(r[w].join() === '2,1,2,1,0,0', w + ': ' + JSON.stringify(r));
+    assert(r.err, 'mossa sconosciuta: deve dare errore');
+  },
   async 'registro dei sistemi: ogni effetto si registra con la sua fase e il suo ordine, una nuova partita li ripulisce tutti'(pg) {
     await play(pg, true);
     const names = await pg.T(() => __T.systemNames());

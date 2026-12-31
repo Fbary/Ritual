@@ -16,9 +16,13 @@ export class Weapon {
     this.ready = true;
     this.twoHanded = false;       // a due mani: lo scudo va sulla schiena
     this.combo = null;
+    this.levels = {primary: 0, secondary: 0};   // livelli dei favor dell'arma, per mossa (data/favors.js: weapon, move)
     this.chainIdx = -1; this.chainT = 0; this.chainBroken = false; this.wasCombo = false;
     this.flare = new SecondaryFlare();   // la mossa secondaria di ogni arma si annuncia con il bagliore all'impugnatura
   }
+  // livello del favor di una mossa ('primary' / 'secondary'): lo scrivono i favor (favors/SwordFavor.js), le mosse lo leggono
+  setLevel(move, n) { if (!(move in this.levels)) throw new Error('mossa senza livelli: ' + move); this.levels[move] = n; }
+  level(move) { return this.levels[move]; }
   get steps() { return 1; }
   get grip() { return null; }
   get runGrip() { return null; }   // impugnatura in corsa (entities/guard.js, entities/run.js): null = resta grip
