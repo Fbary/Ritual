@@ -6,7 +6,7 @@ import {BODY_R, FRICTION, F_GONE, MERCHANT_CAM_K} from './data/tuning.js';
 import {clouds} from './render/world.js';
 import {P} from './entities/Player.js';
 import {HERO_HIP} from './entities/hero.js';
-import {deathJoints} from './entities/death.js';
+import {deathJoints, headOnFloor, headReset} from './entities/death.js';
 import {guardPost, guardPre} from './entities/guard.js';
 import {strikeLight, updateStrikes} from './fx/lightning.js';
 import {CENTER_TOUCH_R} from './render/skull.js';
@@ -66,6 +66,7 @@ export function update(dt) {
   P.pop = Math.min(1, P.pop + dt * 4);
   P.m.shinL.rotation.x = P.m.shinR.rotation.x = 0;   // ginocchia tese: solo la camminata le piega (Player.animateWalk)
   P.m.foreL.rotation.x = P.m.foreR.rotation.x = 0;   // gomiti tesi: solo la corsa e il porto dell'arma li piegano
+  headReset(P.m);                                     // testa al suo posto: solo da steso a terra si sposta (headOnFloor)
   if (P.st === 'ground') {
     game.tAlive += dt;
     game.atkCd -= dt; game.atkBuf -= dt;
@@ -142,6 +143,7 @@ export function update(dt) {
         emitBlood(_hipR.x, Math.max(0.3, _hipR.y), _hipR.z, -P.vel.x * 0.3, -P.vel.z * 0.3, 2);
       }
     }
+    headOnFloor(m);                                 // la nuca resta sul pavimento invece di entrarci
     camTarget.x += (P.pos.x - camTarget.x) * (1 - Math.exp(-8 * dt));
     camTarget.z += (P.pos.z - camTarget.z) * (1 - Math.exp(-8 * dt));
     if (Math.hypot(P.pos.x, P.pos.z) > EDGE) { P.pos.y = Math.max(P.pos.y, 0); P.startFall(); }

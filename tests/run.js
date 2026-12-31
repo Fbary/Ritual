@@ -1048,11 +1048,11 @@ const tests = {
     e = await eyes();
     assert(e.dot.join() === 'true,true' && e.x.join() === 'false,false', 'nuova partita: occhi normali: ' + JSON.stringify(e));
   },
-  async 'morte del player: ginocchia e gomiti scalciano in volo, cedono all impatto e restano piegati a terra; le gambe tagliate crollano sulle ginocchia'(pg) {
+  async 'morte del player: ginocchia e gomiti scalciano in volo, cedono all impatto e restano piegati a terra, la testa poggia sul pavimento; le gambe tagliate crollano sulle ginocchia'(pg) {
     await play(pg, true);
     // registra per ogni frame: in volo, a terra (ginocchio alzato, gomiti piegati), punto più basso del corpo
     const watch = (ranged, secs) => pg.evaluate(([r, secs]) => new Promise(res => {
-      const P = __T.P, M = P.m, out = {air: {shin: 0, fore: 0}, low: 9, legs: null};
+      const P = __T.P, M = P.m, out = {air: {shin: 0, fore: 0}, low: 9, head: 9, legs: null};
       __T.hp = 1; __T.P.inv = 0; __T.P.shieldHp = 0; P.pos.set(0, 0, 0);
       for (const d of __T.enemies) if (d.active) d.active = false, d.m.g.visible = false;
       __T.spawnEnemyAt(r ? 'archer' : 'fighter', 0, 4); const e = __T.enemies.find(d => d.active);
@@ -1066,6 +1066,7 @@ const tests = {
           M.body.updateMatrixWorld(true);   // vertice più basso di braccia e gambe (non il box, che con gli arti ruotati sporge)
           for (const limb of [M.armL, M.armR, M.legL, M.legR]) limb.traverse(o => { if (o.isMesh && !M.sword.children.includes(o)) {
             const a = o.geometry.attributes.position; for (let i = 0; i < a.count; i++) out.low = Math.min(out.low, v.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld).y); } });
+          M.head.traverse(o => { if (o.isMesh) { const a = o.geometry.attributes.position; for (let i = 0; i < a.count; i++) out.head = Math.min(out.head, v.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld).y); } });
           out.ground = {shinL: M.shinL.rotation.x, foreL: M.foreL.rotation.x, foreR: M.foreR.rotation.x, sole: M.shinL.localToWorld(v.set(0, -0.44, 0)).y};
         }
         if (legs && legs.on) {
@@ -1085,10 +1086,12 @@ const tests = {
     assert(k.air.shin > 0.4 && k.air.fore < -0.3, 'in volo: ' + JSON.stringify(k));
     assert(k.ground && k.ground.shinL > 0.5 && k.ground.foreL < -0.6 && k.ground.foreR < -0.2 && k.ground.sole > -0.05 && k.ground.sole < 0.3, 'a terra: ' + JSON.stringify(k));
     assert(k.low > -0.1, 'a terra braccia e gambe non entrano nel pavimento (prima delle giunture: -0.68): ' + JSON.stringify(k));
+    assert(k.head > -0.005 && k.head < 0.05, 'a terra la nuca poggia sul pavimento (prima: -0.14): ' + JSON.stringify(k));
     await pg.until(() => __T.state === 'over', null, 8000);
     // tagliato (fendente): le gambe rimaste cedono in ginocchio e si accasciano all'indietro, senza entrare nel pavimento
     await play(pg, true);
     k = await watch(false, 2.5);
+    assert(k.head > -0.005 && k.head < 0.05, 'tagliato: la nuca poggia sul pavimento: ' + JSON.stringify(k));
     assert(k.legs && k.legs.knee > 0.8 && k.legs.tip > 0.9 && k.legs.tip < 1.3 && k.legs.low > -0.05, 'gambe tagliate: ' + JSON.stringify(k.legs));
     await pg.until(() => __T.state === 'over', null, 8000);
   },

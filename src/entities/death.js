@@ -68,3 +68,27 @@ export function crumpleLegs(t, over) {
   for (const [o, y] of [[sL, SOLE], [sR, SOLE], [sL, 0], [sR, 0], [L, 0.06], [R, 0.06]]) low = Math.min(low, o.localToWorld(_v.set(0, y, 0)).y);
   if (low < 0.03 || t.t > 0.2) { t.w.position.y += 0.03 - low; t.v.y = Math.max(0, t.v.y); }
 }
+
+// testa sul pavimento: da steso la nuca (più profonda del busto) entrerebbe nel pavimento; la testa scivola verso l'alto
+// (in coordinate del busto) quanto basta perché il suo punto più basso resti a HEAD_FLOOR. Da update.js, dopo la posa di morte.
+const HEAD_FLOOR = 0.01;
+let headPts = null, headY0 = 0;
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _m = new THREE.Matrix4();
+export function headOnFloor(m) {
+  const h = m.head;
+  if (!headPts) {   // vertici della testa nelle sue coordinate (una volta)
+    headY0 = h.position.y; headPts = []; h.updateWorldMatrix(true, true);
+    const inv = _m.copy(h.matrixWorld).invert();
+    h.traverse(o => { if (!o.isMesh) return; const p = o.geometry.attributes.position;
+      for (let i = 0; i < p.count; i++) headPts.push(_a.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld).applyMatrix4(inv).clone()); });
+  }
+  h.position.set(0, headY0, 0); h.updateWorldMatrix(true, false);
+  let low = Infinity;
+  for (const p of headPts) low = Math.min(low, _a.copy(p).applyMatrix4(h.matrixWorld).y);
+  if (low >= HEAD_FLOOR) return 0;
+  // spostamento verso l'alto nel mondo, riportato nelle coordinate del busto
+  m.body.worldToLocal(_a.set(0, 0, 0)); m.body.worldToLocal(_b.set(0, HEAD_FLOOR - low, 0));
+  h.position.add(_b.sub(_a));
+  return HEAD_FLOOR - low;
+}
+export function headReset(m) { if (headPts) m.head.position.set(0, headY0, 0); }

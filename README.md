@@ -140,6 +140,7 @@ rosso = i nemici e i loro preavvisi; arancio, azzurro e giallo = fuoco, ghiaccio
     all'impatto cedono e rimbalzano, a terra resta il ginocchio sinistro alzato col piede sul pavimento (poi si affloscia di lato) e le
     braccia ruotano sulla spalla perché i gomiti si pieghino sul piano del pavimento. Tagliato all'anca, le gambe rimaste
     (`launchTop(...).crumple`) cedono in ginocchio coi piedi a terra e poi si accasciano all'indietro, appoggiate al pavimento.
+    Da steso la testa scivola in su quanto basta perché la nuca poggi sul pavimento invece di entrarci (`headOnFloor`).
   - Sangue della morte del player (`src/fx/deathBlood.js`): all'impatto una chiazza a lobi e schizzi a goccia (più lunghi e numerosi
     nel verso della spinta), una strisciata lungo la scivolata e, dove il corpo si ferma, una pozza che si allarga in tempo reale
     con rivoli; tagliato all'anca, una pozza anche sotto le gambe rimaste. Resta a terra fino alla nuova partita.
