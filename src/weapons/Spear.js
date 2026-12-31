@@ -13,8 +13,7 @@ import {ARROW_REFLECT_BACK, ACTIVE_T, ATK_CD, ATK_RANGE, ATK_T, FLURRY_ARC, FLUR
 import {makeGale} from '../fx/gale.js';
 import {arcDust} from '../fx/dust.js';
 import {spearStrike} from '../fx/spearFx.js';
-import {Hit, resolveHit} from '../combat/Hit.js';
-import {inArc, knockDir, showSweep} from '../combat.js';
+import {inArc, showSweep} from '../combat.js';
 import {makeSpear, makeStab, makeSweep, spearSweepPose, spearThrowPose, thrustPose} from '../entities/models.js';
 import {scene} from '../render/world.js';
 import {angDiff} from '../core/math.js';
@@ -22,7 +21,7 @@ import {infusions} from '../combat/infusion.js';
 import {areaTrail, swingTrail} from '../fx/swingTrail.js';
 import {crystal, crystalRect, frostSwing} from '../fx/frost.js';
 import {stun} from '../combat/status/Stunned.js';
-import {Attack} from './Attack.js';
+import {Attack, BLADE_PHASES} from './Attack.js';
 import {Weapon} from './Weapon.js';
 import {hitstop, shake} from '../core/juice.js';
 import {enemies} from '../entities/enemies/pool.js';
@@ -58,7 +57,7 @@ function slideAt(keys, u) {
 // Combo come la spada (vedi Weapon): affondo → raffica → spazzata; i colpi con un seguito spingono poco.
 
 // ---------- affondo: rettangolo lungo davanti, danno; stesse regole del fendente (parry, scudi, scontro di lame, frecce) ----------
-class SpearThrust extends Attack {
+class SpearThrust extends Attack {   // fasi: BLADE_PHASES (Attack.js)
   constructor(weapon) {
     super(weapon, 'thrust');
     this.stab = makeStab(PAL.player);
@@ -67,16 +66,13 @@ class SpearThrust extends Attack {
   }
   get duration() { return ATK_T; }
   get spentAt() { return 0.55; }
+  get hitAt() { return HIT_AT; }
+  get activeEnd() { return ACTIVE_T; }
   get tier() { return this.weapon.tier('primary').thrust; }   // {range, long}
-  get reach() { return this.owner.stats.get('atkRange') * this.tier.range; }
-  get owner() { return this.weapon.owner; }
+  get reach() { return this.p.stats.get('atkRange') * this.tier.range; }
   begin(p) { p.vel.x += Math.sin(p.yaw) * LUNGE; p.vel.z += Math.cos(p.yaw) * LUNGE; this.weapon.chainStart(this); }
-  step(p, prev, t) {
-    if (prev < HIT_AT && t >= HIT_AT) { this.hit(p); spearStrike(); }   // onda d'aria e scintille in punta
-    if (t >= HIT_AT && t <= ACTIVE_T + 0.05) deflectArrows(this.reach + 0.6);
-  }
+  deflect() { deflectArrows(this.reach + 0.6); }
   pose(m, u) { thrustPose(m, u); this.weapon.slide = slideAt(this.tier.long ? LONG_SLIDE : THRUST_SLIDE, u); }
-  get clashes() { const t = this.p.atkT; return t <= ACTIVE_T; }
   stop(p) { this.weapon.chainBreak(); }
   hit(p) {
     const len = this.reach, w = p.stats.get('atkWidth'), kb = this.weapon.steps > 1 ? SPEAR_COMBO_KB : 1;
@@ -86,14 +82,8 @@ class SpearThrust extends Attack {
       const s = areaTrail({x: p.pos.x, z: p.pos.z, yaw: p.yaw, shape: 'rect', len, w, pal: el});
       if (el === 'frost') crystalRect(p, len, w, s);
     }
-    let hit = false;
-    for (const d of enemies) {
-      if (!d.active || d.st !== 'ground' || d.hitId === game.atkId || !inRect(p, d, len, w)) continue;
-      d.hitId = game.atkId;
-      const [kx, kz] = knockDir(p, d);
-      if (resolveHit(new Hit(p, d, kx, kz, {kb, src: this})) === 'hit') hit = true;
-    }
-    if (hit) { hitstop(0.07); shake(0.22); game.events.emit('hitLanded'); }
+    if (this.strike(p, d => inRect(p, d, len, w), kb)) { hitstop(0.07); shake(0.22); game.events.emit('hitLanded'); }
+    spearStrike();   // onda d'aria e scintille in punta
   }
   update(p, dt) {
     if (this.grow < 1 && this.cur) {   // l'impronta schizza in avanti fino alla punta
@@ -103,8 +93,9 @@ class SpearThrust extends Attack {
     this.stab.mat.opacity = Math.max(0, this.stab.mat.opacity - dt * 2.2);
     this.stabW.mat.opacity = Math.max(0, this.stabW.mat.opacity - dt * 2.2);
   }
-  reset(p) { this.stab.mat.opacity = 0; this.stabW.mat.opacity = 0; this.grow = 1; }
+  reset(p) { super.reset(p); this.stab.mat.opacity = 0; this.stabW.mat.opacity = 0; this.grow = 1; }
 }
+SpearThrust.PHASES = BLADE_PHASES;
 
 // ---------- spazzata (terzo colpo della combo, livello 4): arco largo davanti, danno; il player resta fermo ----------
 // Al livello 5 del favor Spear manda anche un'onda d'urto in avanti, frontale e più stretta dell'arco (spinge, niente danno).
@@ -120,43 +111,38 @@ class SpearSweep extends Attack {
   get cooldown() { return SWEEP_STRIKE_CD; }
   get moveScale() { return 0; }
   begin(p) { p.vel.set(0, 0, 0); this.weapon.chainStart(this); }   // fermo sul posto
-  step(p, prev, t) {
-    if (prev < SWEEP_HIT_AT && t >= SWEEP_HIT_AT) {
-      showSweep(p, this.sweep); if (this.big) { this.gale.fire(p); this.sweep.mat.opacity = 0.95; }
-      arcDust(p.pos.x, p.pos.z, p.yaw, SWEEP_RANGE, SWEEP_ARC);   // polvere lungo l'arco
-      for (const el of infusions(this)) {   // favor Infuse: scia lungo l'arco, nel verso della lancia
-        if (el === 'frost') frostSwing(p, SWEEP_RANGE, SWEEP_ARC, -1);
-        else swingTrail(p, SWEEP_RANGE, SWEEP_ARC, -1, el);
-      }
-    }
-    if (t >= SWEEP_HIT_AT && prev <= SWEEP_HIT_END) {
-      this.hit(p);
-      deflectArrows(SWEEP_RANGE + 0.6, SWEEP_ARC + 15 * Math.PI / 180);   // l'arco è largo: respinge le frecce meglio del fendente
+  // la lancia parte: impronta, onda, polvere e scie
+  launch(p) {
+    showSweep(p, this.sweep); if (this.big) { this.gale.fire(p); this.sweep.mat.opacity = 0.95; }
+    arcDust(p.pos.x, p.pos.z, p.yaw, SWEEP_RANGE, SWEEP_ARC);   // polvere lungo l'arco
+    for (const el of infusions(this)) {   // favor Infuse: scia lungo l'arco, nel verso della lancia
+      if (el === 'frost') frostSwing(p, SWEEP_RANGE, SWEEP_ARC, -1);
+      else swingTrail(p, SWEEP_RANGE, SWEEP_ARC, -1, el);
     }
   }
   pose(m, u) { spearSweepPose(m, u); this.weapon.slide = slideAt(SWEEP_SLIDE, u); }
   stop(p) { this.weapon.chainBreak(); }
-  get clashes() { const t = this.p.atkT; return t >= SWEEP_HIT_AT && t <= SWEEP_HIT_END; }
+  // travolge chi è nell'arco e respinge le frecce (l'arco è largo: meglio del fendente)
   hit(p) {
-    let hit = false;
-    for (const d of enemies) {
-      if (!d.active || d.st !== 'ground' || d.hitId === game.atkId || !inArc(p, d, SWEEP_RANGE, SWEEP_ARC)) continue;
-      d.hitId = game.atkId;
-      const [kx, kz] = knockDir(p, d);
-      if (resolveHit(new Hit(p, d, kx, kz, {kb: SWEEP_STRIKE_KB, src: this})) === 'hit') hit = true;   // danno (o parato)
-    }
-    if (hit) {
+    if (this.strike(p, d => inArc(p, d, SWEEP_RANGE, SWEEP_ARC), SWEEP_STRIKE_KB)) {
       this.sweep.mat.opacity = 0.95;
       hitstop(0.08); shake(0.3); game.events.emit('hitLanded');
     }
+    deflectArrows(SWEEP_RANGE + 0.6, SWEEP_ARC + 15 * Math.PI / 180);
   }
   update(p, dt) { this.sweep.mat.opacity = Math.max(0, this.sweep.mat.opacity - dt * 2.2); this.gale.update(dt); }
-  reset(p) { this.sweep.mat.opacity = 0; this.gale.reset(); }
+  reset(p) { super.reset(p); this.sweep.mat.opacity = 0; this.gale.reset(); }
 }
+SpearSweep.PHASES = {
+  windup:  {until: SWEEP_HIT_AT, then: 'swing'},
+  swing:   {until: SWEEP_HIT_END, then: 'recover', clash: true, enter: a => a.launch(a.p), update: a => a.hit(a.p)},
+  recover: {enter: a => a.hit(a.p)},   // ultimo controllo nel frame che chiude la finestra: a pochi fps non si salta
+};
 
 // ---------- raffica (secondo colpo): affondi rapidissimi in un arco molto stretto davanti ----------
 // Un'area di danno vestita da affondi: si vede un affondo per volta, ma il danno arriva ogni FLURRY_TICK_EVERY affondi
 // (4 affondi = 2 colpi, 6 = 3), altrimenti scudi e vita dei Knight spariscono in un attimo.
+const JAB_IN = 0.07, JAB_OUT = 0.12;   // s dall'inizio al primo affondo, dall'ultimo alla fine
 class SpearFlurry extends Attack {
   constructor(weapon) {
     super(weapon, 'flurry');
@@ -169,16 +155,15 @@ class SpearFlurry extends Attack {
   get spentAt() { return 0.8; }
   get moveScale() { return 0.2; }
   // istante del colpo i-esimo: distribuiti tra l'ingresso e l'uscita della posa
-  jabAt(i) { const a = 0.07, b = this.duration - 0.12; return a + (b - a) * i / Math.max(1, this.jabs - 1); }
+  jabAt(i) { const a = JAB_IN, b = this.duration - JAB_OUT; return a + (b - a) * i / Math.max(1, this.jabs - 1); }
   begin(p) { p.vel.x = Math.sin(p.yaw) * FLURRY_STEP; p.vel.z = Math.cos(p.yaw) * FLURRY_STEP; this.weapon.chainStart(this); this.n = 0; }
-  step(p, prev, t) {
-    while (this.n < this.jabs && t >= this.jabAt(this.n)) { this.jab(p, this.n === this.jabs - 1); this.n++; }
-    if (t >= 0.07 && t <= this.duration - 0.08) deflectArrows(FLURRY_RANGE + 0.6, FLURRY_ARC + 10 * DEG);
-  }
+  // gli affondi arrivati al tempo t (anche più d'uno, a pochi fps)
+  jabsUpTo(p, t) { while (this.n < this.jabs && t >= this.jabAt(this.n)) { this.jab(p, this.n === this.jabs - 1); this.n++; } }
+  deflect() { deflectArrows(FLURRY_RANGE + 0.6, FLURRY_ARC + 10 * DEG); }
   pose(m, u) {
     const t = u * this.duration, d = this.duration;
-    if (t < 0.07) thrustPose(m, 0.3 * t / 0.07);
-    else if (t > d - 0.12) thrustPose(m, 0.62 + 0.38 * (t - (d - 0.12)) / 0.12);
+    if (t < JAB_IN) thrustPose(m, 0.3 * t / JAB_IN);
+    else if (t > d - JAB_OUT) thrustPose(m, 0.62 + 0.38 * (t - (d - JAB_OUT)) / JAB_OUT);
     else thrustPose(m, 0.45);
     // la lancia scatta avanti e indietro nella mano a ogni affondo
     let s = GRIP;
@@ -188,7 +173,6 @@ class SpearFlurry extends Attack {
     } else if (t > d - 0.06) s = GRIP;
     this.weapon.slide = s;
   }
-  get clashes() { const t = this.p.atkT; return t >= 0.05 && t <= this.duration - 0.1; }
   stop(p) { this.weapon.chainBreak(); }
   jab(p, last) {
     showSweep(p, this.sweep); this.sweep.mat.opacity = 0.8; spearStrike();
@@ -201,18 +185,18 @@ class SpearFlurry extends Attack {
     if ((this.n + 1) % FLURRY_TICK_EVERY) return;   // affondo solo visivo
     game.atkId++;   // ogni colpo di danno è a sé: lo stesso nemico può essere colpito più volte
     const kb = last && this.weapon.steps < 3 ? 1 : FLURRY_KB;
-    let hit = false;
-    for (const d of enemies) {
-      if (!d.active || d.st !== 'ground' || d.hitId === game.atkId || !inArc(p, d, FLURRY_RANGE, FLURRY_ARC)) continue;
-      d.hitId = game.atkId;
-      const [kx, kz] = knockDir(p, d);
-      if (resolveHit(new Hit(p, d, kx, kz, {kb, src: this})) === 'hit') hit = true;
-    }
-    if (hit) { hitstop(0.035); shake(0.14); game.events.emit('hitLanded'); }
+    if (this.strike(p, d => inArc(p, d, FLURRY_RANGE, FLURRY_ARC), kb)) { hitstop(0.035); shake(0.14); game.events.emit('hitLanded'); }
   }
   update(p, dt) { this.sweep.mat.opacity = Math.max(0, this.sweep.mat.opacity - dt * 5); }
-  reset(p) { this.sweep.mat.opacity = 0; }
+  reset(p) { super.reset(p); this.sweep.mat.opacity = 0; }
 }
+SpearFlurry.PHASES = {
+  windup:  {until: 0.05, then: 'ready'},
+  ready:   {until: JAB_IN, then: 'jabs', clash: true},   // punta già in avanti: può incrociare una lama
+  jabs:    {until: a => a.duration - 0.1, then: 'retract', clash: true, update: (a, dt, {p, t}) => { a.jabsUpTo(p, t); a.deflect(); }},
+  retract: {until: a => a.duration - 0.08, then: 'recover', enter: a => a.jabsUpTo(a.p, a.duration), update: a => a.deflect()},
+  recover: {},
+};
 
 // ---------- giavellotto (secondario, tenendo premuto): una lancia d'energia azzurra parte in avanti velocissima; quella vera resta in mano ----------
 // Solo spinta, come il colpo d'elsa: nessun danno, ignora parate e scudi, interrompe l'attacco del nemico; respinge le frecce che tocca.
@@ -237,7 +221,7 @@ class SpearThrow extends Attack {
   constructor(weapon) {
     super(weapon, 'javelin');
     this.jav = makeJavelin();
-    this.recoilT = 0; this.dx = 0; this.dz = -1;
+    this.dx = 0; this.dz = -1;
     this.burst = makeGale({arc: Math.PI, len: JAV_BURST_R, t: JAV_BURST_T, force: JAV_BURST_FORCE, r0: 0.4, radial: true});   // livello 3
   }
   get tier() { return this.weapon.tier('secondary'); }   // {stun, pierce, burst}
@@ -247,23 +231,10 @@ class SpearThrow extends Attack {
   get moveScale() { return 0; }
   get releaseAt() { return THROW_AT; }   // bagliore della secondaria (fx/secondaryFlare.js): carica nella mano, lampo al lancio
   begin(p) { p.vel.set(0, 0, 0); this.aim(p); }   // da fermo
-  step(p, prev, t) {
-    if (prev < THROW_AT && t >= THROW_AT) {
-      this.aim(p); this.fire(p);
-      this.recoilT = JAV_RECOIL_T; this.dx = -Math.sin(p.yaw); this.dz = -Math.cos(p.yaw);   // lancia in avanti e rincula all'indietro
-    }
-  }
+  // lancia in avanti e rincula all'indietro
+  release(p) { this.aim(p); this.fire(p); this.phaseT = JAV_RECOIL_T; this.dx = -Math.sin(p.yaw); this.dz = -Math.cos(p.yaw); }
   // rinculo: uno scatto della mossa (arrivando al bordo si barcolla invece di cadere dritti); parte forte e si smorza
-  get driving() { return this.recoilT > 0; }
-  drive(p, dt) {
-    if (this.recoilT <= 0) return false;
-    const k = this.recoilT / JAV_RECOIL_T;
-    this.recoilT -= dt;
-    const v = JAV_RECOIL_V * (0.45 + 0.55 * k);
-    p.vel.x = this.dx * v; p.vel.z = this.dz * v;
-    return true;
-  }
-  stop(p) { this.recoilT = 0; }
+  recoil(p) { const v = JAV_RECOIL_V * (0.45 + 0.55 * this.phaseT / JAV_RECOIL_T); p.vel.x = this.dx * v; p.vel.z = this.dz * v; }
   // mira assistita leggera: il player si gira verso il nemico più allineato entro JAV_HOME_ARC (anche lontano);
   // il giavellotto poi vola sempre dritto
   aim(p) {
@@ -329,8 +300,13 @@ class SpearThrow extends Attack {
       }
     }
   }
-  reset(p) { this.recoilT = 0; this.jav.on = false; this.jav.g.visible = false; this.burst.reset(); }
+  reset(p) { super.reset(p); this.jav.on = false; this.jav.g.visible = false; this.burst.reset(); }
 }
+SpearThrow.PHASES = {
+  windup:  {until: THROW_AT, then: 'recoil'},   // carica sopra la spalla
+  recoil:  {then: 'recover', stop: 'recover', enter: a => a.release(a.p), drive: (a, p) => a.recoil(p)},
+  recover: {},
+};
 
 const HEAD_READY = new THREE.Color(PAL.player), HEAD_COOL = new THREE.Color(0xe4ebf0);
 export class Spear extends Weapon {
