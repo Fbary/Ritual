@@ -1,12 +1,14 @@
 // Ritual — base dei nemici: spawn, colpi subiti, morte, corpo a terra
 // Ogni archetipo (Fighter, Archer, Knight, Slime) estende Enemy e ridefinisce solo ciò che lo distingue:
 // step() (IA e animazione), die() (stile della morte), blockHit() (parate), gli hook onSpawn / onHurt / onKilled / onFreeze.
+// Un archetipo a stati dichiara static STATES (core/StateMachine.js) e animate(): il giro di ogni fotogramma (step) è qui.
 import {EDGE, R} from '../../core.js';
 import {game} from '../../core/game.js';
 import {ease} from '../../core/math.js';
 import {BASH_KB, BASH_STUN, BODY_R, FRICTION, F_ACC, HURT_STUN, KB} from '../../data/tuning.js';
 import {BODIES} from '../../data/bodies.js';
 import {Stats} from '../../combat/Stats.js';
+import {StateMachine} from '../../core/StateMachine.js';
 import {ARCHETYPES} from '../../data/archetypes.js';
 import {makeSweep} from '../models.js';
 import {PAL} from '../../data/palette.js';
@@ -25,7 +27,12 @@ export class Enemy extends Entity {
     this.stats = new Stats({dmg: this.arch.dmg ?? 1});   // danno dei suoi colpi (Hit)
     this.active = false;
     this.sweep = makeSweep(PAL.danger);   // il colpo nemico è rosso come il suo preavviso
+    const S = this.constructor.STATES;   // IA a stati: stato in e.ai, timer in e.aiT
+    this.sm = S ? new StateMachine(this, S, {key: 'ai', timer: 'aiT', name: type}) : null;
+    this._c = {dx: 0, dz: 0, dist: 1, toP: 0, blink: 0};   // contesto del fotogramma passato agli stati
   }
+  // cambio di stato dell'IA (t: durata, al posto di quella dello stato). Archetipi non ancora a stati: solo il nome
+  go(name, t) { if (this.sm) this.sm.go(name, t); else { this.ai = name; if (t != null) this.aiT = t; } }
   // stato in cui si muove liberamente (dopo lo spawn, un colpo o il disgelo)
   get roamAi() { return 'approach'; }
   // attesa prima del primo attacco
@@ -59,8 +66,27 @@ export class Enemy extends Entity {
     while (this.phase < n) { this.phase++; this.onPhase(this.phase); game.events.emit('enemyPhase', {enemy: this, phase: this.phase}); }
   }
   onPhase(n) {}
-  // IA e animazione a terra (ogni archetipo ha la sua)
-  step(dt) {}
+  // IA e animazione a terra, un fotogramma. Archetipi a stati: timer, player fuori gioco → 'idle', stordimento (solo attrito)
+  // oppure lo stato corrente, poi movimento, camminata, animate() dell'archetipo, caduta dal bordo. Gli altri ridefiniscono step
+  step(dt) {
+    const e = this;
+    if (!e.sm) return;
+    e.cd -= dt; e.aiT -= dt;
+    const c = e._c, dx = c.dx = P.pos.x - e.pos.x, dz = c.dz = P.pos.z - e.pos.z;
+    c.dist = Math.hypot(dx, dz) || 0.001; c.toP = Math.atan2(dx, dz); c.blink = 0;
+    if (game.state !== 'play' && e.ai !== 'idle') e.go('idle');   // player morto o caduto: i nemici si fermano
+    if (e.stun > 0) {                            // sbalzato: nessun controllo, solo attrito
+      e.stun -= dt;
+      const f = Math.exp(-FRICTION * dt); e.vel.x *= f; e.vel.z *= f;
+    } else e.sm.update(dt, c);
+    e.pos.x += e.vel.x * dt; e.pos.z += e.vel.z * dt;
+    const sp = Math.hypot(e.vel.x, e.vel.z);
+    const amt = e.animateWalk(e.stun > 0 ? 0 : sp, dt, e.walkSpeed);
+    e.animate(dt, c, amt);
+    if (Math.hypot(e.pos.x, e.pos.z) > EDGE) e.startFall();
+  }
+  get walkSpeed() { return 1; }   // velocità di corsa piena per l'animazione della camminata
+  animate(dt, c, amt) {}          // pose dell'archetipo (dopo movimento e camminata)
   // movimento verso (dx, dz): evita il bordo; vicino al ciglio toglie la componente verso l'esterno e spinge verso il centro
   steer(dx, dz, speed, dt) {
     const e = this;
@@ -110,9 +136,9 @@ export class Enemy extends Entity {
     d.stun = Math.max(d.stun, BASH_STUN);
     this.onShoved();
   }
-  onShoved() { if (this.ai !== 'daze') { this.ai = this.roamAi; this.cd = Math.max(this.cd, 0.9); } }
+  onShoved() { if (this.ai !== 'daze') { this.go(this.roamAi); this.cd = Math.max(this.cd, 0.9); } }
   // reazione a un colpo non letale
-  onHurt() { if (this.ai !== 'daze') { this.ai = 'approach'; this.cd = Math.max(this.cd, 1.2); } }
+  onHurt() { if (this.ai !== 'daze') { this.go('approach'); this.cd = Math.max(this.cd, 1.2); } }
   // colpo letale: stile di morte dell'archetipo (di base: sbalzato all'indietro)
   die(kx, kz) {
     const d = this;

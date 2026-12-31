@@ -54,7 +54,7 @@ export function parry(e) {
   e.parries = (e.parries || []).filter(t => game.tAlive - t < PARRY_WINDOW);
   e.parries.push(game.tAlive);
   if (e.parries.length >= PARRY_TO_DAZE) {
-    e.parries = []; e.ai = 'daze'; e.aiT = F_DAZE; e.atkT = -1;
+    e.parries = []; e.go('daze', F_DAZE); e.atkT = -1;
     emitSparks(e.pos.x, 2.9, e.pos.z, 10);
   }
 }
@@ -65,7 +65,7 @@ export function clash(e) {
   push(P, e, KB_CLASH, 0.25);
   push(e, P, KB_CLASH, 0.35);
   P.interruptAttack();
-  e.atkT = -1; e.ai = 'retreat'; e.aiT = F_RETREAT; e.cd = Math.max(e.cd, F_CD * 0.6);
+  e.atkT = -1; e.go('retreat', F_RETREAT); e.cd = Math.max(e.cd, F_CD * 0.6);
   e.hitId = game.atkId;
   setImpact(0.09, 0.25);
   game.events.emit('clash');

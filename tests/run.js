@@ -1189,6 +1189,33 @@ const tests = {
     const evs = r.ev.map(e => e.join(':')).join();
     assert(evs === 'bossStart:knight,enemyPhase:1,enemyPhase:2,bossDefeated:knight,waveStart:test', 'eventi: ' + evs);
   },
+  async 'macchina a stati: ingresso e uscita, durata e stato seguente, stato sconosciuto rifiutato; il Fighter fa il suo giro e i colpi esterni passano da go'(pg) {
+    await play(pg, true);
+    const r = await pg.evaluate(async () => {
+      const {StateMachine} = await import('/src/core/StateMachine.js');
+      const log = [], o = {s: null, t: 0};
+      const sm = new StateMachine(o, {
+        a: {enter: (o, from) => log.push('in a<' + from), exit: (o, to) => log.push('out a>' + to), update: (o, dt) => (o.n = (o.n || 0) + 1) >= 2 ? 'b' : null},
+        b: {t: 0.5, then: 'a', enter: () => log.push('in b')},
+      }, {key: 's', timer: 't', name: 'prova'});
+      sm.go('a'); sm.update(0.1); sm.update(0.1); const t0 = o.t;
+      o.t -= 0.6; sm.update(0.1);
+      let err = ''; try { sm.go('zzz'); } catch (e) { err = e.message; }
+      // Fighter: il giro completo, guardato fotogramma per fotogramma
+      const P = __T.P; P.pos.set(0, 0, 0); P.inv = 99; __T.game.hp = 99;
+      __T.spawnEnemyAt('fighter', 3, 0);
+      const f = __T.enemies.find(e => e.active && e.type === 'fighter');
+      const seen = [f.ai];
+      for (let i = 0; i < 600 && seen.length < 7; i++) { await new Promise(r => requestAnimationFrame(r)); if (seen.at(-1) !== f.ai) seen.push(f.ai); P.pos.set(0, 0, 0); }
+      let ferr = ''; try { f.go('volare'); } catch (e) { ferr = e.message; }
+      f.go('windup'); const wt = f.aiT;
+      return {log, s: o.s, t0, err, seen, ferr, wt};
+    });
+    assert(r.log.join() === 'in a<null,out a>b,in b,in a<b' && r.s === 'a' && r.t0 === 0.5, 'giro della macchina: ' + JSON.stringify(r));
+    assert(/prova.*zzz/.test(r.err) && /fighter.*volare/.test(r.ferr), 'stato sconosciuto: ' + JSON.stringify(r));
+    assert(r.seen.slice(0, 6).join() === 'spawn,approach,windup,attack,recover,retreat', 'giro del Fighter: ' + JSON.stringify(r));
+    assert(r.wt === 1, 'durata della guardia (F_WINDUP): ' + JSON.stringify(r));
+  },
   async 'registro dei sistemi: ogni effetto si registra con la sua fase e il suo ordine, una nuova partita li ripulisce tutti'(pg) {
     await play(pg, true);
     const names = await pg.T(() => __T.systemNames());

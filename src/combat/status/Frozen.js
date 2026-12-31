@@ -64,7 +64,7 @@ export class Frozen extends StatusEffect {
   thaw(e) {
     e.statuses.remove(this); infuseCooldown(e, 'frost');   // finito per il tempo (non per morte): cooldown dell'infusione
     e.atkT = -1; e.cd = Math.max(e.cd, 0.6);
-    e.ai = e.roamAi;
+    e.go(e.roamAi);
     const H = e.ice.userData.H;
     for (let i = 0; i < 8; i++) iceBit(e.pos.x + (Math.random() - 0.5) * 1.2, Math.random() * H, e.pos.z + (Math.random() - 0.5) * 1.2,
       (Math.random() - 0.5) * 1.5, -0.5, (Math.random() - 0.5) * 1.5, 0.4, 0.14, true);

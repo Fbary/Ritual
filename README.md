@@ -30,6 +30,10 @@ rosso = i nemici e i loro preavvisi; arancio, azzurro e giallo = fuoco, ghiaccio
     `stun`, `kbTaken`, `body`. Collisioni e controlli dei colpi (archi, rettangoli, aree del martello, onde, tempeste, frecce, sfere, giavellotto,
     schizzi di fuoco e gelo, Bolt) aggiungono `e.reach`, quanto il corpo è più largo del normale. `e.maxHp` e `e.hpFrac` per una futura barra della vita.
     Ondate speciali in `data/waves.js` (`SPECIAL_WAVES`: al numero `at` o ogni `every` ondate, con `id`, `banner`, `intro`); eventi `waveStart` e `waveCleared` con `{wave, id}`
+  - `src/core/StateMachine.js` — macchina a stati: un comportamento è una tabella `{nome: {t, then, enter, update, exit, ...}}`.
+    `go(nome, t)` cambia stato (uscita, ingresso, timer), uno stato sconosciuto dà errore; `update` restituisce lo stato seguente o, finito il timer `t`, si passa a `then`.
+    I nemici a stati dichiarano `static STATES` e `animate()`: il giro di ogni fotogramma (timer, player fuori gioco, stordimento, movimento, camminata, bordo)
+    è in `Enemy.step`; da fuori (parate, scontro di lame, colpi, spinte, disgelo) lo stato si cambia con `e.go(...)`. Già a stati: Fighter
   - `src/core/juice.js` — impatto: `shake(v)`, `hitstop(v)`, `setImpact(stop, shake)`, `slowmo(t, scala)`; nessuno scrive più quei valori a mano
   - `src/input/` — `Input` (stick virtuale, tastiera, mouse, gamepad), `GamepadNav` (menu col pad), `Haptics` (vibrazione e rumble)
   - `src/ui/` — `Hud`, `MenuScreen` (Start Ritual, God's Champions, God's Requests, Exit), `ListPanel` (liste scorrevoli del menu), `UpgradesPanel` (nascosto), `FavorPanel` (le schede arma hanno in cima una fascia: viola "Primary · Tap" per la mossa al tocco,
