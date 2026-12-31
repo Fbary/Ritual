@@ -209,7 +209,7 @@ class HammerStomp extends Attack {
       const res = resolveHit(new Hit(p, d, kx, kz, {src: this}));
       if (res === 'hit') hit = true;
       // parato o sullo scudo: la spinta fortissima sfonda la guardia · a segno (danno): spinta ridotta
-      if (d.active && d.st === 'ground') d.shove(kx, kz, STOMP_FORCE * (res === 'blocked' ? 1 : STOMP_HIT_KB));
+      if (d.active && d.st === 'ground') d.shove(kx, kz, STOMP_FORCE * (res === 'blocked' ? 1 : STOMP_HIT_KB), this);
     }
     if (hit) { hitstop(0.1); shake(0.5); game.events.emit('hitLanded'); }
   }
@@ -305,7 +305,7 @@ class HammerSpin extends Attack {
       // via dal player, un po' nel verso del giro
       const ox = dist > 0.01 ? dx / dist : Math.sin(p.yaw), oz = dist > 0.01 ? dz / dist : Math.cos(p.yaw);
       let kx = ox * 0.85 - oz * 0.35, kz = oz * 0.85 + ox * 0.35;
-      const l = Math.hypot(kx, kz); d.shove(kx / l, kz / l, HSPIN_FORCE); hit = true;
+      const l = Math.hypot(kx, kz); d.shove(kx / l, kz / l, HSPIN_FORCE, this); hit = true;
     }
     if (hit) { hitstop(0.04); shake(0.22); game.events.emit('shoveLanded', {attack: this}); }
   }

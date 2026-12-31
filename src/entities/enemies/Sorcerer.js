@@ -63,7 +63,7 @@ export class Sorcerer extends Enemy {
   blockHit(hit) { if (this.warded) return true; if (!this.bubbleUp) return false; this.popBubble(); return true; }
   // ...e anche i colpi imparabili (furia, colpo a terra): non c'è danno, solo la bolla che scoppia
   hurt(hit) { if (this.warded) return; if (this.bubbleUp) { this.popBubble(); return; } super.hurt(hit); }
-  shove(kx, kz, force = 1) { if (this.warded) return; if (this.bubbleUp) { this.popBubble(); return; } super.shove(kx, kz, force); }
+  shove(kx, kz, force, src) { if (this.warded) return; if (this.bubbleUp) { this.popBubble(); return; } super.shove(kx, kz, force, src); }
   rejects(status) { return this.warded || super.rejects(status); }
   // tempesta di fuoco (un'area che non si para): con la bolla su, la bolla scoppia e lui non brucia
   absorbsArea() { if (!this.bubbleUp) return false; this.popBubble(); return true; }   // nessuno stato nel colpo che rompe la bolla (StatusSet.add)

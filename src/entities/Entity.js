@@ -23,6 +23,7 @@ export class Entity {
   get body() { return BODIES.human; }   // forma per gli effetti attaccati al corpo (data/bodies.js)
   rejects(status) { return false; }      // non accetta questo stato (oggetto o id; anche 'stun'): es. Sorcerer appena rotta la bolla
   get magicWard() { return false; }   // scudo magico (bolla del Sorcerer): i colpi parati lì non portano infusioni
+  credit(by, pushed) {}   // chi lo ha colpito o spinto per ultimo (lo tengono i nemici)
   hurt(hit) {}
   shrugOff(hit) {}
   // occhi a puntino ↔ occhi a X

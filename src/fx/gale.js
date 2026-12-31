@@ -1,13 +1,14 @@
 // Ritual — onda d'urto: una folata azzurra che corre in avanti dal player e spinge via chi incontra (niente danno).
 // La usano la chiusura della spada al massimo, la spazzata della lancia al massimo e (circolare) l'esplosione del giavellotto.
 // arc: semiapertura (Math.PI: cerchio intero) · len: fin dove arriva · t: durata della corsa · force: spinta (come shove) · r0: raggio da cui parte
+// src: la mossa che la manda (chi spinge: combat/Hit.js byOf)
 // radial: spinge via dal centro (onda circolare) invece che in avanti · fire(o): parte da o.pos verso o.yaw (il player, o un punto qualsiasi)
 import {game} from '../core/game.js';
 import {angDiff} from '../core/math.js';
 import {scene} from '../render/world.js';
 import {enemies} from '../entities/enemies/pool.js';
 const DEG = Math.PI / 180;
-export function makeGale({arc, len, t: dur, force, r0: start = 1.2, radial = false}) {
+export function makeGale({arc, len, t: dur, force, r0: start = 1.2, radial = false, src = null}) {
   const mat = new THREE.MeshBasicMaterial({color: 0xb79cff, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide});
   const half = arc / DEG;
   const mesh = new THREE.Mesh(new THREE.RingGeometry(0.78, 1, 24, 1, (-90 - half) * DEG, 2 * half * DEG), mat);
@@ -29,7 +30,7 @@ export function makeGale({arc, len, t: dur, force, r0: start = 1.2, radial = fal
         this.hits.add(d);
         const w = radial ? 0 : 1;   // circolare: solo via dal centro
         let kx = fx * w + dx / (dist || 1) * 0.4, kz = fz * w + dz / (dist || 1) * 0.4; const l = Math.hypot(kx, kz) || 1; kx /= l; kz /= l;
-        d.shove(kx, kz, force);
+        d.shove(kx, kz, force, src);
         game.events.emit('shoveLanded', {attack: null});
       }
       if (u >= 1) { this.t = -1; g.visible = false; mat.opacity = 0; }

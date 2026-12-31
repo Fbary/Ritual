@@ -136,7 +136,7 @@ class PommelBash extends Attack {
       if (!d.active || d.st !== 'ground' || d.hitId === game.atkId || !inArc(p, d, range, arc)) continue;
       d.hitId = game.atkId;
       const [kx, kz] = knockDir(p, d);
-      d.shove(kx, kz, force); hit = true;
+      d.shove(kx, kz, force, this); hit = true;
     }
     if (hit) {
       this.ram.pop = 1;
@@ -179,7 +179,7 @@ export class Sword extends Weapon {
     this.attacks.primary = this.slashes[0];
     this.attacks.backslash = this.slashes[1]; this.attacks.finisher = this.slashes[2];   // (in attacks: update e reset)
     this.attacks.secondary = new PommelBash(this);
-    this.gale = makeGale({arc: GALE_ARC, len: GALE_LEN, t: GALE_T, force: GALE_FORCE});   // onda della chiusura al massimo
+    this.gale = makeGale({arc: GALE_ARC, len: GALE_LEN, t: GALE_T, force: GALE_FORCE, src: this.attacks.finisher});   // onda della chiusura al massimo
     this.pop = 0;   // lampo della lama quando torna pronta
     this.combo = this.slashes;
   }

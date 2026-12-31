@@ -16,6 +16,13 @@ export class Hit {
     this.unblockable = !!opt.unblockable || !!(attacker && attacker.hasFlag('unblockable')) || target.hasFlag('defenseless');
   }
 }
+// chi ha dato un colpo o una spinta, per le regole che lo chiedono (achievement: "20 nemici giù dall'arena con il giro del martello"):
+// {weapon: 'hammer' | null, move: 'primary' | 'secondary' | null, kind: 'spin' | ... | 'reflect' (freccia rimandata) | null, element: 'fire' | 'lightning' | null}
+// Il nemico se lo segna (Enemy.credit) ed esce negli eventi enemyKilled, enemyFell, bossDefeated come "by"
+export function byOf(src, element = null, ranged = false) {
+  if (!src) return {weapon: null, move: null, kind: ranged ? 'reflect' : null, element};
+  return {weapon: src.weapon.id, move: src.weapon.attacks.secondary === src ? 'secondary' : 'primary', kind: src.kind, element};
+}
 // modificatori dei colpi a segno (pozioni, e in futuro passive): fn(hit) prima del danno, può cambiare hit.dmg, hit.sure...
 const hitMods = [];
 export function addHitMod(fn) { hitMods.push(fn); return () => hitMods.splice(hitMods.indexOf(fn) >>> 0, 1); }
@@ -25,6 +32,7 @@ export function resolveHit(hit) {
   // già raggiunto da un Bolt della stessa mossa (stato Thunder): niente secondo danno
   const z = hit.src && hit.src._zap; if (z && z.id === hit.src.swing && z.bolted.has(t)) return 'skip';
   if (t.hasFlag('immune')) { t.shrugOff(hit); return 'immune'; }
+  t.credit(byOf(hit.src, hit.element, hit.ranged), hit.kb > 0);
   const ward = t.magicWard;   // bolla del Sorcerer: un colpo che ci finisce contro non porta infusioni
   if (!hit.unblockable && t.blockHit(hit)) { if (hit.src && !ward) game.events.emit('enemyStrike', hit); return 'blocked'; }
   for (const m of hitMods) m(hit);                   // es. pozioni attive: danno doppio, elementi sicuri (consumano una carica per attacco)

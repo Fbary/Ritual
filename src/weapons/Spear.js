@@ -103,7 +103,7 @@ class SpearSweep extends Attack {
   constructor(weapon) {
     super(weapon, 'sweepStrike');
     this.sweep = makeSweep(PAL.playerLight, SWEEP_RANGE / 3.2, SWEEP_ARC / (Math.PI / 180));
-    this.gale = makeGale({arc: SWEEP_GALE_ARC, len: SWEEP_GALE_LEN, t: SWEEP_GALE_T, force: SWEEP_GALE_FORCE, r0: SWEEP_RANGE * 0.6});
+    this.gale = makeGale({arc: SWEEP_GALE_ARC, len: SWEEP_GALE_LEN, t: SWEEP_GALE_T, force: SWEEP_GALE_FORCE, r0: SWEEP_RANGE * 0.6, src: this});
   }
   get big() { return this.weapon.tier('primary').sweepStrike.gale; }   // onda in avanti
   get duration() { return SWEEP_T; }
@@ -222,7 +222,7 @@ class SpearThrow extends Attack {
     super(weapon, 'javelin');
     this.jav = makeJavelin();
     this.dx = 0; this.dz = -1;
-    this.burst = makeGale({arc: Math.PI, len: JAV_BURST_R, t: JAV_BURST_T, force: JAV_BURST_FORCE, r0: 0.4, radial: true});   // livello 3
+    this.burst = makeGale({arc: Math.PI, len: JAV_BURST_R, t: JAV_BURST_T, force: JAV_BURST_FORCE, r0: 0.4, radial: true, src: this});   // livello 3
   }
   get tier() { return this.weapon.tier('secondary'); }   // {stun, pierce, burst}
   get duration() { return THROW_T; }
@@ -278,7 +278,7 @@ class SpearThrow extends Attack {
     for (const d of met) {
       const first = j.hits.size === 0; firstHit = firstHit || first;
       j.hits.add(d);
-      d.shove(j.dx, j.dz, first ? JAV_FORCE : JAV_PIERCE_FORCE); pushed = true;
+      d.shove(j.dx, j.dz, first ? JAV_FORCE : JAV_PIERCE_FORCE, this); pushed = true;
       if (first && this.tier.stun) stun(d, this.tier.stun);
       if (!this.tier.pierce) { stop = true; break; }   // senza trapasso si ferma al primo
     }

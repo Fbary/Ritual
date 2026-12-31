@@ -7,6 +7,7 @@ import {game} from '../../core/game.js';
 import {ease, lerpAngle} from '../../core/math.js';
 import {BASH_KB, BASH_STUN, BODY_R, FRICTION, F_ACC, HURT_STUN, KB} from '../../data/tuning.js';
 import {BODIES} from '../../data/bodies.js';
+import {byOf} from '../../combat/Hit.js';
 import {Stats} from '../../combat/Stats.js';
 import {StateMachine} from '../../core/StateMachine.js';
 import {ARCHETYPES} from '../../data/archetypes.js';
@@ -47,7 +48,7 @@ export class Enemy extends Entity {
     const F = this;
     F.statuses.clear(); restoreBody(F);
     Object.assign(F, {active: true, charred: false, st: 'ground', hp: F.arch.hp, maxHp: F.arch.hp, phase: 0, ai: 'spawn', aiT: 0.55, cd: F.initialCd(),
-                      atkT: -1, stun: 0, flash: 0.2, pop: 0, deadT: 0, hitId: -1, splat: false, parries: [], infCd: {}, side: Math.random() < 0.5 ? 1 : -1});
+                      atkT: -1, stun: 0, flash: 0.2, pop: 0, deadT: 0, hitId: -1, splat: false, hitBy: null, pushedBy: null, parries: [], infCd: {}, side: Math.random() < 0.5 ? 1 : -1});
     F.pos.set(x, 0, z); F.vel.set(0, 0, 0); F.setDeadEyes(false);
     F.yaw = Math.atan2(P.pos.x - x, P.pos.z - z);
     F.m.body.rotation.set(0, 0, 0); F.m.body.position.set(0, 0, 0); F.m.armR.rotation.set(0, 0, 0); F.m.armL.rotation.set(0, 0, 0);
@@ -126,10 +127,14 @@ export class Enemy extends Entity {
     if (d.m.bladeMat) d.m.bladeMat.emissive.setScalar(0);
     d.onHurt();
   }
+  // chi lo ha colpito e chi lo ha spinto per ultimo (combat/Hit.js byOf): un colpo senza spinta (bruciatura, Bolt) mentre scivola
+  // verso il bordo non toglie il merito della caduta a chi lo ha spinto
+  credit(by, pushed) { this.hitBy = by; if (pushed) this.pushedBy = by; }
   // colpo d'elsa del player: nessun danno, sbalzato forte, perde l'attacco in corso (anche in guardia o dietro lo scudo)
-  // force: moltiplicatore della spinta (colpo a terra del martello: più forte)
-  shove(kx, kz, force = 1) {
+  // force: moltiplicatore della spinta (colpo a terra del martello: più forte) · src: la mossa che spinge (combat/Hit.js byOf)
+  shove(kx, kz, force = 1, src = null) {
     const d = this;
+    d.credit(byOf(src), true);
     d.vel.x = kx * BASH_KB * force; d.vel.z = kz * BASH_KB * force;
     d.atkT = -1;   // niente lampo bianco: quello è il segno del danno inflitto
     if (d.m.bladeMat) d.m.bladeMat.emissive.setScalar(0);
@@ -156,8 +161,9 @@ export class Enemy extends Entity {
     e.deadT = 0; e.atkT = -1;
     e.onKilled();
     if (!fell) e.st = 'dead';
-    game.events.emit('enemyKilled', {enemy: e, fell});   // punteggio, drop
-    if (e.arch.boss) game.events.emit('bossDefeated', {enemy: e, fell});
+    const by = fell ? e.pushedBy : e.hitBy;
+    game.events.emit('enemyKilled', {enemy: e, fell, by});   // punteggio, drop
+    if (e.arch.boss) game.events.emit('bossDefeated', {enemy: e, fell, by});
   }
   onKilled() {}
   // morte per bruciatura: annerito di colpo nella posa che aveva, poi si sbriciola in carbone (deadStep). Niente sangue
@@ -168,7 +174,7 @@ export class Enemy extends Entity {
     charBody(d);
     d.kill(false);
   }
-  onFall() { this.kill(true); game.events.emit('enemyFell', {enemy: this}); }
+  onFall() { this.kill(true); game.events.emit('enemyFell', {enemy: this, by: this.pushedBy}); }
   // congelato dall'Ice Storm: si interrompe ciò che stava facendo
   onFreeze() { if (this.m.bladeMat) this.m.bladeMat.emissive.setScalar(0); }
   // morto a terra: sbalzato, cade all'indietro, poi sparisce
