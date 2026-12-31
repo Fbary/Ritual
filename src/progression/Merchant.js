@@ -9,6 +9,7 @@
 // Un colpo alla campana lo congeda: si dissolve, i pilastri rientrano, il centro si riapre e riparte la regia delle ondate.
 import {bakeNode} from '../render/bake.js';
 import {game} from '../core/game.js';
+import {StateMachine} from '../core/StateMachine.js';
 import {angDiff} from '../core/math.js';
 import {BODY_R, BUY_T, MERCHANT_PRICE, MERCHANT_PRICE_STEP, MERCHANT_R, MERCHANT_ZOOM, BELL_OFF, BELL_GLOW_T, PED_DIST, PED_NEAR, PED_RAD} from '../data/tuning.js';
 import {gc, lam, scene} from '../render/world.js';
@@ -273,11 +274,18 @@ export const SAY = {
   notMe: ['Not me.', 'The bell.'],
 };
 // ---------- regia ----------
+// La visita è una tabella di stati (STATES in fondo, core/StateMachine.js): off → arrive → open → leave → off.
+// Stato in phase; t: secondi dall'arrivo (riparte al congedo)
 export class Merchant {
-  constructor() { this.peds = peds; this.lids = lids; this.reset(); }
+  constructor() {
+    this.peds = peds; this.lids = lids;
+    this.sm = new StateMachine(this, STATES, {key: 'phase', timer: 't', name: 'mercante'});
+    this.reset();
+  }
+  go(phase, t) { this.sm.go(phase, t); }
   reset() {
     this.called = false; resetOmen();
-    this.phase = 'off'; this.t = 0; this.visit = 0; this.onDone = null; this.strikeT = -1; this.near = null; this.locked = false;
+    this.go('off', 0); this.visit = 0; this.onDone = null; this.strikeT = -1; this.near = null; this.locked = false;
     this.lines = []; this.lineT = 0; this.saidDone = false; this.openT = 0; this.ringT = -1; this.passT = 0;
     bubble.hidden = true; BELL.g.visible = false;
     this.lidU = 0; poseLids(0);
@@ -287,7 +295,7 @@ export class Merchant {
   }
   get active() { return this.phase !== 'off'; }
   get coversSkull() { return this.lidU > 0.05; }
-  get shopping() { return this.phase === 'open'; }
+  get shopping() { return this.phase === 'open'; }   // negozio aperto
   price(item) { return MERCHANT_PRICE[item] + MERCHANT_PRICE_STEP * this.visit; }
   get cheapest() { return Math.min(...Object.keys(MERCHANT_PRICE).map(i => this.price(i))); }
   // la sua scheda può uscire: non è già chiamato né qui, e le monete bastano almeno per la cosa più economica
@@ -303,35 +311,9 @@ export class Merchant {
     return items.sort(() => Math.random() - 0.5);
   }
   // arriva: done viene chiamato quando se ne va
-  arrive(done) {
-    this.phase = 'arrive'; this.t = 0; this.riseT = null; this.onDone = done; this.locked = true; this.strikeT = -1; this.near = null;
-    const items = this.stock();
-    peds.forEach((p, i) => { p.item = items[i]; p.sold = false; p.pop = 0; for (const k in p.items) p.items[k].visible = false; });
-    // sulla diagonale opposta al player (vicino al centro: una diagonale a caso)
-    const away = Math.hypot(P.pos.x, P.pos.z) > 2 ? Math.atan2(-P.pos.x, -P.pos.z) : Math.random() * Math.PI * 2;
-    const diag = Math.PI / 4 + Math.round((away - Math.PI / 4) / (Math.PI / 2)) * Math.PI / 2;
-    this.mx = Math.sin(diag) * MERCHANT_R; this.mz = Math.cos(diag) * MERCHANT_R;
-    M.g.position.set(this.mx, 0, this.mz); M.g.visible = false; M.g.scale.setScalar(0.01);
-    // la campana accanto, di lato rispetto al centro (tangente alla diagonale)
-    const tx = Math.cos(diag), tz = -Math.sin(diag);
-    this.bx = this.mx + tx * BELL_OFF; this.bz = this.mz + tz * BELL_OFF;
-    BELL.g.position.set(this.bx, 0, this.bz); BELL.g.rotation.y = Math.atan2(this.mx - this.bx, this.mz - this.bz) - Math.PI / 2;   // il braccio verso lo spirito
-    BELL.g.visible = false; BELL.g.scale.setScalar(0.01); BELL.swing.rotation.set(0, 0, 0); bellMat.emissive.setHex(0x3a2400); BELL.t = 0;
-    // dove pende la campana (per le scintille del colpo)
-    this.hx = this.bx + (this.mx - this.bx) / BELL_OFF * BELL_ARM * BELL_SCALE; this.hz = this.bz + (this.mz - this.bz) / BELL_OFF * BELL_ARM * BELL_SCALE;
-    this.lines = []; this.lineT = 0; this.saidDone = false; this.openT = 0; this.ringT = -1; this.passT = 0; bubble.hidden = true;
-    game.hud.banner('The Merchant has come');
-    game.atkBuf = 0; game.input.cancelPress();
-  }
+  arrive(done) { this.onDone = done; this.go('arrive'); }
   // congedo: la campana è stata suonata
-  leave() {
-    if (this.phase !== 'open') return;
-    setOmen(false);   // la campana scaccia il presagio
-    this.phase = 'leave'; this.t = 0; this.locked = false; this.near = null; this.lines = []; bubble.hidden = true; bubble.classList.remove('muted');
-    this.puff(this.mx, this.mz, 26); this.puff(this.bx, this.bz, 14);
-    for (const p of peds) p.tag.hidden = true;
-    card.hidden = true;
-  }
+  leave() { if (this.shopping) this.go('leave'); }
   puff(x, z, n) {
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2, r = Math.random() * 0.7;
@@ -361,7 +343,7 @@ export class Merchant {
   // il player attacca: se la campana è a portata ci si gira e la si suona; sullo spirito il colpo passa attraverso.
   // Restituisce l'angolo verso cui girarsi (o null)
   strike(face) {
-    if (this.phase !== 'open' || this.strikeT >= 0) return null;
+    if (!this.shopping || this.strikeT >= 0) return null;
     const reach = P.stats.get('atkRange') + 1;
     // fra campana e spirito a portata, quello più in linea con la direzione del colpo
     let best = null, bd = Math.PI * 0.75;
@@ -385,7 +367,7 @@ export class Merchant {
   }
   // pilastro vicino al player con l'oggetto ancora in vendita (null altrimenti)
   nearPed() {
-    if (this.phase !== 'open') return null;
+    if (!this.shopping) return null;
     let best = null, bd = PED_NEAR;
     for (const p of peds) { const d = Math.hypot(P.pos.x - p.x, P.pos.z - p.z); if (d < bd) { bd = d; best = p; } }
     return best;
@@ -412,65 +394,9 @@ export class Merchant {
     if (this.phase === 'off') return;
     this.t += dt;
     const t = this.t;
-    if (this.phase === 'arrive') {
-      this.lidU = Math.min(1, t / 0.7); poseLids(this.lidU);
-      // chi sta sopra (o accanto) a un cerchio scivola piano verso il centro, prima che il pilastro salga
-      let clear = true;
-      for (const p of peds) {
-        const dx = P.pos.x - p.x, dz = P.pos.z - p.z, d = Math.hypot(dx, dz), need = PED_RAD + BODY_R + 0.4;
-        if (d >= need) continue;
-        clear = false;
-        const r = Math.hypot(P.pos.x, P.pos.z) || 1, step = Math.min(need - d + 0.05, 7 * dt);
-        P.pos.x -= P.pos.x / r * step; P.pos.z -= P.pos.z / r * step;
-      }
-      P.vel.set(0, 0, 0);
-      if (t > 0.45) {   // il mercante compare
-        if (!M.g.visible) { M.g.visible = true; BELL.g.visible = true; this.puff(this.mx, this.mz, 22); this.puff(this.bx, this.bz, 12); }
-        const k = easeOut((t - 0.45) / 0.35);
-        M.g.scale.setScalar(1.25 * k); BELL.g.scale.setScalar(BELL_SCALE * Math.max(0.01, k));
-      }
-      if (clear || t > 1.2) this.riseT = this.riseT ?? t;
-      if (this.riseT != null && t >= Math.max(0.8, this.riseT)) {
-        const u = t - Math.max(0.8, this.riseT);
-        for (let j = 0; j < 3; j++) {
-          const s0 = j * (STEP_T + STEP_GAP), sv = easeOut((u - s0) / STEP_T);
-          for (const p of peds) { if (p.s[j] < 1 && sv >= 1) this.clunk(p); p.s[j] = sv; }
-        }
-        for (const p of peds) posePed(p);
-        const end = 3 * (STEP_T + STEP_GAP);
-        if (u > end) for (const p of peds) p.pop = Math.min(1, (u - end) / 0.25);
-        if (u > end + 0.3) { this.phase = 'open'; this.locked = false; this.riseT = null; this.openT = 0; this.say(SAY.hello); }
-      }
-    } else if (this.phase === 'open') {
-      this.openT += dt;
-      if (this.strikeT >= 0 && (this.strikeT -= dt) < 0) { if (this.strikeOn === 'bell') this.ring(); else this.passThrough(); }
-      if (this.ringT >= 0) {   // la campana oscilla, poi lo spirito se ne va
-        this.ringT += dt;
-        BELL.swing.rotation.z = Math.sin(this.ringT * 16) * 0.55 * Math.exp(-this.ringT * 2.2);
-        if (this.ringT > 0.7) this.leave();
-      } else if (!this.saidDone && !this.lines.length && !peds.some(p => this.status(p) === 'ok')) {   // niente più da comprare
-        this.saidDone = true; this.say(SAY.done);
-      }
-      // dopo un po' senza suonare la campana brilla piano
-      const glow = this.ringT < 0 && this.openT > BELL_GLOW_T ? 0.5 + 0.5 * Math.sin(this.openT * 4) : 0;
-      bellMat.emissive.setRGB(0.23 + 0.5 * glow, 0.14 + 0.36 * glow, 0.05 * glow);
-    } else if (this.phase === 'leave') {
-      const k = Math.max(0.01, 1 - t / 0.3);
-      M.g.scale.setScalar(1.25 * k); BELL.g.scale.setScalar(BELL_SCALE * k);
-      if (t > 0.3) { M.g.visible = false; BELL.g.visible = false; }
-      for (const p of peds) p.pop = Math.max(0, 1 - t / 0.2);
-      const u = t - 0.2;
-      for (let j = 0; j < 3; j++) { const s0 = (2 - j) * 0.2; const sv = 1 - easeOut((u - s0) / 0.18); for (const p of peds) p.s[j] = Math.min(p.s[j], sv); }
-      for (const p of peds) posePed(p);
-      this.lidU = Math.max(0, 1 - (t - 0.8) / 0.6); poseLids(this.lidU);
-      if (t > 1.45) {
-        this.phase = 'off'; this.called = false; this.visit++; this.lidU = 0; poseLids(0); game.camZoomTo = 1;
-        for (const p of peds) for (const k in p.items) p.items[k].visible = false;
-        const cb = this.onDone; this.onDone = null; if (cb) cb();
-      }
-    }
+    this.sm.update(dt);
     // pilastri alzati: corpi solidi; il mercante pure
-    if (this.phase !== 'arrive') for (const p of peds) if (p.s[0] > 0.5) this.solid(p.x, p.z, PED_RAD + BODY_R);
+    if (this.sm.def.solid) for (const p of peds) if (p.s[0] > 0.5) this.solid(p.x, p.z, PED_RAD + BODY_R);
     if (M.g.visible) {   // lo spirito fluttua (lo si attraversa); il paletto è solido
       M.g.rotation.y = Math.atan2(P.pos.x - this.mx, P.pos.z - this.mz);
       M.body.position.y = 0.55 + Math.sin(t * 1.8) * 0.15;
@@ -507,7 +433,7 @@ export class Merchant {
   // la carica dell'acquisto sul pilastro: segue la pressione tenuta (h.t / BUY_T), lasciata prima si svuota in fretta.
   // Tenuta su un oggetto che non si può comprare: l'anello pulsa di rosso
   chargeFx(p, dt, it) {
-    const h = game.input.held, on = this.phase === 'open' && this.near === p && h && h.buy && !h.fired && !p.sold;
+    const h = game.input.held, on = this.shopping && this.near === p && h && h.buy && !h.fired && !p.sold;
     const ok = on && this.status(p) === 'ok';
     if (ok) p.chg = Math.min(1, h.t / BUY_T); else p.chg = Math.max(0, p.chg - dt * 5);
     p.deny = on && !ok ? Math.min(1, p.deny + dt * 6) : Math.max(0, p.deny - dt * 4);
@@ -551,16 +477,16 @@ export class Merchant {
   }
   // camera: larga sull'arena; vicino a un pilastro stringe su player e pilastro
   camera(target) {
-    if (this.near && this.phase === 'open') {
+    if (this.near && this.shopping) {
       target.set((P.pos.x + this.near.x) / 2, 0.6, (P.pos.z + this.near.z) / 2 - 1.2);   // un po' più su: la scheda in alto non copre il pilastro
       game.camZoomTo = 1;
     } else { target.set(0, 0.6, 0.6); game.camZoomTo = MERCHANT_ZOOM; }
   }
   // pulsante d'attacco: vicino a un oggetto in vendita diventa "compra" (anello = pressione tenuta). true se lo comanda il negozio
   // vicino alla campana: icona della campana (il tocco la suona)
-  nearBell() { return this.phase === 'open' && this.ringT < 0 && Math.hypot(P.pos.x - this.bx, P.pos.z - this.bz) < P.stats.get('atkRange') + 1; }
+  nearBell() { return this.shopping && this.ringT < 0 && Math.hypot(P.pos.x - this.bx, P.pos.z - this.bz) < P.stats.get('atkRange') + 1; }
   driveButton() {
-    const p = this.phase === 'open' ? this.buyTarget() : null, btn = game.hud.atkBtn;
+    const p = this.buyTarget(), btn = game.hud.atkBtn;
     btn.classList.toggle('bell', !p && this.nearBell());
     btn.classList.toggle('buy', !!p);
     btn.classList.toggle('nobuy', !!p && this.status(p) !== 'ok');
@@ -572,7 +498,7 @@ export class Merchant {
   }
   // prezzo sopra ogni oggetto; vicino a un pilastro, la scheda con nome e descrizione in alto al centro (non copre il player)
   renderTags() {
-    const show = this.phase === 'open' || (this.phase === 'arrive' && peds[0].pop > 0.5);
+    const show = this.shopping || (this.phase === 'arrive' && peds[0].pop > 0.5);
     const priceOf = (p, st) => st === 'sold' ? 'Sold' : st === 'full' ? 'Full' : `<span class="ci"></span>${this.price(p.item)}`;
     for (const p of peds) {
       if (!show || !p.item || p === this.near) { p.tag.hidden = true; continue; }   // vicino: il prezzo è nella scheda
@@ -598,6 +524,108 @@ export class Merchant {
     card.innerHTML = `<div class="mname"><span class="mic ${it.cls}">${it.svg}</span>${it.name}</div><div class="mdesc">${it.desc}</div><div class="mprice">${priceOf(p, st)}</div><div class="mhint">${hint}</div>`;
   }
 }
+// Stati della visita. m: il Merchant (M è il modello dello spirito); solid: i pilastri alzati fermano il player
+const STATES = {
+  off: {},   // non c'è
+  arrive: {   // comandi fermi: il centro si chiude, lui compare, i pilastri salgono a scatti
+    t: 0,
+    enter(m) {
+      m.riseT = null; m.locked = true; m.strikeT = -1; m.near = null;
+      const items = m.stock();
+      peds.forEach((p, i) => { p.item = items[i]; p.sold = false; p.pop = 0; for (const k in p.items) p.items[k].visible = false; });
+      // sulla diagonale opposta al player (vicino al centro: una diagonale a caso)
+      const away = Math.hypot(P.pos.x, P.pos.z) > 2 ? Math.atan2(-P.pos.x, -P.pos.z) : Math.random() * Math.PI * 2;
+      const diag = Math.PI / 4 + Math.round((away - Math.PI / 4) / (Math.PI / 2)) * Math.PI / 2;
+      m.mx = Math.sin(diag) * MERCHANT_R; m.mz = Math.cos(diag) * MERCHANT_R;
+      M.g.position.set(m.mx, 0, m.mz); M.g.visible = false; M.g.scale.setScalar(0.01);
+      // la campana accanto, di lato rispetto al centro (tangente alla diagonale)
+      const tx = Math.cos(diag), tz = -Math.sin(diag);
+      m.bx = m.mx + tx * BELL_OFF; m.bz = m.mz + tz * BELL_OFF;
+      BELL.g.position.set(m.bx, 0, m.bz); BELL.g.rotation.y = Math.atan2(m.mx - m.bx, m.mz - m.bz) - Math.PI / 2;   // il braccio verso lo spirito
+      BELL.g.visible = false; BELL.g.scale.setScalar(0.01); BELL.swing.rotation.set(0, 0, 0); bellMat.emissive.setHex(0x3a2400); BELL.t = 0;
+      // dove pende la campana (per le scintille del colpo)
+      m.hx = m.bx + (m.mx - m.bx) / BELL_OFF * BELL_ARM * BELL_SCALE; m.hz = m.bz + (m.mz - m.bz) / BELL_OFF * BELL_ARM * BELL_SCALE;
+      m.lines = []; m.lineT = 0; m.saidDone = false; m.openT = 0; m.ringT = -1; m.passT = 0; bubble.hidden = true;
+      game.hud.banner('The Merchant has come');
+      game.atkBuf = 0; game.input.cancelPress();
+    },
+    update(m, dt) {
+      const t = m.t;
+      m.lidU = Math.min(1, t / 0.7); poseLids(m.lidU);
+      // chi sta sopra (o accanto) a un cerchio scivola piano verso il centro, prima che il pilastro salga
+      let clear = true;
+      for (const p of peds) {
+        const dx = P.pos.x - p.x, dz = P.pos.z - p.z, d = Math.hypot(dx, dz), need = PED_RAD + BODY_R + 0.4;
+        if (d >= need) continue;
+        clear = false;
+        const r = Math.hypot(P.pos.x, P.pos.z) || 1, step = Math.min(need - d + 0.05, 7 * dt);
+        P.pos.x -= P.pos.x / r * step; P.pos.z -= P.pos.z / r * step;
+      }
+      P.vel.set(0, 0, 0);
+      if (t > 0.45) {   // il mercante compare
+        if (!M.g.visible) { M.g.visible = true; BELL.g.visible = true; m.puff(m.mx, m.mz, 22); m.puff(m.bx, m.bz, 12); }
+        const k = easeOut((t - 0.45) / 0.35);
+        M.g.scale.setScalar(1.25 * k); BELL.g.scale.setScalar(BELL_SCALE * Math.max(0.01, k));
+      }
+      if (clear || t > 1.2) m.riseT = m.riseT ?? t;
+      if (m.riseT != null && t >= Math.max(0.8, m.riseT)) {
+        const u = t - Math.max(0.8, m.riseT);
+        for (let j = 0; j < 3; j++) {
+          const s0 = j * (STEP_T + STEP_GAP), sv = easeOut((u - s0) / STEP_T);
+          for (const p of peds) { if (p.s[j] < 1 && sv >= 1) m.clunk(p); p.s[j] = sv; }
+        }
+        for (const p of peds) posePed(p);
+        const end = 3 * (STEP_T + STEP_GAP);
+        if (u > end) for (const p of peds) p.pop = Math.min(1, (u - end) / 0.25);
+        if (u > end + 0.3) return 'open';
+      }
+    },
+  },
+  open: {   // negozio aperto: si compra ai pilastri, si congeda con la campana
+    solid: true,
+    enter(m) { m.locked = false; m.riseT = null; m.openT = 0; m.say(SAY.hello); },
+    update(m, dt) {
+      m.openT += dt;
+      if (m.strikeT >= 0 && (m.strikeT -= dt) < 0) { if (m.strikeOn === 'bell') m.ring(); else m.passThrough(); }
+      if (m.ringT >= 0) {   // la campana oscilla, poi lo spirito se ne va
+        m.ringT += dt;
+        BELL.swing.rotation.z = Math.sin(m.ringT * 16) * 0.55 * Math.exp(-m.ringT * 2.2);
+        if (m.ringT > 0.7) m.leave();
+      } else if (!m.saidDone && !m.lines.length && !peds.some(p => m.status(p) === 'ok')) {   // niente più da comprare
+        m.saidDone = true; m.say(SAY.done);
+      }
+      // dopo un po' senza suonare la campana brilla piano
+      const glow = m.ringT < 0 && m.openT > BELL_GLOW_T ? 0.5 + 0.5 * Math.sin(m.openT * 4) : 0;
+      bellMat.emissive.setRGB(0.23 + 0.5 * glow, 0.14 + 0.36 * glow, 0.05 * glow);
+    },
+  },
+  leave: {   // si dissolve, i pilastri rientrano, il centro si riapre
+    t: 0, solid: true,
+    enter(m) {
+      setOmen(false);   // la campana scaccia il presagio
+      m.locked = false; m.near = null; m.lines = []; bubble.hidden = true; bubble.classList.remove('muted');
+      m.puff(m.mx, m.mz, 26); m.puff(m.bx, m.bz, 14);
+      for (const p of peds) p.tag.hidden = true;
+      card.hidden = true;
+    },
+    update(m) {
+      const t = m.t;
+      const k = Math.max(0.01, 1 - t / 0.3);
+      M.g.scale.setScalar(1.25 * k); BELL.g.scale.setScalar(BELL_SCALE * k);
+      if (t > 0.3) { M.g.visible = false; BELL.g.visible = false; }
+      for (const p of peds) p.pop = Math.max(0, 1 - t / 0.2);
+      const u = t - 0.2;
+      for (let j = 0; j < 3; j++) { const s0 = (2 - j) * 0.2; const sv = 1 - easeOut((u - s0) / 0.18); for (const p of peds) p.s[j] = Math.min(p.s[j], sv); }
+      for (const p of peds) posePed(p);
+      m.lidU = Math.max(0, 1 - (t - 0.8) / 0.6); poseLids(m.lidU);
+      if (t > 1.45) {
+        m.go('off'); m.called = false; m.visit++; m.lidU = 0; poseLids(0); game.camZoomTo = 1;
+        for (const p of peds) for (const k in p.items) p.items[k].visible = false;
+        const cb = m.onDone; m.onDone = null; if (cb) cb();
+      }
+    },
+  },
+};
 export {peds as merchantPeds};
 // stato della carica di un pilastro (per i test)
 export const pedCharge = i => { const p = peds[i]; return {chg: p.chg, burst: p.burst, deny: p.deny, shown: p.halo.visible, arc: p.fill.visible ? p.fill.geometry.drawRange.count / 6 : 0, red: p.fill.material.color.getHex() === 0xe8303a}; };

@@ -536,9 +536,9 @@ const tests = {
       const I = await import('/src/fx/instanced.js');
       const {fxStep} = await import('/src/fx/infuseFx.js');
       const g = __T.game, P = __T.P, out = {};
-      g.waves.phase = 'pause'; g.waves.t = 1e9;   // niente nemici: solo l'effetto
+      __T.arm('sword');   // prima della pausa: l'arma in mano fa ripartire le ondate
+      g.waves.phase = 'pause'; g.waves.t = 1e9;   // niente nemici: solo l'effetto (i Bolt su un nemico aggiungerebbero scintille)
       for (const o of __T.enemies) { o.active = false; o.m.g.visible = false; }
-      __T.arm('sword');
       const KEY = {fire: 'flame', frost: 'ice', spark: 'thunder'};
       for (const el of ['fire', 'frost', 'spark']) for (const lv of [1, 3, 5]) {
         __T.elv.flame = __T.elv.ice = __T.elv.thunder = 0; __T.elv[KEY[el]] = lv;
@@ -1253,6 +1253,23 @@ const tests = {
       return out;
     });
     assert(Object.keys(r).length >= 5 && Object.values(r).every(b => b.length === 0), 'tabelle: ' + JSON.stringify(r));
+  },
+  async 'regie a stati: ondate e mercante hanno fasi esistenti e rifiutano quelle sconosciute; il congedo vale solo a negozio aperto'(pg) {
+    await play(pg, true);
+    const r = await pg.T(() => {
+      const out = {}, g = __T.game;
+      for (const [n, o] of [['ondate', g.waves], ['mercante', g.merchant]]) {
+        const S = o.sm.states, ph = o.phase; let err = '';
+        try { o.go('volare'); } catch (e) { err = e.message; }
+        out[n] = {then: Object.values(S).every(st => !st.then || S[st.then]), err: err.includes(n), same: o.phase === ph, list: Object.keys(S).join()};
+      }
+      g.merchant.leave(); out.off = g.merchant.phase;
+      g.waves.begin(2); out.begin = [g.waves.phase, g.waves.t]; g.waves.reset(); out.reset = [g.waves.phase, g.waves.t, g.waves.wave];
+      return out;
+    });
+    for (const n of ['ondate', 'mercante']) assert(r[n].then && r[n].err && r[n].same, n + ': ' + JSON.stringify(r));
+    assert(r.ondate.list === 'idle,pause,spawning,fighting,merchant' && r.mercante.list === 'off,arrive,open,leave', 'fasi: ' + JSON.stringify(r));
+    assert(r.off === 'off' && r.begin.join() === 'pause,2' && r.reset.join() === 'idle,0,1', 'cambi: ' + JSON.stringify(r));
   },
   async 'registro dei sistemi: ogni effetto si registra con la sua fase e il suo ordine, una nuova partita li ripulisce tutti'(pg) {
     await play(pg, true);
