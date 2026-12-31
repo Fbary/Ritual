@@ -1,6 +1,7 @@
 // Ritual — stato della partita, reset, fine partita, ritorno al menu, attacco premuto
 import {resetGoo} from './fx/goo.js';
 import {game} from './core/game.js';
+import {clearJuice} from './core/juice.js';
 import {scene} from './render/world.js';
 import {P} from './entities/Player.js';
 import {drops} from './fx/blood.js';
@@ -28,7 +29,7 @@ import {resetSpearFx} from './fx/spearFx.js';
 import {resetHammerFx} from './fx/hammerFx.js';
 import {resetDust} from './fx/dust.js';
 export let overAt = 0, kills = 0; game.tAlive = 0;
-game.atkCd = 0; game.atkBuf = 0; game.atkId = 0; game.hitstop = 0; game.slowmo = 0; game.slowScale = 0.3;   // slowmo: secondi reali di rallentatore
+game.atkCd = 0; game.atkBuf = 0; game.atkId = 0;   // shake, hitstop e slowmo: core/juice.js
 
 export function reset() {
   game.favors.close();
@@ -36,7 +37,7 @@ export function reset() {
   P.pos.set(0, 0, 0); P.vel.set(0, 0, 0);
   P.m.body.rotation.set(0, 0, 0); P.m.body.position.set(0, 0, 0); P.m.armR.rotation.y = 0; P.m.g.visible = true;
   for (const l of [P.m.armL, P.m.armR, P.m.legL, P.m.legR]) l.rotation.set(0, 0, 0);
-  P.m.sword.visible = true; P.m.legL.visible = P.m.legR.visible = true; P.setDeadEyes(false); guardClear(P); P.cut = false; P.landed = 0; game.camZoom = game.camZoomTo = 1; game.slowmo = 0; game.screenFx.clearDeath();
+  P.m.sword.visible = true; P.m.legL.visible = P.m.legR.visible = true; P.setDeadEyes(false); guardClear(P); P.cut = false; P.landed = 0; game.camZoom = game.camZoomTo = 1; clearJuice(); game.screenFx.clearDeath();
   resetFire(); resetBladeTrail(); resetSpearFx(); resetHammerFx(); resetDust(); resetGoo(); resetChar(); resetBolts(); resetThunderStorm();
   game.maxHp = MAX_HP; game.favors.resetLevels();   // si parte sempre con 3 cuori e nessun favor
   game.coins = 0; showCoins();
@@ -54,7 +55,7 @@ export function reset() {
   resetOrbs();
   for (const A of absorbs) { A.on = false; A.splat.visible = false; for (const q of A.quads) q.visible = false; }
   for (const d of drops) { d.life = 0; d.m.visible = false; }
-  pendingDrops.length = 0; game.shockT = -1; shockRing.visible = false; game.slowmo = 0;
+  pendingDrops.length = 0; game.shockT = -1; shockRing.visible = false;
   for (const h of heads) if (h.on) { h.on = false; scene.remove(h.g); }
   for (const t of tops) { t.on = false; t.w.visible = false; }
   clearDeathBlood();

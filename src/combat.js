@@ -8,6 +8,7 @@ import {P} from './entities/Player.js';
 import {strikeLight} from './fx/lightning.js';
 import {addPool, ghost} from './fx/instanced.js';
 import {enemies} from './entities/enemies/registry.js';
+import {setImpact} from './core/juice.js';
 
 // colpo in arco davanti ad "a": restituisce true se "b" è dentro
 export function inArc(a, b, range, arc) {
@@ -72,7 +73,7 @@ export function parry(e) {
   e.flash = 0.08;                             // lampo bianco: il colpo è arrivato, anche se parato
   e.aiT = Math.max(e.aiT, PARRY_STAGGER + 0.5);   // dopo una parata non contrattacca all'istante
   P.vel.x *= 0.3; P.vel.z *= 0.3;             // il player resta piantato: è lui a spingere
-  game.hitstop = 0.075; game.shake = 0.2;
+  setImpact(0.075, 0.2);
   game.events.emit('parry');
   // parate ravvicinate: alla seconda entro la finestra va in stordimento
   e.parries = (e.parries || []).filter(t => game.tAlive - t < PARRY_WINDOW);
@@ -91,6 +92,6 @@ export function clash(e) {
   P.interruptAttack();
   e.atkT = -1; e.ai = 'retreat'; e.aiT = F_RETREAT; e.cd = Math.max(e.cd, F_CD * 0.6);
   e.hitId = game.atkId;
-  game.hitstop = 0.09; game.shake = 0.25;
+  setImpact(0.09, 0.25);
   game.events.emit('clash');
 }

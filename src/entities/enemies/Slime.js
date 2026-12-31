@@ -10,6 +10,7 @@ import {P} from '../Player.js';
 import {gooBurst, gooGlob, gooSplat} from '../../fx/goo.js';
 import {camOff} from '../../render/camera.js';
 import {Enemy} from './Enemy.js';
+import {shake} from '../../core/juice.js';
 const _v = new THREE.Vector3();
 export class Slime extends Enemy {
   constructor() {
@@ -105,7 +106,7 @@ export class Slime extends Enemy {
       }
       if (u >= 1) {
         e.ai = 'recover'; e.aiT = S_RECOVER; e.cd = S_CD; e.land = 0.3;
-        e.vel.x = e.jx * 2; e.vel.z = e.jz * 2; game.shake = Math.max(game.shake, 0.08);
+        e.vel.x = e.jx * 2; e.vel.z = e.jz * 2; shake(0.08);
         gooSplat(e.pos.x + e.jx * 0.3, e.pos.z + e.jz * 0.3, 0.75, 0.4, 0.9);   // spiaccicato a terra
       }
     } else if (e.ai === 'recover') {

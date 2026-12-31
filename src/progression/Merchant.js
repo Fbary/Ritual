@@ -23,6 +23,7 @@ import {showCoins} from './pickups.js';
 import {emitSparks} from '../combat.js';
 import {camera} from '../render/camera.js';
 import {resetOmen, setOmen} from '../fx/omen.js';
+import {shake} from '../core/juice.js';
 
 const SPOTS = [[0, -PED_DIST], [PED_DIST, 0], [0, PED_DIST], [-PED_DIST, 0]];   // nord (in alto sullo schermo), est, sud, ovest
 const SEG = [[1.1, 0.75], [0.95, 0.75], [0.8, 0.75]], CAP = [0.95, 0.16];          // tamburi del pilastro: raggio, altezza
@@ -375,7 +376,7 @@ export class Merchant {
   ring() {
     this.ringT = 0; this.locked = true; this.lines = []; bubble.hidden = true;
     emitSparks(this.hx, 2.3, this.hz, 14); emitEnergy(this.hx, this.hz, 22, 0.6, 5, 'gold');
-    game.shake = Math.max(game.shake, 0.18);
+    shake(0.18);
     game.events.emit('merchantBell');
   }
   passThrough() {   // colpito lo spirito: tremola, il colpo passa, e indica la campana
@@ -538,7 +539,7 @@ export class Merchant {
     }
   }
   clunk(p) {
-    game.shake = Math.max(game.shake, 0.1);
+    shake(0.1);
     emitEnergy(p.x, p.z, 4, 1.0, 1.2, 'gold');
   }
   solid(x, z, r) {

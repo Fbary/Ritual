@@ -26,6 +26,7 @@ import {crystal, crystalRect, frostSwing} from '../fx/frost.js';
 import {stun} from '../combat/status/Stunned.js';
 import {Attack} from './Attack.js';
 import {Weapon} from './Weapon.js';
+import {hitstop, shake} from '../core/juice.js';
 
 // "b" è nel rettangolo davanti ad "a": lungo len, largo 2·halfW (un filo anche dietro, per chi è addosso)
 export function inRect(a, b, len, halfW) {
@@ -90,7 +91,7 @@ class SpearThrust extends Attack {
       const [kx, kz] = knockDir(p, d);
       if (resolveHit(new Hit(p, d, kx, kz, {kb, src: this})) === 'hit') hit = true;
     }
-    if (hit) { game.hitstop = Math.max(game.hitstop, 0.07); game.shake = Math.max(game.shake, 0.22); game.events.emit('hitLanded'); }
+    if (hit) { hitstop(0.07); shake(0.22); game.events.emit('hitLanded'); }
   }
   update(p, dt) {
     if (this.grow < 1 && this.cur) {   // l'impronta schizza in avanti fino alla punta
@@ -144,7 +145,7 @@ class SpearSweep extends Attack {
     }
     if (hit) {
       this.sweep.mat.opacity = 0.95;
-      game.hitstop = Math.max(game.hitstop, 0.08); game.shake = Math.max(game.shake, 0.3); game.events.emit('hitLanded');
+      hitstop(0.08); shake(0.3); game.events.emit('hitLanded');
     }
   }
   update(p, dt) { this.sweep.mat.opacity = Math.max(0, this.sweep.mat.opacity - dt * 2.2); this.gale.update(dt); }
@@ -205,7 +206,7 @@ class SpearFlurry extends Attack {
       const [kx, kz] = knockDir(p, d);
       if (resolveHit(new Hit(p, d, kx, kz, {kb, src: this})) === 'hit') hit = true;
     }
-    if (hit) { game.hitstop = Math.max(game.hitstop, 0.035); game.shake = Math.max(game.shake, 0.14); game.events.emit('hitLanded'); }
+    if (hit) { hitstop(0.035); shake(0.14); game.events.emit('hitLanded'); }
   }
   update(p, dt) { this.sweep.mat.opacity = Math.max(0, this.sweep.mat.opacity - dt * 5); }
   reset(p) { this.sweep.mat.opacity = 0; }
@@ -280,7 +281,7 @@ class SpearThrow extends Attack {
     j.dx = Math.sin(p.yaw); j.dz = Math.cos(p.yaw); j.t = 0; j.on = true; j.hits.clear();
     j.x0 = p.pos.x; j.z0 = p.pos.z;
     j.g.position.set(p.pos.x + j.dx * 1.2, 1.35, p.pos.z + j.dz * 1.2); j.g.rotation.set(0, p.yaw, 0); j.g.visible = true; j.trail.scale.y = 0.01;
-    game.shake = Math.max(game.shake, 0.2);
+    shake(0.2);
   }
   update(p, dt) {
     this.burst.update(dt);
@@ -313,8 +314,8 @@ class SpearThrow extends Attack {
       turnArrow(a, ARROW_REFLECT_BACK ? backDir(a) : Math.atan2(j.dx, j.dz));
     }
     if (pushed) {   // fermo immagine solo sul primo: attraversando la fila il giavellotto non si inceppa
-      if (firstHit) game.hitstop = Math.max(game.hitstop, 0.06);
-      game.shake = Math.max(game.shake, 0.3); game.events.emit('shoveLanded', {attack: this});
+      if (firstHit) hitstop(0.06);
+      shake(0.3); game.events.emit('shoveLanded', {attack: this});
     }
     if (stop) emitSparks(pos.x, pos.y, pos.z, 12);
     if (stop || done + step >= JAV_RANGE - 1e-6) {
@@ -322,7 +323,7 @@ class SpearThrow extends Attack {
       if (!stop && this.lv >= 3) {   // fine del volo: onda circolare; chi è già stato spinto dal giavellotto non la subisce
         this.burst.fire({pos: {x: pos.x, z: pos.z}, yaw: 0});
         for (const d of j.hits) this.burst.hits.add(d);
-        emitSparks(pos.x, pos.y, pos.z, 18); game.shake = Math.max(game.shake, 0.35);
+        emitSparks(pos.x, pos.y, pos.z, 18); shake(0.35);
       }
     }
   }

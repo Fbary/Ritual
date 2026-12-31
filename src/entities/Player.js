@@ -19,6 +19,7 @@ import {shardMat} from './enemies/Knight.js';
 import {guardClear} from './guard.js';
 import {stepDust} from '../fx/dust.js';
 import {applyRun, runAmount} from './run.js';
+import {setImpact, shake, slowmo} from '../core/juice.js';
 export const P_SHIELD_MAX = 3;   // scudo massimo di partenza (il favor Shield lo alza: P.shieldMax)
 class Player extends Entity {
   constructor() {
@@ -102,8 +103,8 @@ class Player extends Entity {
     this.teeterT = 0; this.teeterLeft = TEETER_T; this.teeterR = Math.hypot(this.pos.x, this.pos.z); this.stun = 0; this.atkT = -1;
     this.vel.set(0, 0, 0);
     emitPebbles(this.pos.x, this.pos.z, ox, oz, 7);
-    game.shake = Math.max(game.shake, 0.1);
-    if (game.slowmo <= 0) { game.slowmo = 0.22; game.slowScale = 0.45; }   // un battito sospeso: "oh no"
+    shake(0.1);
+    if (game.slowmo <= 0) slowmo(0.22, 0.45);   // un battito sospeso: "oh no"
     game.events.emit('playerTeeter', {player: this});
   }
   get teetering() { return this.teeterT >= 0; }
@@ -162,7 +163,7 @@ class Player extends Entity {
   }
   // furia: i colpi rimbalzano, nessun effetto
   shrugOff({kx, kz}) {
-    emitSparks(this.pos.x - kx * 0.6, 1.5, this.pos.z - kz * 0.6, 8); game.shake = Math.max(game.shake, 0.08);
+    emitSparks(this.pos.x - kx * 0.6, 1.5, this.pos.z - kz * 0.6, 8); shake(0.08);
   }
   // uno scudo in più (fino a shieldMax): ricompare se era rotto
   gainShield(n = 1) {
@@ -188,7 +189,7 @@ class Player extends Entity {
     this.shieldMat.color.setHex(SHIELD_COLOR).lerp(SHIELD_WORN, 1 - this.shieldHp / this.shieldMax);
     const fx = this.pos.x + Math.sin(from) * 0.9, fz = this.pos.z + Math.cos(from) * 0.9;
     emitSparks(fx, 1.6, fz, 16);
-    game.hitstop = 0.06; game.shake = 0.16;
+    setImpact(0.06, 0.16);
     if (this.shieldHp <= 0) { this.shieldG.visible = false; emitBlood(fx, 1.3, fz, -kx, -kz, 14, shardMat); }
     game.hud.renderShields(this.shieldHp);
     game.events.emit('playerBlocked');
@@ -202,7 +203,7 @@ class Player extends Entity {
     this.vel.x = kx * KB_PLAYER; this.vel.z = kz * KB_PLAYER;
     this.stun = STUN_PLAYER; this.flash = 0.12;
     emitBlood(this.pos.x, 1.6, this.pos.z, kx, kz, 7);
-    game.hitstop = 0.04; game.shake = 0.14;
+    setImpact(0.04, 0.14);
     this.inv = INVULN; this.invShield = false; damagePlayer(hit);
     game.events.emit('playerHurt');
     this.knockedOffEdge(kx, kz);

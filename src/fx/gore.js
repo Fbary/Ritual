@@ -9,6 +9,7 @@ import {emitSparks} from '../combat.js';
 
 // ---------- teste mozzate: rimbalzano, rotolano, possono cadere dal bordo ----------
 import {crumpleLegs} from '../entities/death.js';
+import {hitstop, shake} from '../core/juice.js';
 export const heads = [];
 const HEAD_R = 0.31, HEAD_LIFE = 4;
 export const _q = new THREE.Quaternion(), _ax = new THREE.Vector3();
@@ -141,7 +142,7 @@ export function splitKnight(e, kx, kz) {
   emitSparks(cx, 1.3, cz, 30);
   emitBlood(cx, 1.2, cz, kx, kz, 22);
   emitFountain(cx, 1.1, cz, 14);
-  game.slowmo = SLOWMO_T; game.slowScale = SLOWMO_SCALE; game.hitstop = Math.max(game.hitstop, 0.16); game.shake = Math.max(game.shake, 0.45);
+  game.slowmo = SLOWMO_T; game.slowScale = SLOWMO_SCALE; hitstop(0.16); shake(0.45);
   game.events.emit('knightSplit');
 }
 export function updateShock(dt) {

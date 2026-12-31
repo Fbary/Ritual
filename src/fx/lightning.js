@@ -3,6 +3,7 @@ import {game} from '../core/game.js';
 import {ease} from '../core/math.js';
 import {scene} from '../render/world.js';
 import {P} from '../entities/Player.js';
+import {shake} from '../core/juice.js';
 
 // ---------- fulmine di spawn ----------
 export const add = (mat) => Object.assign(mat, {transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false});
@@ -31,7 +32,7 @@ export function strike(x, z, warm = false) {
   s.t = 0; s.g.position.set(x, 0, z); s.g.visible = true;
   strikeLight.position.set(x, 3, z); strikeLight.intensity = 4;
   const d = Math.hypot(x - P.pos.x, z - P.pos.z);
-  game.shake = Math.max(game.shake, d < 10 ? 0.16 : 0.08);
+  shake(d < 10 ? 0.16 : 0.08);
 }
 export function updateStrikes(dt) {
   for (const s of strikes) {

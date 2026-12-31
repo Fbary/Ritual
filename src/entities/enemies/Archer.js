@@ -13,6 +13,7 @@ import {launchHead} from '../../fx/gore.js';
 import {emitSparks} from '../../combat.js';
 import {Enemy} from './Enemy.js';
 import {enemies} from './registry.js';
+import {hitstop, setImpact, shake} from '../../core/juice.js';
 export class Archer extends Enemy {
   constructor() {
     // stessi colori del Fighter, senza cappuccio, capelli biondi, arco marrone
@@ -35,7 +36,7 @@ export class Archer extends Enemy {
     launchHead(d, kx, kz);
     emitBlood(d.pos.x, 2.3, d.pos.z, kx, kz, 12);
     d.fount = 0.75; d.splatAt = [d.pos.x, d.pos.z];
-    game.hitstop = Math.max(game.hitstop, 0.1); game.shake = Math.max(game.shake, 0.3);
+    hitstop(0.1); shake(0.3);
     d.kill(false);
   }
   onKilled() { this.hideAim(); }
@@ -182,7 +183,7 @@ export function turnArrow(a, dir) {
   a.trailMat.color.setHex(PAL.player); a.trailMat.opacity = 0.75;
   setTrail(a, 4.2);
   emitSparks(a.g.position.x, a.g.position.y, a.g.position.z, 14);
-  game.hitstop = Math.max(game.hitstop, 0.06); game.shake = Math.max(game.shake, 0.16);
+  hitstop(0.06); shake(0.16);
   game.events.emit('arrowDeflected');
 }
 export function updateArrows(dt) {
@@ -209,7 +210,7 @@ export function updateArrows(dt) {
       for (const n of enemies) {
         if (!n.active || n.st !== 'ground' || Math.hypot(n.pos.x - p.x, n.pos.z - p.z) > ARROW_HIT_R + 0.2) continue;
         resolveHit(new Hit(null, n, vx / sp, vz / sp, {ranged: true, from: [p.x - vx / sp * 3, p.z - vz / sp * 3]}));   // come una spadata del player
-        game.hitstop = 0.07; game.shake = 0.22;
+        setImpact(0.07, 0.22);
         a.on = false; a.g.visible = false;
         break;
       }

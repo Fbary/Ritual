@@ -31,6 +31,7 @@ import {makeCrack} from '../fx/crack.js';
 import {slamDust} from '../fx/dust.js';
 import {Attack} from './Attack.js';
 import {Weapon} from './Weapon.js';
+import {hitstop, shake} from '../core/juice.js';
 
 const TAU = Math.PI * 2;
 // Presa (spostamento del martello lungo il braccio): a riposo le mani stanno vicine a metà manico davanti al petto,
@@ -196,7 +197,7 @@ class HammerStomp extends Attack {
       const s = areaTrail({x: cx, z: cz, yaw: Math.atan2(fwx, fwz), shape: 'sector', r, half: Math.PI, inner: 0, mode: 'radial', pal: el, sweep: 0.12});
       if (el === 'frost') crystalRing(cx, cz, r, Math.round(6 + r * 1.6), s);
     }
-    game.shake = Math.max(game.shake, i ? 0.35 : 0.45);
+    shake(i ? 0.35 : 0.45);
     let hit = false;
     for (const d of enemies) {
       if (!d.active || d.st !== 'ground' || d.hitId === id) continue;
@@ -215,7 +216,7 @@ class HammerStomp extends Attack {
       // parato o sullo scudo: la spinta fortissima sfonda la guardia · a segno (danno): spinta ridotta
       if (d.active && d.st === 'ground') d.shove(kx, kz, STOMP_FORCE * (res === 'blocked' ? 1 : STOMP_HIT_KB));
     }
-    if (hit) { game.hitstop = Math.max(game.hitstop, 0.1); game.shake = Math.max(game.shake, 0.5); game.events.emit('hitLanded'); }
+    if (hit) { hitstop(0.1); shake(0.5); game.events.emit('hitLanded'); }
   }
   update(p, dt) {
     // le scosse arrivano anche a mossa finita (ognuna colpisce di nuovo chi trova: è un'altra botta)
@@ -305,7 +306,7 @@ class HammerSpin extends Attack {
       let kx = ox * 0.85 - oz * 0.35, kz = oz * 0.85 + ox * 0.35;
       const l = Math.hypot(kx, kz); d.shove(kx / l, kz / l, HSPIN_FORCE); hit = true;
     }
-    if (hit) { game.hitstop = Math.max(game.hitstop, 0.04); game.shake = Math.max(game.shake, 0.22); game.events.emit('shoveLanded', {attack: this}); }
+    if (hit) { hitstop(0.04); shake(0.22); game.events.emit('shoveLanded', {attack: this}); }
   }
   update(p, dt) {
     if (this.spinning && p.attacking && p.attack === this) return;

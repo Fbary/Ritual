@@ -11,7 +11,7 @@ const START_R = (1.7 + R) / 2;   // punto di comparsa: a metà tra il bordo del 
 
 // ---------- camere ----------
 export const CAM_PITCH = 62, CAM_FOV = 38;          // vista 3/4 fissa
-export let camera, camDist = 30; game.shake = 0;
+export let camera, camDist = 30;
 game.state = 'menu'; game.introT = 0;
 export const camOff = new THREE.Vector3();          // offset camera rispetto al punto seguito
 export const camTarget = new THREE.Vector3(0, 0.6, 0);

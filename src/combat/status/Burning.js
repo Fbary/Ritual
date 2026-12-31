@@ -8,6 +8,7 @@ import {enemies} from '../../entities/enemies/registry.js';
 import {emitFlame, fireNova, fireSplash} from '../../fx/fire.js';
 import {StatusEffect} from './StatusEffect.js';
 import {infuseCooldown} from './infuseCd.js';
+import {hitstop, shake} from '../../core/juice.js';
 export class Burning extends StatusEffect {
   constructor() { super('burn', BURN_T[game.flameLv || 0]); }
   update(e, dt) {
@@ -19,12 +20,12 @@ export class Burning extends StatusEffect {
     if (this.t <= 0) {
       e.statuses.remove(this); infuseCooldown(e, 'fire');
       fireSplash(e.pos.x, e.pos.z, h);
-      game.hitstop = Math.max(game.hitstop, 0.04); game.shake = Math.max(game.shake, 0.15);
+      hitstop(0.04); shake(0.15);
       const x = e.pos.x, z = e.pos.z;
       scorch(e);
       game.events.emit('burnHit', {enemy: e});
       // livello 5: l'esplosione colpisce anche chi è vicino
-      if ((game.flameLv || 0) >= 5) { fireNova(x, z, BURN_SPLASH_R); game.shake = Math.max(game.shake, 0.22); }   // l'area si vede: anello di fuoco fino al raggio
+      if ((game.flameLv || 0) >= 5) { fireNova(x, z, BURN_SPLASH_R); shake(0.22); }   // l'area si vede: anello di fuoco fino al raggio
       if ((game.flameLv || 0) >= 5) for (const o of enemies) if (o !== e && o.active && o.st === 'ground' && Math.hypot(o.pos.x - x, o.pos.z - z) < BURN_SPLASH_R) {
         scorch(o); fireSplash(o.pos.x, o.pos.z, o.blob ? 0.9 : 1.9);
       }

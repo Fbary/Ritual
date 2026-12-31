@@ -6,6 +6,7 @@ import {scene} from '../render/world.js';
 import {strikeLight} from './lightning.js';
 import {fxPool, ghost} from './instanced.js';
 import {enemies} from '../entities/enemies/registry.js';
+import {shake} from '../core/juice.js';
 // due tavolozze di particelle: fuoco (cubetti che salgono e passano dal giallo al rosso) e gelo (nuvolette azzurre,
 // sfere sfaccettate che salgono appena e restano più a lungo grandi). Stesso sistema, pool separati per forma.
 const PALS = {
@@ -138,7 +139,7 @@ const storm = {t: -1, hit: new Set(), onHit: null};
 export function flameStorm(onHit) {
   storm.t = 0; storm.hit.clear(); storm.onHit = onHit; stormWall.visible = true;
   game.screenFx.flash('radial-gradient(ellipse at center,rgba(255,170,60,.18) 25%,rgba(230,70,20,.6) 100%)');
-  game.shake = Math.max(game.shake, 0.3);
+  shake(0.3);
 }
 export function updateFlameStorm(dt) {
   if (storm.t < 0) return;

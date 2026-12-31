@@ -12,6 +12,7 @@ import {emitBlood} from '../../fx/blood.js';
 import {CUT_Y, launchTop} from '../../fx/gore.js';
 import {clash, inArc, knockDir, parry, showSweep} from '../../combat.js';
 import {Enemy} from './Enemy.js';
+import {hitstop, shake} from '../../core/juice.js';
 const starGeo = new THREE.OctahedronGeometry(0.16, 0), starMat = new THREE.MeshBasicMaterial({color: 0xffd23a});
 export class Fighter extends Enemy {
   constructor() {
@@ -38,7 +39,7 @@ export class Fighter extends Enemy {
     d.vel.set(0, 0, 0); d.flash = 0.14; d.atkT = -1;
     emitBlood(d.pos.x, 1.3, d.pos.z, kx, kz, 14);
     d.fount = 0.45; d.fountY = CUT_Y; d.splatAt = [d.pos.x, d.pos.z]; d.cut = true;
-    game.hitstop = Math.max(game.hitstop, 0.1); game.shake = Math.max(game.shake, 0.3);
+    hitstop(0.1); shake(0.3);
     d.kill(false);
     launchTop(d, kx, kz);
   }

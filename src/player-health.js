@@ -11,6 +11,7 @@ import {startDeathBlood} from './fx/deathBlood.js';
 import {HERO_HIP} from './entities/hero.js';
 import {guardClear} from './entities/guard.js';
 import {dropCoin, dropShield} from './progression/pickups.js';
+import {setImpact, slowmo} from './core/juice.js';
 
 // ---------- vita del player (cuori) ----------
 export const MAX_HP = 3;                 // parametro espandibile
@@ -51,8 +52,8 @@ function killPlayer(hit) {
     emitBlood(P.pos.x, HERO_HIP * 1.35, P.pos.z, kx, kz, 20);
     P.bleedT = 0;
   }
-  game.hitstop = 0.24; game.shake = 0.6;
-  game.slowmo = DEATH_SLOW_T; game.slowScale = DEATH_SLOW_SCALE; game.camZoomTo = DEATH_ZOOM;
+  setImpact(0.24, 0.6);
+  slowmo(DEATH_SLOW_T, DEATH_SLOW_SCALE); game.camZoomTo = DEATH_ZOOM;
   game.screenFx.death();
   game.events.emit('playerKilled');
 }

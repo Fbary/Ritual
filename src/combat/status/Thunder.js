@@ -14,6 +14,7 @@ import {strike} from '../../fx/lightning.js';
 import {R} from '../../core.js';
 import {enemies} from '../../entities/enemies/registry.js';
 import {StatusEffect} from './StatusEffect.js';
+import {hitstop} from '../../core/juice.js';
 export class Charged extends StatusEffect {
   constructor() { super('thunder', THUNDER_T); }
   update(e, dt) {
@@ -63,7 +64,7 @@ game.events.on('enemyDamage', ({enemy: e, hit}) => {
   if (!best) return;
   ctx.hit.add(best); ctx.bolted.add(best);
   bolt(e, best);
-  game.hitstop = Math.max(game.hitstop, 0.03);
+  hitstop(0.03);
   game.events.emit('thunderBolt', {from: e, to: best, n: n + 1});
   const d = bd || 1;
   best.hurt({kx: (best.pos.x - e.pos.x) / d, kz: (best.pos.z - e.pos.z) / d, kb: 0, zap: {ctx, n: n + 1}});

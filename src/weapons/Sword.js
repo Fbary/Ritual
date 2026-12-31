@@ -22,6 +22,7 @@ import {Attack} from './Attack.js';
 import {Weapon} from './Weapon.js';
 import {SWORD_GRIP, SWORD_RUN_GRIP} from '../entities/guard.js';
 import {runArm} from '../entities/run.js';
+import {hitstop, shake} from '../core/juice.js';
 
 // ---------- fendente e combo: arco davanti, danno; devia le frecce e incrocia le lame ----------
 // Lo stesso attacco fa da primo colpo (fendente), secondo (rovescio) e terzo (chiusura: affondo rapido e frontale), secondo idx.
@@ -89,7 +90,7 @@ class SwordSlash extends Attack {
       const [kx, kz] = knockDir(p, d);
       if (resolveHit(new Hit(p, d, kx, kz, {kb: this.kb, src: this})) === 'hit') hit = true;   // altrimenti parato (scudo, guardia, scontro di lame)
     }
-    if (hit) { game.hitstop = Math.max(game.hitstop, 0.07); game.shake = Math.max(game.shake, 0.22); game.events.emit('hitLanded'); }
+    if (hit) { hitstop(0.07); shake(0.22); game.events.emit('hitLanded'); }
   }
   // chiusura: affondo frontale, rettangolo davanti lungo reach (l'impronta schizza in avanti fino alla punta); al livello 5 l'onda d'urto
   thrust(p) {
@@ -109,7 +110,7 @@ class SwordSlash extends Attack {
     }
     thrustDust(p.pos.x, p.pos.z, p.yaw, len, w);   // polvere all'impatto
     if (this.weapon.lv >= 5) this.weapon.gale.fire(p);
-    if (hit) { game.hitstop = Math.max(game.hitstop, 0.11); game.shake = Math.max(game.shake, 0.4); game.events.emit('hitLanded'); }
+    if (hit) { hitstop(0.11); shake(0.4); game.events.emit('hitLanded'); }
   }
   update(p, dt) {
     for (const s of Object.values(this.sweeps)) s.mat.opacity = Math.max(0, s.mat.opacity - dt * 2.2);
@@ -168,7 +169,7 @@ class PommelBash extends Attack {
     }
     if (hit) {
       this.ram.pop = 1;
-      game.hitstop = Math.max(game.hitstop, 0.08); game.shake = Math.max(game.shake, 0.3); game.events.emit('shoveLanded', {attack: this});
+      hitstop(0.08); shake(0.3); game.events.emit('shoveLanded', {attack: this});
     }
   }
   update(p, dt) { updateRam(this.ram, dt, this.dashT > 0); if (this.dashT <= 0) this.arc.mat.opacity = Math.max(0, this.arc.mat.opacity - dt * 2.2); }

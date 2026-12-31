@@ -9,6 +9,7 @@ import {add} from '../fx/lightning.js';
 import {CHARGE_PER_PULSE, SKULL_BASE, SKULL_DARK_BASE, SKULL_DARK_GLOW, SKULL_GLOW, fillMat, setFill, skullDark, skullG, skullMat} from '../render/skull.js';
 import {emitSparks} from '../combat.js';
 import {addPool, fxPool, ghost} from '../fx/instanced.js';
+import {setImpact, shake} from '../core/juice.js';
 
 // ---------- macchia a terra + energia assorbita dal pattern fino al centro ----------
 // geometria del pattern (stessa usata per disegnarlo): anelli e 16 raggi
@@ -230,7 +231,7 @@ export function updateCharge(dt) {
   if (!game.charged && game.skullCharge >= 1 && game.chargeShown >= 1) {
     game.charged = true; game.chargedT = 0;
     emitEnergy(0, 0, 40, 1.6, 7);
-    game.shake = Math.max(game.shake, 0.18);
+    shake(0.18);
   }
   if (game.charged && game.merchant && game.merchant.coversSkull) {   // col mercante: carico ma spento, coperto dalle sezioni
     skullG.scale.setScalar(1); column.visible = false; guide.visible = false;
@@ -275,7 +276,7 @@ export function levelUp() {
   emitEnergy(P.pos.x, P.pos.z, 46, 0.8, 9, 'gold');
   emitSparks(P.pos.x, 1.4, P.pos.z, 20);
   game.lvlT = 0; lvlRing.position.set(P.pos.x, 0.05, P.pos.z); lvlRing.visible = true;
-  P.flash = 0.18; game.shake = 0.3; game.hitstop = 0.08;
+  P.flash = 0.18; setImpact(0.08, 0.3);
   game.hud.banner('Level ' + game.pLevel + '!');
   game.events.emit('levelUp', {level: game.pLevel});
   game.favors.schedule();   // poco dopo si apre la scelta del favor
@@ -287,7 +288,7 @@ function claimWeapon() {
   emitEnergy(P.pos.x, P.pos.z, 46, 0.8, 9);
   emitEnergy(0, 0, 30, 1.6, 7);
   emitSparks(P.pos.x, 1.4, P.pos.z, 16);
-  game.shake = 0.3; game.hitstop = 0.08;
+  setImpact(0.08, 0.3);
   game.events.emit('weaponCall');
   game.favors.schedule('weapon');
 }

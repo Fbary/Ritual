@@ -101,6 +101,7 @@ import {ListPanel} from './ui/ListPanel.js';
 import {BUST_SVG, CHAMPIONS, LOCK_SVG, REQUESTS} from './data/codex.js';
 import {FavorPanel} from './ui/FavorPanel.js';
 import {GameOverScreen} from './ui/GameOverScreen.js';
+import {decayShake} from './core/juice.js';
 
 // ---------- loop ----------
 // arma impugnata dal player
@@ -152,7 +153,7 @@ function frame(now) {
     else if (game.favors.countdown(dt) && game.state === 'play') game.favors.open();
     else if (game.state === 'menu') updateMenu(dt);
     else if (game.favors.resumeT > 0) update(dt * game.favors.resumeScale(dt));   // ripresa dopo la scelta
-    else if (game.hitstop > 0) { game.hitstop -= dt; game.shake = Math.max(0, game.shake - dt); placeCamera(); }
+    else if (game.hitstop > 0) { game.hitstop -= dt; decayShake(dt); placeCamera(); }
     else if (game.slowmo > 0) { game.slowmo -= dt; update(dt * game.slowScale); }
     else update(dt);
     if (!game.favors.isOpen && game.state !== 'menu') { updateOmen(dt); updateRunes(dt); }

@@ -13,6 +13,7 @@ import {emitSparks} from '../combat.js';
 import {add, strikeLight} from '../fx/lightning.js';
 import {scene} from '../render/world.js';
 import {emitEnergy, resetCharge} from './skull-charge.js';
+import {hitstop, shake} from '../core/juice.js';
 
 const RAISE_T = 0.24;      // il braccio sale al cielo
 const FALL_AT = 0.12;      // l'arma inizia a scendere (mentre il braccio sale)
@@ -140,7 +141,7 @@ export class Arming {
     emitSparks(_hand.x, _hand.y, _hand.z, 22);
     strikeLight.color.setHex(PAL.player); strikeLight.intensity = 3;   // lampo azzurro: è il potere del player
     emitEnergy(P.pos.x, P.pos.z, 50, 1.2, 10);
-    game.hitstop = Math.max(game.hitstop, 0.1); game.shake = Math.max(game.shake, 0.4);
+    hitstop(0.1); shake(0.4);
     game.camZoomTo = CINE_ZOOM * 0.92;
     this.waveT = 0; wave.position.set(P.pos.x, 0.06, P.pos.z); wave.visible = true;
     game.hud.banner(this.def.name + '!');

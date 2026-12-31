@@ -35,6 +35,7 @@ import {playerAttack, updateSparks} from './combat.js';
 import {updateArrows} from './entities/enemies/Archer.js';
 import {updateOrbs} from './entities/enemies/Sorcerer.js';
 import {enemies} from './entities/enemies/registry.js';
+import {decayShake, shake} from './core/juice.js';
 const _hip = new THREE.Vector3(), _hipR = new THREE.Vector3();   // anca del player diviso (morte da arma)
 
 
@@ -114,7 +115,7 @@ export function update(dt) {
     if (P.pos.y <= 0) {
       P.pos.y = 0;
       if (P.vel.y < -3) {                             // impatto col pavimento
-        if (!P.landed) { startAbsorb(P.pos.x, P.pos.z, false, true); game.shake = Math.max(game.shake, 0.35); }
+        if (!P.landed) { startAbsorb(P.pos.x, P.pos.z, false, true); shake(0.35); }
         P.landed++;
         emitBlood(P.pos.x, 0.4, P.pos.z, P.vel.x, P.vel.z, P.landed === 1 ? 14 : 5);
         P.vel.y *= -0.3;
@@ -225,7 +226,7 @@ export function update(dt) {
     camTarget.x += (P.pos.x - camTarget.x) * ck;
     camTarget.z += (P.pos.z - camTarget.z) * ck;
   }
-  game.shake = Math.max(0, game.shake - dt);
+  decayShake(dt);
   const zk = game.merchant.active ? MERCHANT_CAM_K : game.camZoomTo < game.camZoom ? 9 : 4;   // col mercante lo zoom è lento in entrambi i versi
   game.camZoom += (game.camZoomTo - game.camZoom) * (1 - Math.exp(-zk * dt / Math.max(0.15, game.slowmo > 0 ? game.slowScale : 1)));
   placeCamera();

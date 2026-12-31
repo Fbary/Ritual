@@ -5,6 +5,7 @@ import {game} from '../core/game.js';
 import {Frozen} from '../combat/status/Frozen.js';
 import {enemies} from '../entities/enemies/registry.js';
 import {Favor} from './Favor.js';
+import {shake} from '../core/juice.js';
 const STEPS = [['Infuse Ice', 'Your strikes chill foes: 15% chance. Chill twice to freeze.'], ['Infuse Ice', 'Chill chance rises to 25%.'],
   ['Infuse Ice', 'Chilled foes are slowed even more.'], ['Infuse Ice', 'Chill chance rises to 35%.'],
   ['Infuse Ice', 'Chilled foes pass the chill on when they die. Shattered ice freezes nearby foes.']];
@@ -12,7 +13,7 @@ export function iceStorm() {
   for (const e of enemies) if (e.active && e.st === 'ground') { e.statuses.remove('chill'); e.statuses.add(new Frozen()); }
   game.screenFx.flash('radial-gradient(ellipse at center,rgba(160,225,255,.35) 20%,rgba(90,190,255,.75) 100%)');
   game.screenFx.windPass();
-  game.shake = Math.max(game.shake, 0.25);
+  shake(0.25);
 }
 export class IceFavor extends Favor {
   get maxedCard() { return true; }

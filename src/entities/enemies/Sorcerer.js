@@ -20,6 +20,7 @@ import {Enemy} from './Enemy.js';
 import {CUT_Y, launchPiece, launchTop} from '../../fx/gore.js';
 import {emitBlood} from '../../fx/blood.js';
 import {enemies} from './registry.js';
+import {hitstop, setImpact, shake} from '../../core/juice.js';
 
 const MODEL_S = 1.35;   // scala del modello (la bolla è figlia del modello)
 const BUBBLE = 0xfffaf6, BUBBLE_EDGE = 0xffd2ca;   // bolla di luce bianca, spigoli appena rosati
@@ -72,7 +73,7 @@ export class Sorcerer extends Enemy {
     e.statuses.remove('stunned');   // si porta via anche uno stordimento di prima
     const x = e.pos.x, z = e.pos.z;
     emitSparks(x, 1.6, z, 26); bubblePop(x, z); arcaneBurst(x, z, 30);
-    game.hitstop = Math.max(game.hitstop, 0.06); game.shake = Math.max(game.shake, 0.14);
+    hitstop(0.06); shake(0.14);
     game.events.emit('sorcererShield', {enemy: e});
     e.teleport();
   }
@@ -103,7 +104,7 @@ export class Sorcerer extends Enemy {
     hat.v.y += 3; hat.w.multiplyScalar(0.7);
     emitBlood(d.pos.x, 1.3, d.pos.z, kx, kz, 14);
     d.fount = 0.45; d.fountY = CUT_Y; d.splatAt = [d.pos.x, d.pos.z]; d.cut = true;
-    game.hitstop = Math.max(game.hitstop, 0.1); game.shake = Math.max(game.shake, 0.3);
+    hitstop(0.1); shake(0.3);
     d.kill(false);
     launchTop(d, kx, kz);
   }
@@ -233,7 +234,7 @@ export function turnOrb(o, dir = toOwner(o)) {
   o.v.set(Math.sin(dir) * ORB_SPEED * ORB_DEFLECT, 0, Math.cos(dir) * ORB_SPEED * ORB_DEFLECT);
   o.coreMat.color.setHex(PAL.playerLight); o.glowMat.color.setHex(PAL.player);
   emitSparks(o.g.position.x, o.g.position.y, o.g.position.z, 14);
-  game.hitstop = Math.max(game.hitstop, 0.06); game.shake = Math.max(game.shake, 0.16);
+  hitstop(0.06); shake(0.16);
   game.events.emit('arrowDeflected');
 }
 function orbBurst(o) {
@@ -267,7 +268,7 @@ export function updateOrbs(dt) {
       for (const n of enemies) {
         if (!n.active || n.st !== 'ground' || Math.hypot(n.pos.x - p.x, n.pos.z - p.z) > ORB_HIT_R + 0.2) continue;
         resolveHit(new Hit(null, n, vx, vz, {ranged: true, from: [p.x - vx * 3, p.z - vz * 3]}));
-        game.hitstop = 0.07; game.shake = 0.22;
+        setImpact(0.07, 0.22);
         orbBurst(o);
         break;
       }

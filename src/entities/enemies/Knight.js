@@ -14,6 +14,7 @@ import {emitBlood} from '../../fx/blood.js';
 import {splitKnight} from '../../fx/gore.js';
 import {emitSparks, inArc, knockDir, showSweep} from '../../combat.js';
 import {Enemy} from './Enemy.js';
+import {setImpact} from '../../core/juice.js';
 export const shardMat = new THREE.MeshLambertMaterial({color: SHIELD_COLOR, flatShading: true});
 export class Knight extends Enemy {
   constructor() {
@@ -54,13 +55,13 @@ export class Knight extends Enemy {
     d.shFlash = 0.16; d.shieldHp--;
     d.shieldMat.color.setHex(SHIELD_COLOR).lerp(SHIELD_WORN, 1 - d.shieldHp / K_SHIELD_HP);   // si consuma a ogni colpo
     P.vel.x *= 0.3; P.vel.z *= 0.3;
-    game.hitstop = 0.075; game.shake = 0.2;
+    setImpact(0.075, 0.2);
     game.events.emit('shieldHit');
     if (d.shieldHp <= 0) {                                       // scudo distrutto
       d.shield = false; d.shieldG.visible = false;
       emitSparks(px, 1.4, pz, 30);
       emitBlood(px, 1.3, pz, kx, kz, 18, shardMat);
-      game.hitstop = 0.1; game.shake = 0.3;
+      setImpact(0.1, 0.3);
     }
   }
   // ultimo colpo: tagliato a metà, le metà volano via divergenti; rallentatore e onda d'urto
