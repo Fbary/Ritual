@@ -1,5 +1,5 @@
 // Ritual — statistiche con modificatori
-// Ogni statistica ha un valore base (impostato da dati e power-up) e modificatori temporanei (favor, stati):
+// Ogni statistica ha un valore base (impostato da dati) e modificatori temporanei (favor, stati):
 // valore = base × mult + add, per ogni modificatore. Un modificatore appartiene a una sorgente (es. 'wrath')
 // e si toglie insieme a lei.
 export class Stats {

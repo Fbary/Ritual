@@ -232,7 +232,8 @@ rosso = i nemici e i loro preavvisi; arancio, azzurro e giallo = fuoco, ghiaccio
   nel browser (IndexedDB `ritual-sfx-review`). «Esporta validati» scarica uno .zip (`src/audio/zip.js`, senza compressione) con
   `manifest.json` (`{id, source: 'synth' | 'sample', file}` delle sole schede validate) e `samples/<id>.mp3`: è il pacchetto dell'import nel gioco,
   che considera solo le schede validate.
-- `tests/run.js` — test di regressione automatici (`node tests/run.js`, oppure `node tests/run.js favor` per filtrare)
+- `tests/` — test di regressione automatici: `node tests/run.js` (tre alla volta; `JOBS=1` per uno solo), oppure `node tests/run.js favor` per filtrare per nome,
+  `node tests/run.js weapons/` per argomento. I test sono in `tests/suites/`, un file per argomento; `tests/lib.js` ha gli attrezzi comuni
 - `manifest.webmanifest`, `sw.js`, `icons/` — web app installabile, a schermo intero e giocabile offline
 
 ## Provarlo in locale

@@ -32,7 +32,7 @@ class Player extends Entity {
     this.shieldG.visible = false; this.m.body.add(this.shieldG);
     this.shieldBack = false;   // con un'arma a due mani lo scudo va sulla schiena
     this.teeterT = -1; this.teeterLeft = 0;
-    // statistiche: il base lo danno l'arma (portata, ampiezza, mira) e i power-up (magnete), i favor aggiungono modificatori
+    // statistiche: il base lo danno l'arma (portata, ampiezza, mira), i favor aggiungono modificatori
     this.stats = new Stats({magnet: MAGNET_R, dmg: 1});   // dmg: danno dei suoi colpi (Hit)
     this.weapon = null;   // impugnata con equip() (main.js)
     this.attack = null;   // mossa in corso (valida se atkT >= 0)

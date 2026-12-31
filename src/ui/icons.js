@@ -1,4 +1,4 @@
-// Ritual — icone pixel-art condivise (HUD, power-up, cuore 3D a terra)
+// Ritual — icone pixel-art condivise (HUD, favor, cuore 3D a terra)
 export const HEART_ROWS = ['.XX.XX.', 'XXXXXXX', 'XXXXXXX', '.XXXXX.', '..XXX..', '...X...'];
 export const heartSvg = (() => {
   let r = '';
