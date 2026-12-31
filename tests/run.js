@@ -776,7 +776,7 @@ const tests = {
       __T.elv.flame = __T.elv.ice = __T.elv.thunder = 0; P.weapon.lv = 5;
       const watch = async (slot, idx) => {   // massimi durante la mossa e stato a fine scia
         const w = P.weapon; P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = 0; g.atkCd = 0;
-        if (idx != null) { w.chainIdx = idx - 1; w.chainT = idx ? 1 : 0; w.chainBroken = false; }
+        if (idx != null) { w.chains.go(idx ? 'grace' : 'off', 1); w.chainIdx = idx - 1; }
         P.startAttack(slot);
         let verts = 0, glint = 0, dust = 0;
         while (P.atkT >= 0) { await frame(); verts = Math.max(verts, bladeTrailInfo().verts); glint = Math.max(glint, count('glint')); dust = Math.max(dust, count('dust')); }
@@ -806,7 +806,7 @@ const tests = {
       __T.elv.flame = __T.elv.ice = __T.elv.thunder = 0; P.weapon.lv = 5;
       const watch = async (slot, idx) => {
         const w = P.weapon; P.pos.set(5, 0, 0);   // lontano dal teschio al centro P.vel.set(0, 0, 0); P.yaw = 0; g.atkCd = 0;
-        if (idx != null) { w.chainIdx = idx - 1; w.chainT = idx ? 1 : 0; w.chainBroken = false; }
+        if (idx != null) { w.chains.go(idx ? 'grace' : 'off', 1); w.chainIdx = idx - 1; }
         P.startAttack(slot);
         let ribbon = 0, lines = 0, waves = 0, glint = 0, dust = 0;
         for (let i = 0; i < 80 && (P.atkT >= 0 || i < 5); i++) { await frame(); const f = spearFxInfo();
@@ -1527,7 +1527,7 @@ const tests = {
       const run = slot => new Promise(res => {
         const W = P.weapon;
         document.querySelector('#atk .atkflare')?.classList.remove('lit');
-        P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = 0; W.chainIdx = 0; W.chainT = 0; W.chainBroken = true; g.atkCd = 0; P.startAttack(slot);
+        P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = 0; W.chains.go('off'); g.atkCd = 0; P.startAttack(slot);
         const a = P.attack, f = W.flare, o = {glow: false, star: null, rel: +a.releaseAt.toFixed(2), near: null, btn: !!document.querySelector('#atk .atkflare.lit')};   // stellina sul tasto d'attacco
         const t = () => {
           const v = new THREE.Vector3(); P.m.sword.getWorldPosition(v);
@@ -1621,7 +1621,7 @@ const tests = {
       const P = __T.P, W = P.weapon, g = __T.game, out = {};
       for (const d of __T.enemies) { d.active = false; d.m.g.visible = false; }
       const run = slot => new Promise(res => {
-        P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = 0; W.chainIdx = 0; W.chainT = 0; W.chainBroken = true; g.atkCd = 0; P.startAttack(slot);
+        P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = 0; W.chains.go('off'); g.atkCd = 0; P.startAttack(slot);
         const a = P.attack, o = {arm: 0};
         const t = () => {
           if (P.attack !== a || P.atkT < 0) return res(o);
@@ -1889,7 +1889,7 @@ const tests = {
       __T.spawnEnemyAt('slime', 0, 2.2); const e = window.__e = __T.enemies.find(e => e.active);
       await new Promise(r => setTimeout(r, 250));
       for (const o of __T.enemies) if (o !== e) { o.active = false; o.m.g.visible = false; }
-      const P = __T.P; P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = 0; __T.game.atkCd = 0; P.weapon.chainIdx = -1; P.weapon.chainT = 0;
+      const P = __T.P; P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = 0; __T.game.atkCd = 0; P.weapon.chains.go('off');
       e.pos.set(0, 0, 2.2); e.vel.set(0, 0, 0); e.hp = 20; e.cd = 9;
       const rnd = Math.random; Math.random = () => roll;
       P.startAttack('primary');
@@ -2273,7 +2273,7 @@ const tests = {
       const P = __T.P; P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = 0;
       const rnd = Math.random;
       if (how === 'slash') {
-        __T.game.atkCd = 0; P.weapon.chainIdx = -1; P.weapon.chainT = 0;
+        __T.game.atkCd = 0; P.weapon.chains.go('off');
         Math.random = () => roll; P.startAttack('primary');
         await new Promise(r => { const t = () => { place(); P.atkT < 0 ? r() : requestAnimationFrame(t); }; t(); });
         Math.random = rnd;
@@ -2438,7 +2438,7 @@ const tests = {
         for (const o of __T.enemies) if (o !== e) { o.active = false; o.m.g.visible = false; }
         e.hp = 20;
       }
-      const P = __T.P; P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = 0; __T.game.atkCd = 0; P.weapon.chainIdx = -1; P.weapon.chainT = 0;
+      const P = __T.P; P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = 0; __T.game.atkCd = 0; P.weapon.chains.go('off');
       e.pos.set(0, 0, 2.2); e.vel.set(0, 0, 0); e.cd = 9; e.hitId = -9; e.stun = 0; e.ai = 'approach'; e.guard = 0;
       const rnd = Math.random; Math.random = () => roll;
       P.startAttack('primary');
@@ -2588,7 +2588,7 @@ const tests = {
       await new Promise(r => setTimeout(r, 250));
       const hold = () => es.forEach((e, i) => { e.pos.set(spots[i][0], 0, spots[i][1]); });
       es.forEach(e => { e.hp = 20; e.cd = 9; e.vel.set(0, 0, 0); }); hold();
-      W.lv = lv; W.chainIdx = 1; W.chainT = 1; W.chainBroken = false;   // terzo colpo della combo
+      W.lv = lv; W.chains.go('grace', 1); W.chainIdx = 1;   // terzo colpo della combo
       P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = 0; P.inv = 9; g.atkCd = 0;
       P.startAttack('primary');
       const kind = P.attack.kind, sp = es.map(() => 0);
@@ -2713,7 +2713,7 @@ const tests = {
       const P = __T.P, g = __T.game, W = P.weapon;
       const es = window.__mine, hold = () => es.forEach((e, i) => e.pos.set(spots[i][0], 0, spots[i][1]));
       P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = 0; P.inv = 9; g.atkCd = 0;
-      W.chainIdx = 1; W.chainT = 1; W.chainBroken = false; P.startAttack('primary');
+      W.chains.go('grace', 1); W.chainIdx = 1; P.startAttack('primary');
       const kind = P.attack.kind, sp = es.map(() => 0); let moved = 0;
       await new Promise(r => { const t = () => {
         es.forEach((e, i) => { sp[i] = Math.max(sp[i], Math.hypot(e.vel.x, e.vel.z)); e.vel.set(0, 0, 0); }); hold();

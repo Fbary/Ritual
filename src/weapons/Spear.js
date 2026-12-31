@@ -76,8 +76,8 @@ class SpearThrust extends Attack {
     if (t >= HIT_AT && t <= ACTIVE_T + 0.05) deflectArrows(this.reach + 0.6);
   }
   pose(m, u) { thrustPose(m, u); this.weapon.slide = slideAt(this.tier.long ? LONG_SLIDE : THRUST_SLIDE, u); }
-  clashes(t) { return t <= ACTIVE_T; }
-  stop(p) { this.weapon.chainBroken = true; }
+  get clashes() { const t = this.p.atkT; return t <= ACTIVE_T; }
+  stop(p) { this.weapon.chainBreak(); }
   hit(p) {
     const len = this.reach, w = p.stats.get('atkWidth'), kb = this.weapon.steps > 1 ? SPEAR_COMBO_KB : 1;
     const s = this.cur = p.has('wrath') ? this.stabW : this.stab;
@@ -135,8 +135,8 @@ class SpearSweep extends Attack {
     }
   }
   pose(m, u) { spearSweepPose(m, u); this.weapon.slide = slideAt(SWEEP_SLIDE, u); }
-  stop(p) { this.weapon.chainBroken = true; }
-  clashes(t) { return t >= SWEEP_HIT_AT && t <= SWEEP_HIT_END; }
+  stop(p) { this.weapon.chainBreak(); }
+  get clashes() { const t = this.p.atkT; return t >= SWEEP_HIT_AT && t <= SWEEP_HIT_END; }
   hit(p) {
     let hit = false;
     for (const d of enemies) {
@@ -188,8 +188,8 @@ class SpearFlurry extends Attack {
     } else if (t > d - 0.06) s = GRIP;
     this.weapon.slide = s;
   }
-  clashes(t) { return t >= 0.05 && t <= this.duration - 0.1; }
-  stop(p) { this.weapon.chainBroken = true; }
+  get clashes() { const t = this.p.atkT; return t >= 0.05 && t <= this.duration - 0.1; }
+  stop(p) { this.weapon.chainBreak(); }
   jab(p, last) {
     showSweep(p, this.sweep); this.sweep.mat.opacity = 0.8; spearStrike();
     for (const el of infusions(this)) {

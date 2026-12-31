@@ -6,7 +6,6 @@ import {DEG} from '../core.js';
 import {ACTIVE_T, AIM_RANGE, ATK_ARC, ATK_CD, ATK_RANGE, ATK_T, BACK_HIT_AT, BACK_T, BASH_DASH_AT, BASH_DASH_T, BASH_DASH_V, BASH_T,
         COMBO_KB, FIN_CD, FIN_HIT_AT, FIN_LUNGE, FIN_T, FIN_W,
         GALE_ARC, GALE_FORCE, GALE_LEN, GALE_T, GUARD_ARC, GUARD_RANGE, HIT_AT, LUNGE} from '../data/tuning.js';
-import {Hit, resolveHit} from '../combat/Hit.js';
 import {inArc, knockDir, showSweep} from '../combat.js';
 import {backslashPose, bashPose, finisherPose, makeStab, makeSweep, slashPose} from '../entities/models.js';
 import {makeRam, updateRam} from '../fx/ram.js';
@@ -16,7 +15,7 @@ import {infusions} from '../combat/infusion.js';
 import {crystalRect, frostSwing} from '../fx/frost.js';
 import {areaTrail, swingTrail} from '../fx/swingTrail.js';
 import {inRect} from './Spear.js';
-import {Attack} from './Attack.js';
+import {Attack, BLADE_PHASES} from './Attack.js';
 import {Weapon} from './Weapon.js';
 import {SWORD_GRIP, SWORD_RUN_GRIP} from '../entities/guard.js';
 import {runArm} from '../entities/run.js';
@@ -37,7 +36,7 @@ const SPEC = [
   {t: FIN_T, hitAt: FIN_HIT_AT, pose: finisherPose},
 ];
 const SWORD_RUN_TILT = 0.5;   // in corsa: lama inclinata in avanti (rad dalla verticale)
-class SwordSlash extends Attack {
+class SwordSlash extends Attack {   // fasi: BLADE_PHASES (Attack.js)
   constructor(weapon, idx = 0) {
     super(weapon, KINDS[idx]);
     this.idx = idx; this.spec = SPEC[idx];
@@ -47,7 +46,8 @@ class SwordSlash extends Attack {
   get duration() { return this.spec.t; }
   get spentAt() { return 0.55; }
   get cooldown() { return this.idx === 2 ? FIN_CD : null; }
-  get activeEnd() { return this.spec.hitAt + (ACTIVE_T - HIT_AT); }
+  get hitAt() { return this.spec.hitAt; }
+  get activeEnd() { return this.hitAt + (ACTIVE_T - HIT_AT); }
   get hasNext() { return this.idx < this.weapon.steps - 1; }
   get tier() { return this.weapon.tier('primary')[this.kind]; }   // {range, arc, kb, gale}: valori di questo colpo al livello di adesso
   get reach() { return this.weapon.owner.stats.get('atkRange') * this.tier.range; }   // portata (chiusura: lunghezza dell'affondo)
@@ -57,14 +57,9 @@ class SwordSlash extends Attack {
     p.vel.x += Math.sin(p.yaw) * l; p.vel.z += Math.cos(p.yaw) * l;
     this.weapon.chainStart(this);
   }
-  step(p, prev, t) {
-    const at = this.spec.hitAt;
-    if (prev < at && t >= at) this.hit(p);
-    if (t >= at && t <= this.activeEnd + 0.05) this.idx === 2 ? deflectArrows(this.reach + 0.6) : deflectArrows();   // finestra per deviare le frecce
-  }
+  deflect() { this.idx === 2 ? deflectArrows(this.reach + 0.6) : deflectArrows(); }
   pose(m, u) { this.spec.pose(m, u); }
-  clashes(t) { return t <= this.activeEnd; }
-  stop(p) { this.weapon.chainBroken = true; }   // interrotto (colpito, scontro di lame, bordo): la combo si spezza
+  stop(p) { this.weapon.chainBreak(); }   // interrotto (colpito, scontro di lame, bordo): la combo si spezza
   sweepFor(color, half) {
     const k = color + ':' + half;
     return this.sweeps[k] || (this.sweeps[k] = makeSweep(color, 1, half));
@@ -81,14 +76,7 @@ class SwordSlash extends Attack {
       if (el === 'frost') frostSwing(p, rng, arc, mode);
       else swingTrail(p, rng, arc, mode, el);   // 'fire' o 'spark'
     }
-    let hit = false;
-    for (const d of enemies) {
-      if (!d.active || d.st !== 'ground' || d.hitId === game.atkId || !inArc(p, d, rng, arc)) continue;
-      d.hitId = game.atkId;
-      const [kx, kz] = knockDir(p, d);
-      if (resolveHit(new Hit(p, d, kx, kz, {kb: this.kb, src: this})) === 'hit') hit = true;   // altrimenti parato (scudo, guardia, scontro di lame)
-    }
-    if (hit) { hitstop(0.07); shake(0.22); game.events.emit('hitLanded'); }
+    if (this.strike(p, d => inArc(p, d, rng, arc), this.kb)) { hitstop(0.07); shake(0.22); game.events.emit('hitLanded'); }
   }
   // chiusura: affondo frontale, rettangolo davanti lungo reach (l'impronta schizza in avanti fino alla punta); al livello 5 l'onda d'urto
   thrust(p) {
@@ -99,13 +87,7 @@ class SwordSlash extends Attack {
       const t = areaTrail({x: p.pos.x, z: p.pos.z, yaw: p.yaw, shape: 'rect', len, w, pal: el});
       if (el === 'frost') crystalRect(p, len, w, t);
     }
-    let hit = false;
-    for (const d of enemies) {
-      if (!d.active || d.st !== 'ground' || d.hitId === game.atkId || !inRect(p, d, len, w)) continue;
-      d.hitId = game.atkId;
-      const [kx, kz] = knockDir(p, d);
-      if (resolveHit(new Hit(p, d, kx, kz, {kb: this.kb, src: this})) === 'hit') hit = true;
-    }
+    const hit = this.strike(p, d => inRect(p, d, len, w), this.kb);
     thrustDust(p.pos.x, p.pos.z, p.yaw, len, w);   // polvere all'impatto
     if (this.tier.gale) this.weapon.gale.fire(p);
     if (hit) { hitstop(0.11); shake(0.4); game.events.emit('hitLanded'); }
@@ -118,10 +100,12 @@ class SwordSlash extends Attack {
     this.stabW.mat.opacity = Math.max(0, this.stabW.mat.opacity - dt * 2.2);
   }
   reset(p) {
+    super.reset(p);
     for (const s of Object.values(this.sweeps)) s.mat.opacity = 0;
     if (this.stab) { this.stab.mat.opacity = 0; this.stabW.mat.opacity = 0; this.grow = 1; }
   }
 }
+SwordSlash.PHASES = BLADE_PHASES;
 
 // ---------- colpo d'elsa: spada rovesciata, scatto in avanti, il corpo travolge chi ha davanti ----------
 // Nessun danno, ignora parate e scudi, spinge forte e interrompe l'attacco del nemico.
@@ -132,30 +116,19 @@ class PommelBash extends Attack {
     super(weapon, 'bash');
     this.ram = makeRam(weapon.owner.m.g);   // fronte d'urto davanti al corpo
     this.arc = makeSweep(PAL.player, GUARD_RANGE / ATK_RANGE, GUARD_ARC / DEG);   // arco del livello 3
-    this.dashT = 0; this.dx = 0; this.dz = 1;
+    this.dx = 0; this.dz = 1;
   }
   get tier() { return this.weapon.tier('secondary'); }   // {dash, force, range, arc, guard}
-  get dashT0() { return this.tier.dash; }
-  get duration() { return BASH_T + this.dashT0 - BASH_DASH_T; }
+  get duration() { return BASH_T + this.tier.dash - BASH_DASH_T; }
   get spentAt() { return 0.4; }
   get releaseAt() { return BASH_DASH_AT; }   // bagliore della secondaria: lampo all'impugnatura quando scatta
   begin(p) { p.vel.x *= 0.3; p.vel.z *= 0.3; }   // si pianta, poi scatta
-  step(p, prev, t) {
-    if (prev < BASH_DASH_AT && t >= BASH_DASH_AT) { this.dashT = this.dashT0; this.dx = Math.sin(p.yaw); this.dz = Math.cos(p.yaw); this.ram.burst = 0.6; }
-    if (this.dashT > 0) {
-      this.hit(p);
-      if (this.tier.guard) { showSweep(p, this.arc); this.arc.mat.opacity = 0.6; deflectArrows(GUARD_RANGE + 0.6, GUARD_ARC + 15 * DEG); }
-    }
+  dash(p) { this.phaseT = this.tier.dash; this.dx = Math.sin(p.yaw); this.dz = Math.cos(p.yaw); this.ram.burst = 0.6; }
+  sweep(p) {   // a ogni frame dello scatto
+    this.hit(p);
+    if (this.tier.guard) { showSweep(p, this.arc); this.arc.mat.opacity = 0.6; deflectArrows(GUARD_RANGE + 0.6, GUARD_ARC + 15 * DEG); }
   }
   pose(m, u) { bashPose(m, u); }
-  get driving() { return this.dashT > 0; }
-  drive(p, dt) {
-    if (this.dashT <= 0) return false;
-    this.dashT -= dt;
-    p.vel.x = this.dx * BASH_DASH_V; p.vel.z = this.dz * BASH_DASH_V;
-    return true;
-  }
-  stop(p) { this.dashT = 0; }
   hit(p) {
     const {range, arc, force} = this.tier;
     let hit = false;
@@ -170,9 +143,15 @@ class PommelBash extends Attack {
       hitstop(0.08); shake(0.3); game.events.emit('shoveLanded', {attack: this});
     }
   }
-  update(p, dt) { updateRam(this.ram, dt, this.dashT > 0); if (this.dashT <= 0) this.arc.mat.opacity = Math.max(0, this.arc.mat.opacity - dt * 2.2); }
-  reset(p) { this.dashT = 0; this.arc.mat.opacity = 0; }
+  update(p, dt) { updateRam(this.ram, dt, this.driving); if (!this.driving) this.arc.mat.opacity = Math.max(0, this.arc.mat.opacity - dt * 2.2); }
+  reset(p) { super.reset(p); this.arc.mat.opacity = 0; }
 }
+PommelBash.PHASES = {
+  plant:   {until: BASH_DASH_AT, then: 'dash'},   // si pianta
+  dash:    {then: 'recover', stop: 'recover', enter: a => a.dash(a.p), update: (a, dt, {p}) => a.sweep(p),
+            drive: (a, p) => { p.vel.x = a.dx * BASH_DASH_V; p.vel.z = a.dz * BASH_DASH_V; }},
+  recover: {},
+};
 
 const BLADE_READY = new THREE.Color(PAL.player), BLADE_COOL = new THREE.Color(0xe4ebf0);
 const FULLER_READY = new THREE.Color(PAL.playerDark), FULLER_COOL = new THREE.Color(0xb9c4cc);

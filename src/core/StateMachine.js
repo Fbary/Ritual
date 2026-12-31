@@ -2,6 +2,8 @@
 //   stato: {t, then, enter(o, from), update(o, dt, ctx), exit(o, to), ...}
 //   t: durata (s): entrando, il timer del proprietario riparte da t (go(nome, t) la sostituisce per quel passaggio)
 //   then: stato in cui si passa quando il timer arriva a 0 (dopo update)
+//   until: al posto di t, l'istante in cui lo stato finisce su un orologio del proprietario (un numero o una funzione del
+//     proprietario): lo controlla advance(orologio), che può attraversare più stati in un fotogramma (mosse d'arma, weapons/Attack.js)
 //   enter / exit: all'ingresso / all'uscita, da qualunque parte si arrivi o si vada
 //   update: ogni fotogramma; restituisce il nome dello stato successivo (o niente), oppure chiama go() da sé
 //   Altri campi (es. pose) li legge il proprietario.
@@ -28,6 +30,10 @@ export class StateMachine {
     const next = st.update ? st.update(o, dt, ctx) : null;
     if (o[this.key] !== s0) return;                 // update (o un colpo durante update) ha già cambiato stato
     if (next) this.go(next);
-    else if (st.then && o[this.timer] <= 0) this.go(st.then);
+    else if (st.then && st.until == null && o[this.timer] <= 0) this.go(st.then);
+  }
+  advance(clock) {
+    const o = this.o;
+    for (let st = this.def; st.until != null && clock >= (typeof st.until === 'function' ? st.until(o) : st.until); st = this.def) this.go(st.then);
   }
 }

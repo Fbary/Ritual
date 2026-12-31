@@ -55,7 +55,7 @@ class Player extends Entity {
     const a = this.weapon.attack(slot);
     this.attack = a; this.atkT = 0;
     game.atkCd = game.atkCdMax = a.cooldown ?? this.weapon.cooldown; game.atkId++; a.swing = (a.swing || 0) + 1;   // swing: esecuzione della mossa (Thunder)
-    a.begin(this);
+    a.start(this);
     game.events.emit('attackStarted', {attack: a});
   }
   // avanza la mossa in corso; false se è stata interrotta prima di mettersi in posa (es. scontro di lame)
@@ -72,7 +72,7 @@ class Player extends Entity {
   }
   get attacking() { return this.atkT >= 0 && !!this.attack; }
   get moveScale() { return this.attacking ? this.attack.moveScale : 1; }
-  get bladeActive() { return this.attacking && this.attack.clashes(this.atkT); }   // può incrociare le lame nemiche
+  get bladeActive() { return this.attacking && this.attack.clashes; }   // può incrociare le lame nemiche
   get attackDriving() { return this.attacking && this.attack.driving; }
   driveAttack(dt) { return this.attacking && this.attack.drive(this, dt); }
   stopAttackMotion() { if (this.attack) this.attack.stop(this); }
