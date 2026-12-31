@@ -16,8 +16,7 @@ export class ThunderFavor extends Favor {
   }
   choose() {
     if (this.maxed) { thunderStorm(); return; }   // Thunder Storm
-    this.level++; game.thunderLv = this.level;
+    this.level++;   // livello dell'elemento: combat/elements.js
     game.screenFx.flash('radial-gradient(ellipse at center,rgba(255,250,200,.12) 30%,rgba(240,220,90,.4) 100%)');
   }
-  reset() { super.reset(); game.thunderLv = 0; }
 }

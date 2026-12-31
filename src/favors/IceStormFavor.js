@@ -23,8 +23,7 @@ export class IceFavor extends Favor {
   }
   choose() {
     if (this.maxed) { iceStorm(); return; }   // Ice Storm
-    this.level++; game.iceLv = this.level;
+    this.level++;   // livello dell'elemento: combat/elements.js
     game.screenFx.flash('radial-gradient(ellipse at center,rgba(160,225,255,.12) 30%,rgba(90,190,255,.4) 100%)');
   }
-  reset() { super.reset(); game.iceLv = 0; }
 }

@@ -4,7 +4,9 @@
 import {EDGE, R} from '../../core.js';
 import {game} from '../../core/game.js';
 import {ease} from '../../core/math.js';
-import {BASH_KB, BASH_STUN, FRICTION, F_ACC, KB} from '../../data/tuning.js';
+import {BASH_KB, BASH_STUN, FRICTION, F_ACC, HURT_STUN, KB} from '../../data/tuning.js';
+import {BODIES} from '../../data/bodies.js';
+import {Stats} from '../../combat/Stats.js';
 import {ARCHETYPES} from '../../data/archetypes.js';
 import {makeSweep} from '../models.js';
 import {PAL} from '../../data/palette.js';
@@ -20,6 +22,7 @@ export class Enemy extends Entity {
     super(model);
     this.type = type;
     this.arch = ARCHETYPES[type];     // dati dell'archetipo (src/data/archetypes.js)
+    this.stats = new Stats({dmg: this.arch.dmg ?? 1});   // danno dei suoi colpi (Hit)
     this.active = false;
     this.sweep = makeSweep(PAL.danger);   // il colpo nemico è rosso come il suo preavviso
   }
@@ -27,6 +30,7 @@ export class Enemy extends Entity {
   get roamAi() { return 'approach'; }
   // attesa prima del primo attacco
   initialCd() { return 0.6 + Math.random() * 1.4; }
+  get body() { return BODIES[this.arch.body || 'human']; }
   absorbsArea() { return false; }   // un effetto ad area che non si para (Flame Storm): true se lo assorbe senza subirlo (bolla del Sorcerer)
   spawn(x, z) {
     const F = this;
@@ -61,19 +65,21 @@ export class Enemy extends Entity {
   }
   // il nemico con lo scudo verso (sx, sz) para i colpi da quella direzione
   shieldBlocks(sx, sz) { return false; }
-  // colpo andato a segno (spadata o freccia deviata)
+  // colpo andato a segno (vedi resolveHit): hit.dmg di danno, spinta kb × KB × arch.kbTaken, stordimento hit.stun / arch.stun
   hurt(hit) {
-    const d = this, {kx, kz, kb = 1} = hit;
+    const d = this, {kx, kz, kb = 1} = hit, dmg = hit.dmg ?? 1;
+    if (hit.element === 'fire' && d.hp <= dmg) { d.charDeath(); return; }   // fuoco letale: annerito, niente sangue
     game.events.emit('enemyDamage', {enemy: d, hit});   // prima del danno: scarica lo stato Thunder (combat/status/Thunder.js)
-    d.hp -= hit.dmg || 1;
+    d.hp -= dmg;
     if (d.hp <= 0) {
       d.setDeadEyes(true);   // prima di staccare testa / busto: le copie hanno già le X
       const fz = d.statuses.get('frozen'); if (fz) fz.shatter(d, kx, kz);
       d.die(kx, kz);
       return;
     }
-    d.vel.x = kx * KB * kb; d.vel.z = kz * KB * kb;
-    d.flash = 0.14; d.atkT = -1; d.stun = 0.45;
+    const kt = d.arch.kbTaken ?? 1;
+    d.vel.x = kx * KB * kb * kt; d.vel.z = kz * KB * kb * kt;
+    d.flash = 0.14; d.atkT = -1; d.stun = hit.stun ?? d.arch.stun ?? HURT_STUN;
     emitBlood(d.pos.x, 1.6, d.pos.z, kx, kz, 10);
     if (d.m.bladeMat) d.m.bladeMat.emissive.setScalar(0);
     d.onHurt();
@@ -129,7 +135,7 @@ export class Enemy extends Entity {
     if (e.charred) {   // carbone: posa bloccata, poi il mucchietto di pezzi neri (l'energia va comunque al teschio, senza macchia)
       if (!e.shattered && e.deadT >= CHAR_HOLD) {
         e.shattered = true; e.m.g.visible = false;
-        crumble(e.pos.x, e.pos.z, e.blob ? 1.0 : 2.6, e.blob ? 0.8 : 0.55, CUT_GONE - CHAR_HOLD);
+        crumble(e.pos.x, e.pos.z, e.body.ash[0], e.body.ash[1], CUT_GONE - CHAR_HOLD);
         startAbsorb(e.pos.x, e.pos.z, true, game.charged, e.arch.charge);
       }
       return;

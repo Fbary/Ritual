@@ -1,6 +1,5 @@
 // Ritual — Bolt dello stato Thunder: una saetta a zigzag tra due nemici, bianca dentro e gialla attorno, per THUNDER_STUN secondi
 // (il bersaglio intanto è paralizzato). Segue i due nemici; lo zigzag cambia a scatti (tremolio), sul bersaglio crepitano schegge.
-import {scene} from '../render/world.js';
 import {emitSpark} from './fire.js';
 import {fxPool, ghost} from './instanced.js';
 import {THUNDER_STUN} from '../data/tuning.js';
@@ -12,7 +11,7 @@ const RELAY = 0.045;           // ogni quanto cambia lo zigzag (s)
 const FADE = 0.3;              // ultima parte della durata in dissolvenza
 const JITTER = 0.3, JITTER_K = 0.05;   // scarto laterale massimo dei punti intermedi: 0.3 m + 5% della lunghezza (salti fino a 18 m)
 const bolts = [];
-const chest = e => e.blob ? 0.6 : 1.3;
+const chest = e => e.body.chest;
 function makeBolt() {
   const layer = (color, opacity) => {
     const mat = {color: new THREE.Color(color), opacity};   // condiviso dai segmenti dello strato (istanze di fx/instanced.js)

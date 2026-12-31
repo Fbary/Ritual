@@ -1,6 +1,7 @@
 // Ritual — base di tutti i personaggi (player e nemici): posizione, velocità, modello, caduta, camminata
 import {GRAV} from '../core.js';
 import {StatusSet} from '../combat/status/StatusEffect.js';
+import {BODIES} from '../data/bodies.js';
 export class Entity {
   constructor(model) {
     this.m = model;
@@ -13,6 +14,8 @@ export class Entity {
   hasFlag(f) { return this.statuses.hasFlag(f); }
   // colpo in arrivo (vedi resolveHit): parato? subito? ignorato da immune?
   blockHit(hit) { return false; }
+  get body() { return BODIES.human; }   // forma per gli effetti attaccati al corpo (data/bodies.js)
+  rejects(status) { return false; }      // non accetta questo stato (oggetto o id; anche 'stun'): es. Sorcerer appena rotta la bolla
   get magicWard() { return false; }   // scudo magico (bolla del Sorcerer): i colpi parati lì non portano infusioni
   hurt(hit) {}
   shrugOff(hit) {}

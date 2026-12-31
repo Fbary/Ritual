@@ -13,15 +13,18 @@ import {emitPuff} from '../fx/fire.js';
 import {camera} from '../render/camera.js';
 import {vacuumLoot} from './pickups.js';
 import {emitSparks} from '../fx/sparks.js';
+import {addHitMod} from '../combat/Hit.js';
+import {elementLevel} from '../combat/elements.js';
 
 const ORDER = ['strength', 'elemental', 'magnet'];
-const ELEMENT_FX = [['fire', () => game.flameLv], ['frost', () => game.iceLv], ['spark', () => game.thunderLv]];
+const ELEMENT_FX = ['fire', 'frost', 'spark'].map(el => [el, () => elementLevel(el)]);
 
 // stessa esecuzione dello stesso colpo (scosse del martello e colpi della raffica sono esecuzioni a sé)
 const sameAttack = (a, src) => a && a.src === src && a.swing === src.swing && a.idx === src.hitIdx && a.n === src.n;
 
 export class Potions {
   constructor() {
+    addHitMod(hit => this.onPlayerHit(hit));   // colpi del player a segno: danno doppio, elementi sicuri
     this.el = document.getElementById('potions');
     this.count = {}; this.last = {}; this.fxT = 0;
     game.events.on('waveCleared', () => this.waveCleared());
@@ -45,7 +48,7 @@ export class Potions {
   onPlayerHit(hit) {
     if (!hit.src || hit.attacker !== P) return;
     if (this.spend('strength', hit.src)) {
-      hit.dmg = STRENGTH_MULT;
+      hit.dmg *= STRENGTH_MULT;
       const t = hit.target.pos; emitSparks(t.x, 1.3, t.z, 14);
     }
     if (this.spend('elemental', hit.src)) hit.sure = true;

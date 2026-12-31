@@ -8,15 +8,16 @@ import {emitFrost} from '../../fx/fire.js';
 import {Frozen} from './Frozen.js';
 import {StatusEffect} from './StatusEffect.js';
 import {enemies} from '../../entities/enemies/pool.js';
+import {elementLevel} from '../elements.js';
 export class Chilled extends StatusEffect {
-  constructor() { super('chill', CHILL_T); this.speed = CHILL_SPEED[game.iceLv || 0]; }
+  constructor() { super('chill', CHILL_T); this.speed = CHILL_SPEED[elementLevel('frost')]; }
   update(e, dt) {
     if (!e.active || e.st !== 'ground') { e.statuses.remove(this); return; }
     this.t -= dt;
     // nuvolette leggere che girano attorno al corpo
-    const h = e.blob ? 0.9 : 2.1;
+    const h = e.body.frost;
     if (Math.random() < dt * 18) {
-      const a = Math.random() * Math.PI * 2, r = e.blob ? 0.8 : 0.6;
+      const a = Math.random() * Math.PI * 2, r = e.body.frostR;
       emitFrost(e.pos.x + Math.sin(a) * r, h * Math.random(), e.pos.z + Math.cos(a) * r, Math.cos(a) * 0.8, 0.3 + Math.random() * 0.4, -Math.sin(a) * 0.8, 0.7, 0.3);
     }
     if (this.t <= 0) e.statuses.remove(this);
@@ -25,7 +26,7 @@ export class Chilled extends StatusEffect {
 }
 // applica il gelo: la prima volta Freeze (rallentato), la seconda (già in Freeze) blocco di ghiaccio. Già nel ghiaccio: niente
 export function chill(e) {
-  if (!e.active || e.st !== 'ground' || e.has('frozen') || e.warded) return null;   // (warded: Sorcerer che ha appena perso la bolla)
+  if (!e.active || e.st !== 'ground' || e.has('frozen') || e.rejects('chill')) return null;   // (es. Sorcerer che ha appena perso la bolla)
   if (e.has('chill')) { e.statuses.remove('chill'); e.statuses.add(new Frozen()); game.events.emit('iceBlock', {enemy: e}); return 'frozen'; }
   e.statuses.add(new Chilled());
   for (let i = 0; i < 6; i++) emitFrost(e.pos.x + (Math.random() - 0.5), 0.4 + Math.random(), e.pos.z + (Math.random() - 0.5), 0, 0.5, 0, 0.6, 0.34);
@@ -33,7 +34,7 @@ export function chill(e) {
 }
 // livello 5: chi muore in Freeze lo passa ai vicini (anche caduto dall'arena)
 game.events.on('enemyKilled', ({enemy: e}) => {
-  if ((game.iceLv || 0) < 5 || !e.has('chill')) return;
+  if (elementLevel('frost') < 5 || !e.has('chill')) return;
   for (let i = 0; i < 10; i++) emitFrost(e.pos.x + (Math.random() - 0.5), 0.4 + Math.random(), e.pos.z + (Math.random() - 0.5), (Math.random() - 0.5) * 5, 0.6, (Math.random() - 0.5) * 5, 0.6, 0.4);
   for (const o of enemies) if (o !== e && o.active && o.st === 'ground' && !o.has('frozen') && Math.hypot(o.pos.x - e.pos.x, o.pos.z - e.pos.z) < ICE_SPREAD_R) {
     o.statuses.add(new Chilled());

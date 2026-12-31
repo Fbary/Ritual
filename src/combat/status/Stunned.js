@@ -27,7 +27,7 @@ export class Stunned extends StatusEffect {
   // render gira per ogni nemico attivo, anche morto o in caduta: lì le stelline si tolgono (update non lo vede più)
   render(e) {
     if (this.gone(e)) { e.statuses.remove(this); return; }
-    e.stunStars.position.set(e.pos.x, (e.blob ? 1.35 : 2.75) + Math.sin(this.t * 7) * 0.05, e.pos.z);
+    e.stunStars.position.set(e.pos.x, e.body.top + Math.sin(this.t * 7) * 0.05, e.pos.z);
     e.stunStars.rotation.y = this.t * 6;
   }
 }

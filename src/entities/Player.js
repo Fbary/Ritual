@@ -5,7 +5,7 @@ import {game} from '../core/game.js';
 import {angDiff, lerpAngle} from '../core/math.js';
 import {KB_PLAYER, MAGNET_R, SHIELD_BACK_ARC, SHIELD_COLOR, SHIELD_GUARD_ARC, SHIELD_WORN, STUN_PLAYER, INVULN,
         TEETER_BACK, TEETER_MAX_V, TEETER_OUT_RATE, TEETER_SAVE, TEETER_SHOVE, TEETER_T, WALK_KNEE, WALK_KNEE_BASE, WALK_KNEE_POW} from '../data/tuning.js';
-import {EDGE, R} from '../core.js';
+import {R} from '../core.js';
 const TEETER_R = R - 0.3;   // dove si resta in bilico: piedi sulla pietra, busto sporto sul vuoto
 import {emitPebbles} from '../fx/debris.js';
 import {Stats} from '../combat/Stats.js';
@@ -33,7 +33,7 @@ class Player extends Entity {
     this.shieldBack = false;   // con un'arma a due mani lo scudo va sulla schiena
     this.teeterT = -1; this.teeterLeft = 0;
     // statistiche: il base lo danno l'arma (portata, ampiezza, mira) e i power-up (magnete), i favor aggiungono modificatori
-    this.stats = new Stats({magnet: MAGNET_R});
+    this.stats = new Stats({magnet: MAGNET_R, dmg: 1});   // dmg: danno dei suoi colpi (Hit)
     this.weapon = null;   // impugnata con equip() (main.js)
     this.attack = null;   // mossa in corso (valida se atkT >= 0)
   }

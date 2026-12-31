@@ -16,8 +16,7 @@ export class FlameFavor extends Favor {
   }
   choose() {
     if (this.maxed) { flameStorm(e => e.absorbsArea() || burn(e)); return; }   // Flame Storm (la bolla del Sorcerer scoppia e lo protegge)
-    this.level++; game.flameLv = this.level;
+    this.level++;   // livello dell'elemento: combat/elements.js
     game.screenFx.flash('radial-gradient(ellipse at center,rgba(255,170,60,.1) 30%,rgba(230,90,20,.4) 100%)');
   }
-  reset() { super.reset(); game.flameLv = 0; }
 }

@@ -1,4 +1,5 @@
-// Ritual — infusioni dei favor sui colpi della combo: fuoco (Infuse Flame, game.flameLv), gelo (Infuse Ice, game.iceLv) e tuono (Infuse Thunder, game.thunderLv).
+// Ritual — infusioni dei favor sui colpi della combo: fuoco (Infuse Flame), gelo (Infuse Ice) e tuono (Infuse Thunder):
+// il livello di ognuno è quello del suo favor (combat/elements.js).
 // Dal livello 1 ogni colpo del primario sbloccato è infuso (tutta weapon.combo; martello: l'area e le scosse); il livello dice
 // la probabilità di applicare lo stato a chi colpiscono (INFUSE_CHANCE) e, ai livelli 3 e 5, l'intensità dello stato (vedi i singoli stati).
 // Il secondario non è infuso. Le infusioni si sommano (tiri separati).
@@ -12,11 +13,12 @@ import {burn} from './status/Burning.js';
 import {chill} from './status/Chilled.js';
 import {charge} from './status/Thunder.js';
 import {infuseReady} from './status/infuseCd.js';
+import {elementLevel} from './elements.js';
 // key: tavolozza delle particelle (fx/fire.js) · lv: livello del favor · apply: lo stato
 const ELEMENTS = [
-  {key: 'fire', lv: () => game.flameLv || 0, apply: burn},
-  {key: 'frost', lv: () => game.iceLv || 0, apply: chill},
-  {key: 'spark', lv: () => game.thunderLv || 0, apply: charge},
+  {key: 'fire', lv: () => elementLevel('fire'), apply: burn},
+  {key: 'frost', lv: () => elementLevel('frost'), apply: chill},
+  {key: 'spark', lv: () => elementLevel('spark'), apply: charge},
 ];
 // indice del colpo: quello della combo, o quello che la mossa dichiara (hitIdx: le scosse del colpo a terra del martello)
 const comboIdx = a => { if (a && a.hitIdx != null) return a.hitIdx; const w = a && a.weapon; return w && w.combo ? w.combo.indexOf(a) : -1; };

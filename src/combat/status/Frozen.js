@@ -11,6 +11,7 @@ import {infuseCooldown} from './infuseCd.js';
 import {hitstop, shake} from '../../core/juice.js';
 import {system} from '../../core/systems.js';
 import {enemies} from '../../entities/enemies/pool.js';
+import {elementLevel} from '../elements.js';
 import {add, strikeLight} from '../../fx/glow.js';
 import {emitSparks} from '../../fx/sparks.js';
 const ICE_T = 8, ICE_BLINK = 3, ICE_FRICTION = 4;   // ultimi 3 s: il ghiaccio lampeggia
@@ -26,7 +27,7 @@ export function iceBit(x, y, z, vx, vy, vz, life, s, grav) {
   k.m.scale.setScalar(s);   // già della sua misura nel primo frame (anche se nasce dopo updateIceBits)
 }
 function makeIce(e) {   // blocchi di ghiaccio attorno al corpo (in coordinate del mondo, non scalati col modello)
-  const g = new THREE.Group(), slime = !!e.blob;
+  const g = new THREE.Group(), slime = e.body.ice === 'low';
   const H = slime ? 1.1 : 2.6, R = slime ? 0.8 : 0.75;
   const blocks = slime ? [[0, 0.45, 0, 1.5, 0.95, 1.4], [0.35, 0.8, 0.2, 0.8, 0.7, 0.8], [-0.4, 0.3, -0.2, 0.7, 0.6, 0.9]]
     : [[0, 0.5, 0, 1.3, 1.0, 1.2], [0.1, 1.35, 0, 1.15, 1.0, 1.05], [-0.15, 2.15, 0.05, 0.95, 0.9, 0.95], [0.5, 0.9, 0.3, 0.6, 0.9, 0.6], [-0.55, 1.6, -0.25, 0.6, 0.8, 0.6], [0.35, 2.4, -0.3, 0.45, 0.6, 0.5]];
@@ -79,7 +80,7 @@ export class Frozen extends StatusEffect {
     }
     emitSparks(e.pos.x, 1.2, e.pos.z, 10);
     // livello 5: le schegge chiudono nel blocco chi è vicino (gelato o no)
-    if ((game.iceLv || 0) >= 5) for (const o of enemies) if (o !== e && o.active && o.st === 'ground' && !o.has('frozen') && Math.hypot(o.pos.x - e.pos.x, o.pos.z - e.pos.z) < ICE_SPREAD_R) {
+    if (elementLevel('frost') >= 5) for (const o of enemies) if (o !== e && o.active && o.st === 'ground' && !o.has('frozen') && Math.hypot(o.pos.x - e.pos.x, o.pos.z - e.pos.z) < ICE_SPREAD_R) {
       o.statuses.remove('chill'); o.statuses.add(new Frozen()); game.events.emit('iceBlock', {enemy: o});
     }
     strikeLight.color.setHex(0x9fdcff);

@@ -18,6 +18,12 @@ rosso = i nemici e i loro preavvisi; arancio, azzurro e giallo = fuoco, ghiaccio
     il loop di `main.js` quelli in tempo reale (`ui`, `realtime`) e il reset della partita li ripulisce tutti. Un effetto nuovo è un file solo
   - Nessun ciclo di import tra i moduli: ognuno dipende solo da quelli più in basso (`player-health.js` riceve il colpo dal bus, evento
     `playerDamaged`; i drop dei nemici, cuori compresi, sono in `progression/pickups.js`; `startGame` e `showMenu` sono in `game.js`)
+  - Danno: ogni colpo è un `Hit` (`combat/Hit.js`) risolto da `resolveHit`, anche la bruciatura e i Bolt del tuono (`element: 'fire' / 'lightning'`).
+    Il `Hit` porta `dmg` (di base la statistica `dmg` di chi colpisce, 1), `stun`, `kb` ed `element`; `Enemy.hurt` toglie `dmg`, usa lo stordimento e la
+    spinta dell'archetipo (`stun`, `kbTaken` in `data/archetypes.js`, di base `HURT_STUN` e 1) e manda in carbone chi muore di fuoco.
+    `addHitMod(fn)` aggiunge un modificatore ai colpi a segno (le pozioni lo usano; le passive future pure). Il livello di fuoco, gelo e tuono
+    è quello del loro favor (`combat/elements.js`, `elementLevel`). La forma del corpo per gli effetti attaccati (stelline, fiammella, brina,
+    scosse, saette, carbone, ghiaccio) è in `data/bodies.js` (`e.body`); `e.rejects(stato)` dice se un nemico rifiuta uno stato o lo stordimento
   - `src/core/juice.js` — impatto: `shake(v)`, `hitstop(v)`, `setImpact(stop, shake)`, `slowmo(t, scala)`; nessuno scrive più quei valori a mano
   - `src/input/` — `Input` (stick virtuale, tastiera, mouse, gamepad), `GamepadNav` (menu col pad), `Haptics` (vibrazione e rumble)
   - `src/ui/` — `Hud`, `MenuScreen` (Start Ritual, God's Champions, God's Requests, Exit), `ListPanel` (liste scorrevoli del menu), `UpgradesPanel` (nascosto), `FavorPanel` (le schede arma hanno in cima una fascia: viola "Primary · Tap" per la mossa al tocco,

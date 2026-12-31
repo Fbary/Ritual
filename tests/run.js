@@ -346,7 +346,7 @@ const tests = {
       const frames = n => new Promise(r => { let k = 0; const t = () => ++k > n ? r() : requestAnimationFrame(t); t(); });
       for (const e of __T.enemies) { e.active = false; e.m.g.visible = false; e.statuses.clear(); }
       __T.arm(weapon); const P = __T.P, W = P.weapon, g = __T.game;
-      g.flameLv = g.iceLv = g.thunderLv = 0; if (W.javLv != null) W.javLv = 0;
+      __T.elv.flame = __T.elv.ice = __T.elv.thunder = 0; if (W.javLv != null) W.javLv = 0;
       __T.spawnEnemyAt('sorcerer', 0, z); await new Promise(r => setTimeout(r, 300));
       const s = __T.enemies.find(e => e.active && e.type === 'sorcerer');
       s.pos.set(0, 0, z); s.vel.set(0, 0, 0); s.bubbleOn = true; s.ai = 'cast'; s.aiT = 9;
@@ -354,7 +354,7 @@ const tests = {
       if (setup === 'stun') W.javLv = 1;
       const {charge} = await import('/src/combat/status/Thunder.js');
       if (setup === 'thunder') {   // slime carico davanti al player, Sorcerer dietro: la spadata prende lo slime e il Bolt salta sul Sorcerer
-        g.thunderLv = 5; __T.spawnEnemyAt('slime', 0, 2.5); await new Promise(r => setTimeout(r, 250));
+        __T.elv.thunder = 5; __T.spawnEnemyAt('slime', 0, 2.5); await new Promise(r => setTimeout(r, 250));
         const sl = __T.enemies.find(e => e.active && e.type === 'slime'); sl.pos.set(0, 0, 2.2); sl.vel.set(0, 0, 0); sl.hp = 20; sl.cd = 9; charge(sl);
       }
       s.pos.set(0, 0, z); s.vel.set(0, 0, 0); P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = 0; g.atkCd = 0;
@@ -403,7 +403,7 @@ const tests = {
     assert(r.x === 1.35 && r.y === 1.35, 'dopo la ricomparsa la scala torna normale: ' + JSON.stringify(r));
     // Flame Storm: con la bolla su, la bolla scoppia e lui non brucia; un Fighter nello stesso giro brucia
     await fresh(); await frames(40);
-    await pg.T(() => { __T.spawnEnemyAt('fighter', 3, 0); const F = __T.game.favors.get('flame'); F.level = F.max; __T.game.flameLv = F.max; F.choose(); });
+    await pg.T(() => { __T.spawnEnemyAt('fighter', 3, 0); const F = __T.game.favors.get('flame'); F.level = F.max; __T.elv.flame = F.max; F.choose(); });
     await pg.waitForTimeout(1500);
     r = await pg.T(() => { const s = __T.enemies.find(e => e.type === 'sorcerer'), f = __T.enemies.find(e => e.type === 'fighter');
       return {sAlive: s.active && s.st === 'ground' && !s.charred, sHp: s.hp, bubble: s.bubbleOn, sBurn: s.has('burn'), fBurned: f.has('burn') || f.charred || !f.active}; });
@@ -494,7 +494,7 @@ const tests = {
       const g = __T.game, P = __T.P;
       for (const o of __T.enemies) { o.active = false; o.m.g.visible = false; }
       ['fighter', 'knight', 'slime'].forEach((k, i) => __T.spawnEnemyAt(k, -2 + i * 2, 2.5));
-      g.flameLv = g.iceLv = g.thunderLv = 3;
+      __T.elv.flame = __T.elv.ice = __T.elv.thunder = 3;
       // un paio di colpi infusi: fiamme, gelo, scosse, scintille, sangue
       const R = renderer.render.bind(renderer); let calls = 0, frames = 0, live = 0;
       renderer.render = (sc, c) => { R(sc, c); calls += renderer.info.render.calls; };
@@ -505,7 +505,7 @@ const tests = {
       }
       renderer.render = R;
       const loose = [I.fxPool, I.arcPool, I.addPool, I.solidPool].some(p => p.ghosts.some(m => m.parent));
-      g.flameLv = g.iceLv = g.thunderLv = 0;
+      __T.elv.flame = __T.elv.ice = __T.elv.thunder = 0;
       // ordine: due particelle (fiamma davanti, gelo dietro) e un velo trasparente in mezzo
       const pool = I.instPool({material: new THREE.MeshBasicMaterial({transparent: true, depthWrite: false}), sorted: true});
       const near = I.ghost(pool), far = I.ghost(pool);
@@ -538,13 +538,13 @@ const tests = {
       g.waves.phase = 'pause'; g.waves.t = 1e9;   // niente nemici: solo l'effetto
       for (const o of __T.enemies) { o.active = false; o.m.g.visible = false; }
       __T.arm('sword');
-      const KEY = {fire: 'flameLv', frost: 'iceLv', spark: 'thunderLv'};
+      const KEY = {fire: 'flame', frost: 'ice', spark: 'thunder'};
       for (const el of ['fire', 'frost', 'spark']) for (const lv of [1, 3, 5]) {
-        g.flameLv = g.iceLv = g.thunderLv = 0; g[KEY[el]] = lv;
+        __T.elv.flame = __T.elv.ice = __T.elv.thunder = 0; __T.elv[KEY[el]] = lv;
         // tre colpi per livello (le particelle sono casuali); puffs = particelle comparse (non dipende dal frame rate)
         let puffs = 0, arcs = 0, crystals = 0, trail = null;
         for (let rep = 0; rep < 3; rep++) {
-          g[KEY[el]] = lv;
+          __T.elv[KEY[el]] = lv;
           P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = 0; P.inv = 9; g.atkCd = 0;
           const before = new Set(g.swingTrails.filter(t => t.on));
           const seen = new Map(I.fxPool.ghosts.map(m => [m, m.rotation.x]));
@@ -558,11 +558,11 @@ const tests = {
             arcs = Math.max(arcs, I.arcPool.ghosts.filter(m => m.visible).length);
             for (const c of g.frostFx.crystals) if (c.on && cseen.get(c) !== c.s) { crystals++; cseen.set(c, c.s); }   // comparsi (c.s: casuale a ogni ciuffo), non dipende dal frame rate
           }
-          g.flameLv = g.iceLv = g.thunderLv = 0;
+          __T.elv.flame = __T.elv.ice = __T.elv.thunder = 0;
           for (let f = 0; f < 8; f++) await new Promise(res => requestAnimationFrame(res));
         }
-        out[el + lv] = {step: (g[KEY[el]] = lv, fxStep(el)), amp: trail && trail.mat.uniforms.amp.value, fadeT: trail && +trail.fadeT.toFixed(3), puffs, arcs, crystals};
-        g.flameLv = g.iceLv = g.thunderLv = 0;
+        out[el + lv] = {step: (__T.elv[KEY[el]] = lv, fxStep(el)), amp: trail && trail.mat.uniforms.amp.value, fadeT: trail && +trail.fadeT.toFixed(3), puffs, arcs, crystals};
+        __T.elv.flame = __T.elv.ice = __T.elv.thunder = 0;
       }
       return out;
     });
@@ -578,7 +578,7 @@ const tests = {
   async 'scia degli elementi su lancia e martello: affondo dal player alla punta, colpo a terra dal centro al bordo e scosse, per fuoco, gelo e tuono'(pg) {
     await play(pg, true);
     const run = (w, el) => pg.evaluate(async ([w, el]) => {
-      __T.arm(w); const g = __T.game; g.flameLv = el === 'fire' ? 1 : 0; g.iceLv = el === 'frost' ? 1 : 0; g.thunderLv = el === 'spark' ? 1 : 0;
+      __T.arm(w); const g = __T.game; __T.elv.flame = el === 'fire' ? 1 : 0; __T.elv.ice = el === 'frost' ? 1 : 0; __T.elv.thunder = el === 'spark' ? 1 : 0;
       for (const o of __T.enemies) { o.active = false; o.m.g.visible = false; }
       const P = __T.P; P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = 0; g.atkCd = 0;
       const W = P.weapon; P.startAttack('primary');   // primo colpo (senza potenziamenti dell'arma)
@@ -590,7 +590,7 @@ const tests = {
         }
         if (P.atkT < 0 && seen.size && !g.swingTrails.some(s => s.on) && !(W.attacks.primary.waves || []).length) r(); else requestAnimationFrame(t);
       }; t(); });
-      g.flameLv = g.iceLv = g.thunderLv = 0;
+      __T.elv.flame = __T.elv.ice = __T.elv.thunder = 0;
       return [...seen.values()].map(k => ({...k, up: k.leads.every((v, i) => !i || v >= k.leads[i - 1] - 1e-6), leads: undefined}));
     }, [w, el]);
     for (const el of ['fire', 'frost', 'spark']) {
@@ -630,7 +630,7 @@ const tests = {
     c = await cards();
     assert(c.join() === 'flame,ice,thunder', 'seconda scelta: ' + c);
     await pg.click('.fcard[data-id="ice"]');
-    await pg.until(() => __T.game.iceLv === 1 && !__T.favorOpen);
+    await pg.until(() => __T.elv.ice === 1 && !__T.favorOpen);
     // terza scelta: regole normali (arma impugnata ed elementi a ciclo, poi il supporto; Sword al massimo non esce più)
     await pg.T(() => __T.openFavor());
     c = await cards();
@@ -714,16 +714,16 @@ const tests = {
       const strike = (e, roll) => { const rnd = Math.random; Math.random = () => roll;
         const res = resolveHit(new Hit(P, e, e.pos.x - P.pos.x, e.pos.z - P.pos.z, {src: P.weapon.combo[0]})); Math.random = rnd; return res; };
       P.pos.set(0, 0, 0); P.vel.set(0, 0, 0);
-      g.flameLv = 1;
+      __T.elv.flame = 1;
       // cavaliere con lo scudo verso il player: il colpo è parato ma la bruciatura si tira lo stesso
       let e = await spawn('knight', 0, 2.5);
       out.knightBad = [strike(e, 0.99), e.has('burn')];
       out.knight = [strike(e, 0.01), e.has('burn')];
       // bolla del Sorcerer: parato, niente infusioni anche col tiro favorevole
-      g.thunderLv = 1; g.iceLv = 1;
+      __T.elv.thunder = 1; __T.elv.ice = 1;
       e = await spawn('sorcerer', 0, 2.5);
       out.sorc = [strike(e, 0.01), e.has('burn'), e.has('thunder'), e.has('chill')];
-      g.thunderLv = 0; g.iceLv = 0;
+      __T.elv.thunder = 0; __T.elv.ice = 0;
       // fuoco: dopo l'esplosione niente nuova bruciatura per 2,5 s
       e = await spawn('slime', 0, 2.5);
       strike(e, 0.01); out.burn0 = e.has('burn');
@@ -732,14 +732,14 @@ const tests = {
       const t0 = g.tAlive; while (g.tAlive - t0 < 2.6) { e.pos.set(0, 0, 2.5); e.cd = 99; await wait(100); }
       strike(e, 0.01); out.burnLater = e.has('burn');
       // ghiaccio: alla fine del blocco niente gelo per 2,5 s
-      g.flameLv = 0; g.iceLv = 1;
+      __T.elv.flame = 0; __T.elv.ice = 1;
       e = await spawn('slime', 0, 2.5);
       strike(e, 0.01); strike(e, 0.01); out.frozen = e.has('frozen');
       e.statuses.get('frozen').t = 0.01; await wait(150);
       strike(e, 0.01); out.afterThaw = [e.has('frozen'), e.has('chill')];
       const t1 = g.tAlive; while (g.tAlive - t1 < 2.6) { e.pos.set(0, 0, 2.5); e.cd = 99; await wait(100); }
       strike(e, 0.01); out.chillLater = e.has('chill');
-      g.iceLv = 0;
+      __T.elv.ice = 0;
       return out;
     });
     assert(r.knightBad.join() === 'blocked,false', 'scudo, tiro sfavorevole: ' + JSON.stringify(r));
@@ -756,7 +756,7 @@ const tests = {
       const g = __T.game, P = __T.P, frame = () => new Promise(r => requestAnimationFrame(r));
       const count = pal => fxPool.ghosts.filter(m => m.visible && m.userData.pal === pal).length;
       for (const e of __T.enemies) { e.active = false; e.m.g.visible = false; }
-      g.flameLv = g.iceLv = g.thunderLv = 0; P.weapon.lv = 5;
+      __T.elv.flame = __T.elv.ice = __T.elv.thunder = 0; P.weapon.lv = 5;
       const watch = async (slot, idx) => {   // massimi durante la mossa e stato a fine scia
         const w = P.weapon; P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = 0; g.atkCd = 0;
         if (idx != null) { w.chainIdx = idx - 1; w.chainT = idx ? 1 : 0; w.chainBroken = false; }
@@ -786,7 +786,7 @@ const tests = {
       __T.arm('spear'); for (let i = 0; i < 90; i++) await frame();
       g.waves.phase = 'pause'; g.waves.t = 1e9;   // niente nemici
       for (const e of __T.enemies) { e.active = false; e.m.g.visible = false; }
-      g.flameLv = g.iceLv = g.thunderLv = 0; P.weapon.lv = 5;
+      __T.elv.flame = __T.elv.ice = __T.elv.thunder = 0; P.weapon.lv = 5;
       const watch = async (slot, idx) => {
         const w = P.weapon; P.pos.set(5, 0, 0);   // lontano dal teschio al centro P.vel.set(0, 0, 0); P.yaw = 0; g.atkCd = 0;
         if (idx != null) { w.chainIdx = idx - 1; w.chainT = idx ? 1 : 0; w.chainBroken = false; }
@@ -815,7 +815,7 @@ const tests = {
       __T.arm('hammer'); for (let i = 0; i < 90; i++) await frame();
       g.waves.phase = 'pause'; g.waves.t = 1e9;   // niente nemici
       for (const e of __T.enemies) { e.active = false; e.m.g.visible = false; }
-      g.flameLv = g.iceLv = g.thunderLv = 0;
+      __T.elv.flame = __T.elv.ice = __T.elv.thunder = 0;
       const watch = async (slot, lv) => {
         const w = P.weapon; w.lv = lv; P.pos.set(5, 0, 0); P.vel.set(0, 0, 0); P.yaw = -Math.PI / 2; g.atkCd = 0;   // lontano dal teschio al centro (aprirebbe i favor), rivolto verso il centro: le scosse restano sull'arena
         for (let i = 0; i < 60; i++) await frame();
@@ -857,7 +857,7 @@ const tests = {
       const M = __T.game.merchant, P = __T.P, runs = n => Array.from({length: n}, () => M.stock());
       P.shieldHp = 0; const none = runs(20);
       P.shieldHp = 1; const one = runs(20);
-      __T.game.flameLv = 1; P.shieldHp = 0; const elem = runs(20);
+      __T.elv.flame = 1; P.shieldHp = 0; const elem = runs(20);
       return {none: none.map(x => x.join()), one: one.map(x => x.join()), elem: elem.map(x => x.join())};
     });
     const sorted = l => l.map(x => x.split(',').sort().join());
@@ -1082,6 +1082,51 @@ const tests = {
       color.set(f, 2); stack.pop(); return null;
     };
     for (const f of files) if (!color.get(f)) { const c = visit(f); assert(!c, 'ciclo: ' + (c || []).map(x => path.relative(ROOT, x)).join(' -> ')); }
+  },
+  async 'danno: ogni colpo passa da resolveHit con danno, stordimento ed elemento; fuoco letale in carbone; archetipi e modificatori'(pg) {
+    await play(pg, true);
+    const r = await pg.evaluate(async () => {
+      const {Hit, resolveHit, addHitMod} = await import('/src/combat/Hit.js'), {elementLevel} = await import('/src/combat/elements.js');
+      const {burn} = await import('/src/combat/status/Burning.js'), {charge} = await import('/src/combat/status/Thunder.js');
+      const P = __T.P, out = {};
+      const at = (type, x, z) => { __T.spawnEnemyAt(type, x, z); const e = __T.enemies.find(e => e.active && e.st === 'ground' && e.pos.x === x && e.pos.z === z); e.ai = 'idle'; return e; };
+      const seen = []; const off = addHitMod(h => seen.push(h.element));
+      // danno e stordimento di base
+      let d = at('fighter', 4, 0); d.hp = 6;
+      resolveHit(new Hit(P, d, 1, 0, {dmg: 2})); out.base = {hp: d.hp, stun: d.stun};
+      // la statistica dmg di chi colpisce
+      P.stats.add('test', [{stat: 'dmg', add: 1}]); d.stun = 0; resolveHit(new Hit(P, d, 1, 0)); P.stats.remove('test'); out.stat = d.hp;
+      // archetipo: stordimento e spinta subita propri
+      d.arch.stun = 0.9; d.arch.kbTaken = 0.5; d.hp = 9; d.vel.set(0, 0, 0);
+      resolveHit(new Hit(P, d, 1, 0)); out.arch = {stun: d.stun, v: +d.vel.x.toFixed(3)}; delete d.arch.stun; delete d.arch.kbTaken;
+      resolveHit(new Hit(P, d, 1, 0)); out.archDef = {stun: d.stun};
+      // modificatore di colpo: +1 danno
+      const off2 = addHitMod(h => { if (h.target === d) h.dmg += 1; }); d.hp = 9; resolveHit(new Hit(P, d, 1, 0)); off2(); out.mod = d.hp;
+      // fuoco letale: carbone, senza sangue
+      d.hp = 1; resolveHit(new Hit(null, d, 0, 0, {element: 'fire', kb: 0, unblockable: true})); out.fire = {charred: d.charred, st: d.st};
+      // colpi dei nemici: il danno dell'archetipo arriva ai cuori
+      const f = at('fighter', -4, 0); f.stats.setBase('dmg', 2); __T.hp = 3; P.inv = 0; P.shieldHp = 0;
+      resolveHit(new Hit(f, P, -1, 0, {unblockable: true})); out.player = __T.hp; f.stats.setBase('dmg', 1); __T.hp = 3;
+      // livello degli elementi = livello del favor
+      __T.game.favors.get('flame').level = 3; out.lv = elementLevel('fire'); __T.game.favors.get('flame').level = 0;
+      // forma del corpo per gli effetti
+      out.body = [at('slime', 0, 6).body.top, f.body.top];
+      // bruciatura ed esplosione del tuono: anche loro passano da resolveHit
+      const b = at('fighter', 6, 6); b.hp = 9; burn(b);
+      const c1 = at('fighter', -6, 6), c2 = at('fighter', -7, 6); c1.hp = c2.hp = 9; charge(c1);
+      resolveHit(new Hit(P, c1, 1, 0));
+      await new Promise(r => setTimeout(r, 3600));
+      off(); out.seen = seen; out.hp = [b.hp, c2.hp];
+      return out;
+    });
+    assert(r.base.hp === 4 && Math.abs(r.base.stun - 0.45) < 1e-9, 'danno 2 e stordimento di base: ' + JSON.stringify(r));
+    assert(r.stat === 2, 'statistica dmg: ' + JSON.stringify(r));
+    assert(Math.abs(r.arch.stun - 0.9) < 1e-9 && Math.abs(r.arch.v - 8) < 0.01 && Math.abs(r.archDef.stun - 0.45) < 1e-9, 'archetipo: ' + JSON.stringify(r));
+    assert(r.mod === 7, 'modificatore: ' + JSON.stringify(r));
+    assert(r.fire.charred && r.fire.st === 'dead', 'fuoco letale: ' + JSON.stringify(r));
+    assert(r.player === 1, 'danno del nemico ai cuori: ' + JSON.stringify(r));
+    assert(r.lv === 3 && r.body[0] === 1.35 && r.body[1] === 2.75, 'livello e forma: ' + JSON.stringify(r));
+    assert(r.seen.includes('fire') && r.seen.includes('lightning') && r.hp[0] === 8 && r.hp[1] === 8, 'bruciatura e tuono da resolveHit: ' + JSON.stringify(r));
   },
   async 'registro dei sistemi: ogni effetto si registra con la sua fase e il suo ordine, una nuova partita li ripulisce tutti'(pg) {
     await play(pg, true);
@@ -1650,7 +1695,7 @@ const tests = {
     let c = await open();
     assert(c.ids.join() === 'flame,heart' && c.name === 'Infuse Flame' && /15%/.test(c.desc), 'scheda Infuse Flame: ' + JSON.stringify(c));
     await pg.click('.fcard[data-id="flame"]');
-    await pg.until(() => __T.game.flameLv === 1);
+    await pg.until(() => __T.elv.flame === 1);
     // tutta la combo è infusa già al livello 1 (spada: fendente, rovescio, chiusura); il secondario no
     const inf = () => pg.evaluate(async () => {
       const I = await import('/src/combat/infusion.js'), cb = __T.P.weapon.combo;
@@ -1705,7 +1750,7 @@ const tests = {
     await pg.T(() => { const f = __T.game.favors.get('flame'); f.level = 2; });
     c = await open(); assert(/sooner/.test(c.desc), 'livello 3: ' + JSON.stringify(c));
     assert(await burnT() === 3, 'bruciatura prima del livello 3');
-    await pg.click('.fcard[data-id="flame"]'); await pg.until(() => __T.game.flameLv === 3);
+    await pg.click('.fcard[data-id="flame"]'); await pg.until(() => __T.elv.flame === 3);
     assert(await burnT() === 2, 'bruciatura al livello 3: ' + await burnT());
     // livello 5: l'esplosione fa un danno anche a chi è entro 3.5 m (senza bruciarlo), non a chi è più lontano; l'area si vede (anello di fuoco)
     const splash = () => pg.evaluate(async () => {
@@ -1727,7 +1772,7 @@ const tests = {
     assert(sp.hp.join() === '1,0,0' && sp.nova === 0, 'esplosione prima del livello 5: ' + JSON.stringify(sp));
     await pg.T(() => { const f = __T.game.favors.get('flame'); f.level = 4; });
     c = await open(); assert(/nearby/.test(c.desc), 'livello 5: ' + JSON.stringify(c));
-    await pg.click('.fcard[data-id="flame"]'); await pg.until(() => __T.game.flameLv === 5);
+    await pg.click('.fcard[data-id="flame"]'); await pg.until(() => __T.elv.flame === 5);
     sp = await splash();
     assert(sp.hp.join() === '1,1,0' && sp.burn.join() === 'false,false,false' && sp.nova === 3.5, 'esplosione sui vicini, anello fino a 3.5 m: ' + JSON.stringify(sp));
     // al massimo: Flame Storm, brucia anche i nemici lontani
@@ -1740,7 +1785,7 @@ const tests = {
     });
     await pg.click('.fcard[data-id="flame"]');
     await pg.until(() => window.__st.every(e => e.has('burn')));
-    assert(await pg.T(() => __T.game.flameLv) === 5, 'Flame Storm cambia il livello');
+    assert(await pg.T(() => __T.elv.flame) === 5, 'Flame Storm cambia il livello');
   },
   async 'scelta dei favor: sempre tre schede, arma ed elementi a turno, al massimo due elementi, supporto Heart/Shield, alla fine Storm, Storm, supporto'(pg) {
     await play(pg);
@@ -1913,7 +1958,7 @@ const tests = {
     await play(pg);
     // rotazione (con uno scudo addosso): sempre Health Potion, Shield Oil e due pozioni diverse; Elemental solo se si ha un elemento
     const r = await pg.T(() => { __T.P.shieldHp = 1; const M = __T.game.merchant, set = () => [...new Set(Array.from({length: 60}, () => M.stock().sort().join()))].sort();
-      const a = set(); __T.game.flameLv = 1; const b = set(); __T.game.flameLv = 0; return {a, b}; });
+      const a = set(); __T.elv.flame = 1; const b = set(); __T.elv.flame = 0; return {a, b}; });
     assert(r.a.join('|') === 'heart,magnet,shield,strength', 'senza elementi: ' + JSON.stringify(r.a));
     assert(r.b.join('|') === 'elemental,heart,magnet,shield|elemental,heart,shield,strength|heart,magnet,shield,strength', 'con un elemento: ' + JSON.stringify(r.b));
     // al pilastro: boccetta sopra, scheda, 20 monete; comprata vola nell'HUD (pillola con 20 hits)
@@ -1956,7 +2001,7 @@ const tests = {
     await pg.waitForTimeout(500);
     assert(await pg.T(() => document.getElementById('potions').hidden), 'pillola finita ancora a schermo');
     // Elemental: con Infuse Flame al livello 1 (15%) ogni attacco a segno brucia di sicuro
-    await pg.T(() => { __T.game.flameLv = 1; __T._rnd = Math.random; Math.random = () => 0.99; for (const e of __T.enemies) if (e.active) e.hp = 9; });
+    await pg.T(() => { __T.elv.flame = 1; __T._rnd = Math.random; Math.random = () => 0.99; for (const e of __T.enemies) if (e.active) e.hp = 9; });
     h = await hit();
     assert(h.burn.join() === 'false,false', 'senza pozione con tiro sfavorevole: ' + JSON.stringify(h));
     await pg.T(() => { for (const e of __T.enemies) if (e.active) e.statuses.clear(); __T.game.potions.add('elemental'); });
@@ -2024,7 +2069,7 @@ const tests = {
     let c = await open();
     assert(c.ids.join() === 'thunder,heart' && c.name === 'Infuse Thunder' && /15%/.test(c.desc), 'scheda Infuse Thunder: ' + JSON.stringify(c));
     await pg.click('.fcard[data-id="thunder"]');
-    await pg.until(() => __T.game.thunderLv === 1);
+    await pg.until(() => __T.elv.thunder === 1);
     const inf = await pg.evaluate(async () => { const I = await import('/src/combat/infusion.js'); return __T.P.weapon.combo.map(a => I.infusions(a).join('+') || '-').join(); });
     assert(inf === 'spark,spark,spark', 'livello 1: ' + inf);
     // il tuono sul fendente: scia che percorre l'area nel verso dello swing, con la saetta lungo la lama e gli archi che crepitano; spenta, le saette spariscono
@@ -2110,19 +2155,19 @@ const tests = {
     assert(r.bolts === 0, 'oltre 12 m al livello 1: ' + JSON.stringify(r));
     await pg.T(() => { __T.game.favors.get('thunder').level = 2; });
     c = await open(); assert(/\+50%/.test(c.desc), 'livello 3: ' + JSON.stringify(c));
-    await pg.click('.fcard[data-id="thunder"]'); await pg.until(() => __T.game.thunderLv === 3);
+    await pg.click('.fcard[data-id="thunder"]'); await pg.until(() => __T.elv.thunder === 3);
     r = await run([[0, 2.2, 1], [15, 2.2, 0]], 0.99);
     assert(r.hp.join() === '1,1' && r.bolts === 1, 'livello 3, 18 m: ' + JSON.stringify(r));
     await pg.T(() => { __T.game.favors.get('thunder').level = 3; });
     c = await open(); assert(/35%/.test(c.desc), 'livello 4: ' + JSON.stringify(c));
-    await pg.click('.fcard[data-id="thunder"]'); await pg.until(() => __T.game.thunderLv === 4);
+    await pg.click('.fcard[data-id="thunder"]'); await pg.until(() => __T.elv.thunder === 4);
     const line = [[0, 2.2, 1], [3, 3, 1], [6, 3.8, 1], [9, 4.6, 1], [12, 5.4, 1], [15, 6.2, 1]];
     r = await run(line, 0.99);
     assert(r.bolts === 2, 'livello 4, ancora 2 Bolt: ' + JSON.stringify(r));
     // al massimo: Thunder Storm, tutti i nemici a terra diventano carichi
     await pg.T(() => { __T.game.favors.get('thunder').level = 4; });
     c = await open(); assert(/twice/.test(c.desc), 'livello 5: ' + JSON.stringify(c));
-    await pg.click('.fcard[data-id="thunder"]'); await pg.until(() => __T.game.thunderLv === 5);
+    await pg.click('.fcard[data-id="thunder"]'); await pg.until(() => __T.elv.thunder === 5);
     r = await run(line, 0.99);
     assert(r.hp.join() === '1,1,1,1,1,0' && r.bolts === 4, 'livello 5, 4 Bolt: ' + JSON.stringify(r));
     c = await open();
@@ -2194,7 +2239,7 @@ const tests = {
     let c = await open();
     assert(c.ids.join() === 'ice,heart' && c.name === 'Infuse Ice' && /15%/.test(c.desc), 'scheda Infuse Ice: ' + JSON.stringify(c));
     await pg.click('.fcard[data-id="ice"]');
-    await pg.until(() => __T.game.iceLv === 1);
+    await pg.until(() => __T.elv.ice === 1);
     const inf = () => pg.evaluate(async () => {
       const I = await import('/src/combat/infusion.js');
       return __T.P.weapon.combo.map(a => I.infusions(a).join('+') || '-').join();
@@ -2264,7 +2309,7 @@ const tests = {
     // livello 3: il Freeze rallenta al 35% della velocità
     await pg.T(() => { __T.game.favors.get('ice').level = 2; });
     c = await open(); assert(/slowed even more/.test(c.desc), 'livello 3: ' + JSON.stringify(c));
-    await pg.click('.fcard[data-id="ice"]'); await pg.until(() => __T.game.iceLv === 3);
+    await pg.click('.fcard[data-id="ice"]'); await pg.until(() => __T.elv.ice === 3);
     r = await slash(0.01);
     assert(r.chill && r.speed === 0.35, 'Freeze al livello 3: ' + JSON.stringify(r));
     // livello 5: chi muore in Freeze lo passa a chi è entro 3 m (solo Freeze, anche se era già gelato);
@@ -2284,7 +2329,7 @@ const tests = {
     assert(await shards(false) === '-,chill,-' && await shards(true) === '-,chill,-', 'prima del livello 5 non passa nulla');
     await pg.T(() => { __T.game.favors.get('ice').level = 4; });
     c = await open(); assert(/pass the chill/.test(c.desc) && /Shattered/.test(c.desc), 'livello 5: ' + JSON.stringify(c));
-    await pg.click('.fcard[data-id="ice"]'); await pg.until(() => __T.game.iceLv === 5);
+    await pg.click('.fcard[data-id="ice"]'); await pg.until(() => __T.elv.ice === 5);
     const s5 = [await shards(false), await shards(true)];
     assert(s5[0] === 'chill,chill,-' && s5[1] === 'frozen,frozen,-', 'livello 5 (morto in Freeze, morto nel blocco): ' + s5);
     c = await open();
@@ -2662,7 +2707,7 @@ const tests = {
     // Infuse Flame: anche la seconda scossa è infusa, già dal livello 1 dell'infuse
     const burnAt = (lv) => pg.evaluate(async lv => {
       for (const e of __T.enemies) { e.active = false; e.m.g.visible = false; }
-      __T.game.flameLv = lv; const rnd = Math.random; Math.random = () => 0;
+      __T.elv.flame = lv; const rnd = Math.random; Math.random = () => 0;
       __T.spawnEnemyAt('slime', 0, 13); const e = __T.enemies.find(e => e.active);
       await new Promise(r => setTimeout(r, 250));
       const P = __T.P; P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = 0; __T.game.atkCd = 0;
@@ -2671,7 +2716,7 @@ const tests = {
       const atk = P.weapon.attacks.primary;   // si aspettano anche le scosse in ritardo (arrivano anche a mossa finita)
       // player fermo al centro: arretrando nella carica (di più a frame rate basso) le scosse cadrebbero più indietro e la seconda non arriverebbe allo slime
       await new Promise(r => { const t = () => { e.pos.set(0, 0, 13); P.pos.x = 0; P.pos.z = 0; (P.atkT < 0 && !atk.waves.length) ? r() : requestAnimationFrame(t); }; t(); });
-      Math.random = rnd; __T.game.flameLv = 0;
+      Math.random = rnd; __T.elv.flame = 0;
       const out = {burn: e.has('burn'), hp: e.hp}; e.statuses.remove('burn'); e.active = false; e.m.g.visible = false;
       return out;
     }, lv);

@@ -15,7 +15,7 @@ game.maxHp = MAX_HP;                // MAX_HP + livello dell'upgrade Max Health
 game.hp = MAX_HP; game.hpShown = MAX_HP;   // hpShown: cuori pieni disegnati (quelli in volo non contano ancora)
 game.events.on('playerDamaged', hit => damagePlayer(hit));   // colpo subito (Player.hurt)
 export function damagePlayer(hit) {
-  game.hp--; game.hpShown = Math.min(game.hp, game.hpShown);
+  game.hp -= hit.dmg; game.hpShown = Math.min(game.hp, game.hpShown);
   game.hud.renderHearts(game.hp);
   if (game.hp <= 0) killPlayer(hit);
 }

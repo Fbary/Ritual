@@ -7,6 +7,7 @@ export const ATK_T = 0.34, ATK_CD = 0.6;    // player: durata fendente / tempo m
 export const HIT_AT = 0.1;                  // istante del colpo (a metà fendente)
 export const ATK_RANGE = 3.2, ATK_ARC = 60 * DEG, AIM_RANGE = 4.2, AIM_ARC = 80 * DEG;
 export const KB = 16, LUNGE = 5, FRICTION = 3.6;
+export const HURT_STUN = 0.45;   // stordimento di un nemico colpito (di base: l'archetipo può avere il suo, arch.stun)
 export const KB_PLAYER = 9, STUN_PLAYER = 0.18;   // impatto subito dal player (lieve)
 // magnete: raggio attorno al player entro cui coin, cuori e scudi a terra vengono attirati
 export const MAGNET_R = 1.8;                 // valore base (ridotto): in futuro potrà crescere
@@ -159,14 +160,14 @@ export const STOMP_WAVE_R = 2.4, STOMP_WAVE_BIG_R = 3.2;      // raggio di una s
 // favor Spin (Hammer.spinLv, 0..3): giro più ampio · due giri di fila · tre giri di fila
 export const HSPIN_WIDE = 1.2;                // livello 1: raggio del giro
 export const STOMP_CRACK = 0.8;               // crepa a terra: raggio rispetto all'area (resta un attimo, poi sfuma)
-// favor Infuse Flame (game.flameLv, 0..5) e stato Bruciato
+// favor Infuse Flame (livello del fuoco, combat/elements.js, 0..5) e stato Bruciato
 // Infuse (fuoco, ghiaccio, tuono): ogni colpo del primario sbloccato è infuso; la probabilità sale ai livelli 2 e 4,
 // l'intensità dell'elemento ai livelli 3 (più forte sul bersaglio) e 5 (arriva anche ai vicini)
 export const INFUSE_CHANCE = [0, 0.15, 0.25, 0.25, 0.35, 0.35];   // probabilità di applicare lo stato a ogni colpo (anche parato), per livello
 export const INFUSE_CD = 2.5;   // cooldown interno per nemico ed elemento dopo che lo stato scatta (s)
 export const BURN_T = [3, 3, 3, 2, 2, 2];                   // s prima che la bruciatura esploda in un danno, per livello (dal 3: prima)
 export const BURN_SPLASH_R = 3.5;                           // livello 5: l'esplosione fa un danno anche a chi è entro questo raggio
-// favor Infuse Ice (game.iceLv, 0..5) e stato Freeze
+// favor Infuse Ice (livello del gelo, combat/elements.js, 0..5) e stato Freeze
 export const CHILL_T = 6;                                   // Freeze: durata
 export const CHILL_SPEED = [0.5, 0.5, 0.5, 0.35, 0.35, 0.35]; // Freeze: moltiplicatore del movimento, per livello (dal 3: più lento)
 export const ICE_SPREAD_R = 3;                              // livello 5: chi muore in Freeze lo passa ai vicini entro questo raggio; chi muore nel blocco ci chiude i vicini

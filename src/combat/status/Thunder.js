@@ -16,12 +16,14 @@ import {StatusEffect} from './StatusEffect.js';
 import {hitstop} from '../../core/juice.js';
 import {system} from '../../core/systems.js';
 import {enemies} from '../../entities/enemies/pool.js';
+import {Hit, resolveHit} from '../Hit.js';
+import {elementLevel} from '../elements.js';
 export class Charged extends StatusEffect {
   constructor() { super('thunder', THUNDER_T); }
   update(e, dt) {
     if (!e.active || e.st !== 'ground') { e.statuses.remove(this); return; }
     this.t -= dt;
-    const h = e.blob ? 1 : 2.1, r = e.blob ? 0.85 : 0.65;
+    const h = e.body.spark, r = e.body.sparkR;
     // scossette che girano attorno
     if (Math.random() < dt * 34) {
       const a = Math.random() * Math.PI * 2;
@@ -35,7 +37,7 @@ export class Charged extends StatusEffect {
 }
 // dà lo stato Thunder (riapplicato: la durata riparte)
 export function charge(e) {
-  if (!e.active || e.st !== 'ground' || e.hp <= 0 || e.warded) return false;
+  if (!e.active || e.st !== 'ground' || e.hp <= 0 || e.rejects('thunder')) return false;
   e.statuses.add(new Charged());
   for (let i = 0; i < 6; i++) emitSpark(e.pos.x + (Math.random() - 0.5), 0.5 + Math.random() * 1.2, e.pos.z + (Math.random() - 0.5), (Math.random() - 0.5) * 4, 0, (Math.random() - 0.5) * 4, 0.16, 0.14);
   return true;
@@ -52,9 +54,10 @@ game.events.on('enemyDamage', ({enemy: e, hit}) => {
   if (!e.has('thunder')) return;
   e.statuses.remove('thunder'); infuseCooldown(e, 'spark');
   const n = hit && hit.zap ? hit.zap.n : 0;
-  if (n >= THUNDER_BOLTS[game.thunderLv || 0]) return;
+  const lv = elementLevel('spark');
+  if (n >= THUNDER_BOLTS[lv]) return;
   // il più vicino entro il raggio, prima tra i carichi (magnete), poi tra tutti
-  const R0 = THUNDER_R[game.thunderLv || 0];
+  const R0 = THUNDER_R[lv];
   let best = null, bd = R0, mag = false;
   for (const o of enemies) {
     if (o === e || !o.active || o.st !== 'ground' || ctx.hit.has(o)) continue;
@@ -68,8 +71,8 @@ game.events.on('enemyDamage', ({enemy: e, hit}) => {
   hitstop(0.03);
   game.events.emit('thunderBolt', {from: e, to: best, n: n + 1});
   const d = bd || 1;
-  best.hurt({kx: (best.pos.x - e.pos.x) / d, kz: (best.pos.z - e.pos.z) / d, kb: 0, zap: {ctx, n: n + 1}});
-  if (best.hp > 0 && !best.warded) { best.stun = Math.max(best.stun, THUNDER_STUN); best.vel.set(0, 0, 0); }   // paralizzato finché dura la saetta (non il Sorcerer che ha appena perso la bolla)
+  resolveHit(new Hit(null, best, (best.pos.x - e.pos.x) / d, (best.pos.z - e.pos.z) / d, {kb: 0, element: 'lightning', unblockable: true, zap: {ctx, n: n + 1}}));
+  if (best.hp > 0 && !best.rejects('stun')) { best.stun = Math.max(best.stun, THUNDER_STUN); best.vel.set(0, 0, 0); }   // paralizzato finché dura la saetta (non il Sorcerer che ha appena perso la bolla)
 });
 // Storm del tuono (Infuse Thunder al massimo): fulmini su tutta l'arena in STORM_T secondi; ogni nemico a terra ne prende uno
 // e diventa carico. Il primo colpo che arriva fa partire le catene di Bolt.

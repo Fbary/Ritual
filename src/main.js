@@ -144,6 +144,8 @@ if (/[?&]test\b/.test(location.search)) window.__T = {
   get kills() { return kills; }, get level() { return game.waves.wave; }, get pLevel() { return game.pLevel; },
   get skullCharge() { return game.skullCharge; }, get charged() { return game.charged; }, get coins() { return game.coins; },
   startGame, spawnEnemyAt, hurtEnemy: (d, kx, kz) => d.hurt(new Hit(P, d, kx, kz)), hurtPlayer: (kx, kz) => resolveHit(new Hit(null, P, kx, kz)), playerHits: () => P.weapon.attacks.primary.hit(P), arm: id => game.arming.skip(id), openFavor: () => game.favors.open(), startAbsorb, dropHeart, dropShield, atkRange: () => P.stats.get('atkRange'),
+  // livelli degli elementi (= livelli dei favor Infuse Flame / Ice / Thunder, combat/elements.js)
+  elv: Object.defineProperties({}, Object.fromEntries(['flame', 'ice', 'thunder'].map(id => [id, {get: () => game.favors.get(id).level, set: v => { game.favors.get(id).level = v; }}]))),
   game, Hit, resolveHit, Frozen, Wrath, retro,   // per prove più mirate
   zoom(z, x, y) { game.camZoomTo = game.camZoom = z; camTarget.set(x, 0.6, y); game.state = 'fall'; },
 };
