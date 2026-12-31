@@ -161,18 +161,16 @@ class HammerStomp extends Attack {
   get spentAt() { return 0.45; }
   get moveScale() { return 0.1; }
   begin(p) { p.vel.x *= 0.3; p.vel.z *= 0.3; }
-  step(p, prev, t) { if (prev < STOMP_HIT_AT && t >= STOMP_HIT_AT) this.slam(p); }
   // durante la carica lo stick gira ancora il player, piano (fermo sul posto): si aggiusta la mira del colpo
   steer(p, dt, ix, iz) {
-    if (p.atkT >= STOMP_HIT_AT) return;
+    if (!this.phases.def.turn) return;
     const d = Math.atan2(Math.sin(Math.atan2(ix, iz) - p.yaw), Math.cos(Math.atan2(ix, iz) - p.yaw)), m = STOMP_TURN * dt;
     p.yaw += Math.max(-m, Math.min(m, d));
   }
   pose(m, u) { keyedPose(STOMP_KEYS, m, u); stompKnees(m, u); this.weapon.slide = tableAt(STOMP_SLIDE, u); this.weapon.left = tableAt(STOMP_LEFT, u); }
   center(p) { return [p.pos.x + Math.sin(p.yaw) * STOMP_REACH, p.pos.z + Math.cos(p.yaw) * STOMP_REACH]; }
-  hit(p) { this.slam(p); }
   // impatto: la prima area subito, poi le scosse in avanti una dopo l'altra (STOMP_WAVE_DELAY)
-  slam(p) {
+  hit(p) {
     const [cx, cz] = this.center(p), fx = Math.sin(p.yaw), fz = Math.cos(p.yaw);
     const {radius, waves} = this.tier;
     this.burst(cx, cz, radius, p.pos.x, p.pos.z, fx, fz, 0, game.atkId, p);
@@ -234,8 +232,15 @@ class HammerStomp extends Attack {
       if (f.t > 0.55) f.g.visible = false;
     }
   }
-  reset(p) { for (const f of this.fxs) f.g.visible = false; for (const c of this.cracks) c.reset(); this.waves.length = 0; }
+  reset(p) { super.reset(p); for (const f of this.fxs) f.g.visible = false; for (const c of this.cracks) c.reset(); this.waves.length = 0; }
 }
+// turn: lo stick gira ancora il player (steer) · trail: il nastro sulla testa del martello
+HammerStomp.PHASES = {
+  raise:   {until: 0.2, then: 'swing', turn: true},
+  swing:   {until: STOMP_HIT_AT, then: 'impact', turn: true, trail: true},
+  impact:  {until: STOMP_HIT_AT + 0.03, then: 'recover', trail: true, enter: a => a.hit(a.p)},
+  recover: {},
+};
 
 // ---------- giro a 360° (secondario) ----------
 // Parte senza carica, con le braccia che si tendono subito; 1, 2 o 3 giri di fila (favor Spin) con la stessa pressione.
@@ -248,7 +253,7 @@ class HammerSpin extends Attack {
   constructor(weapon) {
     super(weapon, 'spin');
     this.trail = makeSpinTrail(PAL.player);
-    this.yaw0 = 0; this.spinning = false; this.passes = new Map(); this.n = 1; this.mk(1);
+    this.yaw0 = 0; this.passes = new Map(); this.n = 1; this.mk(1);
   }
   get tier() { return this.weapon.tier('secondary'); }   // {range, spins}
   // tabelle della posa per n giri (le soglie dipendono dalla durata)
@@ -269,13 +274,13 @@ class HammerSpin extends Attack {
   angle(t) { if (t >= this.to) return 0; const s = t / this.to; return -this.total * s * (1.5 - 0.5 * s); }
   range(p) { return p.stats.get('atkRange') * this.tier.range; }
   begin(p) {
-    p.vel.x *= 0.4; p.vel.z *= 0.4; this.yaw0 = p.yaw; this.spinning = false; this.passes.clear();
+    p.vel.x *= 0.4; p.vel.z *= 0.4; this.yaw0 = p.yaw; this.passes.clear();
     if (this.n !== this.tier.spins) this.mk(this.tier.spins);
     this.trail.mat.uniforms.color.value.setHex(p.has('wrath') ? 0xff3a24 : PAL.player);
   }
-  step(p, prev, t) {
-    this.spinning = prev <= this.to;
-    if (!this.spinning) return;
+  get spinning() { return this.phase === 'spin'; }
+  // un frame di giro: scia, spinta e frecce
+  turn(p, t) {
     const sw = Math.min(this.total, -this.angle(Math.min(t, this.to - 1e-6))), r = this.range(p);
     this.trail.set(p.pos.x, p.pos.z, r, this.yaw0 - sw, sw);
     this.shove(p, sw, r);
@@ -285,7 +290,6 @@ class HammerSpin extends Attack {
     keyedPose(this.keys, m, u); m.body.rotation.y = this.angle(u * this.duration);
     this.weapon.slide = tableAt(this.slideT, u); this.weapon.left = tableAt(this.leftT, u);
   }
-  stop(p) { this.spinning = false; }
   // spinge chi è entro il raggio a ogni passaggio della testa (sw = angolo spazzato finora)
   shove(p, sw, r) {
     let hit = false;
@@ -307,10 +311,16 @@ class HammerSpin extends Attack {
   }
   update(p, dt) {
     if (this.spinning && p.attacking && p.attack === this) return;
-    this.spinning = false; this.trail.fade(dt);
+    this.trail.fade(dt);
   }
-  reset(p) { this.trail.reset(); this.spinning = false; this.passes.clear(); }
+  reset(p) { super.reset(p); this.trail.reset(); this.passes.clear(); }
 }
+HammerSpin.PHASES = {
+  begin:   {until: 0, then: 'spin'},
+  spin:    {stop: 'hurt', trail: true, update: (a, dt, {p, prev, t}) => { if (prev > a.to) return 'recover'; a.turn(p, t); }},   // compreso il frame che attraversa la fine del giro
+  hurt:    {until: 0, then: 'spin'},   // colpito: la scia sfuma; se è ancora in piedi il giro riprende al frame dopo
+  recover: {},
+};
 
 const BAND_READY = new THREE.Color(PAL.player), BAND_COOL = new THREE.Color(0xe4ebf0);
 export class Hammer extends Weapon {
@@ -330,9 +340,7 @@ export class Hammer extends Weapon {
   }
   // nastro sulla testa (senza scintille: l'arma pesante va di polvere): nell'abbattuta del colpo a terra e mentre gira
   trailTip(a) {
-    const t = this.owner.atkT;
-    const on = a === this.attacks.primary ? t >= 0.2 && t <= STOMP_HIT_AT + 0.03 : a === this.attacks.secondary && a.spinning;
-    return on ? {obj: this.mesh, tip: -1.85, base: -1.25, width: 1, sparks: false} : null;
+    return a.trails ? {obj: this.mesh, tip: -1.85, base: -1.25, width: 1, sparks: false} : null;
   }
   show(on) {
     const m = this.owner.m;

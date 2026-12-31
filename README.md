@@ -34,6 +34,7 @@ rosso = i nemici e i loro preavvisi; arancio, azzurro e giallo = fuoco, ghiaccio
     `go(nome, t)` cambia stato (uscita, ingresso, timer), uno stato sconosciuto dà errore; `update` restituisce lo stato seguente o, finito il timer `t`, si passa a `then`.
     I nemici a stati dichiarano `static STATES` e `animate()`: il giro di ogni fotogramma (timer, player fuori gioco, stordimento, movimento, camminata, bordo)
     è in `Enemy.step`; da fuori (parate, scontro di lame, colpi, spinte, disgelo) lo stato si cambia con `e.go(...)`. Uno stato con `air: true` (salto dello Slime) si muove da sé e va fino in fondo
+    Uno stato può finire a un istante invece che dopo una durata (`until`, un numero o una funzione): `advance(orologio)` porta avanti la macchina, anche di più stati in un fotogramma
     La usano anche la regia delle ondate (`WaveDirector`: idle, pause, spawning, fighting, merchant) e la visita del mercante (`Merchant`: off, arrive, open, leave): stato in `phase`, si cambia con `go(...)`
   - `src/core/juice.js` — impatto: `shake(v)`, `hitstop(v)`, `setImpact(stop, shake)`, `slowmo(t, scala)`; nessuno scrive più quei valori a mano
   - `src/input/` — `Input` (stick virtuale, tastiera, mouse, gamepad), `GamepadNav` (menu col pad), `Haptics` (vibrazione e rumble)
@@ -70,6 +71,9 @@ rosso = i nemici e i loro preavvisi; arancio, azzurro e giallo = fuoco, ghiaccio
   - `src/weapons/` — armi del player: `Weapon` (due mosse — primaria al tocco, secondaria tenendo premuto —, cooldown,
     statistiche di base, aspetto pronta/in ricarica) e `Attack` (una mossa: tempi, colpo, posa, movimento proprio, effetti).
     I favor dell'arma scrivono il livello per mossa (`weapon.setLevel('primary' | 'secondary', n)`, `move` in `data/favors.js`);
+    Ogni mossa è una tabella di fasi (`static PHASES`, in `Attack.js` i campi): fin quando dura (`until`), dove porta (`then`), se la lama incrocia le altre (`clash`),
+    se comanda il movimento (`drive`), dove si va se il player è interrotto (`stop`). I colpi di lama della combo condividono `BLADE_PHASES`; `Attack.strike` è il colpo con danno su un'area.
+    La combo è a stati in `Weapon` (`chain`: off, strike, broken, grace).
     I livelli stanno in `src/data/weaponLevels.js`: una riga per livello con la scheda (`name`, `desc`) e i valori che cambiano (`set`), sommati a quelli prima;
     la mossa legge i suoi con `weapon.tier(move)`. Per ritoccare o aggiungere un livello si cambia solo la sua riga (`lv` / `bashLv` / `javLv` / `spinLv`: scorciatoie per i test).
     `Sword`: fendente (`SwordSlash`) e colpo d'elsa (`PommelBash`, scatto in avanti che spinge). Il favor Sword (5 livelli, `Sword.lv`) la potenzia:

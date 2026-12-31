@@ -216,7 +216,7 @@ const tests = {
       // morte: le colature spariscono e volano via come tre gocce, che si spiaccicano intorno separate; scintille additive
       G.resetGoo(); e.hp = 1; __T.hurtEnemy(e, 0, -1);
       const g0 = G.gooState(); out.die = {globs: g0.globs, sparks: g0.sparks, add: g0.additive, drips: D.filter(d => d.pv.visible).length};
-      await new Promise(r => setTimeout(r, 700));
+      await new Promise(r => setTimeout(r, 700)); for (let i = 0; i < 40 && G.gooState().globs; i++) await new Promise(r => setTimeout(r, 50));   // finché le gocce volano (in tempo di gioco)
       const sp = G.gooState().splats, x0 = e.pos.x, z0 = e.pos.z, far = sp.filter(q => q.r >= 0.55 && q.r < 0.85 && Math.hypot(q.x - x0, q.z - z0) > 1.2); out.die.all = sp.map(q => [q.r.toFixed(2), Math.hypot(q.x - x0, q.z - z0).toFixed(2)]);
       let sep = 99; for (const a of far) for (const b of far) if (a !== b) sep = Math.min(sep, Math.hypot(a.x - b.x, a.z - b.z));
       out.die.far = far.length; out.die.sep = sep; 
@@ -1184,6 +1184,39 @@ const tests = {
     assert(r.steps === '1,1,2,2,3,3' && r.keep && r.waves === '0,0,1,1,2,2' && r.spins === '1,1,2,3', 'valori: ' + JSON.stringify(r));
     assert(r.jav === 'true,true,false' && r.err, 'livelli: ' + JSON.stringify(r));
   },
+  async 'mosse a fasi: ogni mossa dichiara le sue fasi, tutte raggiungibili; combo a stati; interrotto lo scatto si ferma'(pg) {
+    await play(pg, true);
+    const r = await pg.evaluate(async () => {
+      const {getWeapon} = await import('/src/data/weapons.js'), {StateMachine} = await import('/src/core/StateMachine.js');
+      const P = __T.P, g = __T.game, out = {bad: [], seq: {}};
+      const {Attack} = await import('/src/weapons/Attack.js');
+      for (const id of ['sword', 'spear', 'hammer']) for (const a of new Set(Object.values(getWeapon(id, P).attacks))) {
+        const S = a.constructor.PHASES;
+        if (S === Attack.PHASES) out.bad.push(a.kind + ' senza fasi');
+        if (Object.prototype.hasOwnProperty.call(a.constructor.prototype, 'step')) out.bad.push(a.kind + ' con un passo proprio');
+        const seen = new Set([a.first]);
+        for (let k = 0; k < 9; k++) for (const n of [...seen]) for (const to of [S[n].then, S[n].stop]) if (to) { if (!S[to]) out.bad.push(a.kind + ' -> ' + to); else seen.add(to); }
+        for (const n in S) { if (S[n].until != null && !S[n].then) out.bad.push(a.kind + '.' + n + ' finisce nel nulla'); if (!seen.has(n) && n !== 'recover') out.bad.push(a.kind + '.' + n + ' irraggiungibile'); }
+      }
+      // un fotogramma lungo attraversa più fasi senza saltarne nessuna
+      const o = {s: 'a', log: []}, m = new StateMachine(o, {a: {until: 1, then: 'b'}, b: {until: x => 2, then: 'c', enter: x => x.log.push('b')}, c: {enter: x => x.log.push('c')}}, {key: 's'});
+      m.advance(0.5); o.log.push(o.s); m.advance(5); out.adv = o.log.join() + o.s;
+      // spada al massimo: stati della combo passo per passo, poi il colpo d elsa interrotto in pieno scatto
+      const W = P.weapon; W.setLevel('primary', 5); W.setLevel('secondary', 3);
+      const F = 1 / 60, run = n => { const s = []; for (let i = 0; i < n; i++) { if (P.atkT >= 0) P.attackStep(F); W.update(P, F); const k = P.attacking ? P.attack.phase : W.chain; if (s[s.length - 1] !== k) s.push(k); } return s.join('>'); };
+      W.reset(P); P.atkT = -1; P.stun = 0; P.pos.set(0, 0, 0);
+      P.startAttack('primary'); out.kind = P.attack.kind; out.early = W.chainOpen(P); out.seq.slash = run(24); out.open = [W.chain, W.chainOpen(P)].join();
+      P.startAttack('primary'); out.kind += ',' + P.attack.kind; run(4); P.interruptAttack(); out.cut = [W.chain, W.chainOpen(P)].join(); run(1); out.off = W.chain;
+      P.startAttack('secondary'); run(7); out.dash = [P.attack.phase, P.attackDriving].join(); P.stopAttackMotion(); out.stopped = [P.attack.phase, P.attackDriving].join(); out.alive = P.attacking;
+      W.reset(P); P.atkT = -1; W.setLevel('primary', 0); W.setLevel('secondary', 0);
+      return out;
+    });
+    assert(!r.bad.length, 'fasi: ' + r.bad.join(' · '));
+    assert(r.adv === 'a,b,cc', 'advance: ' + r.adv);
+    assert(r.kind === 'slash,backslash' && !r.early && r.open === 'grace,true' && r.cut === 'broken,false' && r.off === 'off', 'combo: ' + JSON.stringify(r));
+    assert(r.seq.slash === 'windup>cut>through>recover>grace', 'fendente: ' + r.seq.slash);
+    assert(r.dash === 'dash,true' && r.stopped === 'recover,false' && r.alive, 'colpo d elsa interrotto: ' + JSON.stringify(r));
+  },
   async 'setup per i boss: taglia per archetipo (modello, collisioni, colpi), fasi della vita, eventi del boss, immunita, archetipi fuori dalle ondate casuali, ondate speciali'(pg) {
     await play(pg, true);
     const r = await pg.evaluate(async () => {
@@ -1663,15 +1696,15 @@ const tests = {
     const near = await pg.T(() => {
       const P = __T.P, e = _st[0]; P.pos.set(0, 0, 0); P.yaw = 0; P.vel.set(0, 0, 0);
       e.pos.set(0.3, 0, 0.9); e.vel.set(0, 0, 0); e.hitId = -9; e.stun = 0; e.hp = 9; __T.game.atkId++;
-      __T.P.weapon.attacks.primary.slam(P);
+      __T.P.weapon.attacks.primary.hit(P);
       return {vz: e.vel.z, vx: e.vel.x};
     });
     assert(near.vz > 10, 'spinta da vicino: ' + JSON.stringify(near));
     // carica del colpo a terra: lo stick gira ancora il player, poco; dopo l'impatto no
     const tr = await pg.T(() => {
       const P = __T.P, a = P.weapon.attacks.primary; P.yaw = 0;
-      P.atkT = 0.1; for (let i = 0; i < 10; i++) a.steer(P, 0.02, 1, 0);
-      const during = P.yaw; P.atkT = 0.5; a.steer(P, 0.1, 1, 0);
+      a.phases.go('raise'); for (let i = 0; i < 10; i++) a.steer(P, 0.02, 1, 0);
+      const during = P.yaw; a.phases.go('recover'); a.steer(P, 0.1, 1, 0);
       return {during, after: P.yaw}; });
     assert(tr.during > 0.5 && tr.during < 0.8 && tr.after === tr.during, 'rotazione in carica: ' + JSON.stringify(tr));
     // si para: lo scudo del Knight prende il colpo (niente danno), ma la spinta arriva lo stesso
@@ -1815,7 +1848,7 @@ const tests = {
     assert(c.id === 'merchant' && /when this wave ends/.test(c.desc), 'scheda Merchant: ' + JSON.stringify(c));
     await pg.click('.fcard[data-id="merchant"]');
     await sleep(1500);
-    let o = await omen();
+    let o = await omen(); for (let i = 0; i < 40 && !(o.k > 0.99); i++) { await sleep(150); o = await omen(); }   // il presagio sale in tempo di gioco: sotto carico ci mette di più
     const s1 = await pg.T(() => ({called: __T.game.merchant.called, ph: __T.game.merchant.phase, wph: __T.game.waves.phase}));
     assert(s1.called && s1.ph === 'off' && s1.wph === 'fighting' && o.on && o.k > 0.99 && o.purple, 'presagio subito, mercante dopo: ' + JSON.stringify({s1, o}));
     // rune sul bordo: durante la chiamata pulsano lente (salgono e scendono)
