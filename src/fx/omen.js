@@ -4,6 +4,7 @@
 import {R} from '../core.js';
 import {CLOUD_TOP, cloudMats, scene} from '../render/world.js';
 import {camera} from '../render/camera.js';
+import {system} from '../core/systems.js';
 
 const FADE_IN = 1.2, FADE_OUT = 1.6;            // s: viraggio al viola (alla scelta) e ritorno al grigio (quando se ne va)
 const OMEN_COLS = [0xa596c4, 0x7c6aa6, 0x564680]; // nuvole: superficie, corpo, pancia (stesso ordine dei sotto-strati)
@@ -96,3 +97,5 @@ export function updateOmen(dt) {
     b.glow[0].material.opacity = 0.5 * f; b.core[0].material.opacity = f;
   }
 }
+// registro dei sistemi (core/systems.js): aggiornamento e pulizia a ogni nuova partita
+system({name: 'omen', phase: 'ui', order: 10, update: updateOmen});   // (lo spegne il mercante: resetOmen)

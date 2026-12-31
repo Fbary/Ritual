@@ -5,6 +5,7 @@
 import {scene} from '../render/world.js';
 import {emitBlood} from './blood.js';
 import {tops} from './gore.js';
+import {system} from '../core/systems.js';
 
 const SPLATS = 26, SPLAT_FWD = 0.55, IMPACT_R = 0.85, IMPACT_LOBES = 5;   // schizzi all'impatto, quota nel verso della spinta, chiazza d'impatto
 const POOL_R = 1.4, POOL_LOBES = 7, POOL_RILLS = 9, POOL_GROW = 2.2;         // pozza sotto il busto: raggio, lobi, rivoli, secondi per allargarsi
@@ -110,3 +111,5 @@ export function clearDeathBlood() {
   pieces.length = grow.length = 0; y = Y0; D.st = 'off';
 }
 export const deathBloodPieces = () => pieces;   // per i test
+// registro dei sistemi (core/systems.js): aggiornamento e pulizia a ogni nuova partita
+system({name: 'deathBlood', phase: 'realtime', update: updateDeathBlood, reset: clearDeathBlood});

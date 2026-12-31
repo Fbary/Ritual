@@ -5,6 +5,7 @@
 import {R} from '../core.js';
 import {game} from '../core/game.js';
 import {gc, scene} from '../render/world.js';
+import {system} from '../core/systems.js';
 
 export const RUNE_N = 56;                          // rune sulla circonferenza (con un punto separatore tra l'una e l'altra)
 const RAD = R - 0.6;                              // al centro dell'anello (da R - 1.2 a R)
@@ -85,3 +86,5 @@ export function updateRunes(dt) {
   apply();
 }
 export function resetRunes() { k = t = 0; apply(); }
+// registro dei sistemi (core/systems.js): aggiornamento e pulizia a ogni nuova partita
+system({name: 'runes', phase: 'ui', order: 20, update: updateRunes, reset: resetRunes});

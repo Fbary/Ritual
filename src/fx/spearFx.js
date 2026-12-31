@@ -6,6 +6,7 @@
 import {scene} from '../render/world.js';
 import {P} from '../entities/Player.js';
 import {emitPuff} from './fire.js';
+import {system} from '../core/systems.js';
 
 const TIP = -2.4, BASE = -1.6;           // punta e attacco della punta della lancia (y locali nella mesh)
 const LINE_SPEED = 5;                    // m/s in avanti della punta oltre cui partono le linee
@@ -89,3 +90,5 @@ function build(dt) {
 export function resetSpearFx() { items.length = 0; pending = false; prevTip = null; build(0); }
 // (per i test)
 export const spearFxInfo = () => ({lines: items.filter(k => k.kind === 'line').length, waves: items.filter(k => k.kind === 'wave').length, verts: geo.drawRange.count});
+// registro dei sistemi (core/systems.js): aggiornamento e pulizia a ogni nuova partita
+system({name: 'spearFx', phase: 'post', order: 20, update: updateSpearFx, reset: resetSpearFx});

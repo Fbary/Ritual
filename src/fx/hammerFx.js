@@ -2,6 +2,7 @@
 // (il colpo a terra ha i suoi sbuffi all'impatto: dust.slamDust da Hammer.burst; il nastro sulla testa è in fx/bladeTrail.js).
 import {P} from '../entities/Player.js';
 import {puff} from './dust.js';
+import {system} from '../core/systems.js';
 
 const RATE = 45;   // sbuffi al secondo sotto la testa
 const HEAD = -1.55;
@@ -18,3 +19,5 @@ export function updateHammerFx(dt) {
     puff(h.x + (Math.random() - 0.5) * 0.3, h.z + (Math.random() - 0.5) * 0.3, tx * 2.2 + dx / d * 1.2, tz * 2.2 + dz / d * 1.2, 0.45);
 }
 export function resetHammerFx() { acc = 0; }
+// registro dei sistemi (core/systems.js): aggiornamento e pulizia a ogni nuova partita
+system({name: 'hammerFx', phase: 'post', order: 30, update: updateHammerFx, reset: resetHammerFx});

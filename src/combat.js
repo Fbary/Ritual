@@ -9,6 +9,7 @@ import {strikeLight} from './fx/lightning.js';
 import {addPool, ghost} from './fx/instanced.js';
 import {enemies} from './entities/enemies/registry.js';
 import {setImpact} from './core/juice.js';
+import {system} from './core/systems.js';
 
 // colpo in arco davanti ad "a": restituisce true se "b" è dentro
 export function inArc(a, b, range, arc) {
@@ -95,3 +96,5 @@ export function clash(e) {
   setImpact(0.09, 0.25);
   game.events.emit('clash');
 }
+// registro dei sistemi (core/systems.js): aggiornamento e pulizia a ogni nuova partita
+system({name: 'sparks', phase: 'fx', order: 150, update: updateSparks, reset() { for (const k of sparks) { k.life = 0; k.m.visible = false; } }});

@@ -71,7 +71,8 @@ import {Frozen} from './combat/status/Frozen.js';
 import {Wrath} from './combat/status/Wrath.js';
 import {P} from './entities/Player.js';
 import {heads, tops} from './fx/gore.js';
-import {deathBloodPieces, updateDeathBlood} from './fx/deathBlood.js';
+import {deathBloodPieces} from './fx/deathBlood.js';
+import {systemNames, updateSystems} from './core/systems.js';
 import {startAbsorb} from './progression/skull-charge.js';
 import {dropHeart, pickups} from './player-health.js';
 import {dropShield, shieldDrops, showCoins} from './progression/pickups.js';
@@ -87,8 +88,10 @@ import {WaveDirector} from './progression/WaveDirector.js';
 import {Arming} from './progression/Arming.js';
 import {Merchant} from './progression/Merchant.js';
 import {Potions} from './progression/Potions.js';
-import {updateOmen} from './fx/omen.js';
-import {updateRunes} from './fx/runes.js';
+import './fx/omen.js';
+import './fx/bladeTrail.js';   // effetti che si aggiornano da soli (core/systems.js): vanno solo caricati
+import './fx/hammerFx.js';
+import './fx/runes.js';
 import {update} from './update.js';
 import {Input} from './input/Input.js';
 import {GamepadNav} from './input/GamepadNav.js';
@@ -134,7 +137,7 @@ showCoins();
 showMenu();
 // accesso per i test automatici (tests/): attivo solo con ?test nell'indirizzo
 if (/[?&]test\b/.test(location.search)) window.__T = {
-  get P() { return P; }, enemies, heads, tops, deathBloodPieces, pickups, shieldDrops, UPGRADES, EDGE,
+  get P() { return P; }, enemies, heads, tops, deathBloodPieces, systemNames, pickups, shieldDrops, UPGRADES, EDGE,
   get state() { return game.state; }, set state(v) { game.state = v; },
   get hp() { return game.hp; }, set hp(v) { game.hp = v; }, get maxHp() { return game.maxHp; },
   get favorOpen() { return game.favors.isOpen; }, get atkBuf() { return game.atkBuf; }, get introT() { return game.introT; },
@@ -156,8 +159,8 @@ function frame(now) {
     else if (game.hitstop > 0) { game.hitstop -= dt; decayShake(dt); placeCamera(); }
     else if (game.slowmo > 0) { game.slowmo -= dt; update(dt * game.slowScale); }
     else update(dt);
-    if (!game.favors.isOpen && game.state !== 'menu') { updateOmen(dt); updateRunes(dt); }
-    updateDeathBlood(dt);   // sangue della morte: si allarga in tempo reale   // presagio del mercante: tempo reale, cambia subito alla scelta
+    if (!game.favors.isOpen && game.state !== 'menu') updateSystems('ui', dt);   // presagio del mercante, rune: tempo reale, cambiano subito alla scelta
+    updateSystems('realtime', dt);   // sangue della morte: si allarga anche durante fermo immagine e rallentatore
   }
   updateYells();
   renderFrame();

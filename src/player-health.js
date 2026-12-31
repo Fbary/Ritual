@@ -12,6 +12,7 @@ import {HERO_HIP} from './entities/hero.js';
 import {guardClear} from './entities/guard.js';
 import {dropCoin, dropShield} from './progression/pickups.js';
 import {setImpact, slowmo} from './core/juice.js';
+import {system} from './core/systems.js';
 
 // ---------- vita del player (cuori) ----------
 export const MAX_HP = 3;                 // parametro espandibile
@@ -127,3 +128,5 @@ export function dropHeart(x0, z0, x, z) {
   Object.assign(k, {on: true, t: 0, x, z, x0, z0, fly: 0, gone: 0, mag: false});
   k.g.position.set(x0, 0.4, z0); k.g.visible = true;
 }
+// registro dei sistemi (core/systems.js): aggiornamento e pulizia a ogni nuova partita
+system({name: 'pendingDrops', phase: 'fx', order: 120, update: updatePendingDrops, reset() { pendingDrops.length = 0; }});

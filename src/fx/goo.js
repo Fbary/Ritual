@@ -3,6 +3,7 @@
 // intorno, separate, più la pozza sotto il corpo), all'atterraggio del salto e come scia di macchioline mentre saltella.
 import {scene} from '../render/world.js';
 import {addPool, ghost} from './instanced.js';
+import {system} from '../core/systems.js';
 
 const GOO = 0x7fb05e, GOO_DK = 0x5f8a48, GOO_LT = 0xb4dc8a;
 // ---------- macchie a terra ----------
@@ -108,3 +109,5 @@ export const gooState = () => ({
   sparks: sparks.filter(k => k.life > 0).length,
   additive: sparks.length ? sparks[0].m.userData.pool.material.blending === THREE.AdditiveBlending : null,
 });
+// registro dei sistemi (core/systems.js): aggiornamento e pulizia a ogni nuova partita
+system({name: 'goo', phase: 'fx', order: 40, update: updateGoo, reset: resetGoo});

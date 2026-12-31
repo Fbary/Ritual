@@ -3,6 +3,7 @@
 // che cadono e si ammucchiano dove stava (crumble); il mucchietto resta un po' e poi sparisce come i corpi tagliati.
 // Niente sangue. I materiali originali del modello tornano allo spawn (restoreBody).
 import {scene} from '../render/world.js';
+import {system} from '../core/systems.js';
 const COAL = new THREE.MeshLambertMaterial({color: 0x161412, flatShading: true});
 const EMBER = new THREE.MeshBasicMaterial({color: 0xff5a14});   // qualche brace ancora accesa nel mucchio
 const geo = new THREE.BoxGeometry(1, 1, 1);
@@ -58,3 +59,5 @@ export function updateChar(dt) {
   }
 }
 export function resetChar() { for (const k of bits) { k.life = 0; k.m.visible = false; } }
+// registro dei sistemi (core/systems.js): aggiornamento e pulizia a ogni nuova partita
+system({name: 'char', phase: 'fx', order: 210, update: updateChar, reset: resetChar});

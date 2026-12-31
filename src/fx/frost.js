@@ -7,6 +7,7 @@ import {emitPuff} from './fire.js';
 import {iceBit} from '../combat/status/Frozen.js';
 import {reachT, swingTrail} from './swingTrail.js';
 import {infuseFx} from './infuseFx.js';
+import {system} from '../core/systems.js';
 
 // ---------- cristalli ----------
 // un cristallo: prisma esagonale con la punta (sfaccettato), mezzo sotto terra. Un ciuffo: uno grande inclinato in fuori e due piccoli ai lati.
@@ -105,3 +106,5 @@ export function crystalRect(p, len, w, trail = null) {
   }
   at(len * 1.02, 0, 1.05, s, c);
 }
+// registro dei sistemi (core/systems.js): aggiornamento e pulizia a ogni nuova partita
+system({name: 'frost', phase: 'fx', order: 170, update: updateFrost, reset: clearFrost});

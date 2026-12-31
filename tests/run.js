@@ -1066,6 +1066,24 @@ const tests = {
       if (id === 'spear') assert(s.aRz === 0 && s.aLz === 0 && s.sz === 0, 'la lancia tiene la presa di sempre: ' + JSON.stringify(s));
     }
   },
+  async 'registro dei sistemi: ogni effetto si registra con la sua fase e il suo ordine, una nuova partita li ripulisce tutti'(pg) {
+    await play(pg, true);
+    const names = await pg.T(() => __T.systemNames());
+    const of = ph => names.filter(n => n.startsWith(ph + ':')).map(n => n.slice(ph.length + 1)).join();
+    assert(of('fx') === 'strikes,debris,blood,goo,heads,tops,shock,absorbs,energy,charge,hearts,pendingDrops,coins,shieldDrops,sparks,iceBits,frost,swingTrails,flames,flameStorm,char,bolts,thunderStorm', 'fx: ' + of('fx'));
+    assert(of('projectiles') === 'arrows,orbs' && of('post') === 'bladeTrail,spearFx,hammerFx,dust' && of('ui') === 'omen,runes' && of('realtime') === 'deathBlood', 'fasi: ' + names.join());
+    // un po' di effetti in scena (sangue, scintille, una freccia in volo), poi nuova partita: spariscono
+    const k = await pg.evaluate(async () => {
+      const {drops, emitBlood} = await import('/src/fx/blood.js'), {sparks, emitSparks} = await import('/src/combat.js'), {arrows} = await import('/src/entities/enemies/Archer.js');
+      const live = () => ({drops: drops.filter(d => d.life > 0).length, sparks: sparks.filter(k => k.life > 0).length, arrows: arrows.filter(a => a.on).length});
+      emitBlood(0, 1, 0, 1, 0, 20); emitSparks(0, 1, 0, 20);
+      if (!arrows.length) arrows.push({on: false, g: new THREE.Group()});
+      arrows[0].on = true;
+      const before = live(); __T.startGame(); return {before, after: live()};
+    });
+    assert(k.before.drops >= 20 && k.before.sparks >= 20 && k.before.arrows >= 1, 'effetti in scena: ' + JSON.stringify(k));
+    assert(k.after.drops === 0 && k.after.sparks === 0 && k.after.arrows === 0, 'nuova partita: ' + JSON.stringify(k));
+  },
   async 'morte del player: Defeated'(pg) {
     await play(pg);
     await pg.T(() => { __T.hp = 1; __T.P.shieldHp = 0; __T.P.inv = 0; __T.hurtPlayer(1, 0); });

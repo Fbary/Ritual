@@ -10,6 +10,7 @@ import {emitSparks} from '../combat.js';
 // ---------- teste mozzate: rimbalzano, rotolano, possono cadere dal bordo ----------
 import {crumpleLegs} from '../entities/death.js';
 import {hitstop, shake} from '../core/juice.js';
+import {system} from '../core/systems.js';
 export const heads = [];
 const HEAD_R = 0.31, HEAD_LIFE = 4;
 export const _q = new THREE.Quaternion(), _ax = new THREE.Vector3();
@@ -151,3 +152,7 @@ export function updateShock(dt) {
   shockRing.scale.setScalar(1 + u * 7); waveMat.opacity = Math.max(0, 0.9 * (1 - u));
   if (u >= 1) { game.shockT = -1; shockRing.visible = false; }
 }
+// registro dei sistemi (core/systems.js): aggiornamento e pulizia a ogni nuova partita
+system({name: 'heads', phase: 'fx', order: 50, update: updateHeads, reset() { for (const h of heads) if (h.on) { h.on = false; scene.remove(h.g); } }});
+system({name: 'tops', phase: 'fx', order: 60, update: updateTops, reset() { for (const t of tops) { t.on = false; t.w.visible = false; } }});
+system({name: 'shock', phase: 'fx', order: 70, update: updateShock, reset() { game.shockT = -1; shockRing.visible = false; }});

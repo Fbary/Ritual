@@ -7,6 +7,7 @@ import {strikeLight} from './lightning.js';
 import {fxPool, ghost} from './instanced.js';
 import {enemies} from '../entities/enemies/registry.js';
 import {shake} from '../core/juice.js';
+import {system} from '../core/systems.js';
 // due tavolozze di particelle: fuoco (cubetti che salgono e passano dal giallo al rosso) e gelo (nuvolette azzurre,
 // sfere sfaccettate che salgono appena e restano più a lungo grandi). Stesso sistema, pool separati per forma.
 const PALS = {
@@ -164,3 +165,6 @@ export function resetFire() {
   storm.t = -1; stormWall.visible = false;
   for (const n of novas) { n.t = -1; n.g.visible = false; }
 }
+// registro dei sistemi (core/systems.js): aggiornamento e pulizia a ogni nuova partita
+system({name: 'flames', phase: 'fx', order: 190, update: updateFlames, reset: resetFire});
+system({name: 'flameStorm', phase: 'fx', order: 200, update: updateFlameStorm});   // (la pulisce resetFire)

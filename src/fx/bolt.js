@@ -5,6 +5,7 @@ import {strikeLight} from './lightning.js';
 import {emitSpark} from './fire.js';
 import {fxPool, ghost} from './instanced.js';
 import {THUNDER_STUN} from '../data/tuning.js';
+import {system} from '../core/systems.js';
 const SEGS = 14;           // segmenti della saetta
 const BOLT_T = THUNDER_STUN;   // durata (s)
 const RELAY = 0.045;           // ogni quanto cambia lo zigzag (s)
@@ -56,3 +57,5 @@ export function updateBolts(dt) {
   }
 }
 export function resetBolts() { for (const b of bolts) { b.t = BOLT_T; b.from = b.to = null; for (const m of [...b.glow, ...b.core]) m.visible = false; } }
+// registro dei sistemi (core/systems.js): aggiornamento e pulizia a ogni nuova partita
+system({name: 'bolts', phase: 'fx', order: 220, update: updateBolts, reset: resetBolts});

@@ -4,6 +4,7 @@ import {ease} from '../core/math.js';
 import {scene} from '../render/world.js';
 import {P} from '../entities/Player.js';
 import {shake} from '../core/juice.js';
+import {system} from '../core/systems.js';
 
 // ---------- fulmine di spawn ----------
 export const add = (mat) => Object.assign(mat, {transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false});
@@ -49,3 +50,5 @@ export function updateStrikes(dt) {
   }
   strikeLight.intensity = Math.max(0, strikeLight.intensity - dt * 12);
 }
+// registro dei sistemi (core/systems.js): aggiornamento e pulizia a ogni nuova partita
+system({name: 'strikes', phase: 'fx', order: 10, update: updateStrikes});

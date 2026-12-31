@@ -12,6 +12,7 @@ import {scene} from '../render/world.js';
 import {emitPuff, emitSpark} from './fire.js';
 import {arcPool, ghost} from './instanced.js';
 import {infuseFx} from './infuseFx.js';
+import {system} from '../core/systems.js';
 
 export const SWEEP_T = 0.1;
 const INNER = 0.3;   // foro al centro del settore della spada (la lama non passa addosso al player)
@@ -229,3 +230,5 @@ function stepTrail(s, dt) {
 export function updateSwingTrails(dt) { for (const s of trails) if (s.on) stepTrail(s, dt); }
 export function clearSwingTrails() { for (const s of trails) { s.on = false; s.g.visible = false; freeArcs(s); } }
 game.swingTrails = trails;   // per i test
+// registro dei sistemi (core/systems.js): aggiornamento e pulizia a ogni nuova partita
+system({name: 'swingTrails', phase: 'fx', order: 180, update: updateSwingTrails, reset: clearSwingTrails});

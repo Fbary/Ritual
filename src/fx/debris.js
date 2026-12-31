@@ -2,6 +2,7 @@
 import {R} from '../core.js';
 import {lam} from '../render/world.js';
 import {ghost, solidPool} from './instanced.js';
+import {system} from '../core/systems.js';
 
 const mats = [lam(0xb39a76), lam(0x8f7a5c)];
 const bits = [];
@@ -31,3 +32,5 @@ export function updateDebris(dt) {
     if (b.life <= 0) b.m.visible = false;
   }
 }
+// registro dei sistemi (core/systems.js): aggiornamento e pulizia a ogni nuova partita
+system({name: 'debris', phase: 'fx', order: 20, update: updateDebris});

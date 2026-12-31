@@ -4,6 +4,7 @@ import {R} from '../core.js';
 import {lam} from '../render/world.js';
 import {emitPuff} from './fire.js';
 import {ghost, solidPool} from './instanced.js';
+import {system} from '../core/systems.js';
 
 const DUST_A = 0.38;   // opacità massima di uno sbuffo: velato, non solido
 // uno sbuffo in (x, z) che parte con velocità (vx, vz); s: dimensione
@@ -76,3 +77,5 @@ export function updateDust(dt) {
   }
 }
 export function resetDust() { for (const b of bits) { b.life = 0; b.m.visible = false; } }
+// registro dei sistemi (core/systems.js): aggiornamento e pulizia a ogni nuova partita
+system({name: 'dust', phase: 'post', order: 40, update: updateDust, reset: resetDust});

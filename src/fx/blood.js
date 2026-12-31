@@ -1,5 +1,6 @@
 // Ritual — particelle di sangue
 import {ghost, solidPool} from './instanced.js';
+import {system} from '../core/systems.js';
 
 // ---------- sangue: particelle ----------
 const bloodMat = new THREE.MeshLambertMaterial({color: 0xb3131b, flatShading: true});
@@ -47,3 +48,5 @@ export function updateDrops(dt) {
     if (d.life <= 0) d.m.visible = false;
   }
 }
+// registro dei sistemi (core/systems.js): aggiornamento e pulizia a ogni nuova partita
+system({name: 'blood', phase: 'fx', order: 30, update: updateDrops, reset() { for (const d of drops) { d.life = 0; d.m.visible = false; } }});

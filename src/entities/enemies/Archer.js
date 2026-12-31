@@ -14,6 +14,7 @@ import {emitSparks} from '../../combat.js';
 import {Enemy} from './Enemy.js';
 import {enemies} from './registry.js';
 import {hitstop, setImpact, shake} from '../../core/juice.js';
+import {system} from '../../core/systems.js';
 export class Archer extends Enemy {
   constructor() {
     // stessi colori del Fighter, senza cappuccio, capelli biondi, arco marrone
@@ -217,3 +218,5 @@ export function updateArrows(dt) {
     }
   }
 }
+// registro dei sistemi (core/systems.js): aggiornamento e pulizia a ogni nuova partita
+system({name: 'arrows', phase: 'projectiles', order: 10, update: updateArrows, reset() { for (const a of arrows) { a.on = false; a.g.visible = false; } }});

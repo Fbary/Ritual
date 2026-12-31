@@ -9,6 +9,7 @@ import {startAbsorb} from './skull-charge.js';
 import {HEART_BLINK, HEART_LIFE, HEART_PICK_R, pickShadow, pickups} from '../player-health.js';
 import {CAM_PITCH} from '../render/camera.js';
 import {emitSparks} from '../combat.js';
+import {system} from '../core/systems.js';
 
 // ---------- coin (progressione persistente) ----------
 // ogni nemico eliminato lancia a parabola dei gettoni d'oro; si raccolgono solo dopo l'atterraggio
@@ -180,3 +181,7 @@ export function updatePickups(dt) {
     }
   }
 }
+// registro dei sistemi (core/systems.js): aggiornamento e pulizia a ogni nuova partita
+system({name: 'hearts', phase: 'fx', order: 110, update: updatePickups, reset() { for (const k of pickups) { k.on = false; k.g.visible = false; } }});
+system({name: 'coins', phase: 'fx', order: 130, update: updateCoins, reset() { for (const c of coinItems) { c.on = false; c.g.visible = false; } }});
+system({name: 'shieldDrops', phase: 'fx', order: 140, update: updateShieldDrops, reset() { for (const k of shieldDrops) { k.on = false; k.g.visible = false; } }});

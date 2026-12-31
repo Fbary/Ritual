@@ -10,6 +10,7 @@ import {CHARGE_PER_PULSE, SKULL_BASE, SKULL_DARK_BASE, SKULL_DARK_GLOW, SKULL_GL
 import {emitSparks} from '../combat.js';
 import {addPool, fxPool, ghost} from '../fx/instanced.js';
 import {setImpact, shake} from '../core/juice.js';
+import {system} from '../core/systems.js';
 
 // ---------- macchia a terra + energia assorbita dal pattern fino al centro ----------
 // geometria del pattern (stessa usata per disegnarlo): anelli e 16 raggi
@@ -292,3 +293,7 @@ function claimWeapon() {
   game.events.emit('weaponCall');
   game.favors.schedule('weapon');
 }
+// registro dei sistemi (core/systems.js): aggiornamento e pulizia a ogni nuova partita
+system({name: 'absorbs', phase: 'fx', order: 80, update: updateAbsorbs, reset() { for (const A of absorbs) { A.on = false; A.splat.visible = false; for (const q of A.quads) q.visible = false; } resetPathSparks(); }});
+system({name: 'energy', phase: 'fx', order: 90, update: updateEnergy, reset() { for (const k of energy) { k.life = 0; k.m.visible = false; } }});
+system({name: 'charge', phase: 'fx', order: 100, update: updateCharge, reset() { resetCharge(); game.lvlT = 9; lvlRing.visible = false; game.skullGlow = 0; }});

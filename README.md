@@ -12,6 +12,10 @@ rosso = i nemici e i loro preavvisi; arancio, azzurro e giallo = fuoco, ghiaccio
     e lo stato condiviso della partita (`game.state`, `game.hp`, `game.shake`, `game.hitstop`, ...)
   - `src/core/events.js` — bus degli eventi (`game.events`): uccisioni, colpi, level up, favor... la vibrazione, il punteggio
     e i drop reagiscono agli eventi invece di essere chiamati a mano
+  - `src/core/systems.js` — registro dei sistemi: ogni effetto o sistema (particelle, pickup, proiettili, scie, tempeste, teschio...)
+    si registra da solo con `system({name, phase, order, update, reset})`; `update.js` li aggiorna per fase (`fx`, `projectiles`, `post`),
+    il loop di `main.js` quelli in tempo reale (`ui`, `realtime`) e il reset della partita li ripulisce tutti. Un effetto nuovo è un file solo
+  - `src/core/juice.js` — impatto: `shake(v)`, `hitstop(v)`, `setImpact(stop, shake)`, `slowmo(t, scala)`; nessuno scrive più quei valori a mano
   - `src/input/` — `Input` (stick virtuale, tastiera, mouse, gamepad), `GamepadNav` (menu col pad), `Haptics` (vibrazione e rumble)
   - `src/ui/` — `Hud`, `MenuScreen` (Start Ritual, God's Champions, God's Requests, Exit), `ListPanel` (liste scorrevoli del menu), `UpgradesPanel` (nascosto), `FavorPanel` (le schede arma hanno in cima una fascia: viola "Primary · Tap" per la mossa al tocco,
     scura "Secondary · Hold" per quella tenuta, con il bordo dello stesso colore e in fondo la stellina del lampo della secondaria (fx/secondaryFlare.js); `move` in `data/favors.js`), `GameOverScreen`, `ScreenFx`, icone pixel-art

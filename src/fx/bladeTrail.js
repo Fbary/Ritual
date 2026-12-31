@@ -5,6 +5,7 @@
 import {scene} from '../render/world.js';
 import {P} from '../entities/Player.js';
 import {emitPuff} from './fire.js';
+import {system} from '../core/systems.js';
 
 export const TRAIL_LIFE = 0.14;      // s di vita di un tratto di nastro
 // la punta da seguire la dice l'arma: {obj, tip, base, width} (y locali di punta e base in obj; width: frazione da tip verso base)
@@ -83,3 +84,5 @@ function build() {
 export function resetBladeTrail() { while (samples.length) { const s = samples.pop(); pool.push(s.base, s.tip); } build(); }
 // (per i test)
 export const bladeTrailInfo = () => ({samples: samples.length, verts: geo.drawRange.count, visible: mesh.visible});
+// registro dei sistemi (core/systems.js): aggiornamento e pulizia a ogni nuova partita
+system({name: 'bladeTrail', phase: 'post', order: 10, update: updateBladeTrail, reset: resetBladeTrail});

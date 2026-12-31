@@ -12,6 +12,7 @@ import {ICE_SPREAD_R} from '../../data/tuning.js';
 import {enemies} from '../../entities/enemies/registry.js';
 import {infuseCooldown} from './infuseCd.js';
 import {hitstop, shake} from '../../core/juice.js';
+import {system} from '../../core/systems.js';
 const ICE_T = 8, ICE_BLINK = 3, ICE_FRICTION = 4;   // ultimi 3 s: il ghiaccio lampeggia
 const iceMat = add(new THREE.MeshBasicMaterial({color: 0x7fd0ff, opacity: 0.42}));
 const iceShardMat = add(new THREE.MeshBasicMaterial({color: 0x5fbcff}));
@@ -105,3 +106,5 @@ export function updateIceBits(dt) {
   }
 }
 export function clearIceBits() { for (const k of iceBits) { k.life = 0; k.m.visible = false; } }
+// registro dei sistemi (core/systems.js): aggiornamento e pulizia a ogni nuova partita
+system({name: 'iceBits', phase: 'fx', order: 160, update: updateIceBits, reset: clearIceBits});

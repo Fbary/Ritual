@@ -8,34 +8,18 @@ import {P} from './entities/Player.js';
 import {HERO_HIP} from './entities/hero.js';
 import {deathJoints, headOnFloor, headReset} from './entities/death.js';
 import {guardPost, guardPre} from './entities/guard.js';
-import {strikeLight, updateStrikes} from './fx/lightning.js';
+import {strikeLight} from './fx/lightning.js';
 import {CENTER_TOUCH_R} from './render/skull.js';
-import {emitBlood, updateDrops} from './fx/blood.js';
-import {updateGoo} from './fx/goo.js';
-import {updateDebris} from './fx/debris.js';
-import {updateBladeTrail} from './fx/bladeTrail.js';
-import {updateSpearFx} from './fx/spearFx.js';
-import {updateHammerFx} from './fx/hammerFx.js';
-import {updateDust} from './fx/dust.js';
-import {CUT_GONE, updateHeads, updateShock, updateTops} from './fx/gore.js';
+import {emitBlood} from './fx/blood.js';
+import {CUT_GONE} from './fx/gore.js';
 import {deathBloodStep} from './fx/deathBlood.js';
-import {levelUp, startAbsorb, updateAbsorbs, updateCharge, updateEnergy} from './progression/skull-charge.js';
-import {updateIceBits} from './combat/status/Frozen.js';
-import {updateFrost} from './fx/frost.js';
-import {updateSwingTrails} from './fx/swingTrail.js';
-import {updateFlameStorm, updateFlames} from './fx/fire.js';
-import {updateChar} from './fx/char.js';
-import {updateBolts} from './fx/bolt.js';
-import {updateThunderStorm} from './combat/status/Thunder.js';
-import {updatePendingDrops} from './player-health.js';
-import {updateCoins, updatePickups, updateShieldDrops} from './progression/pickups.js';
+import {levelUp, startAbsorb} from './progression/skull-charge.js';
 import {camTarget, placeCamera} from './render/camera.js';
 import {gameOver} from './game.js';
-import {playerAttack, updateSparks} from './combat.js';
-import {updateArrows} from './entities/enemies/Archer.js';
-import {updateOrbs} from './entities/enemies/Sorcerer.js';
+import {playerAttack} from './combat.js';
 import {enemies} from './entities/enemies/registry.js';
 import {decayShake, shake} from './core/juice.js';
+import {updateSystems} from './core/systems.js';
 const _hip = new THREE.Vector3(), _hipR = new THREE.Vector3();   // anca del player diviso (morte da arma)
 
 
@@ -57,7 +41,6 @@ function m_shieldPose() {
   P.shFlash -= 1 / 60;
   P.shieldMat.emissive.setScalar(P.shFlash > 0 ? 0.85 : 0);
 }
-function updateFx(dt) { updateDebris(dt); updateDrops(dt); updateGoo(dt); updateHeads(dt); updateTops(dt); updateShock(dt); updateAbsorbs(dt); updateEnergy(dt); updateCharge(dt); }
 export function update(dt) {
   const mv = game.input.move();
   let ix = mv.x, iz = mv.z;
@@ -164,20 +147,12 @@ export function update(dt) {
   game.waves.update(dt);
   game.merchant.update(dt);
   game.potions.update(dt);
-  updateStrikes(dt);
-  updateFx(dt);
-  updatePickups(dt);
-  updatePendingDrops(dt);
-  updateCoins(dt);
-  updateShieldDrops(dt);
-  updateSparks(dt);
-  updateIceBits(dt); updateFrost(dt); updateSwingTrails(dt);
-  updateFlames(dt); updateFlameStorm(dt); updateChar(dt); updateBolts(dt); updateThunderStorm(dt);
+  updateSystems('fx', dt);   // particelle, pickup, scie, tempeste... (core/systems.js)
   if (strikeLight.intensity < 0.05) strikeLight.color.setHex(0xbfe6ff);
   P.statuses.update(dt);   // furia
   P.weapon.update(P, dt);   // effetti dell'arma (scie, fronte d'urto, lama che brilla)
   game.arming.updateFx(dt);
-  updateArrows(dt); updateOrbs(dt);
+  updateSystems('projectiles', dt);   // frecce, sfere
   for (const e of enemies) {
     if (!e.active) continue;
     if (e.st === 'ground') {
@@ -215,7 +190,7 @@ export function update(dt) {
     e.statuses.render();
     if (e.sweep) e.sweep.mat.opacity = Math.max(0, e.sweep.mat.opacity - dt * 2.2);   // (le scie del player le gestisce la sua arma)
   }
-  updateBladeTrail(dt); updateSpearFx(dt); updateHammerFx(dt); updateDust(dt);   // (dopo posa e posizione del player: la scia segue la lama di questo fotogramma)
+  updateSystems('post', dt);   // scie e polvere dell'arma: dopo posa e posizione del player, la scia segue la lama di questo fotogramma
 
   if (game.state === 'play' && game.merchant.active) {   // negozio: camera larga sull'arena, stretta vicino a un pilastro
     game.merchant.camera(_mt);

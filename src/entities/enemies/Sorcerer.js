@@ -21,6 +21,7 @@ import {CUT_Y, launchPiece, launchTop} from '../../fx/gore.js';
 import {emitBlood} from '../../fx/blood.js';
 import {enemies} from './registry.js';
 import {hitstop, setImpact, shake} from '../../core/juice.js';
+import {system} from '../../core/systems.js';
 
 const MODEL_S = 1.35;   // scala del modello (la bolla è figlia del modello)
 const BUBBLE = 0xfffaf6, BUBBLE_EDGE = 0xffd2ca;   // bolla di luce bianca, spigoli appena rosati
@@ -276,3 +277,5 @@ export function updateOrbs(dt) {
   }
 }
 export function resetOrbs() { for (const o of orbs) { o.on = false; o.g.visible = false; } }
+// registro dei sistemi (core/systems.js): aggiornamento e pulizia a ogni nuova partita
+system({name: 'orbs', phase: 'projectiles', order: 20, update: updateOrbs, reset: resetOrbs});
