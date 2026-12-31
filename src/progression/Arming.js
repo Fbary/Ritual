@@ -1,6 +1,6 @@
 // Ritual — inizio partita: il player senz'arma, la scelta al primo tocco del teschio e la cinematica di presa.
 // Dopo la scelta: gambe larghe e piantate, braccio teso verso il cielo, l'arma scende dentro un raggio di luce e
-// arriva in mano (impatto), un attimo tenuto, poi la posa da gioco; da lì, il conto alla rovescia della prima ondata.
+// arriva in mano (impatto, le ginocchia cedono sotto il peso), un attimo tenuto, poi la posa da gioco; da lì, il conto alla rovescia della prima ondata.
 import {MAX_SPEED} from '../core.js';
 import {game} from '../core/game.js';
 import {ease} from '../core/math.js';
@@ -8,6 +8,7 @@ import {PAL} from '../data/palette.js';
 import {FIRST_WAVE_DELAY} from '../data/waves.js';
 import {getWeapon, showWeaponUI} from '../data/weapons.js';
 import {P} from '../entities/Player.js';
+import {HERO_HIP} from '../entities/hero.js';
 import {emitSparks} from '../combat.js';
 import {add, strikeLight} from '../fx/lightning.js';
 import {scene} from '../render/world.js';
@@ -21,6 +22,10 @@ const HOLD_T = 0.6;        // posa tenuta dopo la presa
 const LOWER_T = 0.32;      // ritorno alla posa da gioco
 const CATCH_AT = FALL_AT + FALL_T, END_AT = CATCH_AT + HOLD_T + LOWER_T;
 const CINE_ZOOM = 0.72;    // la camera si avvicina durante la scena
+// ginocchia: appena piegate mentre l'arma scende, cedono di colpo alla presa (il peso dell'arma), poi si rialza piano;
+// tornano tese con la posa da gioco. Cosce avanti di metà piega, bacino giù quanto serve a tenere i piedi piantati.
+const KNEE_PRE = 0.2, KNEE_HIT = 0.95, KNEE_HOLD = 0.35, KNEE_DROP_T = 0.07, KNEE_RISE_T = 0.35;
+const THIGH = 0.4;         // dall'anca allo snodo del ginocchio (hero.js)
 
 // posa "arma al cielo": [parte, proprietà, valore]. base null = la dà la posa da gioco (idle) di questo frame;
 // un numero = valore a riposo per ciò che l'idle non tocca
@@ -33,6 +38,28 @@ const RAISE = [
   ['head', 'rotation', 'x', -0.4, 0],                                             // sguardo al cielo
   ['sword', 'rotation', 'x', 0, null], ['sword', 'rotation', 'y', 0, null], ['sword', 'rotation', 'z', 0, null],   // arma dritta verso l'alto
 ];
+const smooth = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+function kneeAt(t) {
+  let k = KNEE_PRE * smooth((t - 0.2) / 0.4);
+  if (t >= CATCH_AT) {
+    const d = t - CATCH_AT;
+    k = d < KNEE_DROP_T ? KNEE_PRE + (KNEE_HIT - KNEE_PRE) * smooth(d / KNEE_DROP_T)
+      : KNEE_HOLD + (KNEE_HIT - KNEE_HOLD) * (1 - smooth((d - KNEE_DROP_T) / KNEE_RISE_T));
+  }
+  return k * (1 - smooth((t - (END_AT - LOWER_T)) / LOWER_T));
+}
+const _sole = new THREE.Vector3(), _sc = new THREE.Vector3();
+function applyKnees(m, k) {
+  m.legL.rotation.x -= k * 0.5; m.legR.rotation.x -= k * 0.5;
+  m.shinL.rotation.x = k; m.shinR.rotation.x = k;
+  // piedi piantati: il bacino si sposta finché la suola più bassa tocca terra (anche la posa con le gambe larghe da sola
+  // li faceva entrare nel pavimento)
+  m.g.updateMatrixWorld(true);
+  const y = s => s.localToWorld(_sole.set(0, -(HERO_HIP - THIGH), 0)).y;
+  const low = Math.min(y(m.shinL), y(m.shinR)) - m.g.getWorldPosition(_sole).y;
+  m.body.parent.getWorldScale(_sc);
+  m.body.position.y -= low / _sc.y;
+}
 function applyRaise(m, w) {
   for (const [part, kind, axis, v, base] of RAISE) {
     const o = m[part][kind], b = base === null ? o[axis] : base;
@@ -86,6 +113,7 @@ export class Arming {
     P.animateWalk(0, dt, MAX_SPEED); P.weapon.idlePose(P, 0);    // base: posa da gioco
     const w = t < RAISE_T ? ease(t / RAISE_T) : t < END_AT - LOWER_T ? 1 : 1 - ease(Math.min(1, (t - (END_AT - LOWER_T)) / LOWER_T));
     applyRaise(m, w);
+    applyKnees(m, kneeAt(t));
     // l'arma scende: parte lenta e accelera fino alla mano
     const u = Math.min(1, Math.max(0, (t - FALL_AT) / FALL_T));
     m.sword.position.y = -0.6 - FALL_H * (1 - u * u);

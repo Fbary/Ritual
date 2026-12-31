@@ -787,18 +787,18 @@ const tests = {
       for (const e of __T.enemies) { e.active = false; e.m.g.visible = false; }
       g.flameLv = g.iceLv = g.thunderLv = 0;
       const watch = async (slot, lv) => {
-        const w = P.weapon; w.lv = lv; P.pos.set(5, 0, 0);   // lontano dal teschio al centro (aprirebbe i favor) P.vel.set(0, 0, 0); P.yaw = 0; g.atkCd = 0;
+        const w = P.weapon; w.lv = lv; P.pos.set(5, 0, 0); P.vel.set(0, 0, 0); P.yaw = -Math.PI / 2; g.atkCd = 0;   // lontano dal teschio al centro (aprirebbe i favor), rivolto verso il centro: le scosse restano sull'arena
         for (let i = 0; i < 60; i++) await frame();
         P.startAttack(slot);
         let ribbon = 0, glint = 0, dust = [];
         for (let i = 0; i < 110; i++) { await frame();
           ribbon = Math.max(ribbon, bladeTrailInfo().verts); glint = Math.max(glint, count('glint')); dust.push(count('dust')); }
-        return {ribbon, glint, dust: Math.max(...dust), late: Math.max(...dust.slice(40, 70))};
+        return {ribbon, glint, dust: Math.max(...dust), late: Math.max(...dust.slice(40, 90))};
       };
       return {stomp: await watch('primary', 0), waves: await watch('primary', 4), spin: await watch('secondary', 0)};
     });
     assert(r.stomp.ribbon > 20 && r.stomp.dust >= 25 && r.stomp.glint === 0, 'colpo a terra: ' + JSON.stringify(r));
-    assert(r.waves.late >= 8, 'sbuffi anche sulle scosse: ' + JSON.stringify(r));
+    assert(r.waves.dust >= r.stomp.dust + 20, 'sbuffi anche sulle scosse: ' + JSON.stringify(r));   // (a tempo variabile: si confronta il picco)
     assert(r.spin.ribbon > 20 && r.spin.dust >= 8 && r.spin.glint === 0, 'giro: ' + JSON.stringify(r));
   },
   async 'passi: camminata fluida con uno sbuffo di polvere a ogni appoggio, niente da fermi'(pg) {
@@ -896,6 +896,28 @@ const tests = {
     assert(h && h.kL > 0.9 && h.kR > 0.5 && h.by < -0.12, 'affondo all impatto: ' + JSON.stringify(r));
     assert(Math.abs(h.fL) < 0.02 && h.fR > -0.02 && h.fR < 0.13, 'piede avanti a terra, dietro appena staccato: ' + JSON.stringify(r));
     assert(Math.abs(r.after - 0.6) < 0.02, 'dopo il colpo torna la guardia: ' + JSON.stringify(r));
+  },
+  async 'presa dell arma: gambe larghe e sguardo al cielo, le ginocchia cedono all impatto con i piedi piantati, poi si rialza e torna in guardia'(pg) {
+    await pg.T(() => __T.startGame()); await pg.until(() => __T.state === 'play');   // senz'arma, come a inizio partita
+    const r = await pg.evaluate(async () => {
+      const g = __T.game, P = __T.P, m = P.m, frame = () => new Promise(r => requestAnimationFrame(r));
+      const calm = () => { g.waves.phase = 'pause'; g.waves.t = 1e9; for (const e of __T.enemies) { e.active = false; e.m.g.visible = false; } };
+      P.pos.set(4, 0, 0); P.vel.set(0, 0, 0); g.arming.prepare(); g.arming.start({id: 'hammer', name: 'Hammer'});
+      const sole = s => s.localToWorld(new THREE.Vector3(0, -0.44, 0)).y;
+      let pre = 0, max = 0, at = null, feet = 0, by = 0, splay = 0, look = 0;
+      for (let i = 0; i < 400 && g.arming.on; i++) { await frame(); calm(); P.m.g.updateMatrixWorld(true);
+        const k = m.shinL.rotation.x;
+        if (!g.arming.caught) pre = Math.max(pre, k);
+        if (k > max) { max = k; at = g.arming.t; by = m.body.position.y; }
+        const lo = Math.abs(Math.min(sole(m.shinL), sole(m.shinR))); feet = Math.max(feet, lo); if (g.arming.t > 0.3 && g.arming.t < 1) { splay = Math.min(splay, m.legL.rotation.z); look = Math.min(look, m.head.rotation.x); } }
+      const end = m.shinL.rotation.x;
+      for (let i = 0; i < 30; i++) { await frame(); calm(); }
+      return {pre, max, at, by, feet, end, guard: m.shinL.rotation.x, armed: g.armed, splay, look};
+    });
+    assert(r.pre > 0.1 && r.pre < 0.3 && r.max > 0.85 && r.at > 0.62 && r.at < 0.85 && r.by < -0.1, 'piega alla presa: ' + JSON.stringify(r));
+    assert(r.feet < 0.03, 'piedi piantati: ' + JSON.stringify(r));
+    assert(r.splay < -0.25 && r.look < -0.3, 'gambe larghe e sguardo al cielo nella scena: ' + JSON.stringify(r));
+    assert(r.armed && Math.abs(r.guard - 0.6) < 0.05, 'dopo la scena torna la guardia: ' + JSON.stringify(r));
   },
   async 'guardia: posa pronta a riposo con ogni arma (impugnatura solo della spada), si allenta camminando, esce nelle mosse e rientra senza accumularsi'(pg) {
     await play(pg, true);

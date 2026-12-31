@@ -38,6 +38,9 @@ export function guardPost(P, dt, target, amt) {
   if (P.st !== 'ground') return guardClear(P);   // (in bilico è appena caduto)
   if (!P.gOff) { P.gOff = zero(); P.guard = 0; }
   P.guard = target > P.guard ? Math.min(target, P.guard + dt / GUARD_IN_T) : Math.max(target, P.guard - dt / GUARD_OUT_T);
+  // fuori dalla guardia da più di un fotogramma: non tocca niente (le pose come la presa dell'arma tengono gambe larghe e testa)
+  const idle = P.guard === 0 && !P.gripOn, was = P.gIdle; P.gIdle = idle;
+  if (idle && was) return;
   const w = ease(P.guard), k = w * (1 - GUARD_WALK_LOOSEN * amt), S = STANCE, m = P.m, off = P.gOff;
   const kn = S.knee * k, th = -kn * S.kneeThigh;   // piega delle ginocchia e cosce in avanti
   // altezza dell'anca sul piede di una gamba (angolo della coscia a, ginocchio kn, apertura laterale splay)

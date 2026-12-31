@@ -121,6 +121,7 @@ rosso = i nemici e i loro preavvisi; arancio, azzurro e giallo = fuoco, ghiaccio
     avanti piega il ginocchio (snodo `shinL`/`shinR` del modello, `WALK_KNEE*` in tuning.js), quella d'appoggio resta quasi tesa.
     In guardia (`src/entities/guard.js`, `STANCE.knee`) le ginocchia si piegano (~35°) e il bacino scende quanto serve al piede più basso.
     Nel colpo a terra del martello (`STOMP_KNEE_*` in `src/weapons/Hammer.js`) le ginocchia vanno in affondo: il piede avanti resta a terra, quello dietro sulle punte.
+    Nella presa dell'arma a inizio partita (`KNEE_*` in `src/progression/Arming.js`) le ginocchia cedono all'impatto sotto il peso dell'arma, con i piedi piantati.
   - Guardia del player (`src/entities/guard.js`): a riposo e camminando una posa pronta all'attacco invece che eretta. Due strati
     sopra la posa di ogni fotogramma: `STANCE`, comune a tutte le armi (gambe aperte e sfalsate, bacino abbassato perché i piedi restino
     a terra, busto avanti e ruotato, testa che compensa; camminando si allenta di `GUARD_WALK_LOOSEN`), e l'impugnatura dell'arma
