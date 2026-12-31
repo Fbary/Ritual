@@ -4,18 +4,18 @@
 // Secondario (tenuto): il giro a 360°. Nessun danno, come il colpo d'elsa e la spazzata: spinge via tutto attorno, respinge
 // le frecce e ci si muove mentre si gira.
 // Due mani: lo scudo va sulla schiena (vedi Player.mountShield).
-// Favor Hammer (weapon.lv, 0..5): 1 area più grande · 2 + una scossa più avanti (0.2 s dopo, più piccola) · 3 scossa più grande
+// Favor Hammer (0..5, valori in data/weaponLevels.js): 1 area più grande · 2 + una scossa più avanti (0.2 s dopo, più piccola) · 3 scossa più grande
 // · 4 + una seconda scossa ancora più avanti · 5 seconda scossa più grande (le scosse restano più piccole della prima area).
 // Le scosse contano come secondo e terzo colpo per le infusioni (Infuse Flame / Ice / Thunder).
-// Favor Spin (weapon.spinLv, 0..3): 1 giro più ampio · 2 due giri di fila · 3 tre giri di fila (tutti con la stessa pressione).
+// Favor Spin (0..3, valori in data/weaponLevels.js): 1 giro più ampio · 2 due giri di fila · 3 tre giri di fila (tutti con la stessa pressione).
 // Grammatica della testa: fasce azzurre = pronto, bianche = in ricarica.
 import {game} from '../core/game.js';
 import {R} from '../core.js';
 import {ease} from '../core/math.js';
 import {PAL} from '../data/palette.js';
-import {HAMMER_AIM, HAMMER_CD, HAMMER_R, HSPIN_END, HSPIN_FORCE, HSPIN_MOVE, HSPIN_REV, HSPIN_WIDE,
-        STOMP_CD, STOMP_FORCE, STOMP_HIT_AT, STOMP_HIT_KB, STOMP_R, STOMP_REACH, STOMP_T, STOMP_TURN,
-        STOMP_CRACK, STOMP_WAVE_BIG_R, STOMP_WAVE_DELAY, STOMP_WAVE_R, STOMP_WAVE_STEP, STOMP_WIDE} from '../data/tuning.js';
+import {HAMMER_AIM, HAMMER_CD, HAMMER_R, HSPIN_END, HSPIN_FORCE, HSPIN_MOVE, HSPIN_REV,
+        STOMP_CD, STOMP_FORCE, STOMP_HIT_AT, STOMP_HIT_KB, STOMP_REACH, STOMP_T, STOMP_TURN,
+        STOMP_CRACK, STOMP_WAVE_DELAY, STOMP_WAVE_STEP} from '../data/tuning.js';
 import {Hit, resolveHit} from '../combat/Hit.js';
 import {infusions} from '../combat/infusion.js';
 import {areaTrail} from '../fx/swingTrail.js';
@@ -152,14 +152,10 @@ class HammerStomp extends Attack {
     super(weapon, 'stomp');
     this.fxs = [makeImpact(PAL.player), makeImpact(PAL.player), makeImpact(PAL.player)];   // un'impronta per area
     this.cracks = [makeCrack(), makeCrack(), makeCrack()];   // e una crepa che resta a terra
-    this.waves = [];   // scosse in arrivo: {t, cx, cz, ox, oz, fx, fz, i}
+    this.waves = [];   // scosse in arrivo: {t, cx, cz, ox, oz, fx, fz, i, r}
     this.hitIdx = 0;   // quale colpo sta colpendo (0 = l'area, 1 e 2 = le scosse): lo legge infusion.js
   }
-  get lv() { return this.weapon.lv; }
-  get radius() { return STOMP_R * (this.lv >= 1 ? STOMP_WIDE : 1); }
-  get waveCount() { return this.lv >= 4 ? 2 : this.lv >= 2 ? 1 : 0; }
-  // raggio della scossa i (1 o 2): cresce al livello 3 (la prima) e al 5 (la seconda), sempre più piccolo dell'area
-  waveR(i) { return this.lv >= (i === 1 ? 3 : 5) ? STOMP_WAVE_BIG_R : STOMP_WAVE_R; }
+  get tier() { return this.weapon.tier('primary'); }   // {radius, waves: [raggio di ogni scossa]}
   get duration() { return STOMP_T; }
   get cooldown() { return STOMP_CD; }
   get spentAt() { return 0.45; }
@@ -178,11 +174,12 @@ class HammerStomp extends Attack {
   // impatto: la prima area subito, poi le scosse in avanti una dopo l'altra (STOMP_WAVE_DELAY)
   slam(p) {
     const [cx, cz] = this.center(p), fx = Math.sin(p.yaw), fz = Math.cos(p.yaw);
-    this.burst(cx, cz, this.radius, p.pos.x, p.pos.z, fx, fz, 0, game.atkId, p);
-    for (let i = 1; i <= this.waveCount; i++) {
-      const d = STOMP_REACH + STOMP_WAVE_STEP * i;
-      this.waves.push({t: STOMP_WAVE_DELAY * i, cx: p.pos.x + fx * d, cz: p.pos.z + fz * d, ox: p.pos.x, oz: p.pos.z, fx, fz, i});
-    }
+    const {radius, waves} = this.tier;
+    this.burst(cx, cz, radius, p.pos.x, p.pos.z, fx, fz, 0, game.atkId, p);
+    waves.forEach((r, k) => {
+      const i = k + 1, d = STOMP_REACH + STOMP_WAVE_STEP * i;
+      this.waves.push({t: STOMP_WAVE_DELAY * i, cx: p.pos.x + fx * d, cz: p.pos.z + fz * d, ox: p.pos.x, oz: p.pos.z, fx, fz, i, r});
+    });
   }
   // un'area di danno circolare: spinta via da (ox, oz) con un po' di avanti (fortissima se parato, ridotta se a segno)
   burst(cx, cz, r, ox, oz, fwx, fwz, i, id, p) {
@@ -224,7 +221,7 @@ class HammerStomp extends Attack {
       const w = this.waves[k];
       if ((w.t -= dt) > 0) continue;
       this.waves.splice(k, 1);
-      this.burst(w.cx, w.cz, this.waveR(w.i), w.ox, w.oz, w.fx, w.fz, w.i, {}, p);   // id nuovo: chi era già stato colpito prende un'altra botta
+      this.burst(w.cx, w.cz, w.r, w.ox, w.oz, w.fx, w.fz, w.i, {}, p);   // id nuovo: chi era già stato colpito prende un'altra botta
     }
     for (const c of this.cracks) c.update(dt);
     for (const f of this.fxs) {
@@ -253,7 +250,7 @@ class HammerSpin extends Attack {
     this.trail = makeSpinTrail(PAL.player);
     this.yaw0 = 0; this.spinning = false; this.passes = new Map(); this.n = 1; this.mk(1);
   }
-  get spins() { const lv = this.weapon.spinLv; return lv >= 3 ? 3 : lv >= 2 ? 2 : 1; }
+  get tier() { return this.weapon.tier('secondary'); }   // {range, spins}
   // tabelle della posa per n giri (le soglie dipendono dalla durata)
   mk(n) {
     this.n = n;
@@ -270,10 +267,10 @@ class HammerSpin extends Attack {
   get releaseAt() { return 0; }   // bagliore della secondaria: parte senza carica, lampo all'impugnatura appena inizia a girare
   // torsione del busto (dove punta il martello rispetto a yaw0), in senso orario: parte già lanciato e rallenta alla fine
   angle(t) { if (t >= this.to) return 0; const s = t / this.to; return -this.total * s * (1.5 - 0.5 * s); }
-  range(p) { return p.stats.get('atkRange') * (this.weapon.spinLv >= 1 ? HSPIN_WIDE : 1); }
+  range(p) { return p.stats.get('atkRange') * this.tier.range; }
   begin(p) {
     p.vel.x *= 0.4; p.vel.z *= 0.4; this.yaw0 = p.yaw; this.spinning = false; this.passes.clear();
-    if (this.n !== this.spins) this.mk(this.spins);
+    if (this.n !== this.tier.spins) this.mk(this.tier.spins);
     this.trail.mat.uniforms.color.value.setHex(p.has('wrath') ? 0xff3a24 : PAL.player);
   }
   step(p, prev, t) {
@@ -318,9 +315,9 @@ class HammerSpin extends Attack {
 const BAND_READY = new THREE.Color(PAL.player), BAND_COOL = new THREE.Color(0xe4ebf0);
 export class Hammer extends Weapon {
   get lv() { return this.levels.primary; }   // livello del favor Hammer: colpo a terra (0..5)
-  set lv(v) { this.levels.primary = v; }
+  set lv(v) { this.setLevel('primary', v); }
   get spinLv() { return this.levels.secondary; }   // livello del favor Spin: giro (0..3)
-  set spinLv(v) { this.levels.secondary = v; }
+  set spinLv(v) { this.setLevel('secondary', v); }
   constructor(owner) {
     super(owner, 'hammer', {cooldown: HAMMER_CD, stats: {atkRange: HAMMER_R, aimRange: HAMMER_AIM}});
     this.twoHanded = true;

@@ -1,55 +1,31 @@
 // Ritual — potenziamenti delle armi, ognuno visibile in partita (vedi weapons/).
 // Sword: fendente e combo (5 livelli) · Pommel: colpo d'elsa (3 livelli) · Spear: affondo e combo della lancia (5 livelli) · Javelin: giavellotto della lancia (3 livelli) · Hammer: colpo a terra e scosse del martello (5 livelli) · Spin: giro del martello (3 livelli).
 // Le schede escono finché sono potenziabili, se si impugna l'arma (def.weapon); mostrano nome e descrizione del prossimo livello.
+import {WEAPON_LEVELS} from '../data/weaponLevels.js';
 import {getWeapon, weaponDef} from '../data/weapons.js';
 import {P} from '../entities/Player.js';
 import {Favor} from './Favor.js';
 class WeaponLevelFavor extends Favor {
-  card() { const s = this.steps[Math.min(this.level, this.steps.length - 1)]; return {...super.card(), name: s[0], desc: s[1], icon: weaponDef(this.weapon).icon}; }
+  // la scheda mostra il prossimo livello (l'ultimo, se è al massimo): testi e valori stanno nella stessa riga di data/weaponLevels.js
+  card() {
+    const L = WEAPON_LEVELS[this.weapon][this.move].levels, {name, desc} = L[Math.min(this.level, L.length - 1)];
+    return {...super.card(), name, desc, icon: weaponDef(this.weapon).icon};
+  }
   apply() { getWeapon(this.weapon, P).setLevel(this.move, this.level); }   // move: la mossa che potenzia (data/favors.js)
   reset() { super.reset(); getWeapon(this.weapon, P).setLevel(this.move, 0); }
 }
-export class SwordFavor extends WeaponLevelFavor {
-  get steps() {
-    return [['Wide Slash', 'Your slash reaches farther and wider.'], ['Backhand', 'Tap again: a return slash.'],
-            ['Wide Backhand', 'The return slash grows wider.'], ['Finisher', 'Third tap: a swift forward thrust.'],
-            ['Gale Finisher', 'The thrust unleashes a narrow forward shockwave.']];
-  }
-}
+export class SwordFavor extends WeaponLevelFavor {}
 export class PommelFavor extends WeaponLevelFavor {
-  get steps() {
-    return [['Long Dash', 'The pommel dash travels farther.'], ['Heavy Impact', 'Foes hit by the dash fly farther.'],
-            ['Guard Arc', 'A wide front arc that reflects arrows.']];
-  }
   card() { const c = super.card(); c.icon = POMMEL_ICON; return c; }
 }
-export class SpearFavor extends WeaponLevelFavor {
-  get steps() {
-    return [['Long Thrust', 'Your thrust reaches farther.'], ['Flurry', 'Tap again: a burst of rapid jabs.'],
-            ['Long Flurry', 'The flurry lasts longer.'], ['Sweeping Strike', 'Third tap: a wide sweep that hits all around.'],
-            ['Surging Strike', 'The sweep sends a shockwave surging forward.']];
-  }
-}
+export class SpearFavor extends WeaponLevelFavor {}
 export class JavelinFavor extends WeaponLevelFavor {
-  get steps() {
-    return [['Stunning Javelin', 'The first foe hit is stunned for 2s.'], ['Piercing Javelin', 'The javelin flies on, pushing every foe in its path.'],
-            ['Bursting Javelin', 'At the end of its flight the javelin bursts, pushing foes around.']];
-  }
   card() { const c = super.card(); c.icon = JAVELIN_ICON; return c; }
 }
 export class HammerFavor extends WeaponLevelFavor {
-  get steps() {
-    return [['Wide Slam', 'Your ground slam covers a wider area.'], ['Aftershock', 'A shockwave strikes again farther ahead.'],
-            ['Heavy Aftershock', 'The shockwave covers a wider area.'], ['Triple Quake', 'A second shockwave strikes even farther.'],
-            ['Heavy Quake', 'The second shockwave covers a wider area.']];
-  }
   card() { const c = super.card(); c.icon = STOMP_ICON; return c; }
 }
 export class SpinFavor extends WeaponLevelFavor {
-  get steps() {
-    return [['Wide Spin', 'Your spin reaches farther.'], ['Double Spin', 'You spin twice in a row.'],
-            ['Triple Spin', 'You spin three times in a row.']];
-  }
   card() { const c = super.card(); c.icon = SPIN_ICON; return c; }
 }
 // icona del giro: martello visto dall'alto al centro, con un cerchio a freccia in senso orario

@@ -3,9 +3,9 @@
 import {game} from '../core/game.js';
 import {PAL} from '../data/palette.js';
 import {DEG} from '../core.js';
-import {ACTIVE_T, AIM_RANGE, ATK_ARC, ATK_CD, ATK_RANGE, ATK_T, BACK_HIT_AT, BACK_T, BASH_ARC, BASH_DASH_AT, BASH_DASH_T, BASH_DASH_V, BASH_RANGE, BASH_T,
-        COMBO_KB, FIN_BIG_KB, FIN_BIG_RANGE, FIN_CD, FIN_HIT_AT, FIN_KB, FIN_LUNGE, FIN_RANGE, FIN_T, FIN_W,
-        GALE_ARC, GALE_FORCE, GALE_LEN, GALE_T, GUARD_ARC, GUARD_RANGE, HEAVY_IMPACT, HIT_AT, LONG_DASH, LUNGE, WIDE_ARC, WIDE_RANGE} from '../data/tuning.js';
+import {ACTIVE_T, AIM_RANGE, ATK_ARC, ATK_CD, ATK_RANGE, ATK_T, BACK_HIT_AT, BACK_T, BASH_DASH_AT, BASH_DASH_T, BASH_DASH_V, BASH_T,
+        COMBO_KB, FIN_CD, FIN_HIT_AT, FIN_LUNGE, FIN_T, FIN_W,
+        GALE_ARC, GALE_FORCE, GALE_LEN, GALE_T, GUARD_ARC, GUARD_RANGE, HIT_AT, LUNGE} from '../data/tuning.js';
 import {Hit, resolveHit} from '../combat/Hit.js';
 import {inArc, knockDir, showSweep} from '../combat.js';
 import {backslashPose, bashPose, finisherPose, makeStab, makeSweep, slashPose} from '../entities/models.js';
@@ -26,7 +26,7 @@ import {deflectArrows} from '../entities/enemies/arrows.js';
 
 // ---------- fendente e combo: arco davanti, danno; devia le frecce e incrocia le lame ----------
 // Lo stesso attacco fa da primo colpo (fendente), secondo (rovescio) e terzo (chiusura: affondo rapido e frontale), secondo idx.
-// Quanti colpi ci sono e quanto sono forti lo decide il livello del favor Sword (weapon.lv, 0..5):
+// Quanti colpi ci sono e quanto sono forti lo decide il livello del favor Sword (0..5, valori in data/weaponLevels.js):
 //   1 fendente ampio · 2 + rovescio · 3 rovescio ampio · 4 + chiusura · 5 affondo più lungo con un'onda d'urto stretta davanti.
 // Fendente e rovescio colpiscono un arco; la chiusura un rettangolo davanti, come l'affondo della lancia.
 // I colpi con un seguito spingono poco (il nemico resta a portata); anche la chiusura spinge poco (meno di un fendente singolo): i primari fanno danno, a spingere via c'è il secondario.
@@ -49,11 +49,9 @@ class SwordSlash extends Attack {
   get cooldown() { return this.idx === 2 ? FIN_CD : null; }
   get activeEnd() { return this.spec.hitAt + (ACTIVE_T - HIT_AT); }
   get hasNext() { return this.idx < this.weapon.steps - 1; }
-  // portata e apertura rispetto alle statistiche del player (Furia compresa)
-  get rangeMul() { const lv = this.weapon.lv; return [lv >= 1 ? WIDE_RANGE : 1, lv >= 3 ? WIDE_RANGE : 1, FIN_RANGE * (lv >= 5 ? FIN_BIG_RANGE : 1)][this.idx]; }
-  get arcMul() { const lv = this.weapon.lv; return [lv >= 1 ? WIDE_ARC : 1, lv >= 3 ? WIDE_ARC : 1, 1][this.idx]; }
-  get reach() { return this.weapon.owner.stats.get('atkRange') * this.rangeMul; }   // lunghezza dell'affondo (chiusura)
-  get kb() { return this.hasNext ? COMBO_KB : this.idx === 2 ? (this.weapon.lv >= 5 ? FIN_BIG_KB : FIN_KB) : 1; }
+  get tier() { return this.weapon.tier('primary')[this.kind]; }   // {range, arc, kb, gale}: valori di questo colpo al livello di adesso
+  get reach() { return this.weapon.owner.stats.get('atkRange') * this.tier.range; }   // portata (chiusura: lunghezza dell'affondo)
+  get kb() { return this.hasNext ? COMBO_KB : this.tier.kb; }
   begin(p) {
     const l = this.idx === 2 ? FIN_LUNGE : LUNGE;
     p.vel.x += Math.sin(p.yaw) * l; p.vel.z += Math.cos(p.yaw) * l;
@@ -73,7 +71,7 @@ class SwordSlash extends Attack {
   }
   hit(p) {
     if (this.idx === 2) { this.thrust(p); return; }
-    const rng = p.stats.get('atkRange') * this.rangeMul, arc = p.stats.get('atkArc') * this.arcMul;
+    const rng = this.reach, arc = p.stats.get('atkArc') * this.tier.arc;
     const s = this.sweepFor(p.has('wrath') ? 0xff3a24 : PAL.player, Math.round(arc / DEG));
     showSweep(p, s); s.g.scale.setScalar(rng / ATK_RANGE);
     // favor Infuse: scia che percorre l'area nel verso dello swing, una per elemento (gelo: con i cristalli che spuntano al suo passaggio; tuono: con le saette)
@@ -109,7 +107,7 @@ class SwordSlash extends Attack {
       if (resolveHit(new Hit(p, d, kx, kz, {kb: this.kb, src: this})) === 'hit') hit = true;
     }
     thrustDust(p.pos.x, p.pos.z, p.yaw, len, w);   // polvere all'impatto
-    if (this.weapon.lv >= 5) this.weapon.gale.fire(p);
+    if (this.tier.gale) this.weapon.gale.fire(p);
     if (hit) { hitstop(0.11); shake(0.4); game.events.emit('hitLanded'); }
   }
   update(p, dt) {
@@ -128,7 +126,7 @@ class SwordSlash extends Attack {
 // ---------- colpo d'elsa: spada rovesciata, scatto in avanti, il corpo travolge chi ha davanti ----------
 // Nessun danno, ignora parate e scudi, spinge forte e interrompe l'attacco del nemico.
 // Lo scatto prosegue anche dopo l'impatto (chi viene colpito vola via più veloce).
-// Favor Pommel (weapon.bashLv, 0..3): 1 scatto più lungo · 2 spinta più forte · 3 arco ampio davanti che travolge e respinge le frecce.
+// Favor Pommel (0..3, valori in data/weaponLevels.js): 1 scatto più lungo · 2 spinta più forte · 3 arco ampio davanti che travolge e respinge le frecce.
 class PommelBash extends Attack {
   constructor(weapon) {
     super(weapon, 'bash');
@@ -136,8 +134,8 @@ class PommelBash extends Attack {
     this.arc = makeSweep(PAL.player, GUARD_RANGE / ATK_RANGE, GUARD_ARC / DEG);   // arco del livello 3
     this.dashT = 0; this.dx = 0; this.dz = 1;
   }
-  get lv() { return this.weapon.bashLv; }
-  get dashT0() { return BASH_DASH_T * (this.lv >= 1 ? LONG_DASH : 1); }
+  get tier() { return this.weapon.tier('secondary'); }   // {dash, force, range, arc, guard}
+  get dashT0() { return this.tier.dash; }
   get duration() { return BASH_T + this.dashT0 - BASH_DASH_T; }
   get spentAt() { return 0.4; }
   get releaseAt() { return BASH_DASH_AT; }   // bagliore della secondaria: lampo all'impugnatura quando scatta
@@ -146,7 +144,7 @@ class PommelBash extends Attack {
     if (prev < BASH_DASH_AT && t >= BASH_DASH_AT) { this.dashT = this.dashT0; this.dx = Math.sin(p.yaw); this.dz = Math.cos(p.yaw); this.ram.burst = 0.6; }
     if (this.dashT > 0) {
       this.hit(p);
-      if (this.lv >= 3) { showSweep(p, this.arc); this.arc.mat.opacity = 0.6; deflectArrows(GUARD_RANGE + 0.6, GUARD_ARC + 15 * DEG); }
+      if (this.tier.guard) { showSweep(p, this.arc); this.arc.mat.opacity = 0.6; deflectArrows(GUARD_RANGE + 0.6, GUARD_ARC + 15 * DEG); }
     }
   }
   pose(m, u) { bashPose(m, u); }
@@ -159,13 +157,13 @@ class PommelBash extends Attack {
   }
   stop(p) { this.dashT = 0; }
   hit(p) {
+    const {range, arc, force} = this.tier;
     let hit = false;
     for (const d of enemies) {
-      const big = this.lv >= 3;
-      if (!d.active || d.st !== 'ground' || d.hitId === game.atkId || !inArc(p, d, big ? GUARD_RANGE : BASH_RANGE, big ? GUARD_ARC : BASH_ARC)) continue;
+      if (!d.active || d.st !== 'ground' || d.hitId === game.atkId || !inArc(p, d, range, arc)) continue;
       d.hitId = game.atkId;
       const [kx, kz] = knockDir(p, d);
-      d.shove(kx, kz, this.lv >= 2 ? HEAVY_IMPACT : 1); hit = true;
+      d.shove(kx, kz, force); hit = true;
     }
     if (hit) {
       this.ram.pop = 1;
@@ -193,9 +191,9 @@ export class Sword extends Weapon {
   // scia della lama sui colpi della combo (non sul colpo d'elsa)
   trailTip(a) { return this.combo.includes(a) ? {obj: this.owner.m.sword, tip: -1.28, base: -0.3, width: 0.4} : null; }
   get lv() { return this.levels.primary; }   // livello del favor Sword (0..5)
-  set lv(v) { this.levels.primary = v; }
+  set lv(v) { this.setLevel('primary', v); }
   get bashLv() { return this.levels.secondary; }   // livello del favor Pommel (0..3)
-  set bashLv(v) { this.levels.secondary = v; }
+  set bashLv(v) { this.setLevel('secondary', v); }
   constructor(owner) {
     super(owner, 'sword', {cooldown: ATK_CD, stats: {atkRange: ATK_RANGE, atkArc: ATK_ARC, aimRange: AIM_RANGE}});
     this.slashes = [0, 1, 2].map(i => new SwordSlash(this, i));
@@ -206,8 +204,6 @@ export class Sword extends Weapon {
     this.pop = 0;   // lampo della lama quando torna pronta
     this.combo = this.slashes;
   }
-  // colpi della combo sbloccati: 1, 2 (livello 2) o 3 (livello 4)
-  get steps() { return this.lv >= 4 ? 3 : this.lv >= 2 ? 2 : 1; }
   show(on) { this.owner.m.swordMesh.visible = on; }
   reset(p) { super.reset(p); this.gale.reset(); }
   setReady(ready) {

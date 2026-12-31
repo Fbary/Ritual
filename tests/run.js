@@ -1161,6 +1161,29 @@ const tests = {
     for (const w of ['sword', 'spear', 'hammer']) assert(r[w].join() === '2,1,2,1,0,0', w + ': ' + JSON.stringify(r));
     assert(r.err, 'mossa sconosciuta: deve dare errore');
   },
+  async 'livelli delle armi: ogni livello e una riga di tabella con scheda e valori'(pg) {
+    await play(pg, true);
+    const r = await pg.evaluate(async () => {
+      const {WEAPON_LEVELS, tiersOf} = await import('/src/data/weaponLevels.js'), {FAVORS} = await import('/src/data/favors.js');
+      const {getWeapon} = await import('/src/data/weapons.js'), P = __T.P, out = {bad: [], n: 0};
+      for (const f of FAVORS.filter(f => f.move)) {   // una riga per livello del favor, con la sua scheda
+        const {levels} = WEAPON_LEVELS[f.weapon][f.move], F = __T.game.favors.get(f.id); out.n++;
+        if (levels.length !== f.max) out.bad.push(f.id + ' max');
+        levels.forEach((l, i) => { F.level = i; const c = F.card(); if (c.name !== l.name || c.desc !== l.desc || !l.name || !l.desc) out.bad.push(f.id + ' ' + i); });
+        F.level = 0;
+      }
+      const T = tiersOf('sword', 'primary');
+      out.steps = T.map(t => t.steps).join(); out.keep = T[5].slash.range === T[1].slash.range && T[5].slash.arc > 1 && T[0].slash.range === 1;   // i livelli si sommano, la base non cambia
+      out.waves = tiersOf('hammer', 'primary').map(t => t.waves.length).join(); out.spins = tiersOf('hammer', 'secondary').map(t => t.spins).join();
+      const W = getWeapon('spear', P); W.setLevel('secondary', 2); out.jav = [W.tier('secondary').stun > 0, W.tier('secondary').pierce, W.tier('secondary').burst].join();
+      try { W.setLevel('secondary', 4); out.err = false; } catch (e) { out.err = W.level('secondary') === 2; }
+      W.setLevel('secondary', 0);
+      return out;
+    });
+    assert(r.n === 6 && !r.bad.length, 'schede: ' + JSON.stringify(r));
+    assert(r.steps === '1,1,2,2,3,3' && r.keep && r.waves === '0,0,1,1,2,2' && r.spins === '1,1,2,3', 'valori: ' + JSON.stringify(r));
+    assert(r.jav === 'true,true,false' && r.err, 'livelli: ' + JSON.stringify(r));
+  },
   async 'setup per i boss: taglia per archetipo (modello, collisioni, colpi), fasi della vita, eventi del boss, immunita, archetipi fuori dalle ondate casuali, ondate speciali'(pg) {
     await play(pg, true);
     const r = await pg.evaluate(async () => {
@@ -2845,7 +2868,7 @@ const tests = {
     const c2 = await slam(13.6);
     assert(c2 > 0.3 && c2 < 0.55, 'seconda scossa più grande: ' + c2);
     // le scosse restano più piccole della prima area
-    const rr = await pg.T(() => { const a = __T.P.weapon.attacks.primary; return {r: a.radius, w1: a.waveR(1), w2: a.waveR(2)}; });
+    const rr = await pg.T(() => { const {radius, waves} = __T.P.weapon.tier('primary'); return {r: radius, w1: waves[0], w2: waves[1]}; });
     assert(rr.w1 === rr.w2 && rr.w1 < rr.r && rr.w1 > 2.4, 'raggi: ' + JSON.stringify(rr));
     // Infuse Flame: anche la seconda scossa è infusa, già dal livello 1 dell'infuse
     const burnAt = (lv) => pg.evaluate(async lv => {

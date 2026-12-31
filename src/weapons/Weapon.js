@@ -6,6 +6,7 @@
 // il cooldown; vale anche per il tenuto, che chiude la combo con la secondaria. I colpi della combo chiamano chainStart
 // all'inizio e chainBroken = true se interrotti (colpito, scontro di lame, bordo).
 import {COMBO_AT, COMBO_GRACE} from '../data/tuning.js';
+import {tiersOf} from '../data/weaponLevels.js';
 import {SecondaryFlare} from '../fx/secondaryFlare.js';
 export class Weapon {
   constructor(owner, id, {cooldown, stats}) {
@@ -17,13 +18,20 @@ export class Weapon {
     this.twoHanded = false;       // a due mani: lo scudo va sulla schiena
     this.combo = null;
     this.levels = {primary: 0, secondary: 0};   // livelli dei favor dell'arma, per mossa (data/favors.js: weapon, move)
+    this.tiers = {primary: tiersOf(id, 'primary'), secondary: tiersOf(id, 'secondary')};   // valori a ogni livello (data/weaponLevels.js)
     this.chainIdx = -1; this.chainT = 0; this.chainBroken = false; this.wasCombo = false;
     this.flare = new SecondaryFlare();   // la mossa secondaria di ogni arma si annuncia con il bagliore all'impugnatura
   }
   // livello del favor di una mossa ('primary' / 'secondary'): lo scrivono i favor (favors/SwordFavor.js), le mosse lo leggono
-  setLevel(move, n) { if (!(move in this.levels)) throw new Error('mossa senza livelli: ' + move); this.levels[move] = n; }
+  setLevel(move, n) {
+    if (!(move in this.levels)) throw new Error('mossa senza livelli: ' + move);
+    if (!this.tiers[move][n]) throw new Error('livello inesistente: ' + this.id + ' ' + move + ' ' + n);
+    this.levels[move] = n;
+  }
   level(move) { return this.levels[move]; }
-  get steps() { return 1; }
+  // i valori della mossa al livello di adesso
+  tier(move) { return this.tiers[move][this.levels[move]]; }
+  get steps() { return this.tier('primary').steps ?? 1; }   // colpi della combo sbloccati
   get grip() { return null; }
   get runGrip() { return null; }   // impugnatura in corsa (entities/guard.js, entities/run.js): null = resta grip
   trailTip(attack) { return null; }   // scia della lama (fx/bladeTrail.js) per questa mossa: {obj, tip, base, width, sparks?} o null   // impugnatura in guardia (entities/guard.js): null = la presa di sempre

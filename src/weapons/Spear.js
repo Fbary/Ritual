@@ -6,8 +6,8 @@ import {game} from '../core/game.js';
 import {ease} from '../core/math.js';
 import {PAL} from '../data/palette.js';
 import {DEG} from '../core.js';
-import {ARROW_REFLECT_BACK, ACTIVE_T, ATK_CD, ATK_RANGE, ATK_T, FLURRY_ARC, FLURRY_JABS, FLURRY_KB, FLURRY_LONG_JABS, FLURRY_LONG_T, FLURRY_RANGE, FLURRY_STEP, FLURRY_T,
-        FLURRY_TICK_EVERY, HIT_AT, JAV_ARROW_R, JAV_BURST_FORCE, JAV_BURST_R, JAV_BURST_T, JAV_FORCE, JAV_HOME_ARC, JAV_PIERCE_FORCE, JAV_R, JAV_RANGE, JAV_SPEED, JAV_STUN, LUNGE, SPEAR_AIM, SPEAR_COMBO_KB, SPEAR_LONG, SPEAR_RANGE, SPEAR_WIDTH,
+import {ARROW_REFLECT_BACK, ACTIVE_T, ATK_CD, ATK_RANGE, ATK_T, FLURRY_ARC, FLURRY_KB, FLURRY_RANGE, FLURRY_STEP,
+        FLURRY_TICK_EVERY, HIT_AT, JAV_ARROW_R, JAV_BURST_FORCE, JAV_BURST_R, JAV_BURST_T, JAV_FORCE, JAV_HOME_ARC, JAV_PIERCE_FORCE, JAV_R, JAV_RANGE, JAV_SPEED, LUNGE, SPEAR_AIM, SPEAR_COMBO_KB, SPEAR_RANGE, SPEAR_WIDTH,
         SWEEP_STRIKE_CD, SWEEP_STRIKE_KB,
         SWEEP_ARC, SWEEP_GALE_ARC, SWEEP_GALE_FORCE, SWEEP_GALE_LEN, SWEEP_GALE_T, SWEEP_HIT_AT, SWEEP_HIT_END, SWEEP_RANGE, SWEEP_T, JAV_RECOIL_T, JAV_RECOIL_V, THROW_AT, THROW_CD, THROW_T} from '../data/tuning.js';
 import {makeGale} from '../fx/gale.js';
@@ -54,7 +54,7 @@ function slideAt(keys, u) {
   return A[1] + (B[1] - A[1]) * t;
 }
 
-// Favor Spear (weapon.lv, 0..5): 1 affondo più lungo · 2 + raffica · 3 raffica più lunga · 4 + spazzata con danno · 5 la spazzata rincula, travolge e manda l'onda.
+// Favor Spear (0..5, valori in data/weaponLevels.js): 1 affondo più lungo · 2 + raffica · 3 raffica più lunga · 4 + spazzata con danno · 5 la spazzata rincula, travolge e manda l'onda.
 // Combo come la spada (vedi Weapon): affondo → raffica → spazzata; i colpi con un seguito spingono poco.
 
 // ---------- affondo: rettangolo lungo davanti, danno; stesse regole del fendente (parry, scudi, scontro di lame, frecce) ----------
@@ -67,14 +67,15 @@ class SpearThrust extends Attack {
   }
   get duration() { return ATK_T; }
   get spentAt() { return 0.55; }
-  get reach() { return this.owner.stats.get('atkRange') * (this.weapon.lv >= 1 ? SPEAR_LONG : 1); }
+  get tier() { return this.weapon.tier('primary').thrust; }   // {range, long}
+  get reach() { return this.owner.stats.get('atkRange') * this.tier.range; }
   get owner() { return this.weapon.owner; }
   begin(p) { p.vel.x += Math.sin(p.yaw) * LUNGE; p.vel.z += Math.cos(p.yaw) * LUNGE; this.weapon.chainStart(this); }
   step(p, prev, t) {
     if (prev < HIT_AT && t >= HIT_AT) { this.hit(p); spearStrike(); }   // onda d'aria e scintille in punta
     if (t >= HIT_AT && t <= ACTIVE_T + 0.05) deflectArrows(this.reach + 0.6);
   }
-  pose(m, u) { thrustPose(m, u); this.weapon.slide = slideAt(this.weapon.lv >= 1 ? LONG_SLIDE : THRUST_SLIDE, u); }
+  pose(m, u) { thrustPose(m, u); this.weapon.slide = slideAt(this.tier.long ? LONG_SLIDE : THRUST_SLIDE, u); }
   clashes(t) { return t <= ACTIVE_T; }
   stop(p) { this.weapon.chainBroken = true; }
   hit(p) {
@@ -113,7 +114,7 @@ class SpearSweep extends Attack {
     this.sweep = makeSweep(PAL.playerLight, SWEEP_RANGE / 3.2, SWEEP_ARC / (Math.PI / 180));
     this.gale = makeGale({arc: SWEEP_GALE_ARC, len: SWEEP_GALE_LEN, t: SWEEP_GALE_T, force: SWEEP_GALE_FORCE, r0: SWEEP_RANGE * 0.6});
   }
-  get big() { return this.weapon.lv >= 5; }   // onda in avanti
+  get big() { return this.weapon.tier('primary').sweepStrike.gale; }   // onda in avanti
   get duration() { return SWEEP_T; }
   get spentAt() { return 0.4; }
   get cooldown() { return SWEEP_STRIKE_CD; }
@@ -162,9 +163,9 @@ class SpearFlurry extends Attack {
     this.sweep = makeSweep(PAL.player, FLURRY_RANGE / ATK_RANGE, FLURRY_ARC / DEG);
     this.n = 0;
   }
-  get long() { return this.weapon.lv >= 3; }
-  get duration() { return this.long ? FLURRY_LONG_T : FLURRY_T; }
-  get jabs() { return this.long ? FLURRY_LONG_JABS : FLURRY_JABS; }
+  get tier() { return this.weapon.tier('primary').flurry; }   // {t, jabs}
+  get duration() { return this.tier.t; }
+  get jabs() { return this.tier.jabs; }
   get spentAt() { return 0.8; }
   get moveScale() { return 0.2; }
   // istante del colpo i-esimo: distribuiti tra l'ingresso e l'uscita della posa
@@ -216,7 +217,7 @@ class SpearFlurry extends Attack {
 // ---------- giavellotto (secondario, tenendo premuto): una lancia d'energia azzurra parte in avanti velocissima; quella vera resta in mano ----------
 // Solo spinta, come il colpo d'elsa: nessun danno, ignora parate e scudi, interrompe l'attacco del nemico; respinge le frecce che tocca.
 // Lancio da fermo, vola dritto per JAV_RANGE (anche sopra il vuoto oltre il bordo); al lancio il player si gira verso il nemico più allineato entro JAV_HOME_ARC.
-// Favor Javelin (weapon.javLv, 0..3): base si ferma sul primo e lo spinge · 1 il primo resta stordito (JAV_STUN)
+// Favor Javelin (0..3, valori in data/weaponLevels.js): base si ferma sul primo e lo spinge · 1 il primo resta stordito (JAV_STUN)
 // · 2 trapassa: il primo spinto e stordito, gli altri sulla linea spinti · 3 a fine volo esplode in un'onda circolare (chi è già stato spinto non la subisce).
 // Colpisce il primo nemico (livello 5: trapassa e colpisce tutti quelli che incontra), respinge le frecce che tocca. Vola sempre dritto.
 function makeJavelin() {
@@ -239,7 +240,7 @@ class SpearThrow extends Attack {
     this.recoilT = 0; this.dx = 0; this.dz = -1;
     this.burst = makeGale({arc: Math.PI, len: JAV_BURST_R, t: JAV_BURST_T, force: JAV_BURST_FORCE, r0: 0.4, radial: true});   // livello 3
   }
-  get lv() { return this.weapon.javLv; }
+  get tier() { return this.weapon.tier('secondary'); }   // {stun, pierce, burst}
   get duration() { return THROW_T; }
   get spentAt() { return 0.45; }
   get cooldown() { return THROW_CD; }
@@ -307,8 +308,8 @@ class SpearThrow extends Attack {
       const first = j.hits.size === 0; firstHit = firstHit || first;
       j.hits.add(d);
       d.shove(j.dx, j.dz, first ? JAV_FORCE : JAV_PIERCE_FORCE); pushed = true;
-      if (first && this.lv >= 1) stun(d, JAV_STUN);
-      if (this.lv < 2) { stop = true; break; }   // senza trapasso si ferma al primo
+      if (first && this.tier.stun) stun(d, this.tier.stun);
+      if (!this.tier.pierce) { stop = true; break; }   // senza trapasso si ferma al primo
     }
     for (const a of arrows) {
       if (!a.on || a.fall || a.deflected || !near(a.g.position.x, a.g.position.z, JAV_ARROW_R)) continue;
@@ -321,7 +322,7 @@ class SpearThrow extends Attack {
     if (stop) emitSparks(pos.x, pos.y, pos.z, 12);
     if (stop || done + step >= JAV_RANGE - 1e-6) {
       j.on = false; j.g.visible = false;
-      if (!stop && this.lv >= 3) {   // fine del volo: onda circolare; chi è già stato spinto dal giavellotto non la subisce
+      if (!stop && this.tier.burst) {   // fine del volo: onda circolare; chi è già stato spinto dal giavellotto non la subisce
         this.burst.fire({pos: {x: pos.x, z: pos.z}, yaw: 0});
         for (const d of j.hits) this.burst.hits.add(d);
         emitSparks(pos.x, pos.y, pos.z, 18); shake(0.35);
@@ -334,9 +335,9 @@ class SpearThrow extends Attack {
 const HEAD_READY = new THREE.Color(PAL.player), HEAD_COOL = new THREE.Color(0xe4ebf0);
 export class Spear extends Weapon {
   get lv() { return this.levels.primary; }   // livello del favor Spear (0..5)
-  set lv(v) { this.levels.primary = v; }
+  set lv(v) { this.setLevel('primary', v); }
   get javLv() { return this.levels.secondary; }   // livello del favor Javelin (0..3)
-  set javLv(v) { this.levels.secondary = v; }
+  set javLv(v) { this.setLevel('secondary', v); }
   constructor(owner) {
     super(owner, 'spear', {cooldown: ATK_CD, stats: {atkRange: SPEAR_RANGE, atkWidth: SPEAR_WIDTH, aimRange: SPEAR_AIM}});
     this.headMat = new THREE.MeshLambertMaterial({color: PAL.player, flatShading: true});
@@ -348,7 +349,6 @@ export class Spear extends Weapon {
     this.combo = [this.attacks.primary, this.attacks.flurry, this.attacks.sweepStrike];
     this.pop = 0;
   }
-  get steps() { return this.lv >= 4 ? 3 : this.lv >= 2 ? 2 : 1; }
   // nastro in punta solo sulla spazzata (affondo e raffica sono dritti: linee di velocità e onda in punta, fx/spearFx.js)
   trailTip(a) { return a === this.attacks.sweepStrike ? {obj: this.mesh, tip: -2.4, base: -1.6, width: 1} : null; }
   show(on) { this.mesh.visible = on; }
