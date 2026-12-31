@@ -67,22 +67,24 @@ export class Enemy extends Entity {
   }
   onPhase(n) {}
   // IA e animazione a terra, un fotogramma. Archetipi a stati: timer, player fuori gioco → 'idle', stordimento (solo attrito)
-  // oppure lo stato corrente, poi movimento, camminata, animate() dell'archetipo, caduta dal bordo. Gli altri ridefiniscono step
+  // oppure lo stato corrente, poi movimento, camminata, animate() dell'archetipo, caduta dal bordo. Gli altri ridefiniscono step.
+  // Uno stato con air: true (salto) va fino in fondo anche a player morto, si muove da sé e non cade dal bordo
   step(dt) {
     const e = this;
     if (!e.sm) return;
     e.cd -= dt; e.aiT -= dt;
     const c = e._c, dx = c.dx = P.pos.x - e.pos.x, dz = c.dz = P.pos.z - e.pos.z;
     c.dist = Math.hypot(dx, dz) || 0.001; c.toP = Math.atan2(dx, dz); c.blink = 0;
-    if (game.state !== 'play' && e.ai !== 'idle') e.go('idle');   // player morto o caduto: i nemici si fermano
+    if (game.state !== 'play' && e.ai !== 'idle' && !e.sm.def.air) e.go('idle');   // player morto o caduto: i nemici si fermano
     if (e.stun > 0) {                            // sbalzato: nessun controllo, solo attrito
       e.stun -= dt; e.brake(FRICTION, dt);
     } else e.sm.update(dt, c);
-    e.pos.x += e.vel.x * dt; e.pos.z += e.vel.z * dt;
+    const air = e.sm.def.air;
+    if (!air) { e.pos.x += e.vel.x * dt; e.pos.z += e.vel.z * dt; }
     const sp = Math.hypot(e.vel.x, e.vel.z);
     const amt = e.animateWalk(e.stun > 0 ? 0 : sp, dt, e.walkSpeed);
     e.animate(dt, c, amt);
-    if (Math.hypot(e.pos.x, e.pos.z) > EDGE) e.startFall();
+    if (!air && Math.hypot(e.pos.x, e.pos.z) > EDGE) e.startFall();
   }
   get walkSpeed() { return 1; }   // velocità di corsa piena per l'animazione della camminata
   animate(dt, c, amt) {}          // pose dell'archetipo (dopo movimento e camminata)

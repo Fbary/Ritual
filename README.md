@@ -33,7 +33,7 @@ rosso = i nemici e i loro preavvisi; arancio, azzurro e giallo = fuoco, ghiaccio
   - `src/core/StateMachine.js` — macchina a stati: un comportamento è una tabella `{nome: {t, then, enter, update, exit, ...}}`.
     `go(nome, t)` cambia stato (uscita, ingresso, timer), uno stato sconosciuto dà errore; `update` restituisce lo stato seguente o, finito il timer `t`, si passa a `then`.
     I nemici a stati dichiarano `static STATES` e `animate()`: il giro di ogni fotogramma (timer, player fuori gioco, stordimento, movimento, camminata, bordo)
-    è in `Enemy.step`; da fuori (parate, scontro di lame, colpi, spinte, disgelo) lo stato si cambia con `e.go(...)`. Già a stati: Fighter, Knight
+    è in `Enemy.step`; da fuori (parate, scontro di lame, colpi, spinte, disgelo) lo stato si cambia con `e.go(...)`. Già a stati: Fighter, Knight, Slime
   - `src/core/juice.js` — impatto: `shake(v)`, `hitstop(v)`, `setImpact(stop, shake)`, `slowmo(t, scala)`; nessuno scrive più quei valori a mano
   - `src/input/` — `Input` (stick virtuale, tastiera, mouse, gamepad), `GamepadNav` (menu col pad), `Haptics` (vibrazione e rumble)
   - `src/ui/` — `Hud`, `MenuScreen` (Start Ritual, God's Champions, God's Requests, Exit), `ListPanel` (liste scorrevoli del menu), `UpgradesPanel` (nascosto), `FavorPanel` (le schede arma hanno in cima una fascia: viola "Primary · Tap" per la mossa al tocco,
