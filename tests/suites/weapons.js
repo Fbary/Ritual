@@ -396,7 +396,7 @@ exports.tests = {
     const b = await fin(5, [[0, 7.2], [3.44, 4.9]]);
     assert(b.hit.join() === 'false,false' && b.shove[0] > 10 && b.shove[1] < 1, 'onda d\'urto stretta: ' + JSON.stringify(b));
   },
-  async 'spada: i colpi che feriscono lasciano solo il filo sul bordo, il viola pieno resta alle spinte'(pg) {
+  async 'spada: i colpi che feriscono mostrano il limite del danno, anche quando i favor lo allargano, il viola pieno resta alle spinte'(pg) {
     await play(pg, true);
     const r = await pg.evaluate(async () => {
       const g = __T.game, P = __T.P, W = P.weapon, out = {};
@@ -408,22 +408,24 @@ exports.tests = {
         P.startAttack(slot);
         const a = P.attack, o = out[key] = {kind: a.kind, edge: 0, r: 0, flat: 0, col: 0};
         await new Promise(r => { const t = () => {
-          if (a.edge && a.edge.g.visible) { o.edge = Math.max(o.edge, a.edge.mat.uniforms.opacity.value); o.r = a.edge.g.scale.x; o.reach = a.reach; o.col = a.edge.mat.uniforms.color.value.getHex(); }
+          if (a.edge && a.edge.g.visible) { o.edge = Math.max(o.edge, a.edge.mat.uniforms.opacity.value); o.r = a.edge.g.scale.x; o.reach = a.reach; o.half = a.edge.mat.uniforms.halfA.value; o.col = a.edge.mat.uniforms.color.value.getHex(); }
           if (a.arc && a.arc.mat) o.flat = Math.max(o.flat, a.arc.mat.opacity);
           P.atkT < 0 ? r() : requestAnimationFrame(t); }; t(); });
         await new Promise(r => setTimeout(r, 400));
         o.after = a.edge ? a.edge.g.visible : a.arc.mat.opacity > 0;
       };
+      W.lv = 0; await go('base', 0, 'primary'); W.lv = 1; await go('wide', 0, 'primary'); W.lv = 5;
       await go('slash', 0, 'primary'); await go('backslash', 1, 'primary'); await go('finisher', 2, 'primary');
       await go('bash', 0, 'secondary'); await go('wrath', 0, 'primary', true);
       return out;
     });
     for (const k of ['slash', 'backslash', 'finisher']) {
       const o = r[k];
-      assert(o.kind === k && o.edge > 0.3 && Math.abs(o.r - o.reach) < 1e-6 && !o.after, k + ', filo sul bordo della portata: ' + JSON.stringify(o));
+      assert(o.kind === k && o.edge > 0.9 && Math.abs(o.r - o.reach) < 1e-6 && !o.after, k + ', bordo sul limite del danno: ' + JSON.stringify(o));
     }
+    assert(r.wide.r > r.base.r * 1.15 && r.wide.half > r.base.half * 1.25, 'il livello 1 allarga il segno a terra: ' + JSON.stringify([r.base, r.wide]));
     assert(r.bash.kind === 'bash' && r.bash.flat > 0.5 && r.bash.edge === 0 && !r.bash.after, 'colpo d\'elsa, arco viola: ' + JSON.stringify(r.bash));
-    assert(r.wrath.col === 0xff3a24 && r.slash.col !== r.wrath.col, 'con la Furia il filo è rosso: ' + JSON.stringify(r.wrath));
+    assert(r.wrath.col === 0xff3a24 && r.slash.col !== r.wrath.col, 'con la Furia il segno è rosso: ' + JSON.stringify(r.wrath));
   },
   async 'colpo d\'elsa potenziato: scatto più lungo, impatto più forte, arco che respinge le frecce'(pg) {
     await play(pg, true);

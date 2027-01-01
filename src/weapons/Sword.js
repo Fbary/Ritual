@@ -1,6 +1,6 @@
 // Ritual — la spada: fendente rapido davanti (danno) e colpo d'elsa (scatto in avanti, solo spinta).
 // Grammatica della lama: azzurra = pronta, bianca = in ricarica.
-// Grammatica dei colpi: chi ferisce lascia solo un filo leggero sul bordo della portata (fx/edgeTrail.js); il viola pieno a terra è una spinta
+// Grammatica dei colpi: chi ferisce lascia un fendente sfumato col bordo chiaro sul limite del danno (fx/edgeTrail.js); il viola pieno a terra è una spinta
 // senza danno (arco del colpo d'elsa, onda d'urto della chiusura).
 import {game} from '../core/game.js';
 import {PAL} from '../data/palette.js';
@@ -43,7 +43,7 @@ class SwordSlash extends Attack {   // fasi: BLADE_PHASES (Attack.js)
   constructor(weapon, idx = 0) {
     super(weapon, KINDS[idx]);
     this.idx = idx; this.spec = SPEC[idx];
-    this.edge = makeEdge(PAL.player);   // filo sul bordo esterno della portata (rosso con la Furia)
+    this.edge = makeEdge(PAL.player);   // fendente a terra, col bordo sul limite del danno (rosso con la Furia)
   }
   get duration() { return this.spec.t; }
   get spentAt() { return 0.55; }
@@ -75,7 +75,7 @@ class SwordSlash extends Attack {   // fasi: BLADE_PHASES (Attack.js)
     }
     if (this.strike(p, d => inArc(p, d, rng, arc), this.kb)) { hitstop(0.07); shake(0.22); game.events.emit('hitLanded'); }
   }
-  // chiusura: affondo frontale, rettangolo davanti lungo reach (i due fili corrono in avanti fino alla punta); al livello 5 l'onda d'urto
+  // chiusura: affondo frontale, rettangolo davanti lungo reach (il segno a terra corre in avanti fino alla punta); al livello 5 l'onda d'urto
   thrust(p) {
     const len = this.reach, w = FIN_W;
     this.edge.tint(p.has('wrath') ? 0xff3a24 : PAL.player).lance(p, len, w);

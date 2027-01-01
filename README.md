@@ -148,8 +148,9 @@ rosso = i nemici e i loro preavvisi; arancio, azzurro e giallo = fuoco, ghiaccio
     quando in mezzo c'è qualcosa che si sovrappone sullo schermo, così il risultato è lo stesso di prima (il test "effetti istanziati" lo verifica).
     Anche i tre cristalli di ogni grappolo di ghiaccio (`fx/frost.js`) sono fusi in una mesh. Con tutti gli elementi al massimo e 7 nemici
     si passa da ~750 a ~340 draw call per fotogramma
-  - Segni a terra dei colpi, la regola: chi **ferisce** lascia solo un filo leggero sul bordo della portata, che corre nel verso del colpo
-    (`src/fx/edgeTrail.js`, `makeEdge`: falce per fendente e rovescio, due fili per la chiusura); il **viola pieno** è una **spinta senza danno**
+  - Segni a terra dei colpi, la regola: chi **ferisce** lascia un fendente sfumato verso l'interno, col bordo chiaro e netto sul limite
+    esatto del danno: così si vede fin dove si colpisce e quanto lo allargano i favor
+    (`src/fx/edgeTrail.js`, `makeEdge`: arco per fendente e rovescio, rettangolo con la punta arrotondata per la chiusura); il **viola pieno** è una **spinta senza danno**
     (arco del colpo d'elsa al livello 3, onda d'urto). Per ora vale per la spada; lancia e martello hanno ancora l'area piena
   - Scia della lama (`src/fx/bladeTrail.js`): nastro che segue la punta nelle mosse per cui l'arma lo chiede (`Weapon.trailTip`:
     spada, colpi della combo; lancia, la spazzata; martello, abbattuta del colpo a terra e giro, senza scintille), dal bianco al viola (rosso con la furia),
