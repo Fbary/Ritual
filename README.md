@@ -42,6 +42,7 @@ rosso = i nemici e i loro preavvisi; arancio, azzurro e giallo = fuoco, ghiaccio
     è in `Enemy.step`; da fuori (parate, scontro di lame, colpi, spinte, disgelo) lo stato si cambia con `e.go(...)`. Uno stato con `air: true` (salto dello Slime) si muove da sé e va fino in fondo
     Uno stato può finire a un istante invece che dopo una durata (`until`, un numero o una funzione): `advance(orologio)` porta avanti la macchina, anche di più stati in un fotogramma
     La usano anche la regia delle ondate (`WaveDirector`: idle, pause, spawning, fighting, merchant) e la visita del mercante (`Merchant`: off, arrive, open, leave): stato in `phase`, si cambia con `go(...)`
+    e il player (`src/entities/playerStates.js`: free, arming, teeter, dead, fall): stato in `P.act`, si cambia con `P.go(...)`; `P.st` resta dove si trova (`ground`, `dead`, `fall`), come `e.st` nei nemici
   - `src/core/juice.js` — impatto: `shake(v)`, `hitstop(v)`, `setImpact(stop, shake)`, `slowmo(t, scala)`; nessuno scrive più quei valori a mano
   - `src/input/` — `Input` (stick virtuale, tastiera, mouse, gamepad), `GamepadNav` (menu col pad), `Haptics` (vibrazione e rumble)
   - `src/ui/` — `Hud`, `MenuScreen` (Start Ritual, God's Champions, God's Requests, Exit, Debug), `ListPanel` (liste scorrevoli del menu), `FavorPanel` (le schede arma hanno in cima una fascia: viola "Primary · Tap" per la mossa al tocco,

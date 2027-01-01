@@ -21,7 +21,7 @@ function plantKnee(m, sh, y0) {
   return sh.rotation.x;
 }
 
-// dopo la posa base della morte (update.js): ginocchia e gomiti. P.deadLand: tempo del primo contatto col pavimento (-1 in volo)
+// dopo la posa base della morte (playerStates.js): ginocchia e gomiti. P.deadLand: tempo del primo contatto col pavimento (-1 in volo)
 export function deathJoints(P, air, s = DEATH_S) {
   const m = P.m, T = P.deadT;
   if (!air && P.deadLand < 0 && T > 0.05) P.deadLand = T;
@@ -70,7 +70,7 @@ export function crumpleLegs(t, over) {
 }
 
 // testa sul pavimento: da steso la nuca (più profonda del busto) entrerebbe nel pavimento; la testa scivola verso l'alto
-// (in coordinate del busto) quanto basta perché il suo punto più basso resti a HEAD_FLOOR. Da update.js, dopo la posa di morte.
+// (in coordinate del busto) quanto basta perché il suo punto più basso resti a HEAD_FLOOR. Da playerStates.js, dopo la posa di morte.
 const HEAD_FLOOR = 0.01;
 let headPts = null, headY0 = 0;
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _m = new THREE.Matrix4();

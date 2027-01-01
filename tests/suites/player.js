@@ -2,6 +2,27 @@
 const {assert, play, sleep} = require('../lib');
 
 exports.tests = {
+  async 'stati del player: presa, libero, bilico, caduta, morte e partita nuova passano dalla macchina a stati'(pg) {
+    await play(pg, true);
+    const r = await pg.evaluate(async () => {
+      const {update} = await import('/src/update.js'), P = __T.P, g = __T.game, out = {}, go = P.go, log = [];
+      P.go = function (n) { log.push(n); return go.call(this, n); };
+      const see = k => { out[k] = [P.act, P.st, P.teetering, g.arming.on].join(); }, run = n => { for (let i = 0; i < n; i++) update(1 / 60); };
+      see('free');
+      g.arming.prepare(); g.arming.start({id: 'spear', name: ''}); see('arming'); for (let i = 0; i < 300 && P.act === 'arming'; i++) update(1 / 60); see('armed');
+      const lip = () => { P.pos.set(__T.EDGE + 0.05, 0, 0); P.vel.set(1, 0, 0); P.stun = 0; P.atkT = -1; update(1 / 60); };
+      const move = g.input.move; lip(); see('teeter'); g.input.move = () => ({x: -1, z: 0}); run(2); g.input.move = move; see('saved'); out.teeterT = P.teeterT;
+      lip(); g.hp = 1; P.inv = 0; P.shieldHp = 0; __T.hurtPlayer(-1, 0); see('killed'); run(10); see('dead');
+      __T.startGame(); see('again'); P.pos.set(__T.EDGE + 1, 0, 0); P.vel.set(30, 0, 0); update(1 / 60); see('fall');
+      let err = ''; try { P.go('ballo'); } catch (e) { err = e.message; }
+      P.go = go; out.err = err; out.log = log.join();
+      return out;
+    });
+    const want = {free: 'free,ground,false,false', arming: 'arming,ground,false,true', armed: 'free,ground,false,false', teeter: 'teeter,ground,true,false', saved: 'free,ground,false,false',
+      killed: 'dead,dead,false,false', dead: 'dead,dead,false,false', again: 'free,ground,false,false', fall: 'fall,fall,false,false'};
+    for (const k in want) assert(r[k] === want[k], k + ': ' + JSON.stringify(r));
+    assert(r.teeterT === -1 && /stato sconosciuto/.test(r.err) && r.log === 'arming,free,teeter,free,teeter,dead,free,fall,ballo', JSON.stringify(r));
+  },
   async 'scudo: il lampo dura lo stesso tempo a 60 e a 120 Hz'(pg) {
     await play(pg, true);
     const r = await pg.evaluate(async () => {

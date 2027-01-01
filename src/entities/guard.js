@@ -52,7 +52,7 @@ export function guardPost(P, dt, target, amt) {
   const bx = S.lean * k, reach = a => (THIGH * Math.cos(a + bx) + (HERO_HIP - THIGH) * Math.cos(a + bx + kn)) * Math.cos(S.splay * k);
   const add = {lLx: S.stagL * k + th, lRx: S.stagR * k + th, by: Math.max(reach(S.stagL * k + th), reach(S.stagR * k + th)) - HERO_HIP * Math.cos(bx),
     bx, bry: S.twist * k, aRx: 0, aLx: 0, sx: 0};
-  m.shinL.rotation.x += kn; m.shinR.rotation.x += kn;   // (azzerate a ogni fotogramma in update.js: solo camminata e guardia le piegano)
+  m.shinL.rotation.x += kn; m.shinR.rotation.x += kn;   // (azzerate a ogni fotogramma in playerStates.js: solo camminata e guardia le piegano)
   m.legL.rotation.z = -S.splay * k; m.legR.rotation.z = S.splay * k;
   m.head.rotation.y = -S.twist * k * S.headTwist; m.head.rotation.x = -S.lean * k * S.headLean;
   const g = P.weapon && P.weapon.grip, rg = P.weapon && P.weapon.runGrip;

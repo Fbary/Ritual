@@ -1,30 +1,16 @@
 // Ritual — aggiornamento di ogni frame
-import {ACC_K, DEC_K, EDGE, MAX_SPEED} from './core.js';
 import {game} from './core/game.js';
-import {ease, lerpAngle} from './core/math.js';
-import {FRICTION} from './data/tuning/combat.js';
 import {F_GONE} from './data/tuning/enemies.js';
 import {MERCHANT_CAM_K} from './data/tuning/merchant.js';
 import {clouds} from './render/world.js';
 import {P} from './entities/Player.js';
-import {HERO_HIP} from './entities/hero.js';
-import {deathJoints, headOnFloor, headReset} from './entities/death.js';
-import {guardPost, guardPre} from './entities/guard.js';
-import {CENTER_TOUCH_R} from './render/skull.js';
-import {emitBlood} from './fx/blood.js';
+import {updatePlayer} from './entities/playerStates.js';
 import {CUT_GONE} from './fx/gore.js';
-import {deathBloodStep} from './fx/deathBlood.js';
-import {levelUp, startAbsorb} from './progression/skull-charge.js';
 import {camTarget, placeCamera} from './render/camera.js';
-import {gameOver} from './game.js';
-import {playerAttack} from './combat.js';
-import {decayShake, shake} from './core/juice.js';
+import {decayShake} from './core/juice.js';
 import {updateSystems} from './core/systems.js';
 import {enemies} from './entities/enemies/pool.js';
 import {strikeLight} from './fx/glow.js';
-const _hip = new THREE.Vector3(), _hipR = new THREE.Vector3();   // anca del player diviso (morte da arma)
-
-
 const _mt = new THREE.Vector3();
 function collide(a, b) {
   const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, dist = Math.hypot(dx, dz), min = a.radius + b.radius;
@@ -38,112 +24,8 @@ function collide(a, b) {
   }
 }
 
-function shieldPose(dt) {
-  P.m.armL.rotation.x = -1.0;                  // braccio che regge lo scudo
-  P.shFlash -= dt;
-  P.shieldMat.emissive.setScalar(P.shFlash > 0 ? 0.85 : 0);
-}
 export function update(dt) {
-  const mv = game.input.move();
-  let ix = mv.x, iz = mv.z;
-  if (game.merchant.locked) { ix = iz = 0; game.atkBuf = 0; }   // arrivo del mercante: comandi fermi
-
-  // --- player ---
-  P.pop = Math.min(1, P.pop + dt * 4);
-  P.m.shinL.rotation.x = P.m.shinR.rotation.x = 0;   // ginocchia tese: solo la camminata le piega (Player.animateWalk)
-  P.m.foreL.rotation.x = P.m.foreR.rotation.x = 0;   // gomiti tesi: solo la corsa e il porto dell'arma li piegano
-  headReset(P.m);                                     // testa al suo posto: solo da steso a terra si sposta (headOnFloor)
-  if (P.st === 'ground') {
-    game.tAlive += dt;
-    game.atkCd -= dt; game.atkBuf -= dt;
-    guardPre(P);   // guardia (entities/guard.js): via gli scarti del fotogramma prima, poi la posa, poi di nuovo la guardia
-    if (P.teetering) { P.teeterStep(dt, ix, iz); guardPost(P, dt, 0, 0); }   // in bilico sul bordo: niente movimento né attacchi, solo stick per salvarsi
-    else if (game.arming.on) { game.arming.update(dt); guardPost(P, dt, 0, 0); }   // cinematica di presa dell'arma: il player non si muove
-    else {
-      // combo (spada potenziata): un colpo concatenato non aspetta il cooldown
-      if (game.armed && game.atkBuf > 0 && (game.atkCd <= 0 || P.weapon.chainOpen?.(P)) && P.stun <= 0) { game.atkBuf = 0; playerAttack(game.atkSlot, ix, iz); }
-
-      if (P.driveAttack(dt)) {
-        // la mossa comanda la velocità (es. scatto del colpo d'elsa): niente sterzo
-      } else if (P.stun > 0) {                     // colpito: breve perdita di controllo
-        P.stun -= dt;
-        const f = Math.exp(-FRICTION * dt); P.vel.x *= f; P.vel.z *= f;
-      } else {
-        const moving = ix || iz;
-        const slow = P.moveScale;
-        const tx = ix * MAX_SPEED * slow, tz = iz * MAX_SPEED * slow;
-        const k = 1 - Math.exp(-(moving ? ACC_K : DEC_K) * dt);
-        P.vel.x += (tx - P.vel.x) * k; P.vel.z += (tz - P.vel.z) * k;
-        if (!moving && Math.hypot(P.vel.x, P.vel.z) < 0.05) P.vel.x = P.vel.z = 0;
-      }
-      P.pos.x += P.vel.x * dt; P.pos.z += P.vel.z * dt;
-
-      const sp = Math.hypot(P.vel.x, P.vel.z);
-      if (P.atkT < 0 && P.stun <= 0 && sp > 0.3) P.yaw = lerpAngle(P.yaw, Math.atan2(P.vel.x, P.vel.z), 1 - Math.exp(-12 * dt));
-      else if (P.attacking && P.stun <= 0 && (ix || iz)) P.attack.steer(P, dt, ix, iz);   // alcune mosse si lasciano orientare
-      const amtW = P.animateWalk(P.stun > 0 ? 0 : sp, dt, MAX_SPEED);
-      const posed = P.atkT >= 0 && P.attackStep(dt);   // (uno scontro di lame può aver interrotto la mossa)
-      if (!posed) P.weapon.idlePose(P, amtW);
-      else P.m.foreL.rotation.x = P.m.foreR.rotation.x = 0;   // le mosse partono a gomiti tesi (la corsa resta alle gambe)
-      guardPost(P, dt, game.armed && P.atkT < 0 && P.stun <= 0 ? 1 : 0, amtW);   // in guardia a riposo e camminando, non durante le mosse
-      if (P.shieldHp > 0) shieldPose(dt);
-      if (P.stun > 0) P.m.body.rotation.x = -0.3;
-      if (game.charged && game.state === 'play' && !game.merchant.coversSkull && Math.hypot(P.pos.x, P.pos.z) < CENTER_TOUCH_R) levelUp();   // col mercante il teschio è coperto
-      if (Math.hypot(P.pos.x, P.pos.z) > EDGE) P.reachEdge();
-    }
-  } else if (P.st === 'dead') {
-    // senza cuori: sbalzato all'indietro, vola, sbatte a terra e rimbalza
-    P.deadT += dt;
-    const m = P.m, air = P.pos.y > 0;
-    P.vel.y -= 25 * dt;
-    P.pos.addScaledVector(P.vel, dt);
-    if (P.pos.y <= 0) {
-      P.pos.y = 0;
-      if (P.vel.y < -3) {                             // impatto col pavimento
-        if (!P.landed) { startAbsorb(P.pos.x, P.pos.z, false, true); shake(0.35); }
-        P.landed++;
-        emitBlood(P.pos.x, 0.4, P.pos.z, P.vel.x, P.vel.z, P.landed === 1 ? 14 : 5);
-        P.vel.y *= -0.3;
-      } else P.vel.y = 0;
-      const f = Math.exp(-7 * dt); P.vel.x *= f; P.vel.z *= f;
-    }
-    deathBloodStep(P);
-    const t = Math.min(1, P.deadT / 0.3);
-    // in volo: si ribalta all'indietro con gli arti scomposti; a terra: steso, braccia e gambe aperte
-    m.body.rotation.x = -1.55 * ease(t) - (air ? Math.sin(P.deadT * 9) * 0.15 : 0);
-    m.body.rotation.z = air ? Math.sin(P.deadT * 7) * 0.25 : 0.12;
-    m.body.position.y = 0.25 * ease(t);
-    m.armR.rotation.y = 0;
-    m.armL.rotation.set(-2.5 + (air ? Math.sin(P.deadT * 20) * 0.5 : 0), 0, -0.9);
-    m.armR.rotation.set(-2.2 + (air ? Math.cos(P.deadT * 18) * 0.5 : 0), 0, 1.1);
-    m.legL.rotation.set(air ? Math.sin(P.deadT * 16) * 0.6 : 0.15, 0, -0.35);
-    m.legR.rotation.set(air ? -Math.sin(P.deadT * 16) * 0.6 : -0.1, 0, 0.3);
-    deathJoints(P, air);                            // ginocchia e gomiti: scalciano in volo, cedono all'impatto, a terra restano piegati
-    if (P.cut) {
-      // diviso all'anca: il busto ruota attorno al taglio (non ai piedi che non ha più) e a terra si appoggia al pavimento
-      _hip.set(0, HERO_HIP, 0); _hipR.copy(_hip).applyEuler(m.body.rotation);
-      m.body.position.set(_hip.x - _hipR.x, _hip.y - _hipR.y - (HERO_HIP - 0.28) * ease(t), _hip.z - _hipR.z);
-      P.bleedT -= dt;
-      if (P.deadT < 1.4 && P.bleedT <= 0) {           // perde sangue dal taglio mentre vola e appena atterrato
-        P.bleedT = 0.035; m.body.localToWorld(_hipR.set(0, HERO_HIP, 0));
-        emitBlood(_hipR.x, Math.max(0.3, _hipR.y), _hipR.z, -P.vel.x * 0.3, -P.vel.z * 0.3, 2);
-      }
-    }
-    headOnFloor(m);                                 // la nuca resta sul pavimento invece di entrarci
-    camTarget.x += (P.pos.x - camTarget.x) * (1 - Math.exp(-8 * dt));
-    camTarget.z += (P.pos.z - camTarget.z) * (1 - Math.exp(-8 * dt));
-    if (Math.hypot(P.pos.x, P.pos.z) > EDGE) { P.pos.y = Math.max(P.pos.y, 0); P.startFall(); }
-    else if (game.state === 'fall' && P.deadT > 2.2) gameOver('Defeated');
-  } else {
-    P.fallStep(dt);
-    if (game.state === 'fall' && P.tFall > 1.0) gameOver(P.deadT > 0 ? 'Defeated' : 'You fell');   // ucciso e sbalzato giù dal bordo: resta una sconfitta
-  }
-  // invulnerabilità: il player lampeggia
-  if (P.inv > 0) P.inv -= dt;
-  const blinkOn = P.st !== 'ground' || P.inv <= 0 || Math.floor(P.inv * 14) % 2 === 0;
-  // colpo parato: lampeggia solo lo scudo; colpo subito: lampeggia tutto il personaggio
-  P.m.g.visible = P.invShield ? true : blinkOn;
-  P.shieldG.visible = P.shieldHp > 0 && (!P.invShield || blinkOn);
+  updatePlayer(dt);
 
   // --- nemici ---
   game.waves.update(dt);

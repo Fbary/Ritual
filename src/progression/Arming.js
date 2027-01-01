@@ -80,10 +80,11 @@ wave.rotation.x = -Math.PI / 2; wave.visible = false; scene.add(wave);
 const _hand = new THREE.Vector3();
 
 export class Arming {
-  constructor() { this.on = false; this.t = 0; this.waveT = 9; }
+  constructor() { this.t = 0; this.waveT = 9; }
+  get on() { return P.act === 'arming'; }   // la scena è uno stato del player (entities/playerStates.js)
   // nuova partita: senz'arma, niente attacchi né pulsante d'attacco
   reset() {
-    this.on = false; this.waveT = 9; shaft.visible = false; wave.visible = false;
+    this.waveT = 9; shaft.visible = false; wave.visible = false;
     game.armed = false; document.body.classList.add('unarmed');
     // l'arma della partita prima (martello, lancia) lascerebbe la sua posa: si torna alla spada di partenza, non impugnata
     if (P.weapon && P.weapon.id !== 'sword') { const w = getWeapon('sword', P); P.equip(w); w.reset(P); }
@@ -98,10 +99,10 @@ export class Arming {
   }
   // scelta fatta (def: scheda di data/weapons.js): impugna l'arma e parte la scena
   start(def) {
-    this.def = def; this.on = true; this.t = 0; this.caught = false;
+    this.def = def; this.t = 0; this.caught = false;
     const w = getWeapon(def.id, P);
     P.equip(w); w.reset(P); showWeaponUI(def.id);
-    P.vel.set(0, 0, 0); P.atkT = -1;
+    P.vel.set(0, 0, 0); P.atkT = -1; P.go('arming');
     P.m.sword.visible = true; P.m.sword.position.y = SWORD_Y - FALL_H;
     shaft.visible = true; shaft.material.opacity = 0; core.material.opacity = 0;
     game.camZoomTo = CINE_ZOOM;
@@ -148,7 +149,7 @@ export class Arming {
     game.events.emit('weaponCaught', {weapon: P.weapon});
   }
   finish() {
-    this.on = false; shaft.visible = false;
+    P.go('free'); shaft.visible = false;
     applyRaise(P.m, 0);
     game.armed = true; document.body.classList.remove('unarmed');
     game.camZoomTo = 1;
@@ -165,7 +166,7 @@ export class Arming {
   skip(id = 'sword') {
     resetCharge();
     this.start({id, name: ''});
-    this.on = false; shaft.visible = false;
+    P.go('free'); shaft.visible = false;
     P.m.sword.position.y = SWORD_Y; P.weapon.setReady(true);
     applyRaise(P.m, 0);
     game.armed = true; document.body.classList.remove('unarmed');

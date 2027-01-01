@@ -74,7 +74,7 @@ function pool(x, z, r, delay) {
 const D = {st: 'off', last: new THREE.Vector3(), legs: null, legsPool: false};
 const _v = new THREE.Vector3();
 export function startDeathBlood() { D.st = 'wait'; D.legs = null; D.legsPool = false; }
-// da update.js, a ogni fotogramma da morto (dopo l'impatto col pavimento)
+// da playerStates.js, a ogni fotogramma da morto (dopo l'impatto col pavimento)
 export function deathBloodStep(P) {
   if (D.st === 'off') return;
   if (P.cut && !D.legs) D.legs = tops.find(t => t.on && t.crumple) || null;

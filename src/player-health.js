@@ -26,10 +26,10 @@ export const cutByWeapon = hit => !!(hit && !hit.ranged && hit.attacker && hit.a
 // il busto vola via (la camera lo segue) perdendo sangue dal taglio
 const DEATH_SLOW_T = 1.1, DEATH_SLOW_SCALE = 0.18, DEATH_ZOOM = 0.42, DEATH_KB = 8;
 function killPlayer(hit) {
-  P.st = 'dead'; P.deadT = 0; game.state = 'fall';
+  P.go('dead'); game.state = 'fall';
   P.setDeadEyes(true);   // occhi a X, come i nemici
   guardClear(P);
-  P.stopAttackMotion(); P.atkT = -1; P.inv = 0; P.landed = 0; P.deadLand = -1; P.flash = 0.05;
+  P.stopAttackMotion(); P.atkT = -1; P.inv = 0; P.flash = 0.05;
   startDeathBlood();   // schizzi all'impatto, strisciata e pozza dove si ferma (fx/deathBlood.js)
   const vl = Math.hypot(P.vel.x, P.vel.z);
   const kx = vl > 0.01 ? P.vel.x / vl : -Math.sin(P.yaw), kz = vl > 0.01 ? P.vel.z / vl : -Math.cos(P.yaw);
