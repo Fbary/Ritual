@@ -6,16 +6,17 @@ import {game} from '../core/game.js';
 import {ease} from '../core/math.js';
 import {PAL} from '../data/palette.js';
 import {DEG} from '../core.js';
-import {ARROW_REFLECT_BACK, ACTIVE_T, ATK_CD, ATK_RANGE, ATK_T, HIT_AT, LUNGE} from '../data/tuning/combat.js';
+import {ARROW_REFLECT_BACK, ACTIVE_T, ATK_CD, ATK_T, HIT_AT, LUNGE} from '../data/tuning/combat.js';
 import {FLURRY_ARC, FLURRY_KB, FLURRY_RANGE, FLURRY_STEP, FLURRY_TICK_EVERY, JAV_ARROW_R, JAV_BURST_FORCE, JAV_BURST_R,
   JAV_BURST_T, JAV_FORCE, JAV_HOME_ARC, JAV_PIERCE_FORCE, JAV_R, JAV_RANGE, JAV_SPEED, SPEAR_AIM, SPEAR_COMBO_KB,
   SPEAR_RANGE, SPEAR_WIDTH, SWEEP_STRIKE_CD, SWEEP_STRIKE_KB, SWEEP_ARC, SWEEP_GALE_ARC, SWEEP_GALE_FORCE, SWEEP_GALE_LEN,
   SWEEP_GALE_T, SWEEP_HIT_AT, SWEEP_HIT_END, SWEEP_RANGE, SWEEP_T, JAV_RECOIL_T, JAV_RECOIL_V, THROW_AT, THROW_CD, THROW_T} from '../data/tuning/weapons.js';
 import {makeGale} from '../fx/gale.js';
+import {makeEdge} from '../fx/edgeTrail.js';
 import {arcDust} from '../fx/dust.js';
 import {spearStrike} from '../fx/spearFx.js';
-import {inArc, showSweep} from '../combat.js';
-import {makeSpear, makeStab, makeSweep, spearSweepPose, spearThrowPose, thrustPose} from '../entities/models.js';
+import {inArc} from '../combat.js';
+import {makeSpear, spearSweepPose, spearThrowPose, thrustPose} from '../entities/models.js';
 import {scene} from '../render/world.js';
 import {angDiff} from '../core/math.js';
 import {infusions} from '../combat/infusion.js';
@@ -57,13 +58,15 @@ function slideAt(keys, u) {
 // Favor Spear (0..5, valori in data/weaponLevels.js): 1 affondo più lungo · 2 + raffica · 3 raffica più lunga · 4 + spazzata con danno · 5 la spazzata rincula, travolge e manda l'onda.
 // Combo come la spada (vedi Weapon): affondo → raffica → spazzata; i colpi con un seguito spingono poco.
 
+// segno a terra dei colpi che feriscono (fx/edgeTrail.js, come la spada): bordo sul limite del danno, rosso con la Furia
+const EDGE_LINE = 0.028;   // spessore del bordo: i colpi della lancia sono lunghi
+const tinted = (edge, p) => edge.tint(p.has('wrath') ? 0xff3a24 : PAL.player);
+
 // ---------- affondo: rettangolo lungo davanti, danno; stesse regole del fendente (parry, scudi, scontro di lame, frecce) ----------
 class SpearThrust extends Attack {   // fasi: BLADE_PHASES (Attack.js)
   constructor(weapon) {
     super(weapon, 'thrust');
-    this.stab = makeStab(PAL.player);
-    this.stabW = makeStab(0xff3a24);   // con la Furia
-    this.cur = null; this.grow = 1;
+    this.edge = makeEdge(PAL.player, EDGE_LINE);
   }
   get duration() { return ATK_T; }
   get spentAt() { return 0.55; }
@@ -77,8 +80,7 @@ class SpearThrust extends Attack {   // fasi: BLADE_PHASES (Attack.js)
   stop(p) { this.weapon.chainBreak(); }
   hit(p) {
     const len = this.reach, w = p.stats.get('atkWidth'), kb = this.weapon.steps > 1 ? SPEAR_COMBO_KB : 1;
-    const s = this.cur = p.has('wrath') ? this.stabW : this.stab;
-    showSweep(p, s); s.mat.opacity = 0.85; s.g.scale.set(w, 1, len * 0.4); this.grow = 0; this.len = len;
+    tinted(this.edge, p).lance(p, len, w);
     for (const el of infusions(this)) {   // favor Infuse: la scia dell'elemento avanza dal player alla punta (gelo: con i cristalli che spuntano al suo passaggio)
       const s = areaTrail({x: p.pos.x, z: p.pos.z, yaw: p.yaw, shape: 'rect', len, w, pal: el});
       if (el === 'frost') crystalRect(p, len, w, s);
@@ -86,15 +88,8 @@ class SpearThrust extends Attack {   // fasi: BLADE_PHASES (Attack.js)
     if (this.strike(p, d => inRect(p, d, len, w), kb)) { hitstop(0.07); shake(0.22); game.events.emit('hitLanded'); }
     spearStrike();   // onda d'aria e scintille in punta
   }
-  update(p, dt) {
-    if (this.grow < 1 && this.cur) {   // l'impronta schizza in avanti fino alla punta
-      this.grow = Math.min(1, this.grow + dt / 0.07);
-      this.cur.g.scale.z = this.len * (0.4 + 0.6 * this.grow);
-    }
-    this.stab.mat.opacity = Math.max(0, this.stab.mat.opacity - dt * 2.2);
-    this.stabW.mat.opacity = Math.max(0, this.stabW.mat.opacity - dt * 2.2);
-  }
-  reset(p) { super.reset(p); this.stab.mat.opacity = 0; this.stabW.mat.opacity = 0; this.grow = 1; }
+  update(p, dt) { this.edge.update(dt); }
+  reset(p) { super.reset(p); this.edge.reset(); }
 }
 SpearThrust.PHASES = BLADE_PHASES;
 
@@ -103,7 +98,7 @@ SpearThrust.PHASES = BLADE_PHASES;
 class SpearSweep extends Attack {
   constructor(weapon) {
     super(weapon, 'sweepStrike');
-    this.sweep = makeSweep(PAL.playerLight, SWEEP_RANGE / 3.2, SWEEP_ARC / (Math.PI / 180));
+    this.edge = makeEdge(PAL.player);
     this.gale = makeGale({arc: SWEEP_GALE_ARC, len: SWEEP_GALE_LEN, t: SWEEP_GALE_T, force: SWEEP_GALE_FORCE, r0: SWEEP_RANGE * 0.6, src: this});
   }
   get big() { return this.weapon.tier('primary').sweepStrike.gale; }   // onda in avanti
@@ -112,9 +107,10 @@ class SpearSweep extends Attack {
   get cooldown() { return SWEEP_STRIKE_CD; }
   get moveScale() { return 0; }
   begin(p) { p.vel.set(0, 0, 0); this.weapon.chainStart(this); }   // fermo sul posto
-  // la lancia parte: impronta, onda, polvere e scie
+  // la lancia parte: segno a terra, onda, polvere e scie
   launch(p) {
-    showSweep(p, this.sweep); if (this.big) { this.gale.fire(p); this.sweep.mat.opacity = 0.95; }
+    tinted(this.edge, p).arc(p, SWEEP_RANGE, SWEEP_ARC, -1);
+    if (this.big) this.gale.fire(p);
     arcDust(p.pos.x, p.pos.z, p.yaw, SWEEP_RANGE, SWEEP_ARC);   // polvere lungo l'arco
     for (const el of infusions(this)) {   // favor Infuse: scia lungo l'arco, nel verso della lancia
       if (el === 'frost') frostSwing(p, SWEEP_RANGE, SWEEP_ARC, -1);
@@ -126,13 +122,12 @@ class SpearSweep extends Attack {
   // travolge chi è nell'arco e respinge le frecce (l'arco è largo: meglio del fendente)
   hit(p) {
     if (this.strike(p, d => inArc(p, d, SWEEP_RANGE, SWEEP_ARC), SWEEP_STRIKE_KB)) {
-      this.sweep.mat.opacity = 0.95;
       hitstop(0.08); shake(0.3); game.events.emit('hitLanded');
     }
     deflectArrows(SWEEP_RANGE + 0.6, SWEEP_ARC + 15 * Math.PI / 180);
   }
-  update(p, dt) { this.sweep.mat.opacity = Math.max(0, this.sweep.mat.opacity - dt * 2.2); this.gale.update(dt); }
-  reset(p) { super.reset(p); this.sweep.mat.opacity = 0; this.gale.reset(); }
+  update(p, dt) { this.edge.update(dt); this.gale.update(dt); }
+  reset(p) { super.reset(p); this.edge.reset(); this.gale.reset(); }
 }
 SpearSweep.PHASES = {
   windup:  {until: SWEEP_HIT_AT, then: 'swing'},
@@ -147,7 +142,7 @@ const JAB_IN = 0.07, JAB_OUT = 0.12;   // s dall'inizio al primo affondo, dall'u
 class SpearFlurry extends Attack {
   constructor(weapon) {
     super(weapon, 'flurry');
-    this.sweep = makeSweep(PAL.player, FLURRY_RANGE / ATK_RANGE, FLURRY_ARC / DEG);
+    this.edge = makeEdge(PAL.player, EDGE_LINE);
     this.n = 0;
   }
   get tier() { return this.weapon.tier('primary').flurry; }   // {t, jabs}
@@ -176,7 +171,7 @@ class SpearFlurry extends Attack {
   }
   stop(p) { this.weapon.chainBreak(); }
   jab(p, last) {
-    showSweep(p, this.sweep); this.sweep.mat.opacity = 0.8; spearStrike();
+    tinted(this.edge, p).cone(p, FLURRY_RANGE, FLURRY_ARC); spearStrike();
     for (const el of infusions(this)) {
       // una scia corta per affondo, dal player verso la punta
       areaTrail({x: p.pos.x, z: p.pos.z, yaw: p.yaw, shape: 'sector', r: FLURRY_RANGE, half: FLURRY_ARC, inner: 0.2, mode: 'radial', pal: el, sweep: 0.07, fade: 0.6});
@@ -188,8 +183,8 @@ class SpearFlurry extends Attack {
     const kb = last && this.weapon.steps < 3 ? 1 : FLURRY_KB;
     if (this.strike(p, d => inArc(p, d, FLURRY_RANGE, FLURRY_ARC), kb)) { hitstop(0.035); shake(0.14); game.events.emit('hitLanded'); }
   }
-  update(p, dt) { this.sweep.mat.opacity = Math.max(0, this.sweep.mat.opacity - dt * 5); }
-  reset(p) { super.reset(p); this.sweep.mat.opacity = 0; }
+  update(p, dt) { this.edge.update(dt); }
+  reset(p) { super.reset(p); this.edge.reset(); }
 }
 SpearFlurry.PHASES = {
   windup:  {until: 0.05, then: 'ready'},

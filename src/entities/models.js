@@ -185,17 +185,6 @@ export function makeImpact(color) {
   disc.mesh.position.y = 0.05; ring.mesh.position.y = 0.06;
   return {g, disc, ring, t: 9};
 }
-// impronta a terra dell'affondo: una lama lunga e stretta che si allunga davanti (misure unitarie, scalate a len / halfW)
-export function makeStab(color) {
-  const sh = new THREE.Shape();
-  const pts = [[-0.55, 0.08], [-1, 0.28], [-1, 0.84], [0, 1.03], [1, 0.84], [1, 0.28], [0.55, 0.08]];
-  sh.moveTo(pts[0][0], pts[0][1]); for (const [x, y] of pts.slice(1)) sh.lineTo(x, y);
-  const mat = new THREE.MeshBasicMaterial({color, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide});
-  const mesh = new THREE.Mesh(new THREE.ShapeGeometry(sh), mat);
-  mesh.rotation.x = Math.PI / 2;   // y della forma → +z (davanti)
-  const g = new THREE.Group(); g.add(mesh); mesh.position.y = 0.05; scene.add(g);
-  return {g, mat};
-}
 // pose a keyframe del player (colpo d'elsa, mosse della lancia): righe [u, lean, drop, twist, legF, legB, armR.x, armR.y, wrist, armL]
 // interpolate con ease tra una riga e la successiva
 export function keyPose(keys, m, u) {

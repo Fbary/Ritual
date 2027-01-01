@@ -306,7 +306,7 @@ exports.tests = {
     const tap = async () => { await pg.mouse.down(); await sleep(30); await pg.mouse.up(); };
     const reset = () => pg.T(() => { __T.P.pos.set(0, 0, 0); __T.P.vel.set(0, 0, 0); __T.P.yaw = 0; for (const e of __T.enemies) { e.active = false; e.m.g.visible = false; } });
     // livello 0: niente combo, il secondo tocco aspetta il cooldown
-    await tap(); await pg.until(() => __T.P.attack?.kind === 'slash' && __T.P.atkT > 0.22);
+    await tap(); await pg.waitForFunction(() => __T.P.attack?.kind === 'slash' && __T.P.atkT > 0.22, null, {timeout: 15000, polling: 'raf'});   // istante breve: si guarda a ogni fotogramma
     await tap(); await sleep(250);
     assert(await pg.T(() => __T.P.attack.kind === 'slash' && __T.P.weapon.chainOpen(__T.P) === false), 'combo senza favor');
     await pg.until(() => __T.P.atkT < 0 && __T.game.atkCd <= 0);
@@ -426,6 +426,40 @@ exports.tests = {
     assert(r.wide.r > r.base.r * 1.15 && r.wide.half > r.base.half * 1.25, 'il livello 1 allarga il segno a terra: ' + JSON.stringify([r.base, r.wide]));
     assert(r.bash.kind === 'bash' && r.bash.flat > 0.5 && r.bash.edge === 0 && !r.bash.after, 'colpo d\'elsa, arco viola: ' + JSON.stringify(r.bash));
     assert(r.wrath.col === 0xff3a24 && r.slash.col !== r.wrath.col, 'con la Furia il segno è rosso: ' + JSON.stringify(r.wrath));
+  },
+  async 'lancia: affondo, raffica e spazzata mostrano il limite del danno, anche quando i favor lo allargano, rosso con la Furia'(pg) {
+    await play(pg, true);
+    const r = await pg.evaluate(async () => {
+      __T.arm('spear');
+      const g = __T.game, P = __T.P, W = P.weapon, out = {};
+      g.waves.phase = 'pause'; g.waves.t = 1e9;
+      for (const e of __T.enemies) { e.active = false; e.m.g.visible = false; }
+      const go = async (key, lv, idx, wrath) => {
+        W.setLevel('primary', lv); W.chains.go('off'); if (idx > 0) { W.chains.go('grace', 1); W.chainIdx = idx - 1; }
+        P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.inv = 9; g.atkCd = 0;
+        if (wrath) P.statuses.add(new __T.Wrath()); else P.statuses.remove('wrath');
+        P.startAttack('primary');
+        const a = P.attack, u = a.edge.mat.uniforms, o = out[key] = {kind: a.kind, edge: 0, pulses: 0, gale: false};
+        let was = 0;
+        await new Promise(r => { const t = () => {
+          const v = a.edge.g.visible ? u.opacity.value : 0;
+          if (v > 0) Object.assign(o, {edge: Math.max(o.edge, v), r: a.edge.g.scale.x, mode: u.mode.value, half: u.halfA.value, w: u.w.value * a.edge.g.scale.x, col: u.color.value.getHex()});
+          if (a.edge.g.visible && u.lead.value < was) o.pulses++; was = u.lead.value;
+          if (a.gale && a.gale.g.visible) o.gale = true;
+          P.atkT < 0 ? r() : requestAnimationFrame(t); }; t(); });
+        await new Promise(r => setTimeout(r, 400));
+        o.after = a.edge.g.visible;
+      };
+      await go('thrust', 0, 0); await go('long', 1, 0); await go('flurry', 4, 1); await go('sweep', 4, 2); await go('surge', 5, 2);
+      for (const [k, i] of [['wThrust', 0], ['wFlurry', 1], ['wSweep', 2]]) await go(k, 5, i, true);
+      return out;
+    });
+    const near = (a, b) => Math.abs(a - b) < 0.01, show = k => k + ': ' + JSON.stringify(r[k]);
+    for (const k in r) assert(r[k].edge > 0.9 && !r[k].after, 'segno a terra, ' + show(k));
+    assert(r.thrust.kind === 'thrust' && near(r.thrust.r, 5) && near(r.thrust.w, 0.9) && near(r.long.r, 6.5), 'affondo: ' + show('thrust') + show('long'));
+    assert(r.flurry.kind === 'flurry' && near(r.flurry.r, 5.4) && near(r.flurry.half, 16 * Math.PI / 180) && r.flurry.pulses >= 2, show('flurry'));
+    assert(r.sweep.kind === 'sweepStrike' && near(r.sweep.r, 3.6) && near(r.sweep.half, 80 * Math.PI / 180) && !r.sweep.gale && r.surge.gale, show('sweep') + show('surge'));
+    for (const k of ['wThrust', 'wFlurry', 'wSweep']) assert(r[k].col === 0xff3a24 && r.sweep.col !== 0xff3a24, 'Furia, ' + show(k));
   },
   async 'colpo d\'elsa potenziato: scatto più lungo, impatto più forte, arco che respinge le frecce'(pg) {
     await play(pg, true);
