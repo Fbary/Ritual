@@ -324,11 +324,28 @@ exports.tests = {
     // il colpo scarica e, per il cooldown interno, non ricarica subito; senza nessuno entro 12 m il Bolt non parte
     r = await run([[0, 2.2, 1], [14, 2.2, 0]], 0.01);
     assert(r.hp.join() === '1,0' && r.charged.join() === 'false,false' && r.bolts === 0, 'scarica senza ricaricare: ' + JSON.stringify(r));
-    // anche l'esplosione della bruciatura scarica lo stato
-    r = await run([[0, 9, 1], [2, 9, 0]], 0.99, 'burn');
-    assert(r.hp.join() === '1,1' && r.bolts === 1, 'bruciatura: ' + JSON.stringify(r));
+    // solo gli attacchi diretti scaricano: non l'esplosione della bruciatura (chi brucia e, al livello 5, chi è vicino), né la morte per fuoco, né un colpo parato
+    await pg.T(() => { __T.elv.flame = 5; });
+    r = await run([[0, 9, 1], [2, 9, 1]], 0.99, 'burn');
+    assert(r.hp.join() === '1,1' && r.bolts === 0 && r.charged.join() === 'true,true', 'bruciatura: ' + JSON.stringify(r));
+    await pg.T(() => { __T.elv.flame = 0; });
+    const ind = await pg.evaluate(async () => {
+      const T = await import('/src/combat/status/Thunder.js'), P = __T.P, out = {};
+      let bolts = 0; const off = __T.game.events.on('thunderBolt', () => bolts++);
+      const go = (k, type, hp, opt) => {
+        for (const o of __T.enemies) { o.active = false; o.m.g.visible = false; }
+        P.pos.set(0, 0, 0);
+        const es = []; for (const [t, z] of [[type, 2], ['archer', 5]]) { __T.spawnEnemyAt(t, 0, z); es.push(__T.enemies.find(o => o.active && !es.includes(o))); }
+        es[0].hp = hp; es[1].hp = 9; es[0].yaw = Math.PI; T.charge(es[0]); bolts = 0;
+        const res = __T.resolveHit(new __T.Hit(opt.element ? null : P, es[0], 0, 1, opt)); out[k] = [res, bolts, es[0].has('thunder')].join();
+      };
+      go('morte per fuoco', 'archer', 1, {kb: 0, element: 'fire', unblockable: true});
+      go('parato', 'knight', 9, {}); go('a segno', 'archer', 9, {}); go('letale', 'archer', 1, {});
+      off(); return out;
+    });
+    assert(/^hit,0/.test(ind['morte per fuoco']) && ind.parato === 'blocked,0,true' && ind['a segno'] === 'hit,1,false' && /^hit,1/.test(ind.letale), 'attacchi diretti: ' + JSON.stringify(ind));
     // durata 6 s; dal livello 3 il Bolt arriva a 18 m invece di 12
-    const t = await pg.evaluate(async () => { const T = await import('/src/combat/status/Thunder.js'); const e = __T.enemies.find(o => o.active); T.charge(e); return e.statuses.time('thunder'); });
+    const t = await pg.evaluate(async () => { const T = await import('/src/combat/status/Thunder.js'); const e = __T.enemies.find(o => o.active && o.st === 'ground'); T.charge(e); return e.statuses.time('thunder'); });
     assert(t === 6, 'durata: ' + t);
     r = await run([[0, 2.2, 1], [15, 2.2, 0]], 0.99);
     assert(r.bolts === 0, 'oltre 12 m al livello 1: ' + JSON.stringify(r));

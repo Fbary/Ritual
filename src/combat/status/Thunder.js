@@ -1,10 +1,11 @@
 // Ritual — stato Thunder (favor Infuse Thunder): scintille giallo pallido sul corpo e attorno per THUNDER_T secondi.
-// Non aumenta il danno: il primo danno alla vita che il nemico riceve scarica lo stato in un Bolt da 1 danno verso il nemico
+// Non aumenta il danno: il primo attacco diretto che toglie vita al nemico (Hit.direct: non la bruciatura, e non un colpo parato)
+// scarica lo stato in un Bolt da 1 danno verso il nemico
 // più vicino entro THUNDER_R, con priorità a quelli carichi (lo stato fa da magnete); se nessuno è carico, il più vicino. Il Bolt non dà lo stato, ma se il bersaglio ce l'ha già lo scarica a sua
 // volta: catena di al massimo THUNDER_BOLTS Bolt (2, al livello 5: 4). Il bersaglio di un Bolt resta paralizzato (stun)
 // per THUNDER_STUN secondi, quanto dura la saetta. Un solo elenco di "già colpiti" per mossa del player (anche i colpiti
 // direttamente): nessuno prende due volte danno dalla stessa mossa e i Bolt non tornano indietro.
-// La scarica passa dall'evento enemyDamage (Enemy.hurt / charDeath, prima del danno): niente import circolari con i nemici.
+// La scarica passa dall'evento enemyDamage (Enemy.hurt, prima del danno): niente import circolari con i nemici.
 import {game} from '../../core/game.js';
 import {THUNDER_BOLTS, THUNDER_R, THUNDER_STUN, THUNDER_T} from '../../data/tuning/elements.js';
 import {emitSpark} from '../../fx/fire.js';
@@ -42,18 +43,19 @@ export function charge(e) {
   for (let i = 0; i < 6; i++) emitSpark(e.pos.x + (Math.random() - 0.5), 0.5 + Math.random() * 1.2, e.pos.z + (Math.random() - 0.5), (Math.random() - 0.5) * 4, 0, (Math.random() - 0.5) * 4, 0.16, 0.14);
   return true;
 }
-// elenco dei già colpiti: per l'esecuzione della mossa del player (attack.swing, contato da Player.startAttack), altrimenti uno nuovo (bruciatura, frecce deviate)
+// elenco dei già colpiti: per l'esecuzione della mossa del player (attack.swing, contato da Player.startAttack), altrimenti uno nuovo (frecce deviate)
 function ctxFor(hit) {
-  if (hit && hit.zap) return hit.zap.ctx;
-  const s = hit && hit.src;
+  if (hit.zap) return hit.zap.ctx;
+  const s = hit.src;
   if (s) { if (!s._zap || s._zap.id !== s.swing) s._zap = {id: s.swing, hit: new Set(), bolted: new Set()}; return s._zap; }
   return {hit: new Set(), bolted: new Set()};
 }
 game.events.on('enemyDamage', ({enemy: e, hit}) => {
+  if (!hit || !hit.direct) return;   // bruciatura (hit null: morte per fuoco): la carica resta
   const ctx = ctxFor(hit); ctx.hit.add(e);
   if (!e.has('thunder')) return;
   e.statuses.remove('thunder'); infuseCooldown(e, 'spark');
-  const n = hit && hit.zap ? hit.zap.n : 0;
+  const n = hit.zap ? hit.zap.n : 0;
   const lv = elementLevel('spark');
   if (n >= THUNDER_BOLTS[lv]) return;
   // il più vicino entro il raggio, prima tra i carichi (magnete), poi tra tutti

@@ -15,6 +15,8 @@ export class Hit {
     // furia di chi colpisce o bersaglio congelato: il colpo va sempre sul corpo
     this.unblockable = !!opt.unblockable || !!(attacker && attacker.hasFlag('unblockable')) || target.hasFlag('defenseless');
   }
+  // un attacco vero (mossa, freccia rimandata, Bolt), non il danno nel tempo di uno stato (bruciatura): solo questi scaricano il Thunder
+  get direct() { return this.element !== 'fire'; }
 }
 // chi ha dato un colpo o una spinta, per le regole che lo chiedono (achievement: "20 nemici giù dall'arena con il giro del martello"):
 // {weapon: 'hammer' | null, move: 'primary' | 'secondary' | null, kind: 'spin' | ... | 'reflect' (freccia rimandata) | null, element: 'fire' | 'lightning' | null}
