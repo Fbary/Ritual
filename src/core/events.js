@@ -16,7 +16,7 @@ export const EVENTS = {
   playerTeeter: '{player}', playerSteadied: '',
   // nemici (by: chi ha colpito o spinto per ultimo, combat/Hit.js byOf)
   enemyKilled: '{enemy, fell, by} (anche i caduti)', enemyFell: '{enemy, by}',
-  enemyDamage: '{enemy, hit} (prima del danno)', enemyHit: 'hit (a segno, di una mossa del player)', enemyStrike: 'hit (a segno o parato)',
+  enemyDamage: '{enemy, hit} (prima del danno)', enemyBlocked: 'hit (parato da scudo o spada, non dalla bolla del Sorcerer)', enemyHit: 'hit (a segno, di una mossa del player)', enemyStrike: 'hit (a segno o parato)',
   bossStart: '{enemy}', bossDefeated: '{enemy, fell, by}', enemyPhase: '{enemy, phase} (arch.phases)',
   shieldHit: '', knightSplit: '', sorcererShield: '{enemy}',
   // elementi

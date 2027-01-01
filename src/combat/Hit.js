@@ -36,7 +36,10 @@ export function resolveHit(hit) {
   if (t.hasFlag('immune')) { t.shrugOff(hit); return 'immune'; }
   t.credit(byOf(hit.src, hit.element, hit.ranged), hit.kb > 0);
   const ward = t.magicWard;   // bolla del Sorcerer: un colpo che ci finisce contro non porta infusioni
-  if (!hit.unblockable && t.blockHit(hit)) { if (hit.src && !ward) game.events.emit('enemyStrike', hit); return 'blocked'; }
+  if (!hit.unblockable && t.blockHit(hit)) {
+    if (!ward) { game.events.emit('enemyBlocked', hit); if (hit.src) game.events.emit('enemyStrike', hit); }   // blocked prima: scarica il Thunder, poi il tiro delle infusioni
+    return 'blocked';
+  }
   for (const m of hitMods) m(hit);                   // es. pozioni attive: danno doppio, elementi sicuri (consumano una carica per attacco)
   t.hurt(hit);
   if (hit.src) { game.events.emit('enemyHit', hit); game.events.emit('enemyStrike', hit); }   // colpo del player a segno (anche letale) · strike: a segno o parato (infusioni)

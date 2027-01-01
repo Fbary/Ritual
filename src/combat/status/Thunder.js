@@ -1,11 +1,11 @@
 // Ritual — stato Thunder (favor Infuse Thunder): scintille giallo pallido sul corpo e attorno per THUNDER_T secondi.
-// Non aumenta il danno: il primo attacco diretto che toglie vita al nemico (Hit.direct: non la bruciatura, e non un colpo parato)
-// scarica lo stato in un Bolt da 1 danno verso il nemico
+// Non aumenta il danno: il primo attacco diretto che raggiunge il nemico, a segno o parato da scudo o spada (Hit.direct: non la
+// bruciatura; non la bolla del Sorcerer né le spinte senza danno), scarica lo stato in un Bolt da 1 danno verso il nemico
 // più vicino entro THUNDER_R, con priorità a quelli carichi (lo stato fa da magnete); se nessuno è carico, il più vicino. Il Bolt non dà lo stato, ma se il bersaglio ce l'ha già lo scarica a sua
 // volta: catena di al massimo THUNDER_BOLTS Bolt (2, al livello 5: 4). Il bersaglio di un Bolt resta paralizzato (stun)
 // per THUNDER_STUN secondi, quanto dura la saetta. Un solo elenco di "già colpiti" per mossa del player (anche i colpiti
 // direttamente): nessuno prende due volte danno dalla stessa mossa e i Bolt non tornano indietro.
-// La scarica passa dall'evento enemyDamage (Enemy.hurt, prima del danno): niente import circolari con i nemici.
+// La scarica passa dagli eventi enemyDamage (Enemy.hurt, prima del danno) ed enemyBlocked (resolveHit): niente import circolari con i nemici.
 import {game} from '../../core/game.js';
 import {THUNDER_BOLTS, THUNDER_R, THUNDER_STUN, THUNDER_T} from '../../data/tuning/elements.js';
 import {emitSpark} from '../../fx/fire.js';
@@ -50,10 +50,16 @@ function ctxFor(hit) {
   if (s) { if (!s._zap || s._zap.id !== s.swing) s._zap = {id: s.swing, hit: new Set(), bolted: new Set()}; return s._zap; }
   return {hit: new Set(), bolted: new Set()};
 }
-game.events.on('enemyDamage', ({enemy: e, hit}) => {
+game.events.on('enemyDamage', ({enemy, hit}) => {
   if (!hit || !hit.direct) return;   // bruciatura (hit null: morte per fuoco): la carica resta
-  const ctx = ctxFor(hit); ctx.hit.add(e);
+  ctxFor(hit).hit.add(enemy);
+  discharge(enemy, hit);
+});
+// chi para resta illeso: il danno va solo ai bersagli dei Bolt
+game.events.on('enemyBlocked', hit => { if (hit.direct) discharge(hit.target, hit); });
+function discharge(e, hit) {
   if (!e.has('thunder')) return;
+  const ctx = ctxFor(hit); ctx.hit.add(e);   // (anche chi ha parato: i Bolt non tornano indietro)
   e.statuses.remove('thunder'); infuseCooldown(e, 'spark');
   const n = hit.zap ? hit.zap.n : 0;
   const lv = elementLevel('spark');
@@ -75,7 +81,7 @@ game.events.on('enemyDamage', ({enemy: e, hit}) => {
   const d = bd || 1;
   resolveHit(new Hit(null, best, (best.pos.x - e.pos.x) / d, (best.pos.z - e.pos.z) / d, {kb: 0, element: 'lightning', unblockable: true, zap: {ctx, n: n + 1}}));
   if (best.hp > 0 && !best.rejects('stun')) { best.stun = Math.max(best.stun, THUNDER_STUN); best.vel.set(0, 0, 0); }   // paralizzato finché dura la saetta (non il Sorcerer che ha appena perso la bolla)
-});
+}
 // Storm del tuono (Infuse Thunder al massimo): fulmini su tutta l'arena in STORM_T secondi; ogni nemico a terra ne prende uno
 // e diventa carico. Il primo colpo che arriva fa partire le catene di Bolt.
 const STORM_T = 0.8, STORM_EXTRA = 12;   // durata della pioggia di fulmini (s), fulmini in più a caso nell'arena

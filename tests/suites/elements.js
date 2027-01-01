@@ -324,7 +324,7 @@ exports.tests = {
     // il colpo scarica e, per il cooldown interno, non ricarica subito; senza nessuno entro 12 m il Bolt non parte
     r = await run([[0, 2.2, 1], [14, 2.2, 0]], 0.01);
     assert(r.hp.join() === '1,0' && r.charged.join() === 'false,false' && r.bolts === 0, 'scarica senza ricaricare: ' + JSON.stringify(r));
-    // solo gli attacchi diretti scaricano: non l'esplosione della bruciatura (chi brucia e, al livello 5, chi è vicino), né la morte per fuoco, né un colpo parato
+    // solo gli attacchi diretti scaricano: non l'esplosione della bruciatura (chi brucia e, al livello 5, chi è vicino), né la morte per fuoco. Un colpo parato sì, e chi para resta illeso
     await pg.T(() => { __T.elv.flame = 5; });
     r = await run([[0, 9, 1], [2, 9, 1]], 0.99, 'burn');
     assert(r.hp.join() === '1,1' && r.bolts === 0 && r.charged.join() === 'true,true', 'bruciatura: ' + JSON.stringify(r));
@@ -337,13 +337,24 @@ exports.tests = {
         P.pos.set(0, 0, 0);
         const es = []; for (const [t, z] of [[type, 2], ['archer', 5]]) { __T.spawnEnemyAt(t, 0, z); es.push(__T.enemies.find(o => o.active && !es.includes(o))); }
         es[0].hp = hp; es[1].hp = 9; es[0].yaw = Math.PI; T.charge(es[0]); bolts = 0;
-        const res = __T.resolveHit(new __T.Hit(opt.element ? null : P, es[0], 0, 1, opt)); out[k] = [res, bolts, es[0].has('thunder')].join();
+        const res = __T.resolveHit(new __T.Hit(opt.element ? null : P, es[0], 0, 1, opt)); out[k] = [res, bolts, es[0].has('thunder')].join(); out[k + ' danno'] = [hp - es[0].hp, 9 - es[1].hp].join();
+        return es;
       };
       go('morte per fuoco', 'archer', 1, {kb: 0, element: 'fire', unblockable: true});
-      go('parato', 'knight', 9, {}); go('a segno', 'archer', 9, {}); go('letale', 'archer', 1, {});
+      go('parato', 'knight', 9, {});
+      go('freccia rimandata, parata', 'knight', 9, {ranged: true, from: [0, 0]});
+      // parato col tiro favorevole: scarica e non si ricarica (cooldown), poi dopo 2.5 s sì
+      const rnd = Math.random, c0 = P.weapon.combo[0]; Math.random = () => 0.01; c0.swing = (c0.swing || 0) + 1;
+      const kn = go('parato, tiro riuscito', 'knight', 9, {src: c0})[0];
+      const again = () => { c0.swing++; kn.yaw = Math.PI; __T.resolveHit(new __T.Hit(P, kn, 0, 1, {src: c0})); return kn.has('thunder'); };
+      __T.game.tAlive += 2.4; const early = again(); __T.game.tAlive += 0.2; out.cd = [early, again()].join(); Math.random = rnd;
+      // la bolla del Sorcerer non scarica
+      go('bolla', 'sorcerer', 9, {});
+      go('a segno', 'archer', 9, {}); go('letale', 'archer', 1, {});
       off(); return out;
     });
-    assert(/^hit,0/.test(ind['morte per fuoco']) && ind.parato === 'blocked,0,true' && ind['a segno'] === 'hit,1,false' && /^hit,1/.test(ind.letale), 'attacchi diretti: ' + JSON.stringify(ind));
+    assert(/^hit,0/.test(ind['morte per fuoco']) && ind.parato === 'blocked,1,false' && ind['parato danno'] === '0,1' && ind['freccia rimandata, parata'] === 'blocked,1,false'
+      && ind['parato, tiro riuscito'] === 'blocked,1,false' && ind.cd === 'false,true' && /^blocked,0/.test(ind.bolla) && ind['a segno'] === 'hit,1,false' && /^hit,1/.test(ind.letale), 'attacchi diretti: ' + JSON.stringify(ind));
     // durata 6 s; dal livello 3 il Bolt arriva a 18 m invece di 12
     const t = await pg.evaluate(async () => { const T = await import('/src/combat/status/Thunder.js'); const e = __T.enemies.find(o => o.active && o.st === 'ground'); T.charge(e); return e.statuses.time('thunder'); });
     assert(t === 6, 'durata: ' + t);
