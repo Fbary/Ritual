@@ -16,7 +16,7 @@ export let overAt = 0, kills = 0; game.tAlive = 0; game.killedBy = null;
 game.atkCd = 0; game.atkBuf = 0; game.atkId = 0;   // shake, hitstop e slowmo: core/juice.js
 
 export function reset() {
-  game.favors.close();
+  game.favors.close(); game.pause.close();
   Object.assign(P, {st: 'ground', yaw: Math.PI, walk: 0, atkT: -1, stun: 0, flash: 0, teeterT: -1});
   P.pos.set(0, 0, 0); P.vel.set(0, 0, 0);
   P.m.body.rotation.set(0, 0, 0); P.m.body.position.set(0, 0, 0); P.m.armR.rotation.y = 0; P.m.g.visible = true;
@@ -73,7 +73,7 @@ export function backToMenu() {
   if (game.state === 'over' && performance.now() - overAt > 300) showMenu(true);
 }
 export function pressAttack(slot = 'primary') {
-  if (game.favors.isOpen) return;
+  if (game.favors.isOpen || game.pause.isOpen) return;
   if (game.state === 'over') return;                    // dal recap si esce solo con Back
   if (game.state === 'menu') { if (game.menu.isShown()) startGame(); return; }
   game.atkBuf = 0.15; game.atkSlot = slot;   // 'primary' (tocco) / 'secondary' (tenuto)

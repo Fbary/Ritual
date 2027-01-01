@@ -45,7 +45,8 @@ rosso = i nemici e i loro preavvisi; arancio, azzurro e giallo = fuoco, ghiaccio
   - `src/core/juice.js` — impatto: `shake(v)`, `hitstop(v)`, `setImpact(stop, shake)`, `slowmo(t, scala)`; nessuno scrive più quei valori a mano
   - `src/input/` — `Input` (stick virtuale, tastiera, mouse, gamepad), `GamepadNav` (menu col pad), `Haptics` (vibrazione e rumble)
   - `src/ui/` — `Hud`, `MenuScreen` (Start Ritual, God's Champions, God's Requests, Exit), `ListPanel` (liste scorrevoli del menu), `FavorPanel` (le schede arma hanno in cima una fascia: viola "Primary · Tap" per la mossa al tocco,
-    scura "Secondary · Hold" per quella tenuta, con il bordo dello stesso colore e in fondo la stellina del lampo della secondaria (fx/secondaryFlare.js); `move` in `data/favors.js`), `GameOverScreen`, `ScreenFx`, icone pixel-art
+    scura "Secondary · Hold" per quella tenuta, con il bordo dello stesso colore e in fondo la stellina del lampo della secondaria (fx/secondaryFlare.js); `move` in `data/favors.js`), `GameOverScreen`, `ScreenFx`, icone pixel-art,
+    `PauseMenu` (icona in alto a sinistra, al centro solo Resume; anche Esc / P, Start del gamepad, e da sola quando si esce dall'app): in pausa `main.js` disegna soltanto
   - `src/entities/` — `Entity` (base di tutti i personaggi), `Player`, modelli (`models.js`: slime, scudo, armi, pose; `foes.js`: Fighter, Archer, Knight, Sorcerer); `enemies/`: `Enemy` e un file per
     archetipo (`Fighter`, `Archer`, `Knight`, `Slime`, `Sorcerer`) che ridefinisce IA, stile di morte e parate; `pool.js` è la lista dei nemici
     in gioco (la legge chiunque senza importare gli archetipi), `registry.js` li crea e riusa, `arrows.js` le frecce (anche quelle respinte dalle armi)

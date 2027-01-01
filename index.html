@@ -19,7 +19,10 @@
 <body class="inmenu">
 <div class="load" id="load">Loading…</div>
 <div class="hud">
+  <div class="left">
+  <button class="pausebtn" id="pausebtn" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="5" height="16" rx="1.5"/><rect x="14" y="4" width="5" height="16" rx="1.5"/></svg></button>
   <div class="score"><div class="downs" id="downs">Wave 1</div><div class="downs"><span class="lv" id="plv">Level 1</span></div><div class="downs coins" id="coinbox"><span class="ci"></span><span id="coins">0</span></div></div>
+  </div>
   <label class="retro" hidden><span>Retro</span><input id="retro" type="range" min="0" max="1" step="0.01" value="0" aria-label="Retro effect"></label>
   <div class="right">
     <div class="hearts" id="hearts" aria-label="Health"></div>
@@ -66,6 +69,9 @@
     <p class="favsub"></p>
     <div class="favcards" id="favcards"></div>
   </div>
+</div>
+<div class="pause" id="pause" role="dialog" aria-label="Game paused" hidden>
+  <button id="resume" type="button">Resume</button>
 </div>
 <div id="deathfx"></div>
 <div id="favfx"></div>

@@ -57,7 +57,7 @@ export class Input {
     this.knobEl.style.transform = '';
   }
   pointerDown(e) {
-    if (e.target.closest('button') || game.favors.isOpen) return;
+    if (e.target.closest('button') || game.favors.isOpen || game.pause.isOpen) return;
     if (game.state === 'over') return;                    // dal recap si esce solo con Back
     if (game.state === 'menu') { game.menu.skipIntro(); return; }   // tocco durante la salita: salta l'intro
     if (e.pointerType === 'mouse') {   // mouse: click sinistro = attacco (tap/hold), destro = secondario (movimento da tastiera)
@@ -103,6 +103,7 @@ export class Input {
   // Il fendente parte al rilascio; il secondario parte appena si supera HOLD_T, senza aspettare il rilascio.
   // Fuori dal gioco (menu, intro) la pressione agisce subito.
   pressStart(src) {
+    if (game.pause.isOpen) return;
     if (game.state !== 'play') { this.onAttack('primary'); return; }
     if (this.held) return;
     this.held = {src, t: 0, fired: false, buy: !!game.merchant.buyTarget()};   // vicino a un pilastro del mercante: si compra
@@ -133,7 +134,7 @@ export class Input {
     if (h.t >= HOLD_T) { h.fired = true; this.onAttack('secondary'); this.atkEl.classList.add('charged'); setTimeout(() => this.atkEl.classList.remove('charged'), 160); }
   }
 
-  // ---------- gamepad: stick sinistro / croce per muoversi, A attacca (tenuto: secondario), X / LB secondario; nei menu A conferma, B indietro, X (tenuto) info ----------
+  // ---------- gamepad: stick sinistro / croce per muoversi, A attacca (tenuto: secondario), X / LB secondario; Start pausa; nei menu A conferma, B indietro ----------
   setPadMode(on) {
     if (on) {
       this.padActive = true; document.body.classList.add('padmode');   // il virtual stick si nasconde
@@ -171,6 +172,7 @@ export class Input {
           else if (!btn(i) && this.padPrev[i]) this.pressEnd('pad' + i);
         }
         if (down(2) || down(4)) this.onAttack('secondary');                        // X, LB: secondario diretto
+        if (down(9)) game.pause.open();                                            // Start: pausa
       }
       if (game.state === 'menu' && (down(0) || down(9))) game.menu.skipIntro();
     }

@@ -98,6 +98,7 @@ import {Progress} from './progression/Progress.js';
 import {BUST_SVG, CHAMPIONS, LOCK_SVG, REQUESTS} from './data/codex.js';
 import {FavorPanel} from './ui/FavorPanel.js';
 import {GameOverScreen} from './ui/GameOverScreen.js';
+import {PauseMenu} from './ui/PauseMenu.js';
 import {decayShake} from './core/juice.js';
 import {enemies} from './entities/enemies/pool.js';
 
@@ -121,6 +122,7 @@ game.champions = new ListPanel('champ', 'champbtn', () => CHAMPIONS.map(c => ({i
 game.requests = new ListPanel('req', 'reqbtn', () => REQUESTS.map(r => ({icon: LOCK_SVG, name: r.name, sub: r.desc, on: game.progress.done(r.id)})));
 game.favorPanel = new FavorPanel();
 game.gameOver = new GameOverScreen();
+game.pause = new PauseMenu();
 game.input.onAttack = pressAttack;
 game.menu.onStart = startGame;
 game.favorPanel.onChoose = id => game.favors.choose(id);
@@ -147,7 +149,7 @@ function frame(now) {
   const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;
   const portrait = innerHeight > innerWidth;
   game.input.poll(dt);
-  if (!portrait) {
+  if (!portrait && !game.pause.isOpen) {   // in pausa o col telefono in verticale: solo render
     if (game.favors.isOpen) { /* pausa: solo render, si aspetta la scelta */ }
     else if (game.favors.countdown(dt) && game.state === 'play') game.favors.open();
     else if (game.state === 'menu') updateMenu(dt);
