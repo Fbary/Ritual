@@ -21,7 +21,7 @@ import {emitPebbles} from '../fx/debris.js';
 import {deathBloodStep} from '../fx/deathBlood.js';
 import {gameOver} from '../game.js';
 import {levelUp, startAbsorb} from '../progression/skull-charge.js';
-import {camTarget} from '../render/camera.js';
+import {chase} from '../render/camera.js';
 import {CENTER_TOUCH_R} from '../render/skull.js';
 import {deathJoints, headOnFloor, headReset} from './death.js';
 import {guardClear, guardPost, guardPre} from './guard.js';
@@ -139,8 +139,7 @@ function deadStep(p, dt) {
   deathJoints(p, air);                            // ginocchia e gomiti: scalciano in volo, cedono all'impatto, a terra restano piegati
   if (p.cut) cutHalf(p, dt, ease(Math.min(1, p.deadT / 0.3)));
   headOnFloor(p.m);                               // la nuca resta sul pavimento invece di entrarci
-  camTarget.x += (p.pos.x - camTarget.x) * (1 - Math.exp(-8 * dt));
-  camTarget.z += (p.pos.z - camTarget.z) * (1 - Math.exp(-8 * dt));
+  chase(p.pos, 8, dt);                            // la camera segue il corpo
   if (Math.hypot(p.pos.x, p.pos.z) > EDGE) { p.pos.y = Math.max(p.pos.y, 0); p.startFall(); }
   else if (game.state === 'fall' && p.deadT > 2.2) gameOver('Defeated');
 }

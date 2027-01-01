@@ -58,6 +58,19 @@ export class Entity {
     m.legL.rotation.x = Math.sin(e.tFall * 16) * 0.6; m.legR.rotation.x = -m.legL.rotation.x;
     if (e.pos.y < -200) m.g.visible = false;
   }
+  // a fine fotogramma: posizione, taglia, lampo bianco e tinte degli stati passano al modello
+  syncModel(dt) {
+    const {m, pop, squash: q} = this;   // pop: comparsa (0..1) · squash: [larghezza, altezza] (ricomparsa del Sorcerer)
+    m.g.position.copy(this.pos);
+    m.g.rotation.y = this.yaw;
+    const s = Math.max(0.01, 1.35 * this.size * (pop < 1 ? (this.st === 'ground' ? 1 - Math.pow(1 - pop, 3) : pop) : 1));
+    if (q) m.g.scale.set(s * q[0], s * q[1], s * q[0]); else m.g.scale.setScalar(s);
+    this.flash = Math.max(0, this.flash - dt);
+    const fl = this.flash > 0 ? 0.9 : 0;
+    for (const mt of m.mats) mt.emissive.setScalar(fl);
+    if (!fl) this.statuses.tint(m.mats);   // congelato, furia
+    this.statuses.render();
+  }
   // camminata: oscillazione di gambe e braccia proporzionale alla velocità; restituisce l'intensità 0..1
   animateWalk(sp, t, max) {
     const e = this;

@@ -20,7 +20,7 @@ rosso = i nemici e i loro preavvisi; arancio, azzurro e giallo = fuoco, ghiaccio
   - `src/progression/Progress.js` — God's Requests (achievement) e God's Champions: ascolta gli eventi che le righe di `data/codex.js` chiedono, conta, salva
     e annuncia `requestDone` / `championDefeated`. Un achievement nuovo è una riga (`on`, `goal`, `when`, `best`, `perRun`, `reset`: esempi nel file)
   - `src/core/systems.js` — registro dei sistemi: ogni effetto o sistema (particelle, pickup, proiettili, scie, tempeste, teschio...)
-    si registra da solo con `system({name, phase, order, update, reset})`; `update.js` li aggiorna per fase (`fx`, `projectiles`, `post`),
+    si registra da solo con `system({name, phase, order, update, reset})`; `update.js` (solo l'ordine dei passi di un fotogramma: player, ondate, nemici, `collide.js`, modelli, `followCamera.js`) li aggiorna per fase (`fx`, `projectiles`, `post`),
     il loop di `main.js` quelli in tempo reale (`ui`, `realtime`) e il reset della partita li ripulisce tutti. Un effetto nuovo è un file solo
   - Nessun ciclo di import tra i moduli: ognuno dipende solo da quelli più in basso (`player-health.js` riceve il colpo dal bus, evento
     `playerDamaged`; i drop dei nemici, cuori compresi, sono in `progression/pickups.js`; `startGame` e `showMenu` sono in `game.js`)

@@ -23,6 +23,11 @@ function setupCamera() {
   game.fogNear = scene.fog.near = camDist + 15; game.fogFar = scene.fog.far = camDist + 190;
   if (game.state === 'menu') introCamera(); else placeCamera();
 }
+// il punto seguito va verso pos, tanto più in fretta quanto più k è alto
+export function chase(pos, k, dt) {
+  const f = 1 - Math.exp(-k * dt);
+  camTarget.x += (pos.x - camTarget.x) * f; camTarget.z += (pos.z - camTarget.z) * f;
+}
 export function placeCamera() {
   camera.position.copy(camTarget).addScaledVector(camOff, game.camZoom);
   if (game.shake > 0) {

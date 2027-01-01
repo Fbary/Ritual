@@ -1,12 +1,12 @@
 // Ritual — base dei nemici: spawn, colpi subiti, morte, corpo a terra
 // Ogni archetipo (Fighter, Archer, Knight, Slime, Sorcerer) estende Enemy e ridefinisce solo ciò che lo distingue:
 // static STATES (IA: tabella di stati, core/StateMachine.js), animate() (pose), die() (stile della morte), blockHit() (parate), gli hook onSpawn / onHurt / onKilled / onFreeze.
-// Il giro di ogni fotogramma (step) è qui, uguale per tutti.
+// Il giro di ogni fotogramma (update, step) è qui, uguale per tutti.
 import {EDGE, R} from '../../core.js';
 import {game} from '../../core/game.js';
 import {ease, lerpAngle} from '../../core/math.js';
 import {BODY_R, FRICTION, HURT_STUN, KB} from '../../data/tuning/combat.js';
-import {F_ACC} from '../../data/tuning/enemies.js';
+import {F_ACC, F_GONE} from '../../data/tuning/enemies.js';
 import {BASH_KB, BASH_STUN} from '../../data/tuning/weapons.js';
 import {BODIES} from '../../data/bodies.js';
 import {byOf} from '../../combat/Hit.js';
@@ -68,6 +68,29 @@ export class Enemy extends Entity {
     while (this.phase < n) { this.phase++; this.onPhase(this.phase); game.events.emit('enemyPhase', {enemy: this, phase: this.phase}); }
   }
   onPhase(n) {}
+  // un fotogramma (update.js), da vivo o da morto, finché il corpo resta in scena
+  update(dt) {
+    const e = this;
+    if (e.st === 'ground') {
+      e.statuses.update(dt);
+      const c = e.statuses.controller();   // es. congelato: lo stato prende il posto dell'IA
+      if (e.st !== 'ground') {}            // ucciso da uno stato in questo frame (bruciatura): niente IA, rimetterebbe su la mira
+      else if (c) c.control(e, dt); else e.step(dt);
+    } else if (e.st === 'dead') e.deadStep(dt);
+    else e.fallStep(dt);
+    if (e.st !== 'ground') {
+      e.deadT += e.st === 'fall' ? dt : 0;
+      if (e.deadT >= (e.cut || e.charred ? CUT_GONE : F_GONE)) { e.active = false; e.m.g.visible = false; }
+      else if (e.shattered) e.m.g.visible = false;
+    }
+    if (e.st === 'ground' || e.deadT < (e.cut ? CUT_GONE - 0.3 : 0.9)) e.pop = Math.min(1, e.pop + dt * 4);
+  }
+  syncModel(dt) {
+    const sw = this.sweep.mat;
+    if (!this.active) { sw.opacity = 0; return; }
+    super.syncModel(dt);
+    sw.opacity = Math.max(0, sw.opacity - dt * 2.2);   // l'area del suo colpo svanisce
+  }
   // IA e animazione a terra, un fotogramma: timer, player fuori gioco → 'idle', stordimento (solo attrito)
   // oppure lo stato corrente, poi movimento, camminata, animate() dell'archetipo, caduta dal bordo.
   // Uno stato con air: true (salto) va fino in fondo anche a player morto, si muove da sé e non cade dal bordo

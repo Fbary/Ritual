@@ -67,6 +67,12 @@ class Player extends Entity {
     if (this.atkT >= a.duration) { this.atkT = -1; this.m.body.rotation.x = 0; }
     return true;
   }
+  // quanto è carico il prossimo colpo (0..1, l'anello sul pulsante); a ricarica finita l'arma torna pronta
+  recharge() {
+    const v = Math.max(0, Math.min(1, 1 - game.atkCd / (game.atkCdMax || this.weapon.cooldown)));
+    if (v >= 1 && !this.weapon.ready && this.atkT < 0) this.weapon.setReady(true);
+    return v;
+  }
   get attacking() { return this.atkT >= 0 && !!this.attack; }
   get moveScale() { return this.attacking ? this.attack.moveScale : 1; }
   get bladeActive() { return this.attacking && this.attack.clashes; }   // può incrociare le lame nemiche

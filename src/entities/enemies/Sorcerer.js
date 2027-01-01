@@ -147,7 +147,7 @@ export class Sorcerer extends Enemy {
     e.bubble.scale.setScalar(Math.max(0.01, k * pulse));
     const flick = e.bubbleOn && k < 0.95 && Math.random() < 0.4 ? 0.4 : 1;
     e.bubbleMat.opacity = BUBBLE_A * flick; e.edgeMat.opacity = 0.5 * flick;
-    // ricomparsa dal teletrasporto: stretto e allungato, poi torna normale (e.squash: la scala la applica update.js)
+    // ricomparsa dal teletrasporto: stretto e allungato, poi torna normale (e.squash: la scala la applica Entity.syncModel)
     if (e.tpT > 0) { e.tpT = Math.max(0, e.tpT - dt); e.squash = [1 - e.tpT * 1.2, 1 + e.tpT * 2]; }
     else e.squash = null;
   }

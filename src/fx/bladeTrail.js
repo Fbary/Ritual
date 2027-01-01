@@ -37,7 +37,7 @@ function cr(p0, p1, p2, p3, t, out) {
     .addScaledVector(_b.copy(p0).multiplyScalar(2).addScaledVector(p1, -5).addScaledVector(p2, 4).sub(p3), t2)
     .addScaledVector(_c.copy(p1).multiplyScalar(3).sub(p0).addScaledVector(p2, -3).add(p3), t3).multiplyScalar(0.5);
 }
-// dopo che il player ha preso posa e posizione (update.js, "applica ai modelli")
+// dopo che il player ha preso posa e posizione (update.js, syncModel)
 export function updateBladeTrail(dt) {
   clock += dt;
   while (samples.length && clock - samples[0].t > TRAIL_LIFE) { const s = samples.shift(); pool.push(s.base, s.tip); }
