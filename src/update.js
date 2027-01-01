@@ -38,9 +38,9 @@ function collide(a, b) {
   }
 }
 
-function m_shieldPose() {
+function shieldPose(dt) {
   P.m.armL.rotation.x = -1.0;                  // braccio che regge lo scudo
-  P.shFlash -= 1 / 60;
+  P.shFlash -= dt;
   P.shieldMat.emissive.setScalar(P.shFlash > 0 ? 0.85 : 0);
 }
 export function update(dt) {
@@ -86,7 +86,7 @@ export function update(dt) {
       if (!posed) P.weapon.idlePose(P, amtW);
       else P.m.foreL.rotation.x = P.m.foreR.rotation.x = 0;   // le mosse partono a gomiti tesi (la corsa resta alle gambe)
       guardPost(P, dt, game.armed && P.atkT < 0 && P.stun <= 0 ? 1 : 0, amtW);   // in guardia a riposo e camminando, non durante le mosse
-      if (P.shieldHp > 0) m_shieldPose();
+      if (P.shieldHp > 0) shieldPose(dt);
       if (P.stun > 0) P.m.body.rotation.x = -0.3;
       if (game.charged && game.state === 'play' && !game.merchant.coversSkull && Math.hypot(P.pos.x, P.pos.z) < CENTER_TOUCH_R) levelUp();   // col mercante il teschio è coperto
       if (Math.hypot(P.pos.x, P.pos.z) > EDGE) P.reachEdge();

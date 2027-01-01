@@ -2,6 +2,19 @@
 const {assert, play, sleep} = require('../lib');
 
 exports.tests = {
+  async 'scudo: il lampo dura lo stesso tempo a 60 e a 120 Hz'(pg) {
+    await play(pg, true);
+    const r = await pg.evaluate(async () => {
+      const {update} = await import('/src/update.js'), P = __T.P, out = {};
+      for (const hz of [60, 120]) {
+        P.shieldHp = 2; P.stun = 0; P.shFlash = 0.16; let t = 0;
+        do { update(1 / hz); t += 1 / hz; } while (P.shieldMat.emissive.r > 0 && t < 1);
+        out[hz] = t;
+      }
+      return out;
+    });
+    assert(r[60] > 0.14 && r[60] < 0.19 && Math.abs(r[60] - r[120]) < 0.02, 'durata del lampo: ' + JSON.stringify(r));
+  },
   async 'passi: camminata fluida con uno sbuffo di polvere a ogni appoggio, niente da fermi'(pg) {
     await play(pg, true);
     const r = await pg.evaluate(async () => {
