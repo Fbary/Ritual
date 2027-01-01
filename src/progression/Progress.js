@@ -23,7 +23,7 @@ export class Progress {
     }
     this.listen('runEnd', flush);   // per ultimo: dopo i conti di fine partita
   }
-  listen(ev, fn) { this.off.push(game.events.on(ev, fn)); }
+  listen(ev, fn) { this.off.push(game.events.on(ev, d => { if (!game.debugRun) fn(d); })); }   // una partita di prova (Debug) non conta
   dispose() { for (const f of this.off) f(); this.off.length = 0; }
   // richieste
   done(id) { const r = this.save.requests[id]; return !!r && !!r.done; }

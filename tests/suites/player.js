@@ -263,7 +263,8 @@ exports.tests = {
           o.knee = Math.max(o.knee, sh.rotation.x); o.tip = Math.max(o.tip, legs.tip.rotation.x);
           if (legs.t > 0.3) o.low = Math.min(o.low, sh.localToWorld(v.set(0, -0.44, 0)).y, sh.localToWorld(v.set(0, 0, 0)).y);
         }
-        if (performance.now() - t0 > secs * 1000) return res(out);
+        const t = performance.now() - t0, lying = P.deadLand >= 0 && P.deadT - P.deadLand > 0.8;   // a macchina carica cade più tardi: si aspetta che sia a terra
+        if (t > 15000 || (t > secs * 1000 && lying)) return res(out);
         requestAnimationFrame(tick);
       };
       tick();

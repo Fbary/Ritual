@@ -44,8 +44,10 @@ rosso = i nemici e i loro preavvisi; arancio, azzurro e giallo = fuoco, ghiaccio
     La usano anche la regia delle ondate (`WaveDirector`: idle, pause, spawning, fighting, merchant) e la visita del mercante (`Merchant`: off, arrive, open, leave): stato in `phase`, si cambia con `go(...)`
   - `src/core/juice.js` — impatto: `shake(v)`, `hitstop(v)`, `setImpact(stop, shake)`, `slowmo(t, scala)`; nessuno scrive più quei valori a mano
   - `src/input/` — `Input` (stick virtuale, tastiera, mouse, gamepad), `GamepadNav` (menu col pad), `Haptics` (vibrazione e rumble)
-  - `src/ui/` — `Hud`, `MenuScreen` (Start Ritual, God's Champions, God's Requests, Exit), `ListPanel` (liste scorrevoli del menu), `FavorPanel` (le schede arma hanno in cima una fascia: viola "Primary · Tap" per la mossa al tocco,
+  - `src/ui/` — `Hud`, `MenuScreen` (Start Ritual, God's Champions, God's Requests, Exit, Debug), `ListPanel` (liste scorrevoli del menu), `FavorPanel` (le schede arma hanno in cima una fascia: viola "Primary · Tap" per la mossa al tocco,
     scura "Secondary · Hold" per quella tenuta, con il bordo dello stesso colore e in fondo la stellina del lampo della secondaria (fx/secondaryFlare.js); `move` in `data/favors.js`), `GameOverScreen`, `ScreenFx`, icone pixel-art,
+    `DebugPanel` ("Debug" in alto a destra nel menu: arma e livello di ogni favor, poi `startDebug` in `game.js` fa partire una partita normale già con quelli; le righe nascono da
+    `data/favors.js`, la scelta resta salvata, e la partita non conta per richieste, campioni e statistiche: `game.debugRun`),
     `PauseMenu` (icona in alto a sinistra, al centro solo Resume; anche Esc / P, Start del gamepad, e da sola quando si esce dall'app): in pausa `main.js` disegna soltanto
   - `src/entities/` — `Entity` (base di tutti i personaggi), `Player`, modelli (`models.js`: slime, scudo, armi, pose; `foes.js`: Fighter, Archer, Knight, Sorcerer); `enemies/`: `Enemy` e un file per
     archetipo (`Fighter`, `Archer`, `Knight`, `Slime`, `Sorcerer`) che ridefinisce IA, stile di morte e parate; `pool.js` è la lista dei nemici

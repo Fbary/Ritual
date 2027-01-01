@@ -8,7 +8,8 @@ import {MAX_HP} from './player-health.js';
 import {showCoins} from './progression/pickups.js';
 import {camTarget, INTRO_T, introCamera} from './render/camera.js';
 import {strike} from './fx/lightning.js';
-import {fillCharge} from './progression/skull-charge.js';
+import {weaponDef} from './data/weapons.js';
+import {fillCharge, resetCharge} from './progression/skull-charge.js';
 import {guardClear} from './entities/guard.js';
 import {enemies} from './entities/enemies/pool.js';
 const START_R = (1.7 + R) / 2;   // punto di comparsa del player: a metà tra il bordo del teschio e il ciglio dell'arena
@@ -55,7 +56,15 @@ export function startGame() {
   P.pop = 0; P.flash = 0.2; P.m.g.visible = true;
   fillCharge();
   game.state = 'play';
+  game.debugRun = false;
   game.events.emit('runStart');   // partita nuova: ogni sistema è già ripulito (reset)
+}
+// partita di prova (menu, Debug): arma e livelli dei favor già scelti, l'arma scende subito; poi è una partita normale,
+// ma non conta per richieste, campioni e statistiche (progression/Progress.js)
+export function startDebug({weapon, levels}) {
+  startGame(); game.debugRun = true;
+  resetCharge(); game.favors.grant(levels);
+  game.arming.prepare(); game.arming.start(weaponDef(weapon));
 }
 // riepilogo della partita, per la schermata finale e per chi ascolta runEnd (statistiche, achievement, salvataggi)
 export function runStats() {

@@ -38,6 +38,7 @@
 <button class="atk" id="atk" type="button" aria-label="Sword attack"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M38 6l4 0 0 4-20 20-4-4z"/><path d="M14 26l8 8"/><path d="M17 31l-7 7"/><path d="M8 36l4 4"/></svg></button>
 <div class="banner" id="banner"></div>
 <div class="menu" id="menu">
+  <button class="dbgbtn" id="debugbtn" type="button">Debug</button>
   <h1>Ritual</h1>
   <div class="mbtns">
     <button id="start" type="button">Start Ritual</button>
@@ -46,6 +47,13 @@
       <button id="reqbtn" type="button">God's Requests</button>
       <button id="exit" type="button">Exit</button>
     </div>
+  </div>
+</div>
+<div class="lpanel" id="debug" role="dialog" aria-labelledby="debugtitle" hidden>
+  <div class="lbox dbox">
+    <div class="lhead"><h2 id="debugtitle">Debug</h2><button class="dreset" id="debugreset" type="button">Reset</button></div>
+    <div class="dbody" id="debugbody"></div>
+    <div class="dfoot"><button class="lback dback" id="debugback" type="button">Back</button><button class="lback" id="debugstart" type="button">Start</button></div>
   </div>
 </div>
 <div class="mnote" id="mnote">Close the app from your phone</div>

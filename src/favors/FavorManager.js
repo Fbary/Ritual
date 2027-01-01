@@ -18,7 +18,7 @@ const FAVOR_RESUME = 0.6;          // ritorno al gioco: il tempo riparte da ferm
 // (attacco principale e secondario, finché non sono al massimo) e gli elementi; preso il secondo elemento il terzo non esce più.
 // Il terzo slot è il supporto, a turno Heart, Shield e Merchant (quest'ultimo solo se disponibile: vedi MerchantFavor). Al massimo di tutto restano Storm, Storm, supporto (Full Heal / Full Shield).
 const FAVOR_CHOICES = 2;           // schede che ciclano; poi il supporto
-const MAX_ELEMENTS = 2;            // elementi diversi per partita
+export const MAX_ELEMENTS = 2;            // elementi diversi per partita
 const FAVOR_CLASSES = {ice: IceFavor, wrath: WrathFavor, heart: HeartFavor, shield: ShieldFavor, merchant: MerchantFavor, flame: FlameFavor, thunder: ThunderFavor, sword: SwordFavor, pommel: PommelFavor, spear: SpearFavor, javelin: JavelinFavor, hammer: HammerFavor, spin: SpinFavor};
 export class FavorManager {
   constructor() {
@@ -29,6 +29,7 @@ export class FavorManager {
     this.mode = 'favor';   // 'favor' | 'weapon'
   }
   resetLevels() { for (const f of this.all) f.reset(); this.turn = 0; this.seen.clear(); }
+  grant(levels) { for (const id in levels) this.get(id).grant(levels[id]); }   // partita di prova (ui/DebugPanel.js)
   get(id) { return this.all.find(f => f.id === id); }
   schedule(mode = 'favor') { this.mode = mode; this.delayT = FAVOR_DELAY; }
   // true nel frame in cui scade l'attesa dopo il level up

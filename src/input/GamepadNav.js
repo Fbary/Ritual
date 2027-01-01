@@ -7,8 +7,8 @@ export class GamepadNav {
   list() {
     if (game.pause.isOpen) return [$('resume')];
     if (game.favors.isOpen) return [...document.querySelectorAll('#favcards .fcard:not([disabled])')];
-    for (const lp of [game.champions, game.requests]) if (lp.isOpen()) return lp.items();
-    if (game.state === 'menu' && game.menu.isShown()) return [$('start'), $('champbtn'), $('reqbtn'), $('exit')].filter(b => b.offsetParent);
+    for (const lp of [game.champions, game.requests, game.debug]) if (lp.isOpen()) return lp.items();
+    if (game.state === 'menu' && game.menu.isShown()) return [$('start'), $('champbtn'), $('reqbtn'), $('exit'), $('debugbtn')].filter(b => b.offsetParent);
     if (game.state === 'over' && game.gameOver.isShown()) return [$('again')];
     return [];
   }
@@ -50,7 +50,7 @@ export class GamepadNav {
     }
     this.dir = dir;
     if ((c.down(0) || c.down(9)) && this.focus) this.focus.click();
-    for (const lp of [game.champions, game.requests]) if (c.down(1) && lp.isOpen()) lp.close();
+    for (const lp of [game.champions, game.requests, game.debug]) if (c.down(1) && lp.isOpen()) lp.close();
     if (c.down(1) && game.pause.isOpen) game.pause.close();
   }
   // nessun menu aperto: si gioca
