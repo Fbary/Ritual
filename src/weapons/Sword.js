@@ -1,5 +1,7 @@
 // Ritual — la spada: fendente rapido davanti (danno) e colpo d'elsa (scatto in avanti, solo spinta).
 // Grammatica della lama: azzurra = pronta, bianca = in ricarica.
+// Grammatica dei colpi: chi ferisce lascia solo un filo leggero sul bordo della portata (fx/edgeTrail.js); il viola pieno a terra è una spinta
+// senza danno (arco del colpo d'elsa, onda d'urto della chiusura).
 import {game} from '../core/game.js';
 import {PAL} from '../data/palette.js';
 import {DEG} from '../core.js';
@@ -7,9 +9,10 @@ import {ACTIVE_T, AIM_RANGE, ATK_ARC, ATK_CD, ATK_RANGE, ATK_T, HIT_AT, LUNGE} f
 import {BACK_HIT_AT, BACK_T, BASH_DASH_AT, BASH_DASH_T, BASH_DASH_V, BASH_T, COMBO_KB, FIN_CD, FIN_HIT_AT, FIN_LUNGE, FIN_T,
   FIN_W, GALE_ARC, GALE_FORCE, GALE_LEN, GALE_T, GUARD_ARC, GUARD_RANGE} from '../data/tuning/weapons.js';
 import {inArc, knockDir, showSweep} from '../combat.js';
-import {backslashPose, bashPose, finisherPose, makeStab, makeSweep, slashPose} from '../entities/models.js';
+import {backslashPose, bashPose, finisherPose, makeSweep, slashPose} from '../entities/models.js';
 import {makeRam, updateRam} from '../fx/ram.js';
 import {makeGale} from '../fx/gale.js';
+import {makeEdge} from '../fx/edgeTrail.js';
 import {thrustDust} from '../fx/dust.js';
 import {infusions} from '../combat/infusion.js';
 import {crystalRect, frostSwing} from '../fx/frost.js';
@@ -40,8 +43,7 @@ class SwordSlash extends Attack {   // fasi: BLADE_PHASES (Attack.js)
   constructor(weapon, idx = 0) {
     super(weapon, KINDS[idx]);
     this.idx = idx; this.spec = SPEC[idx];
-    this.sweeps = {};   // impronte a terra per apertura e colore, create quando servono
-    if (idx === 2) { this.stab = makeStab(PAL.player); this.stabW = makeStab(0xff3a24); this.cur = null; this.grow = 1; }   // impronta dell'affondo (normale, con la Furia)
+    this.edge = makeEdge(PAL.player);   // filo sul bordo esterno della portata (rosso con la Furia)
   }
   get duration() { return this.spec.t; }
   get spentAt() { return 0.55; }
@@ -60,29 +62,23 @@ class SwordSlash extends Attack {   // fasi: BLADE_PHASES (Attack.js)
   deflect() { this.idx === 2 ? deflectArrows(this.reach + 0.6) : deflectArrows(); }
   pose(m, u) { this.spec.pose(m, u); }
   stop(p) { this.weapon.chainBreak(); }   // interrotto (colpito, scontro di lame, bordo): la combo si spezza
-  sweepFor(color, half) {
-    const k = color + ':' + half;
-    return this.sweeps[k] || (this.sweeps[k] = makeSweep(color, 1, half));
-  }
   hit(p) {
     if (this.idx === 2) { this.thrust(p); return; }
     const rng = this.reach, arc = p.stats.get('atkArc') * this.tier.arc;
-    const s = this.sweepFor(p.has('wrath') ? 0xff3a24 : PAL.player, Math.round(arc / DEG));
-    showSweep(p, s); s.g.scale.setScalar(rng / ATK_RANGE);
     // favor Infuse: scia che percorre l'area nel verso dello swing, una per elemento (gelo: con i cristalli che spuntano al suo passaggio; tuono: con le saette)
     // (fendente: da sinistra a destra del player, angolo che scende; rovescio: al contrario)
     const mode = this.idx === 0 ? -1 : 1;
+    this.edge.tint(p.has('wrath') ? 0xff3a24 : PAL.player).arc(p, rng, arc, mode);
     for (const el of infusions(this)) {
       if (el === 'frost') frostSwing(p, rng, arc, mode);
       else swingTrail(p, rng, arc, mode, el);   // 'fire' o 'spark'
     }
     if (this.strike(p, d => inArc(p, d, rng, arc), this.kb)) { hitstop(0.07); shake(0.22); game.events.emit('hitLanded'); }
   }
-  // chiusura: affondo frontale, rettangolo davanti lungo reach (l'impronta schizza in avanti fino alla punta); al livello 5 l'onda d'urto
+  // chiusura: affondo frontale, rettangolo davanti lungo reach (i due fili corrono in avanti fino alla punta); al livello 5 l'onda d'urto
   thrust(p) {
     const len = this.reach, w = FIN_W;
-    const s = this.cur = p.has('wrath') ? this.stabW : this.stab;
-    showSweep(p, s); s.mat.opacity = 0.85; s.g.scale.set(w, 1, len * 0.4); this.grow = 0; this.len = len;
+    this.edge.tint(p.has('wrath') ? 0xff3a24 : PAL.player).lance(p, len, w);
     for (const el of infusions(this)) {   // favor Infuse: la scia dell'elemento avanza dal player alla punta (gelo: con i cristalli ai lati e in punta)
       const t = areaTrail({x: p.pos.x, z: p.pos.z, yaw: p.yaw, shape: 'rect', len, w, pal: el});
       if (el === 'frost') crystalRect(p, len, w, t);
@@ -92,18 +88,8 @@ class SwordSlash extends Attack {   // fasi: BLADE_PHASES (Attack.js)
     if (this.tier.gale) this.weapon.gale.fire(p);
     if (hit) { hitstop(0.11); shake(0.4); game.events.emit('hitLanded'); }
   }
-  update(p, dt) {
-    for (const s of Object.values(this.sweeps)) s.mat.opacity = Math.max(0, s.mat.opacity - dt * 2.2);
-    if (!this.stab) return;
-    if (this.grow < 1 && this.cur) { this.grow = Math.min(1, this.grow + dt / 0.06); this.cur.g.scale.z = this.len * (0.4 + 0.6 * this.grow); }
-    this.stab.mat.opacity = Math.max(0, this.stab.mat.opacity - dt * 2.2);
-    this.stabW.mat.opacity = Math.max(0, this.stabW.mat.opacity - dt * 2.2);
-  }
-  reset(p) {
-    super.reset(p);
-    for (const s of Object.values(this.sweeps)) s.mat.opacity = 0;
-    if (this.stab) { this.stab.mat.opacity = 0; this.stabW.mat.opacity = 0; this.grow = 1; }
-  }
+  update(p, dt) { this.edge.update(dt); }
+  reset(p) { super.reset(p); this.edge.reset(); }
 }
 SwordSlash.PHASES = BLADE_PHASES;
 
@@ -115,7 +101,7 @@ class PommelBash extends Attack {
   constructor(weapon) {
     super(weapon, 'bash');
     this.ram = makeRam(weapon.owner.m.g);   // fronte d'urto davanti al corpo
-    this.arc = makeSweep(PAL.player, GUARD_RANGE / ATK_RANGE, GUARD_ARC / DEG);   // arco del livello 3
+    this.arc = makeSweep(PAL.player, GUARD_RANGE / ATK_RANGE, GUARD_ARC / DEG);   // arco del livello 3: viola pieno, spinge e non ferisce
     this.dx = 0; this.dz = 1;
   }
   get tier() { return this.weapon.tier('secondary'); }   // {dash, force, range, arc, guard}

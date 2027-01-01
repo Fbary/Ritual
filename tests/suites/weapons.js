@@ -396,6 +396,35 @@ exports.tests = {
     const b = await fin(5, [[0, 7.2], [3.44, 4.9]]);
     assert(b.hit.join() === 'false,false' && b.shove[0] > 10 && b.shove[1] < 1, 'onda d\'urto stretta: ' + JSON.stringify(b));
   },
+  async 'spada: i colpi che feriscono lasciano solo il filo sul bordo, il viola pieno resta alle spinte'(pg) {
+    await play(pg, true);
+    const r = await pg.evaluate(async () => {
+      const g = __T.game, P = __T.P, W = P.weapon, out = {};
+      for (const e of __T.enemies) { e.active = false; e.m.g.visible = false; }
+      W.lv = 5; W.bashLv = 3;
+      const go = async (key, idx, slot, wrath) => {
+        W.chains.go('off'); if (idx > 0) { W.chains.go('grace', 1); W.chainIdx = idx - 1; }
+        P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.inv = 9; g.atkCd = 0; if (wrath) P.statuses.add(new __T.Wrath());
+        P.startAttack(slot);
+        const a = P.attack, o = out[key] = {kind: a.kind, edge: 0, r: 0, flat: 0, col: 0};
+        await new Promise(r => { const t = () => {
+          if (a.edge && a.edge.g.visible) { o.edge = Math.max(o.edge, a.edge.mat.uniforms.opacity.value); o.r = a.edge.g.scale.x; o.reach = a.reach; o.col = a.edge.mat.uniforms.color.value.getHex(); }
+          if (a.arc && a.arc.mat) o.flat = Math.max(o.flat, a.arc.mat.opacity);
+          P.atkT < 0 ? r() : requestAnimationFrame(t); }; t(); });
+        await new Promise(r => setTimeout(r, 400));
+        o.after = a.edge ? a.edge.g.visible : a.arc.mat.opacity > 0;
+      };
+      await go('slash', 0, 'primary'); await go('backslash', 1, 'primary'); await go('finisher', 2, 'primary');
+      await go('bash', 0, 'secondary'); await go('wrath', 0, 'primary', true);
+      return out;
+    });
+    for (const k of ['slash', 'backslash', 'finisher']) {
+      const o = r[k];
+      assert(o.kind === k && o.edge > 0.3 && Math.abs(o.r - o.reach) < 1e-6 && !o.after, k + ', filo sul bordo della portata: ' + JSON.stringify(o));
+    }
+    assert(r.bash.kind === 'bash' && r.bash.flat > 0.5 && r.bash.edge === 0 && !r.bash.after, 'colpo d\'elsa, arco viola: ' + JSON.stringify(r.bash));
+    assert(r.wrath.col === 0xff3a24 && r.slash.col !== r.wrath.col, 'con la Furia il filo è rosso: ' + JSON.stringify(r.wrath));
+  },
   async 'colpo d\'elsa potenziato: scatto più lungo, impatto più forte, arco che respinge le frecce'(pg) {
     await play(pg, true);
     const dash = () => pg.evaluate(async () => {
