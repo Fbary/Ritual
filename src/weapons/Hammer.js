@@ -19,13 +19,14 @@ import {Hit, resolveHit} from '../combat/Hit.js';
 import {infusions} from '../combat/infusion.js';
 import {areaTrail} from '../fx/swingTrail.js';
 import {crystalRing} from '../fx/frost.js';
-import {makeHammer, makeImpact, setHammerPose} from '../entities/models.js';
+import {makeHammer, setHammerPose} from '../entities/models.js';
 import {ELBOW, HERO_HIP, HERO_SHOULDER} from '../entities/hero.js';
 import {runArm, runElbow} from '../entities/run.js';
 import {emitPebbles} from '../fx/debris.js';
 import {makeSpinTrail} from '../fx/spinTrail.js';
 import {makeCrack} from '../fx/crack.js';
 import {slamDust} from '../fx/dust.js';
+import {makeEdge} from '../fx/edgeTrail.js';
 import {Attack} from './Attack.js';
 import {Weapon} from './Weapon.js';
 import {hitstop, shake} from '../core/juice.js';
@@ -146,10 +147,11 @@ const STOMP_LEFT = [[0, LEFT_IDLE], [S1, 0.4], [SI, 0.4], [0.72, 0.4], [1, LEFT_
 // Danno e regole come gli altri colpi (parata, guardia, scudo). Se parato o preso dallo scudo la spinta è fortissima: il
 // nemico vola via e perde l'attacco; se va a segno (danno) la spinta è ridotta (STOMP_HIT_KB). Area circolare decentrata in avanti. Niente frecce respinte né scontro di lame.
 // Le scosse (favor Hammer) arrivano una dopo l'altra più avanti: ognuna è un colpo nuovo (secondo e terzo per le infusioni).
+const EDGE_SLOW = 1.5;   // il segno a terra resta un po' più di quello di spada e lancia: il colpo è pesante e la polvere lo copre
 class HammerStomp extends Attack {
   constructor(weapon) {
     super(weapon, 'stomp');
-    this.fxs = [makeImpact(PAL.player), makeImpact(PAL.player), makeImpact(PAL.player)];   // un'impronta per area
+    this.edges = [0, 1, 2].map(() => makeEdge(PAL.player, 0.04, EDGE_SLOW));   // segno a terra, uno per area: bordo sul limite del danno
     this.cracks = [makeCrack(), makeCrack(), makeCrack()];   // e una crepa che resta a terra
     this.waves = [];   // scosse in arrivo: {t, cx, cz, ox, oz, fx, fz, i, r}
     this.hitIdx = 0;   // quale colpo sta colpendo (0 = l'area, 1 e 2 = le scosse): lo legge infusion.js
@@ -181,7 +183,7 @@ class HammerStomp extends Attack {
   // un'area di danno circolare: spinta via da (ox, oz) con un po' di avanti (fortissima se parato, ridotta se a segno)
   burst(cx, cz, r, ox, oz, fwx, fwz, i, id, p) {
     this.hitIdx = i;
-    const f = this.fxs[i]; f.g.position.set(cx, 0, cz); f.g.visible = true; f.t = 0; f.r = r;
+    this.edges[i].tint(p.has('wrath') ? 0xff3a24 : PAL.player).disc(cx, cz, r);
     if (Math.hypot(cx, cz) <= R) this.cracks[i].show(cx, cz, r * STOMP_CRACK);   // la crepa solo se sotto il centro c'è terra (le onde nel vuoto restano)
     // il colpo a terra si sente anche a vuoto
     for (let k = 0; k < 10; k++) { const a = k / 10 * TAU; emitPebbles(cx + Math.sin(a) * 0.6, cz + Math.cos(a) * 0.6, Math.sin(a), Math.cos(a), 2); }
@@ -221,17 +223,9 @@ class HammerStomp extends Attack {
       this.burst(w.cx, w.cz, w.r, w.ox, w.oz, w.fx, w.fz, w.i, {}, p);   // id nuovo: chi era già stato colpito prende un'altra botta
     }
     for (const c of this.cracks) c.update(dt);
-    for (const f of this.fxs) {
-      if (!f.g.visible) continue;
-      f.t += dt;
-      f.disc.mesh.scale.setScalar(f.r);
-      f.disc.mat.opacity = 0.6 * Math.max(0, 1 - f.t / 0.3);
-      f.ring.mesh.scale.setScalar(f.r * (0.5 + 0.55 * ease(Math.min(1, f.t / 0.4))));
-      f.ring.mat.opacity = 0.95 * Math.max(0, 1 - f.t / 0.55);
-      if (f.t > 0.55) f.g.visible = false;
-    }
+    for (const e of this.edges) e.update(dt);
   }
-  reset(p) { super.reset(p); for (const f of this.fxs) f.g.visible = false; for (const c of this.cracks) c.reset(); this.waves.length = 0; }
+  reset(p) { super.reset(p); for (const e of this.edges) e.reset(); for (const c of this.cracks) c.reset(); this.waves.length = 0; }
 }
 // turn: lo stick gira ancora il player (steer) · trail: il nastro sulla testa del martello
 HammerStomp.PHASES = {

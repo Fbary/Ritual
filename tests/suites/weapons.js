@@ -461,6 +461,36 @@ exports.tests = {
     assert(r.sweep.kind === 'sweepStrike' && near(r.sweep.r, 3.6) && near(r.sweep.half, 80 * Math.PI / 180) && !r.sweep.gale && r.surge.gale, show('sweep') + show('surge'));
     for (const k of ['wThrust', 'wFlurry', 'wSweep']) assert(r[k].col === 0xff3a24 && r.sweep.col !== 0xff3a24, 'Furia, ' + show(k));
   },
+  async 'martello: colpo a terra e scosse mostrano il cerchio esatto del danno, intero dall impatto, rosso con la Furia, il giro resta viola'(pg) {
+    await play(pg, true);
+    const r = await pg.evaluate(async () => {
+      __T.arm('hammer');
+      const g = __T.game, P = __T.P, W = P.weapon, S = W.attacks.primary, out = {};
+      g.waves.phase = 'pause'; g.waves.t = 1e9;
+      for (const e of __T.enemies) { e.active = false; e.m.g.visible = false; }
+      const go = async (key, lv, slot, wrath) => {
+        W.setLevel('primary', lv); P.pos.set(0, 0, -4); P.vel.set(0, 0, 0); P.yaw = 0; P.inv = 9; g.atkCd = 0;
+        if (wrath) P.statuses.add(new __T.Wrath()); else P.statuses.remove('wrath');
+        P.startAttack(slot);
+        const o = out[key] = {areas: [], spin: false}; let end = 0;
+        await new Promise(r => { const t = () => {
+          S.edges.forEach((e, i) => { const u = e.mat.uniforms;
+            if (e.g.visible && !o.areas[i]) o.areas[i] = {r: +e.g.scale.x.toFixed(3), z: +(e.g.position.z - P.pos.z).toFixed(1), first: u.opacity.value, mode: u.mode.value, col: u.color.value.getHex()}; });
+          if (W.attacks.secondary.trail.g.visible) o.spin = true;
+          if (P.atkT < 0 && !end) end = performance.now() + 900;
+          end && performance.now() > end ? r() : requestAnimationFrame(t); }; t(); });
+        o.after = S.edges.some(e => e.g.visible);
+      };
+      await go('base', 0, 'primary'); await go('wide', 1, 'primary'); await go('quake', 5, 'primary'); await go('wrath', 0, 'primary', true); await go('spin', 5, 'secondary');
+      return out;
+    });
+    const s = JSON.stringify(r);
+    assert(r.base.areas.length === 1 && r.base.areas[0].r === 3.6 && r.wide.areas[0].r === 4.5, 'raggio: ' + s);
+    assert(r.quake.areas.map(a => a.r).join() === '4.5,3.2,3.2' && r.quake.areas[1].z > r.quake.areas[0].z + 3 && r.quake.areas[2].z > r.quake.areas[1].z + 3, 'scosse: ' + s);
+    for (const k of ['base', 'wide', 'quake', 'wrath']) assert(r[k].areas.every(a => a.first > 0.9) && !r[k].after, k + ', segno a terra: ' + s);
+    assert(r.wrath.areas[0].col === 0xff3a24 && r.base.areas[0].col !== 0xff3a24, 'Furia: ' + s);
+    assert(r.spin.spin && !r.spin.areas.length, 'il giro spinge: niente bordo del danno: ' + s);
+  },
   async 'colpo d\'elsa potenziato: scatto più lungo, impatto più forte, arco che respinge le frecce'(pg) {
     await play(pg, true);
     const dash = () => pg.evaluate(async () => {

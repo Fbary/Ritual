@@ -151,8 +151,9 @@ rosso = i nemici e i loro preavvisi; arancio, azzurro e giallo = fuoco, ghiaccio
     si passa da ~750 a ~340 draw call per fotogramma
   - Segni a terra dei colpi, la regola: chi **ferisce** lascia un fendente sfumato verso l'interno, col bordo chiaro e netto sul limite
     esatto del danno: così si vede fin dove si colpisce e quanto lo allargano i favor
-    (`src/fx/edgeTrail.js`, `makeEdge`: arco per fendente, rovescio e spazzata, rettangolo con la punta arrotondata per chiusura e affondo, ventaglio col bordo in punta per la raffica); il **viola pieno** è una **spinta senza danno**
-    (arco del colpo d'elsa al livello 3, onda d'urto). Vale per spada e lancia; il martello ha ancora la sua impronta
+    (`src/fx/edgeTrail.js`, `makeEdge`: arco per fendente, rovescio e spazzata, rettangolo con la punta arrotondata per chiusura e affondo, ventaglio col bordo in punta per la raffica,
+    cerchio già intero all'impatto per colpo a terra e scosse); il **viola pieno** è una **spinta senza danno**
+    (arco del colpo d'elsa al livello 3, onda d'urto, giro del martello). Vale per tutte le armi; con la Furia il segno dei colpi è rosso
   - Scia della lama (`src/fx/bladeTrail.js`): nastro che segue la punta nelle mosse per cui l'arma lo chiede (`Weapon.trailTip`:
     spada, colpi della combo; lancia, la spazzata; martello, abbattuta del colpo a terra e giro, senza scintille), dal bianco al viola (rosso con la furia),
     vita `TRAIL_LIFE`, campioni raccordati con Catmull-Rom; scintille lilla (tavolozza `glint`) dalla punta quando corre.

@@ -176,15 +176,6 @@ export function setHammerPose(m, v) {
   m.armR.rotation.set(v(6), -v(8), 0); m.armL.rotation.set(v(7), v(8), 0);   // z a 0: dopo uno slerp può restare un mezzo giro
   m.sword.rotation.set(v(9), 0, v(10));
 }
-// impronta di un impatto a terra (per un futuro colpo a terra del martello): disco pieno che sparisce subito e anello che si allarga (raggio 1, scalato al raggio vero)
-export function makeImpact(color) {
-  const g = new THREE.Group(); g.visible = false; scene.add(g);
-  const mk = geo => { const m = new THREE.MeshBasicMaterial({color, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide});
-    const mesh = new THREE.Mesh(geo, m); mesh.rotation.x = -Math.PI / 2; g.add(mesh); return {mesh, mat: m}; };
-  const disc = mk(new THREE.CircleGeometry(1, 40)), ring = mk(new THREE.RingGeometry(0.86, 1, 48));
-  disc.mesh.position.y = 0.05; ring.mesh.position.y = 0.06;
-  return {g, disc, ring, t: 9};
-}
 // pose a keyframe del player (colpo d'elsa, mosse della lancia): righe [u, lean, drop, twist, legF, legB, armR.x, armR.y, wrist, armL]
 // interpolate con ease tra una riga e la successiva
 export function keyPose(keys, m, u) {
